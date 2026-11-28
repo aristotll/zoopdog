@@ -7,14 +7,59 @@
 
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const repoPaths = require('./lib/paths');
 const {
   readRuntime,
   renderRuntime,
   readLocalSiteRules,
   PENDING_VERSION,
-  writeVersionedUserscript
+  writeVersionedUserscript,
+  jsonStringLiteral
 } = require('./lib/userscript');
+
+// The English of katakana words that book-translator has learned (memory/japanese_loanword_learned.csv) is built
+// into the script, in every variant. There is ONE copy of that file, in book-translator; this repository reads it
+// from the sibling checkout (BOOK_TRANSLATOR_DIR overrides ../book-translator) and fails loudly when it is missing.
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(field); field = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      rows.push(row); row = [];
+    } else field += ch;
+  }
+  if (field || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+function readJaLoanwords() {
+  const file = path.join(
+    process.env.BOOK_TRANSLATOR_DIR || path.join(repoPaths.rootDir, '..', 'book-translator'),
+    'memory', 'japanese_loanword_learned.csv'
+  );
+  if (!fs.existsSync(file)) {
+    throw new Error(`${file} not found: check out book-translator beside this repository or set BOOK_TRANSLATOR_DIR`);
+  }
+  const words = {};
+  for (const [katakana, english] of parseCsv(fs.readFileSync(file, 'utf8')).slice(1)) {
+    if (katakana && english) words[katakana] = english;
+  }
+  return words;
+}
 
 const VARIANTS = [
   {targetKey: 'cjkRubyUserscript', nameSuffix: '', localMode: false},
@@ -33,6 +78,8 @@ function buildUserscript(variant) {
   return renderRuntime(source, {
     '__ZOOPDOG_OVERLAY_LABELS__': readRuntime('overlay-labels.js'),
     '__ZOOPDOG_USERSCRIPT_COMMON__': readRuntime('zd-userscript-common.js'),
+    '__ZOOPDOG_JA_LOANWORDS__': jsonStringLiteral(readJaLoanwords()),
+    '__ZOOPDOG_LOCAL_CONNECT__': variant.localMode ? '\n// @connect     127.0.0.1' : '',
     '__ZOOPDOG_LOCAL_SITE_RULES__': JSON.stringify(readLocalSiteRules('cjk-ruby', variant.localMode)),
     '__ZOOPDOG_UPDATE_URL__': updateUrl,
     '__ZOOPDOG_DOWNLOAD_URL__': updateUrl,
@@ -53,7 +100,7 @@ function main(argv = process.argv.slice(2)) {
   }
 }
 
-module.exports = {VARIANTS, buildUserscript, main};
+module.exports = {VARIANTS, buildUserscript, main, parseCsv, readJaLoanwords};
 
 if (require.main === module) {
   try {

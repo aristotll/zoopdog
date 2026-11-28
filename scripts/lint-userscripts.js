@@ -21,6 +21,7 @@ const GREASEMONKEY_GLOBALS = {
   GM: 'readonly',
   GM_addStyle: 'readonly',
   GM_getValue: 'readonly',
+  GM_info: 'readonly',
   GM_setValue: 'readonly',
   GM_registerMenuCommand: 'readonly',
   GM_setClipboard: 'readonly',

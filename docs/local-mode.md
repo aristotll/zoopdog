@@ -419,3 +419,27 @@ needed. Record authentication, captcha, regional denial, unavailable sites,
 opaque or non-anchor citations and any unverified behavior; recognition of a
 URL alone does not prove its results were coloured. Custom user-defined search
 URLs need their own layout investigation when requested.
+
+## Katakana English from the project first (2026-11-28)
+
+The (Local) CJK Ruby userscript (`cjk-ruby.runtime.js`) no longer relies on Google alone for the English above a katakana
+word. Before it sends a chunk to Google (not stable: throttling, 429s) it asks
+`GET http://127.0.0.1:8770/v1/zoopdog/ja-loanword?words=<json list>` -> `{english: {word: english}}`. The server answers from
+`memory/japanese_loanword_learned.csv` (what the furigana/Jisho, the glossary seeding and the danmaku's Japanese Wikipedia
+lookups learned), the bundled JMdict loanwords (compounds split into known pieces) and the bundled JMnedict names; words it does
+not know are absent and go on to Google as before. Known words are settled at once, so a Google that is down never holds them
+back. The release build never asks: only the (Local) build has `@connect 127.0.0.1`, and the runtime decides by the
+`(Local)` in `GM_info.script.name` (so the two builds keep one identical body). A server that is off costs one 3 s request,
+then it is left alone for a minute. Tests: `test/cjk-ruby-userscript.test.js`. Server side and file format: book-translator
+`docs/instructions/server-reader.md`, "Katakana loanword file".
+
+### Built-in list, and review of Google's answers (2026-11-28, same day)
+
+Both builds (release and (Local)) carry `memory/japanese_loanword_learned.csv` of book-translator **inside the script**
+(`__ZOOPDOG_JA_LOANWORDS__`, a JSON string literal): `scripts/build-cjk-ruby-userscript.js` reads the one copy of the file, in the sibling
+book-translator checkout (`BOOK_TRANSLATOR_DIR`, default `../book-translator`; the build fails if it is missing), so rebuild
+(`make rebuild-userscripts`) after the list grows. Order for a katakana word: built-in list, then (Local) only the server route
+above, then Google. In the (Local) build every English that Google gave for a word the project did not know is queued in the
+manager's storage (`zoopdogCjkReview:v1`, so it survives pages and a server that is off) and submitted in batches to
+`POST /v1/zoopdog/ja-loanword/review` (`{items: {katakana: english}}`), which writes `memory/japanese_loanword_review.csv`
+for the project's review. It is never trusted by itself: only a reviewed row is copied to the learned file.

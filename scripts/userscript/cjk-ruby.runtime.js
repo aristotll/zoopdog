@@ -14,6 +14,7 @@
 // @grant       GM_addStyle
 // @grant       GM_registerMenuCommand
 // @grant       GM_getValue
+// @grant       GM_info
 // @grant       GM_setValue
 // @require     https://cdn.jsdelivr.net/npm/to-jyutping@3.1.1/dist/index.js
 // @connect     translate.google.cn
@@ -21,7 +22,7 @@
 // @connect     translate.googleapis.com
 // @connect     cdn.jsdelivr.net
 // @connect     fastly.jsdelivr.net
-// @connect     unpkg.com
+// @connect     unpkg.com__ZOOPDOG_LOCAL_CONNECT__
 // @version     __ZOOPDOG_VERSION__
 // @updateURL   __ZOOPDOG_UPDATE_URL__
 // @downloadURL __ZOOPDOG_DOWNLOAD_URL__
@@ -36,6 +37,7 @@
 //    its reading in katakana, ABOVE the word, with the Jyutping UNDER it (nested <ruby>);
 //  - katakana words get their English original above.
 // Readings and English come from Google Translate's public key-less endpoint.
+// (Local) build only: katakana English is asked of book-translator's own list first (see isLocalBuild).
 // Fault tolerance: every request has a deadline; endpoints that fail cool down instead of being
 // dropped; phrases that fail are retried with back-off; unalignable batches are split in halves;
 // text inside any other <ruby>/<rt> (e.g. the Nom reading of zoopdog-nom-ruby) is never touched.
@@ -78,11 +80,13 @@
 
     // GM_xmlhttpRequest first (it ignores the page's CSP); when it is missing or fails (a denied @connect, a
     // manager that errors), fetch() is tried as well, so one broken transport does not silence the script.
-    function request(url) {
+    function request(url, timeoutMs, body) {
+        var deadline = timeoutMs || REQUEST_TIMEOUT_MS;
+        var post = typeof body === 'string';
         function viaFetch() {
             return new Promise(function (resolve, reject) {
-                var timer = setTimeout(function () { reject(new Error('timeout')); }, REQUEST_TIMEOUT_MS);
-                fetch(url).then(function (response) {
+                var timer = setTimeout(function () { reject(new Error('timeout')); }, deadline);
+                fetch(url, post ? { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' } } : undefined).then(function (response) {
                     if (!response.ok) throw new Error('HTTP ' + response.status);
                     return response.text();
                 }).then(function (text) { clearTimeout(timer); resolve(text); },
@@ -100,9 +104,11 @@
             };
             try {
                 gm({
-                    method: 'GET',
+                    method: post ? 'POST' : 'GET',
                     url: url,
-                    timeout: REQUEST_TIMEOUT_MS,
+                    data: post ? body : undefined,
+                    headers: post ? { 'Content-Type': 'application/json' } : undefined,
+                    timeout: deadline,
                     onload: function (response) {
                         if (response.status >= 200 && response.status < 300) resolve(response.responseText);
                         else failed(new Error('HTTP ' + response.status));
@@ -580,21 +586,23 @@
     var cacheDirty = false;
     var cacheTimer = 0;
 
-    function storageRead() {
+    function storageRead(key) {
+        key = key || CACHE_KEY;
         try {
             if (typeof GM_getValue === 'function') {
-                var value = GM_getValue(CACHE_KEY, '');
+                var value = GM_getValue(key, '');
                 if (value) return String(value);
             }
         } catch (ignored) { /* try the page storage */ }
-        try { return window.localStorage.getItem(CACHE_KEY) || ''; } catch (ignored) { return ''; }
+        try { return window.localStorage.getItem(key) || ''; } catch (ignored) { return ''; }
     }
 
-    function storageWrite(text) {
+    function storageWrite(text, key) {
+        key = key || CACHE_KEY;
         try {
-            if (typeof GM_setValue === 'function') { GM_setValue(CACHE_KEY, text); return; }
+            if (typeof GM_setValue === 'function') { GM_setValue(key, text); return; }
         } catch (ignored) { /* try the page storage */ }
-        try { window.localStorage.setItem(CACHE_KEY, text); } catch (ignored) { /* full or blocked: no cache */ }
+        try { window.localStorage.setItem(key, text); } catch (ignored) { /* full or blocked: no cache */ }
     }
 
     function cacheable(key) {
@@ -688,6 +696,93 @@
         });
     }
 
+    // ----- the project's own katakana English (the (Local) build only) -----------------------------
+    // book-translator keeps the English of the katakana words it has met (JMdict loanwords, JMnedict names, what
+    // the furigana, Jisho and the danmaku learned: memory/japanese_loanword_learned.csv) and serves it on
+    // :8770. It is asked FIRST; only the words it does not know go on to Google, which is not stable. The
+    // release build has no @connect for 127.0.0.1 and never asks. A server that is down costs one short
+    // request, then the build leaves it alone for a minute.
+    var LOCAL_LOANWORD_URL = 'http://127.0.0.1:8770/v1/zoopdog/ja-loanword';
+    var LOCAL_TIMEOUT_MS = 3000;
+    var LOCAL_COOLDOWN_MS = 60000;
+    var localDownUntil = 0;
+    function isLocalBuild() {
+        try { return typeof GM_info === 'object' && /\(Local\)/.test(GM_info.script.name); } catch (ignored) { return false; }
+    }
+
+    // Resolves to {phrase: english} (empty when the server is off, unreachable or knows none of them).
+    function localEnglish(phrases) {
+        if (!phrases.length || !isLocalBuild() || localDownUntil > Date.now()) return Promise.resolve({});
+        return request(LOCAL_LOANWORD_URL + buildQueryString({ words: JSON.stringify(phrases) }), LOCAL_TIMEOUT_MS)
+            .then(function (text) {
+                var known = JSON.parse(text).english || {};
+                var out = {};
+                phrases.forEach(function (phrase) {
+                    if (typeof known[phrase] === 'string' && known[phrase]) out[phrase] = known[phrase];
+                });
+                return out;
+            }, function () {
+                localDownUntil = Date.now() + LOCAL_COOLDOWN_MS;
+                return {};
+            });
+    }
+
+    // ----- the list built into this script ---------------------------------------------------------
+    // book-translator's japanese_loanword_learned.csv as it was when this script was built (scripts/
+    // build-cjk-ruby-userscript.js reads the one copy in book-translator): every build has it, no server needed.
+    var JA_LOANWORDS_JSON = __ZOOPDOG_JA_LOANWORDS__;
+    var embeddedWords = null;
+    function embeddedEnglish(phrase) {
+        if (!embeddedWords) {
+            try { embeddedWords = JSON.parse(JA_LOANWORDS_JSON); } catch (ignored) { embeddedWords = {}; }
+        }
+        return Object.prototype.hasOwnProperty.call(embeddedWords, phrase) ? String(embeddedWords[phrase]) : '';
+    }
+
+    // ----- Google's English for words the project does not know: queued, then submitted for review -----
+    // (the (Local) build only). Kept in the manager's storage so it survives pages and a server that is off, and
+    // sent to POST /v1/zoopdog/ja-loanword/review, which queues it (never trusted straight away) for review.
+    var REVIEW_KEY = 'zoopdogCjkReview:v1';
+    var LOCAL_REVIEW_URL = 'http://127.0.0.1:8770/v1/zoopdog/ja-loanword/review';
+    var REVIEW_BATCH = 100;
+    var REVIEW_DELAY_MS = 2000;
+    var reviewTimer = 0;
+    function readReview() {
+        try {
+            var map = JSON.parse(storageRead(REVIEW_KEY) || '{}');
+            return map && typeof map === 'object' && !Array.isArray(map) ? map : {};
+        } catch (ignored) { return {}; }
+    }
+    function scheduleReview(delay) {
+        if (!reviewTimer) reviewTimer = setTimeout(flushReview, delay);
+    }
+    function queueReview(phrase, english) {
+        if (!isLocalBuild() || english === phrase) return;
+        var pending = readReview();
+        if (pending[phrase]) return;
+        pending[phrase] = english;
+        storageWrite(JSON.stringify(pending), REVIEW_KEY);
+        scheduleReview(REVIEW_DELAY_MS);
+    }
+    function flushReview() {
+        reviewTimer = 0;
+        var pending = readReview();
+        var words = Object.keys(pending).slice(0, REVIEW_BATCH);
+        if (!words.length) return;
+        if (localDownUntil > Date.now()) { scheduleReview(LOCAL_COOLDOWN_MS); return; }
+        var batch = {};
+        words.forEach(function (word) { batch[word] = pending[word]; });
+        request(LOCAL_REVIEW_URL, LOCAL_TIMEOUT_MS, JSON.stringify({ items: batch })).then(function () {
+            var rest = readReview();
+            words.forEach(function (word) { delete rest[word]; });
+            storageWrite(JSON.stringify(rest), REVIEW_KEY);
+            if (Object.keys(rest).length) scheduleReview(REVIEW_DELAY_MS);
+        }, function () {
+            localDownUntil = Date.now() + LOCAL_COOLDOWN_MS;
+            scheduleReview(LOCAL_COOLDOWN_MS); // still stored: submitted when the server is back
+        });
+    }
+
     function fetchLabels(kind, phrases) {
         return limited(function () { return fetchLabelsNow(kind, phrases); });
     }
@@ -761,7 +856,36 @@
         retryState.set(key, state);
     }
 
+    // The project's own English is settled first and for good, so a Google that is down or throttled (the reason
+    // for these lists) never holds it back. 1) The list built into this script (every build, no network); 2) the
+    // server's list (the (Local) build); 3) what is left goes to Google, and in the (Local) build Google's answers
+    // are queued for the project's review.
     function translateChunk(kind, phrases) {
+        if (kind !== 'english') return translateRemote(kind, phrases);
+        phrases.forEach(function (phrase) { inflight.add(keyOf(kind, phrase)); });
+        var known = {};
+        phrases.forEach(function (phrase) {
+            var english = embeddedEnglish(phrase);
+            if (english) known[phrase] = english;
+        });
+        var unknown = phrases.filter(function (phrase) { return !known[phrase]; });
+        return localEnglish(unknown).then(function (local) {
+            Object.keys(local).forEach(function (phrase) { known[phrase] = local[phrase]; });
+            phrases.forEach(function (phrase) {
+                var key = keyOf(kind, phrase);
+                if (!known[phrase]) { inflight.delete(key); return; }
+                inflight.delete(key);
+                retryState.delete(key);
+                labels.set(key, known[phrase]);
+                remember(key, known[phrase]);
+                flushEntry(key);
+            });
+            var rest = phrases.filter(function (phrase) { return !known[phrase]; });
+            return rest.length ? translateRemote(kind, rest) : undefined;
+        });
+    }
+
+    function translateRemote(kind, phrases) {
         var epoch = interruptions;
         phrases.forEach(function (phrase) { inflight.add(keyOf(kind, phrase)); });
         // Show the local romaji right away: a slow phone link can take a minute to fail over every endpoint, and
@@ -784,6 +908,7 @@
                 if (kind === 'english' && label === phrase) label = '';
                 labels.set(key, label); // '' = nothing to say; never ask again
                 remember(key, label);
+                if (kind === 'english' && label) queueReview(phrase, label);
                 flushEntry(key);
             });
         }, function (error) {
@@ -792,8 +917,8 @@
                 // Split in halves: a single phrase always aligns with its own answer.
                 var middle = Math.ceil(phrases.length / 2);
                 return Promise.all([
-                    translateChunk(kind, phrases.slice(0, middle)),
-                    translateChunk(kind, phrases.slice(middle))
+                    translateRemote(kind, phrases.slice(0, middle)),
+                    translateRemote(kind, phrases.slice(middle))
                 ]);
             }
             noteError(kind, error);
@@ -807,7 +932,10 @@
         });
     }
 
+    var reviewKicked = false;
     function translatePending() {
+        // Words queued on an earlier page (or while the server was off) are submitted now.
+        if (!reviewKicked) { reviewKicked = true; if (isLocalBuild() && Object.keys(readReview()).length) scheduleReview(REVIEW_DELAY_MS); }
         try {
             doc.documentElement.dataset.zoopdogCjkStatus = 'build=diag2 converter=' + converterStage +
                 ' queued=' + queue.size + ' inflight=' + inflight.size + ' labels=' + labels.size;

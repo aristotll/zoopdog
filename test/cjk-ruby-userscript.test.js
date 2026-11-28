@@ -349,3 +349,95 @@ test('the CJK Ruby rescan timer stays short after a page event that queues work'
   run.rescanEvent();
   assert.deepEqual(run.delays(), [500]);
 });
+
+test('only the (Local) build may reach the book-translator server for katakana English, and asks it before Google', () => {
+  const [release, local] = VARIANTS.map((variant) => buildUserscript(variant));
+  assert.doesNotMatch(release, /^\/\/ @connect\s+127\.0\.0\.1$/m, 'the release build never asks for localhost');
+  assert.match(local, /^\/\/ @connect\s+127\.0\.0\.1$/m);
+  for (const source of [release, local]) {
+    assert.match(source, /\/v1\/zoopdog\/ja-loanword/, 'one runtime: the (Local) name decides at run time');
+    assert.match(source, /GM_info\.script\.name/);
+  }
+  const body = local.split('// ==/UserScript==')[1];
+  assert.ok(body.indexOf('localEnglish(unknown).then') < body.indexOf('return rest.length ? translateRemote(kind, rest)'),
+    'the project\'s own words come first; only the unknown ones go to Google');
+  assert.match(body, /localDownUntil = Date\.now\(\) \+ LOCAL_COOLDOWN_MS/, 'a server that is off is left alone for a while');
+});
+
+// A fake userscript manager: the project's server (`known`), Google (`google`) and a log of every request.
+async function katakanaPage(t, {scriptName, html, known = {}, google = {}, serverUp = true}, check) {
+  await withCjkPage(t, `<body><p>${html}</p></body>`, 'https://example.test/', async (w, start) => {
+    const asked = [];
+    const reviews = [];
+    w.GM_info = {script: {name: scriptName}};
+    w.GM_xmlhttpRequest = (details) => {
+      asked.push({method: details.method, url: details.url});
+      if (details.url.startsWith('http://127.0.0.1:8770/')) {
+        if (!serverUp) { details.onerror(); return; }
+        if (details.method === 'POST') {
+          reviews.push(JSON.parse(details.data).items);
+          details.onload({status: 200, responseText: '{"queued":1}'});
+          return;
+        }
+        const words = JSON.parse(new URL(details.url).searchParams.get('words'));
+        const english = Object.fromEntries(words.filter((word) => known[word]).map((word) => [word, known[word]]));
+        details.onload({status: 200, responseText: JSON.stringify({english})});
+        return;
+      }
+      const q = (new URL(details.url).searchParams.get('q') || '').split('\n');
+      const items = q.filter((word) => google[word]).map((word) => [google[word], word]);
+      if (items.length) details.onload({status: 200, responseText: JSON.stringify([items])});
+      else details.onerror();
+    };
+    w.fetch = () => Promise.reject(new Error('offline'));
+    start();
+    await sleep(1500);
+    await check(w, {asked, reviews});
+  }, VARIANTS[scriptName.includes('(Local)') ? 1 : 0]);
+}
+
+const englishOf = (w, word) => [...w.document.querySelectorAll('ruby.zd-cjk-ruby')]
+  .find((ruby) => ruby.firstChild.textContent === word)?.querySelector('rt')?.dataset.rt;
+
+test('the release build has the project\'s katakana English built in: no server and no Google for those words', async (t) => {
+  const {readJaLoanwords} = require('../scripts/build-cjk-ruby-userscript');
+  const [word, english] = Object.entries(readJaLoanwords())[0];
+  await katakanaPage(t, {scriptName: 'Zoopdog CJK Ruby', html: word}, (w, {asked}) => {
+    assert.equal(englishOf(w, word), english);
+    assert.equal(asked.length, 0, 'nothing was requested');
+  });
+});
+
+test('(Local): the server is asked for words the build lacks, and only the rest goes to Google', async (t) => {
+  await katakanaPage(t, {
+    scriptName: 'Zoopdog CJK Ruby (Local)', html: 'ゾゾアア ゾゾイイ',
+    known: {ゾゾアア: 'Zozo A'}, google: {ゾゾイイ: 'Zozo I'}
+  }, (w, {asked}) => {
+    assert.equal(englishOf(w, 'ゾゾアア'), 'Zozo A', 'the project answered');
+    assert.equal(englishOf(w, 'ゾゾイイ'), 'Zozo I', 'Google answered the unknown word');
+    const google = asked.filter((request) => request.url.includes('translate.g'));
+    assert.ok(google.every((request) => !decodeURIComponent(request.url).includes('ゾゾアア')), 'a known word never reaches Google');
+  });
+});
+
+test('(Local): Google\'s English is submitted for review, and kept while the server is off', async (t) => {
+  const page = {scriptName: 'Zoopdog CJK Ruby (Local)', html: 'ゾゾイイ', google: {ゾゾイイ: 'Zozo I'}};
+  await katakanaPage(t, page, async (w, {reviews}) => {
+    await sleep(2500);
+    assert.deepEqual(reviews, [{ゾゾイイ: 'Zozo I'}], 'queued for the review, once');
+    assert.equal(w.localStorage.getItem('zoopdogCjkReview:v1'), '{}', 'cleared once the server took it');
+  });
+  await katakanaPage(t, {...page, serverUp: false}, async (w, {reviews}) => {
+    await sleep(2500);
+    assert.equal(reviews.length, 0);
+    assert.equal(JSON.parse(w.localStorage.getItem('zoopdogCjkReview:v1')).ゾゾイイ, 'Zozo I', 'kept for later');
+  });
+});
+
+test('the release build never asks the local server nor queues anything for review', async (t) => {
+  await katakanaPage(t, {scriptName: 'Zoopdog CJK Ruby', html: 'ゾゾイイ', known: {ゾゾイイ: 'x'}, google: {ゾゾイイ: 'Zozo I'}}, async (w, {asked}) => {
+    await sleep(2500);
+    assert.ok(asked.every((request) => !request.url.startsWith('http://127.0.0.1')));
+    assert.equal(w.localStorage.getItem('zoopdogCjkReview:v1'), null);
+  });
+});
