@@ -452,9 +452,12 @@ and Google after it. Never add another katakana lookup here: extend that chain.
 
 The public popup userscript sends queued review entries to the reader in UTF-8 JSON batches of at most 1 MiB. It removes each batch from GM storage only after the reader confirms every entry as added or already present. A failed batch stays queued and can be retried.
 
-## The server refuses writes from other web pages (2026-12-02 plan, P0-1)
+## The server refuses writes from other web pages and machines (2026-12-02 plan, P0-1)
 
-book-translator's `:8770` now answers `403` to a `POST/PUT/PATCH/DELETE` whose browser `Origin` is not the server's own
-page, or whose `Host` is not a LAN name (see `AGENTS-book-server.md` there). The userscript sends its calls with
-`GM_xmlhttpRequest`, which carries no foreign `Origin`, and `/v1/zoopdog/speak` is exempt (it answers CORS). A new
-runtime call that uses `fetch` from a web page to a non-speak write route would be refused: use `GM_xmlhttpRequest`.
+book-translator's `:8770` answers `403` to a `POST/PUT/PATCH/DELETE` whose browser `Origin` is not the server's own page, or
+whose `Host` is not a LAN name; routes that delete data or change settings (`/v1/settings`, `/v1/eudic/delete`,
+`/v1/jav/library/delete-files`, `/shops/api/books-delete`, `DELETE /v1/bookmarks`) also need `X-Control-Token` unless the
+caller is the Mac itself (see `AGENTS-book-server.md` there; the Mac reads the token at `GET /v1/control-token`). The
+userscript runs in the Mac's browser and sends its calls with `GM_xmlhttpRequest` (no foreign `Origin`), and
+`/v1/zoopdog/speak` is exempt (it answers CORS). A runtime call from a web page with `fetch` to a non-speak write route would
+be refused: use `GM_xmlhttpRequest`. Test: `test/local-mode-write-contract.test.js`.
