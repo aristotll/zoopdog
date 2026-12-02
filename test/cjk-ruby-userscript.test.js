@@ -436,6 +436,7 @@ test('the embedded katakana list is only katakana -> English: the src column nev
     const source = buildUserscript(variant);
     const embedded = source.split('var JA_LOANWORDS_JSON = ')[1].split('\n')[0];
     assert.equal(JSON.parse(JSON.parse(embedded.replace(/;$/, ''))).アイアン, words.アイアン);
-    assert.doesNotMatch(embedded, /wikipedia|jisho|google|wiktionary|src/);
+    // Source markers only: a learned gloss may legitimately say "google map".
+    assert.doesNotMatch(embedded, /wikipedia\.org|jisho\.org|wiktionary\.org|\bsrc\b/);
   }
 });
