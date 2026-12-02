@@ -275,11 +275,11 @@ Mỗi mục chỉ xong khi có test hỏng trên mã cũ và đạt trên mã m�
 
 - **Xong:** P0-2 (31 chỗ `with sqlite3.connect` đổi sang `sqlite_connection`, guard `tests/test_no_bare_sqlite_with.py`), P1-7 (ghim `ebooklib~=0.20.0`), P1-8 (test không còn phụ thuộc thứ tự luồng), P3 mypy `deprecated`, duplicate-body `page`/`_page`, P1-4 (`describeBuilt` + `test/dicts/built-rule.spec.ts`), P1-5 (`master` đã ở HEAD).
 - **Xong một phần:** P0-1 — `cross_site_write_refused` (Origin/Host) ở `_dispatch_extra`; còn token chung cho route nguy hiểm và `limit` của `_read_body` (P2-2).
-- **Chưa làm:** P1-6 (151 cặp gloss cần duyệt qua `/add-chu-nom`, không nới baseline), phần còn lại của P1-1 (tách gói HelloTalk, ratchet lint/type, chỉ mục script), P2-1…P2-7, P3 còn lại.
+- **Chưa làm:** P1-6 (151 cặp gloss cần duyệt qua `POST /v1/nom/entries` của book-translator, không nới baseline), phần còn lại của P1-1 (tách gói HelloTalk, ratchet lint/type, chỉ mục script), P2-1…P2-7, P3 còn lại.
 
 ## Trạng thái cuối phiên (02/12)
 
 - **Xong thêm:** tách `hellotalk_chats` và các route JAV thành context dataclass + `functools.partial`; hết vượt ngưỡng kích thước (850) và hotspot hàm; `PLR0912` hạ 25 → 24; online-dict có `setPlayUnit`, `tsconfig.strict-base.json` (`typecheck:strict`); zoopdog có test gloss độc hại, quy tắc lint `innerHTML` và `docs/plans/` cho các kế hoạch cũ.
-- **Còn mở:** P1-6 (151 cặp gloss, cần duyệt `/add-chu-nom`), P2-7 (kích thước/thời gian parse userscript), `PLR0913` (+42), P2-1 (gộp gói), rà soát `except Exception`, dọn nhánh `claude/*`, ESLint cho `src/dicts/base`, ratchet đếm `any`, lỗi `E402/E501/F821` thuộc phiên khác.
+- **Còn mở:** P1-6 (151 cặp gloss, cần duyệt qua `POST /v1/nom/entries` của book-translator), P2-7 (kích thước/thời gian parse userscript), `PLR0913` (+42), P2-1 (gộp gói), rà soát `except Exception`, dọn nhánh `claude/*`, ESLint cho `src/dicts/base`, ratchet đếm `any`, lỗi `E402/E501/F821` thuộc phiên khác.
 - **Chưa kiểm chứng:** các lỗi jest `controls.4` của online-dict (không chạy jest theo yêu cầu của người dùng).
 - **Bổ sung cuối:** ratchet `any` của online-dict (`yarn any:check`, 1333 trong 284 tệp); `E402`/`E501` của book-translator về giới hạn; `pantayun_sync` ghi log lỗi adopt thay vì nuốt. Rà soát `except Exception` (230 chỗ, 11 chỗ `pass` im lặng): các chỗ đã đọc là fallback best-effort có chú thích, giữ nguyên. Chưa xóa nhánh `claude/*` (một số đang là worktree của phiên khác). P2-7 cần quyết định kiến trúc (tra cứu qua :8770 hoặc `@resource` nén) và đo trên thiết bị, nên để cho phiên riêng. `PLR0913` (+42) đã có thẻ nhiệm vụ riêng.

@@ -20,8 +20,8 @@
 // genuine: a hand-maintained `explain` value that just restates an existing vnedict2.json gloss
 // in different, unpredictable English (real synonymy, not a fixed spelling pattern, so
 // `dictionary-identity.js` cannot safely auto-fold them without risking real false merges
-// elsewhere). Fixing that content is a data-curation job for the `/add-chu-nom` workflow (per
-// AGENTS.md, `user_nom_entries/` is never hand-edited outside it), not something this test can
+// elsewhere). Fixing that content is a data-curation job (entries are saved through book-translator's
+// `POST /v1/nom/entries`, never by hand-editing `user_nom_entries/`), not something this test can
 // or should do by rewriting the algorithm further.
 //
 // So instead of asserting zero findings -- which would fail on that entire pre-existing backlog
