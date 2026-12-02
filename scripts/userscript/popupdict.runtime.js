@@ -70,6 +70,8 @@ __ZOOPDOG_RUNTIME_SOURCES__
     }
   })();
   var ZOO_MAX_WORDS = __ZOOPDOG_MAX_WORDS__;
+  // True in the -local build: the dictionary is not embedded, `zooLocal.lookup` asks the reader server.
+  var ZOO_SERVER_LOOKUP = __ZOOPDOG_SERVER_LOOKUP__;
 
   var ZOO_SETTINGS = {
     cjkDefinitionLineLength: 18,
@@ -378,7 +380,21 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
       clearActiveResult();
       oldWord = origin.word;
-      var lookup = lookupContext(origin.context);
+      var word = origin.word;
+      if (ZOO_SERVER_LOOKUP && zooLocal) {
+        // The -local build has no embedded dictionary: ask the reader server. The answer is shown
+        // only if the pointer is still on the same word (a later hover changed `oldWord`).
+        zooLocal.lookup(origin.context, function(found) {
+          if (oldWord !== word) return;
+          showLookup(found, origin, mouse);
+        });
+        return true;
+      }
+      showLookup(lookupContext(origin.context), origin, mouse);
+      return true;
+    }
+
+    function showLookup(lookup, origin, mouse) {
       if (!lookup) {
         noteHover(ZOO_DEBUG
           ? 'nolookup word=' + JSON.stringify(origin.word) + ' ctx=' + JSON.stringify(String(origin.context).slice(0, 60)) + ' keys=' + ZOO_KEY_COUNT
@@ -386,7 +402,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
         window.setTimeout(function() {
           oldWord = null;
         }, ZOO_SETTINGS.oldWordResetMs);
-        return true;
+        return;
       }
 
       highlighter.on(origin.node, origin.begin, lookup.wordCount);
@@ -402,8 +418,6 @@ __ZOOPDOG_RUNTIME_SOURCES__
       window.setTimeout(function() {
         oldWord = null;
       }, ZOO_SETTINGS.oldWordResetMs);
-
-      return true;
     }
 
     window.addEventListener('resize', function() {

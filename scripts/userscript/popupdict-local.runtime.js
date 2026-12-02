@@ -13,6 +13,7 @@
   // the declaration; the core code tests `zooLocal` instead of probing each function with typeof.
   zooLocal = {
     renderActions: zooRenderLocalActions,
+    lookup: zooServerLookup,
     probe: zooProbeLocalMode,
     wireSelectionBar: zooWireSelectionBar,
     openNomModal: zooOpenNomModal,

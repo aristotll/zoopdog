@@ -10,6 +10,7 @@ const {applyUserNomOrderToDefinitions} = require('./user-nom-order');
 const {loadChunomLayer} = require('./chunom-standard-layer');
 const {CJK_PATTERN: cjkPattern} = require('./lib/cjk');
 const {readJson} = require('./lib/sources');
+const {atomicWrite} = require('./lib/fsutil');
 const {groupEntries} = require('./lib/dictionary-identity');
 const repoPaths = require('./lib/paths');
 const {
@@ -150,7 +151,16 @@ const LOCAL_GRANT_LINES = '\n' + [
   '// @connect     localhost'
 ].join('\n');
 
+// The -local build embeds no dictionary: its popup asks the book-translator server
+// (GET /v1/zoopdog/lookup, docs/local-mode.md), which reads this file. The public build still embeds
+// the whole dictionary. The file is the finished `{maxWords, dictionary}` the server matches against.
+function writeLocalDictionary(dictionary, maxWords) {
+  atomicWrite(repoPaths.absolute.popupLocalDictionary, JSON.stringify({maxWords, dictionary}));
+}
+
 function buildUserscript(dictionary, maxWords, runtimeSources, variant) {
+  // Only the -local build asks the server; `variant.serverLookup === false` embeds the dictionary anyway (tests).
+  const serverLookup = variant.localMode && variant.serverLookup !== false;
   const css = variant.localMode
     ? readRuntime('popupdict.css') + '\n' + readRuntime('popupdict-local.css')
     : readRuntime('popupdict.css');
@@ -161,7 +171,8 @@ function buildUserscript(dictionary, maxWords, runtimeSources, variant) {
   return renderRuntime(readRuntime('popupdict.runtime.js'), {
     '"__ZOOPDOG_CSS__"': JSON.stringify(css),
     '__ZOOPDOG_RUNTIME_SOURCES__': runtimeSources,
-    '{"__ZOOPDOG_DICTIONARY__": true}': jsonStringLiteral(dictionary),
+    '{"__ZOOPDOG_DICTIONARY__": true}': jsonStringLiteral(serverLookup ? {} : dictionary),
+    '__ZOOPDOG_SERVER_LOOKUP__': String(serverLookup),
     '__ZOOPDOG_MAX_WORDS__': maxWords,
     '__ZOOPDOG_KEY_COUNT__': Object.keys(dictionary).length,
     '__ZOOPDOG_NAME_SUFFIX__': variant.nameSuffix,
@@ -201,6 +212,7 @@ function main(argv = process.argv.slice(2)) {
   const {dictionary, maxWords, userNomEntries, userNomOrder, chunomOrderCount} = buildFullDictionary();
 
   for (const variant of variants) {
+    if (variant.localMode) writeLocalDictionary(dictionary, maxWords);
     const targetPath = repoPaths.absolute[variant.targetKey];
     const runtimeSources = readRuntimeSources(variant.localMode);
     const {version, changed} = writeVersionedUserscript(
@@ -232,6 +244,7 @@ module.exports = {
   isCjkDefinition,
   readRuntimeSources,
   buildUserscript,
+  writeLocalDictionary,
   buildFullDictionary,
   VARIANTS,
   main

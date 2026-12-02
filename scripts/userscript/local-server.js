@@ -45,6 +45,16 @@
   function zooGetJSON(path, params, timeout) { return zooHttpRequest('GET', path, params, undefined, timeout); }
   function zooPost(path, params) { return zooHttpRequest('POST', path, params); }
 
+  // The -local popup's dictionary lives on the reader server (GET /v1/zoopdog/lookup), not in this
+  // script. `done(found)` gets `{key, wordCount, results}` or null (no match, or the server is down).
+  function zooServerLookup(context, done) {
+    zooGetJSON('/v1/zoopdog/lookup', {context: String(context || '')}).then(function(found) {
+      done(found && found.results ? found : null);
+    }, function() {
+      done(null);
+    });
+  }
+
   // The -local build only ever ships to a machine that is actively running
   // the book-translator reader server for local-mode development -- unlike
   // the github-hosted build, nobody installs it without that server. A

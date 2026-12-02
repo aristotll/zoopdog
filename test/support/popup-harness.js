@@ -57,6 +57,10 @@ function createPopupHarness({
   // A frame (window.top is another window) of this size; the top window by default.
   frame = null,
   localMode = false,
+  // The -local build asks the reader server for words (GM_xmlhttpRequest stub `serverAnswer(context)`); off
+  // by default so the hover tests keep a synchronous, embedded fixture dictionary.
+  serverLookup = false,
+  serverAnswer = () => null,
   // A window with requestIdleCallback (callbacks are queued, never run by themselves); without it
   // the runtime's setTimeout fallback is what gets recorded.
   idleCallbacks = false
@@ -142,9 +146,15 @@ function createPopupHarness({
     window.requestAnimationFrame = (callback) => { frames.push(callback); return frames.length; };
   }
 
+  const requests = []; // every GM_xmlhttpRequest the runtime sent
+  sandbox.GM_xmlhttpRequest = (details) => {
+    requests.push(details);
+    const query = new URL(details.url).searchParams;
+    details.onload({status: 200, responseText: JSON.stringify(serverAnswer(query.get('context')) || {})});
+  };
   const context = vm.createContext(sandbox);
   const source = buildUserscript(dictionary, maxWords, readRuntimeSources(localMode), {
-    targetKey: localMode ? 'popupLocalUserscript' : 'popupUserscript', nameSuffix: localMode ? ' (Local)' : '', localMode
+    targetKey: localMode ? 'popupLocalUserscript' : 'popupUserscript', nameSuffix: localMode ? ' (Local)' : '', localMode, serverLookup
   });
   vm.runInContext(source, context);
 
@@ -161,6 +171,7 @@ function createPopupHarness({
 
   return {
     calls,
+    requests,
     parsed,
     state,
     context,

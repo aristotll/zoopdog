@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const {createPopupHarness} = require('./support/popup-harness');
 
 const runtimePath = path.join(__dirname, '..', 'scripts', 'userscript', 'popupdict-local.runtime.js');
 // popupdict-local.runtime.js was split verbatim into these fragments, concatenated in this order
@@ -1216,4 +1217,25 @@ test('Bing Copilot response iframe has a citation-aware layout', () => {
   assert.equal(frame?.id, 'bing-copilot-frame');
   assert.equal(frame.scope, 'a[href]');
   assert.equal(context.zooSearchEngineFor({hostname: 'www.bing.com', pathname: '/search', search: '?q=abc'}).id, 'bing');
+});
+
+test('local build: the popup asks the reader server and embeds no dictionary', async () => {
+  const harness = createPopupHarness({
+    localMode: true,
+    serverLookup: true,
+    serverAnswer: (context) => ({key: 'bạn', wordCount: 1, results: [[['bạn'], [['friend', '']]]], context})
+  });
+  assert.equal(harness.source.includes('"bạn"'), false, 'no dictionary text in the script');
+  harness.pointerMove(5, 5);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(harness.requests.length, 1);
+  assert.match(harness.requests[0].url, /\/v1\/zoopdog\/lookup\?context=/);
+  assert.equal(harness.lastHover, 'shown');
+});
+
+test('local build: a miss from the server shows nothing', async () => {
+  const harness = createPopupHarness({localMode: true, serverLookup: true});
+  harness.pointerMove(5, 5);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(harness.lastHover, 'nolookup');
 });

@@ -51,6 +51,12 @@
       "response": "candidates or server-rendered rows (a failing channel's row may carry actions: a list of label, path, params) and engines"
     },
     {
+      "method": "GET",
+      "path": "/v1/zoopdog/lookup",
+      "request": "query context (the text from the hovered word on)",
+      "response": "{} when nothing matches, else {key, wordCount, results}; HTTP 503 when the dictionary file is missing"
+    },
+    {
       "method": "POST",
       "path": "/v1/zoopdog/speak",
       "request": "JSON text and confirm",

@@ -461,3 +461,13 @@ caller is the Mac itself (see `AGENTS-book-server.md` there; the Mac reads the t
 userscript runs in the Mac's browser and sends its calls with `GM_xmlhttpRequest` (no foreign `Origin`), and
 `/v1/zoopdog/speak` is exempt (it answers CORS). A runtime call from a web page with `fetch` to a non-speak write route would
 be refused: use `GM_xmlhttpRequest`. Test: `test/local-mode-write-contract.test.js`.
+
+## The (Local) popup asks the server for words
+
+The `(Local)` popup userscript embeds no dictionary (it was ~6 MB of script text per page load). On hover it sends
+`GET /v1/zoopdog/lookup?context=<text from the hovered word on>` to the reader server and shows the answer
+(`{key, wordCount, results}`; `{}` for no match) only if the pointer is still on the same word. The server reads
+`zd-extension/db_src/popup_local_dictionary.json` (`{maxWords, dictionary}`, git-ignored), written by
+`make rebuild-local-userscripts` next to the userscript and found through the server's `--nom-data` directory; it reloads
+the file when it changes and answers `503` while the file is missing. The public (GitHub-hosted) build is unchanged and
+still embeds the whole dictionary. The route and its tests live in book-translator (`scripts/reader/popup_lookup.py`).
