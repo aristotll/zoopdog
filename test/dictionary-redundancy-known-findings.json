@@ -5,14 +5,54 @@
     "defB": "Stone stele"
   },
   {
+    "key": "buông ra",
+    "defA": "to let out, release",
+    "defB": "let go;release"
+  },
+  {
     "key": "buốt",
     "defA": "feeling a sharp pain, feeling a biting cold",
     "defB": "sharp, biting, cutting"
   },
   {
+    "key": "bài luận",
+    "defA": "composition, essay, dissertation",
+    "defB": "the/essay article"
+  },
+  {
+    "key": "bài thuốc",
+    "defA": "prescription",
+    "defB": "remedy/medicine/prescription/cure/antidote"
+  },
+  {
     "key": "bài viết",
     "defA": "newspaper article",
     "defB": "Article"
+  },
+  {
+    "key": "bài văn",
+    "defA": "a piece of poetry, text, composition, essay",
+    "defB": "composition/compositionally/posts/articles"
+  },
+  {
+    "key": "bài văn",
+    "defA": "a piece of poetry, text, composition, essay",
+    "defB": "the/article essay"
+  },
+  {
+    "key": "bánh quy",
+    "defA": "biscuit",
+    "defB": "cookie; biscuit; cracker"
+  },
+  {
+    "key": "báo trước",
+    "defA": "to forewarn, warn, alert, give advance notice, predict",
+    "defB": "notice/announce/notify/warn/inform/pay in advance"
+  },
+  {
+    "key": "báo trước",
+    "defA": "to forewarn, warn, alert, give advance notice, predict",
+    "defB": "prepayment/premonitory/notice/advance/foreboding/forewarn/herald/precursors/newsletter/foretell"
   },
   {
     "key": "bèo nhật bản",
@@ -23,6 +63,21 @@
     "key": "bình lặng",
     "defA": "peaceful, quiet",
     "defB": "Quiet and peaceful"
+  },
+  {
+    "key": "bôi đen",
+    "defA": "black",
+    "defB": "blackening/blacking/highlight/smear"
+  },
+  {
+    "key": "bù trừ",
+    "defA": "to balance, complement, compensate, make up for",
+    "defB": "clearing/offsetting/compensate/clearance/excepted/compensation/subtract/minus/reconciliation/deduct"
+  },
+  {
+    "key": "bơi bướm",
+    "defA": "butterfly (stroke)",
+    "defB": "Butterfly swimming"
   },
   {
     "key": "bước vào",
@@ -65,6 +120,11 @@
     "defB": "Anyone who"
   },
   {
+    "key": "bất cứ khi nào",
+    "defA": "whenever (something happens)",
+    "defB": "Anytime/Whenever"
+  },
+  {
     "key": "bầu",
     "defA": "friend, pal",
     "defB": "to become friendly"
@@ -75,9 +135,24 @@
     "defB": "Must have"
   },
   {
+    "key": "bị giam giữ",
+    "defA": "to be confined, imprisoned",
+    "defB": "detained/detention/incarcerated/imprisoned/locked"
+  },
+  {
+    "key": "bị kết tội",
+    "defA": "to be accused, charged",
+    "defB": "convicted/condemned/accused/charged/guilty"
+  },
+  {
     "key": "bị thương nặng",
     "defA": "to be seriously wounded, injured",
     "defB": "Severely/badly injured"
+  },
+  {
+    "key": "bị vỡ",
+    "defA": "to be broken, ruptured",
+    "defB": "broken/burst/ruptured/broke"
   },
   {
     "key": "bị đau",
@@ -103,6 +178,11 @@
     "key": "bộ tài chính",
     "defA": "Ministry of Finance",
     "defB": "Ministry of Finance"
+  },
+  {
+    "key": "cao hơn nữa",
+    "defA": "(even) higher, (even) more",
+    "defB": "even/and/further higher"
   },
   {
     "key": "cha bề trên",
@@ -140,6 +220,11 @@
     "defB": "Local Government"
   },
   {
+    "key": "chưng cất",
+    "defA": "to distill",
+    "defB": "distillation/distill distillation"
+  },
+  {
     "key": "chạy đua",
     "defA": "to compete, race",
     "defB": "To run a race"
@@ -175,6 +260,11 @@
     "defB": "foliage/branch/leaves/twig/leaf"
   },
   {
+    "key": "cào bằng",
+    "defA": "level",
+    "defB": "leveling/shave/rake/balanced/equal/egalitarianism/equalizing"
+  },
+  {
     "key": "cá nhân tôi",
     "defA": "personally (I feel, think, etc)",
     "defB": "I personally"
@@ -198,6 +288,16 @@
     "key": "câu trả lời",
     "defA": "answer, reply",
     "defB": "Answer"
+  },
+  {
+    "key": "còng tay",
+    "defA": "to handcuff",
+    "defB": "handcuffs; cuffs"
+  },
+  {
+    "key": "có chứa",
+    "defA": "to have, contain, hold",
+    "defB": "containing/include"
   },
   {
     "key": "có dịp",
@@ -225,9 +325,29 @@
     "defB": "named as"
   },
   {
+    "key": "có ý kiến",
+    "defA": "opinion, comment",
+    "defB": "To express an opinion"
+  },
+  {
+    "key": "có ý kiến",
+    "defA": "opinion, comment",
+    "defB": "to have an opinion/idea/comments/feedback"
+  },
+  {
     "key": "công an",
     "defA": "public security, police",
     "defB": "Police"
+  },
+  {
+    "key": "công chuyện",
+    "defA": "business",
+    "defB": "business; affair; matter"
+  },
+  {
+    "key": "công chuyện",
+    "defA": "business",
+    "defB": "work/business/public affair"
   },
   {
     "key": "công chúng",
@@ -260,6 +380,11 @@
     "defB": "laugh haha."
   },
   {
+    "key": "cỏ ba lá",
+    "defA": "clover, a three leaved clover",
+    "defB": "clover; three-leaf clover"
+  },
+  {
     "key": "cố vấn an ninh",
     "defA": "security council, advisor",
     "defB": "Security Advisor"
@@ -285,6 +410,16 @@
     "defB": "Large size"
   },
   {
+    "key": "của hồi môn",
+    "defA": "dowry, dower, marriage portion",
+    "defB": "Dowry; bridal gift"
+  },
+  {
+    "key": "của hồi môn",
+    "defA": "dowry, dower, marriage portion",
+    "defB": "of the dowry/time/return/subject"
+  },
+  {
     "key": "cựu ước",
     "defA": "Old Testament",
     "defB": "old testament"
@@ -298,6 +433,11 @@
     "key": "da đỏ",
     "defA": "red-skinned, (American) Indian",
     "defB": "Indian skin"
+  },
+  {
+    "key": "diện mạo",
+    "defA": "face, countenance",
+    "defB": "countenance; physiognomy; face; look; aspect"
   },
   {
     "key": "dàn xếp",
@@ -330,6 +470,16 @@
     "defB": "Use force/strength"
   },
   {
+    "key": "dạy kèm",
+    "defA": "tutor",
+    "defB": "tutoring/projects/coach/teaching"
+  },
+  {
+    "key": "dẫn xuất",
+    "defA": "derivative",
+    "defB": "derivative/output/derivatively/derived/export/derivation/origin/induction"
+  },
+  {
     "key": "gan dạ",
     "defA": "brave, dauntless",
     "defB": "brave/stomach/intrepid/courage/pluckily/gutsy/courageous/bold/bravery"
@@ -347,7 +497,37 @@
   {
     "key": "giải lao",
     "defA": "break, interval, rest",
+    "defB": "breaks/rest/relax/recess/execution/intermission/refreshment/refresh/uncategorized"
+  },
+  {
+    "key": "giải lao",
+    "defA": "break, interval, rest",
+    "defB": "have a break"
+  },
+  {
+    "key": "giải lao",
+    "defA": "break, interval, rest",
     "defB": "to take a rest"
+  },
+  {
+    "key": "giải đáp thắc mắc",
+    "defA": "to answer, reply to a question",
+    "defB": "answer/resolve doubts"
+  },
+  {
+    "key": "giải đáp thắc mắc",
+    "defA": "to answer, reply to a question",
+    "defB": "answering/questions/addressing questions"
+  },
+  {
+    "key": "giết hại",
+    "defA": "to kill, murder",
+    "defB": "harm; kill; injure"
+  },
+  {
+    "key": "giết hại",
+    "defA": "to kill, murder",
+    "defB": "killing/massacre/slaughter/murder/disposal"
   },
   {
     "key": "giết người",
@@ -358,6 +538,16 @@
     "key": "giờ nghỉ",
     "defA": "break, interval",
     "defB": "break time"
+  },
+  {
+    "key": "gồm có",
+    "defA": "comprising, including",
+    "defB": "including/inclusion"
+  },
+  {
+    "key": "gồng gánh",
+    "defA": "To shoulder",
+    "defB": "carrying/bearing/shouldering the burden"
   },
   {
     "key": "hai phe",
@@ -390,9 +580,29 @@
     "defB": "flower, blossom, bloom"
   },
   {
+    "key": "hoa cương",
+    "defA": "granite",
+    "defB": "granite/diamond/crops/erection/pageant/carnation/gemstone/marigold/reddish/marble"
+  },
+  {
     "key": "hoang mang",
     "defA": "confused, puzzled",
     "defB": "worried/bewildered/confused/shocked/pantyhose/confusion/anxiety/anxious/puzzled/panic/wilderness/panicked/bewilderment"
+  },
+  {
+    "key": "huy hoàng",
+    "defA": "brilliant, splendid, resplendent",
+    "defB": "glorious;splendid;brilliant"
+  },
+  {
+    "key": "huy hoàng",
+    "defA": "brilliant, splendid, resplendent",
+    "defB": "splendid/glorious/gorgeous/emperor/huge/splendor/magnificent/majestic/splendour"
+  },
+  {
+    "key": "huyền ảo",
+    "defA": "mysterious",
+    "defB": "fanciful/fantastic/magical/mystical/mysterious/fantasy/illusion/ethereal/illusory/magic/mystery/enigmatic"
   },
   {
     "key": "huê kỳ",
@@ -403,6 +613,11 @@
     "key": "hàng chữ",
     "defA": "line of letters, text",
     "defB": "Text Row"
+  },
+  {
+    "key": "hé lộ",
+    "defA": "unveil",
+    "defB": "unfold/disclosure/unveiling"
   },
   {
     "key": "hình lập phương",
@@ -420,6 +635,11 @@
     "defB": "to live in peace or in harmony"
   },
   {
+    "key": "hóa trị",
+    "defA": "valence, valency",
+    "defB": "chemotherapy/valence/chemistry/valency/treatment/therapy/chemo"
+  },
+  {
     "key": "học",
     "defA": "to study, learn (how to)",
     "defB": "field of study"
@@ -428,6 +648,11 @@
     "key": "hồ chứa",
     "defA": "reservoir",
     "defB": "Reservoir"
+  },
+  {
+    "key": "hồi ký",
+    "defA": "memoir, recollection, reminiscences",
+    "defB": "memoirs/reminiscent/diary/memory/remembered/autobiography"
   },
   {
     "key": "hồng thập tự",
@@ -450,9 +675,29 @@
     "defB": "to keep quiet"
   },
   {
+    "key": "in dấu",
+    "defA": "to affix a seal, imprint",
+    "defB": "imprint/marking/stamp/printing/fingerprint/diacritics"
+  },
+  {
     "key": "khoa học và kỹ thuật",
     "defA": "Science and Technology",
     "defB": "science and technology"
+  },
+  {
+    "key": "không cùng",
+    "defA": "never-ending, endless",
+    "defB": "endless/different/unequally/incongruous"
+  },
+  {
+    "key": "không thể chối cãi",
+    "defA": "undeniable",
+    "defB": "indisputable/uncontroversial/indisputably/undeniable/unquestionable/irrefutable/undeniably"
+  },
+  {
+    "key": "không xác định",
+    "defA": "unknown",
+    "defB": "unknown/undetermined/unidentified/undefined/indefinite/unspecified"
   },
   {
     "key": "kiến văn",
@@ -463,6 +708,16 @@
     "key": "kiểu mẫu",
     "defA": "model, example, sample, pattern",
     "defB": "Pattern Type"
+  },
+  {
+    "key": "ký tự",
+    "defA": "letter, character, number, symbol",
+    "defB": "character/letter/signs"
+  },
+  {
+    "key": "kẻ sát nhân",
+    "defA": "murderer, killer",
+    "defB": "the/serial killers"
   },
   {
     "key": "kế đó",
@@ -495,6 +750,11 @@
     "defB": "Type of business"
   },
   {
+    "key": "làm gián đoạn",
+    "defA": "to interrupt, disrupt",
+    "defB": "interrupting/disruption"
+  },
+  {
     "key": "làm hết",
     "defA": "to finish",
     "defB": "do/finish it all"
@@ -505,14 +765,44 @@
     "defB": "To work as"
   },
   {
+    "key": "làm phức tạp thêm",
+    "defA": "to complicate, make (something) more complicated, create (additional) complications",
+    "defB": "further complications/complicates"
+  },
+  {
+    "key": "làm tổn hại",
+    "defA": "to harm, hurt, damage, injure",
+    "defB": "damaging/harmful/injure/hurting"
+  },
+  {
+    "key": "làm tổn hại",
+    "defA": "to harm, hurt, damage, injure",
+    "defB": "to do/cause harm"
+  },
+  {
     "key": "làm đổ",
     "defA": "spill, bring down",
     "defB": "\"spill\" or \"knock over\" The choice between \"spill\" and \"knock over\" depends on the context. \"Spill\" is typically used when referring to liquids"
   },
   {
+    "key": "làng mạc",
+    "defA": "village",
+    "defB": "villages/retina/countryside/rural/desert/ocean"
+  },
+  {
     "key": "lãi",
     "defA": "profit, interest, dividend",
     "defB": "to earn a profit"
+  },
+  {
+    "key": "lòng tham",
+    "defA": "greed",
+    "defB": "greed/greedy/avarice/lustful"
+  },
+  {
+    "key": "lòng ái quốc",
+    "defA": "patriotism",
+    "defB": "patriotism/nationalism"
   },
   {
     "key": "lúa",
@@ -535,6 +825,11 @@
     "defB": "knife blade"
   },
   {
+    "key": "lạy lục",
+    "defA": "beseech, supplicate",
+    "defB": "supplicate/kowtow/prostrate/begging/pleading/bow/whispering/hail/download/grumbling/greetings"
+  },
+  {
     "key": "lấy",
     "defA": "to take adopt, charge a price",
     "defB": "to pick up, take, charge (a price)"
@@ -553,6 +848,16 @@
     "key": "lễ tạ ơn",
     "defA": "Thanksgiving (American holiday)",
     "defB": "Thanksgiving (U.S. holiday)"
+  },
+  {
+    "key": "lễ tạ ơn",
+    "defA": "Thanksgiving (American holiday)",
+    "defB": "thanksgiving day/ceremony"
+  },
+  {
+    "key": "lễ tạ ơn",
+    "defA": "Thanksgiving (U.S. holiday)",
+    "defB": "thanksgiving day/ceremony"
   },
   {
     "key": "lớp đất",
@@ -590,6 +895,11 @@
     "defB": "to make or take an oath"
   },
   {
+    "key": "miễn giảm",
+    "defA": "remission",
+    "defB": "remission/exemption/minus/immunization/reduction/discount/waiver"
+  },
+  {
     "key": "mào gà",
     "defA": "crest, cockscomb",
     "defB": "Chicken crest"
@@ -598,6 +908,11 @@
     "key": "mây đen",
     "defA": "dark, black clouds",
     "defB": "Dark Cloud"
+  },
+  {
+    "key": "mưa giông",
+    "defA": "thundershower, rainstorm",
+    "defB": "rainstorm/thunderstorms/storm/salamander/rain"
   },
   {
     "key": "mấy thằng",
@@ -675,9 +990,24 @@
     "defB": "Finished listening"
   },
   {
+    "key": "nghĩa lý",
+    "defA": "moral principle, reason, meaning, sense",
+    "defB": "meaning/physical/reasonable/rationality/semantic/sense/philosophy/ethics/principle/logic/meaningful/reasoned/significance"
+  },
+  {
+    "key": "ngoài khơi",
+    "defA": "off the coast of, offshore",
+    "defB": "offshore/afloat"
+  },
+  {
     "key": "ngoài ra",
     "defA": "besides, beyond, furthermore, in addition",
     "defB": "Besides"
+  },
+  {
+    "key": "ngoại khóa",
+    "defA": "extracurricular",
+    "defB": "extracurricular/activities/outdoor"
   },
   {
     "key": "ngày hôm sau",
@@ -686,7 +1016,7 @@
   },
   {
     "key": "ngân hàng trung ương",
-    "defA": "Central Bank",
+    "defA": "The Central Bank of Vietnam",
     "defB": "central bank"
   },
   {
@@ -715,6 +1045,11 @@
     "defB": "recipient/consignee/ecipient/transferees/taker"
   },
   {
+    "key": "người nước ngoài",
+    "defA": "foreigner",
+    "defB": "foreigner/alien/expat"
+  },
+  {
     "key": "người ưu tú",
     "defA": "person, talented person",
     "defB": "Elite person"
@@ -728,6 +1063,11 @@
     "key": "nhiều lúc",
     "defA": "many times, often, frequently",
     "defB": "often/sometimes"
+  },
+  {
+    "key": "nhu yếu phẩm",
+    "defA": "necessities, necessaries",
+    "defB": "essential goods; necessities"
   },
   {
     "key": "nhà nho",
@@ -800,9 +1140,24 @@
     "defB": "aim/purpose/purposefully/intended"
   },
   {
+    "key": "nhẹ dạ",
+    "defA": "credulous, gullible, easily deceived",
+    "defB": "gullible/fickle/yes/light/chameleon/lightly/understatement/naive/frivolous/easygoing/faint"
+  },
+  {
     "key": "nhỏ xíu",
     "defA": "tiny, very small, diminutive",
     "defB": "a/little/tiny little"
+  },
+  {
+    "key": "nhồi sọ",
+    "defA": "to stuff (someone with something)",
+    "defB": "cranial indoctrination/infarction/stuffing"
+  },
+  {
+    "key": "nhổ nước bọt",
+    "defA": "to spit",
+    "defB": "suck/spit saliva"
   },
   {
     "key": "nhờ đó",
@@ -818,6 +1173,11 @@
     "key": "náo động",
     "defA": "to cause a stir",
     "defB": "stir, commotion, fuss, tumult"
+  },
+  {
+    "key": "nông nỗi",
+    "defA": "plight, uncomfortable emotional state, situation",
+    "defB": "bad/the situation"
   },
   {
     "key": "nơi góc",
@@ -845,6 +1205,26 @@
     "defB": "Expressing your opinion"
   },
   {
+    "key": "phát đi",
+    "defA": "to send (out), transmit",
+    "defB": "send it out/away"
+  },
+  {
+    "key": "phát đi",
+    "defA": "to send (out), transmit",
+    "defB": "send/dispatch/transmit/emitting/sent/release/play"
+  },
+  {
+    "key": "phát đi",
+    "defA": "to send (out), transmit",
+    "defB": "send/sent/go out"
+  },
+  {
+    "key": "phép thuật",
+    "defA": "magic, sorcery, witchcraft",
+    "defB": "magic/charmed/sorcery/spell/spellcasting"
+  },
+  {
     "key": "phía tây",
     "defA": "western side, west",
     "defB": "West"
@@ -855,9 +1235,19 @@
     "defB": "Deputy Chairman"
   },
   {
+    "key": "phông chữ",
+    "defA": "fount, font",
+    "defB": "face; font Card;"
+  },
+  {
     "key": "phạn",
     "defA": "cooked rice",
     "defB": "pot for cooked rice"
+  },
+  {
+    "key": "phạt đền",
+    "defA": "penalty",
+    "defB": "penalty/punishment/compensation/fine"
   },
   {
     "key": "qua đó",
@@ -875,6 +1265,36 @@
     "defB": "pekinese, mandarin"
   },
   {
+    "key": "quyền tài phán",
+    "defA": "jurisdiction",
+    "defB": "judicial power/jurisdiction/authority/rights"
+  },
+  {
+    "key": "quyền tài phán",
+    "defA": "jurisdiction",
+    "defB": "jurisdiction; justice; soke"
+  },
+  {
+    "key": "quân bài",
+    "defA": "card, picture-card",
+    "defB": "playing/military/army/trump card"
+  },
+  {
+    "key": "rút lại",
+    "defA": "to withdraw",
+    "defB": "withdraw/withdrawal/retract/summarize/cancel/withdrawn/reduce"
+  },
+  {
+    "key": "rút lại",
+    "defA": "to withdraw",
+    "defB": "withdraw;retract"
+  },
+  {
+    "key": "răng cửa",
+    "defA": "incisor",
+    "defB": "door/incisor/wisdom teeth"
+  },
+  {
     "key": "rẻ tiền",
     "defA": "cheap, inexpensive",
     "defB": "cheap/inexpensive/inexpensively/cheaply/affordable"
@@ -885,9 +1305,19 @@
     "defB": "tangled/unkempt/compenstate/balance/confused/compensation/disturbed/disorder/messy/disheveled/chaotic/confusion/disorderly/tousled/troubled/chaos"
   },
   {
+    "key": "rỗng ruột",
+    "defA": "empty, hollow, hollow-point (bullet)",
+    "defB": "hollow/empty/cavity/hungry"
+  },
+  {
     "key": "sau khi",
     "defA": "after (something happens)",
     "defB": "after"
+  },
+  {
+    "key": "sinh sôi nảy nở",
+    "defA": "to grow, multiply",
+    "defB": "to multiply and thrive/multiply"
   },
   {
     "key": "sum họp",
@@ -925,6 +1355,11 @@
     "defB": "produce/manufactured out"
   },
   {
+    "key": "sỉ vả",
+    "defA": "to insult, dishonor",
+    "defB": "insulting/brat/wholesale/indignant/reproach/abuse/damn/disgrace/reprimand/servitude/argue/shame"
+  },
+  {
     "key": "số vốn",
     "defA": "capital (money)",
     "defB": "amount/number of capital/funds"
@@ -945,9 +1380,44 @@
     "defB": "grade/score/mark/points"
   },
   {
+    "key": "sửa lại",
+    "defA": "to repair, mend, fix",
+    "defB": "correction/revise/remining/repair/rework/edit/rewrite/rectifying/fix/correct/retouch"
+  },
+  {
+    "key": "sửa lại",
+    "defA": "to repair, mend, fix",
+    "defB": "repair/fix again"
+  },
+  {
     "key": "sự cô đơn",
     "defA": "solitude, lonliness",
     "defB": "lonely/solitude"
+  },
+  {
+    "key": "sự giám sát",
+    "defA": "inspection, supervision",
+    "defB": "inspection;monitoring;oversight"
+  },
+  {
+    "key": "sự giúp đỡ",
+    "defA": "help, assistance",
+    "defB": "helping/aid"
+  },
+  {
+    "key": "sự phẫn nộ",
+    "defA": "anger, indignation",
+    "defB": "anger; indignation; wrath"
+  },
+  {
+    "key": "sự phẫn nộ",
+    "defA": "anger, indignation",
+    "defB": "resentment/angry/indignation/fury"
+  },
+  {
+    "key": "sự thống nhất",
+    "defA": "unification",
+    "defB": "unification/consistency/consensus"
   },
   {
     "key": "sự tỉnh táo",
@@ -985,9 +1455,19 @@
     "defB": "exit/released/out/escape/emerge/quit"
   },
   {
+    "key": "thuốc trừ sâu",
+    "defA": "repellent, insecticide, pesticide",
+    "defB": "that is used to destroy insects. pesticide"
+  },
+  {
     "key": "thì lại",
     "defA": "then, on the other hand, in contrast",
     "defB": "then again"
+  },
+  {
+    "key": "thích nghĩa",
+    "defA": "explain, interpret, explanation, interpretation",
+    "defB": "meaning/sense/meaningful/semantic/interpretation"
   },
   {
     "key": "thông thường",
@@ -1013,6 +1493,16 @@
     "key": "thả dù",
     "defA": "to drop by parachute, parachute",
     "defB": "parachute drop/release/jump"
+  },
+  {
+    "key": "thật thà",
+    "defA": "sincere, honest, truthful",
+    "defB": "honesty/honestly/straightforwardly/really/preferably/truly"
+  },
+  {
+    "key": "thằng ngu",
+    "defA": "stupid person, idiot",
+    "defB": "idiot/goof/idiocy/stupid/asshole/dumbass"
   },
   {
     "key": "thế vận hội",
@@ -1045,6 +1535,11 @@
     "defB": "Laughter"
   },
   {
+    "key": "tiếng hoa",
+    "defA": "Chinese (language)",
+    "defB": "chinese/mandarin"
+  },
+  {
     "key": "tiếng nói",
     "defA": "language, voice",
     "defB": "spoken language"
@@ -1058,6 +1553,11 @@
     "key": "toàn vẹn",
     "defA": "integrity",
     "defB": "intact/integrity/intactly/complete/whole/integrally/entire"
+  },
+  {
+    "key": "tranh vẽ",
+    "defA": "painting",
+    "defB": "drawing/painting/picture"
   },
   {
     "key": "trong nội bộ",
@@ -1095,6 +1595,11 @@
     "defB": "Community college"
   },
   {
+    "key": "trở thành",
+    "defA": "to become, grow",
+    "defB": "become; turn into; grow int"
+  },
+  {
     "key": "trợ giúp",
     "defA": "to help",
     "defB": "Help"
@@ -1108,6 +1613,26 @@
     "key": "tài khoản",
     "defA": "account, sum, amount of money",
     "defB": "Account"
+  },
+  {
+    "key": "tào lao",
+    "defA": "futile, frivolous, idle",
+    "defB": "frivolous/crap/shit/nonsense/crazy/elderly/restless/open"
+  },
+  {
+    "key": "tàu điện",
+    "defA": "tram, tramcar, streetcar",
+    "defB": "tram/train/tramway/streetcar/subway"
+  },
+  {
+    "key": "tách rời",
+    "defA": "split, separate",
+    "defB": "detachable/separate/detachedly"
+  },
+  {
+    "key": "tách rời",
+    "defA": "split, separate",
+    "defB": "separate; detach; disconnect"
   },
   {
     "key": "tính năng",
@@ -1125,6 +1650,21 @@
     "defB": "pocket/wallet/pocketless/money/purse/pocketbook"
   },
   {
+    "key": "tắc nghẽn",
+    "defA": "jammed, blocked",
+    "defB": "jammed/blockage/occlusions/congestion/obstruction/clogged/blocked/obstructive"
+  },
+  {
+    "key": "tế thần",
+    "defA": "to make a gift, sacrifice (to a deity)",
+    "defB": "offer/divine/human sacrifices"
+  },
+  {
+    "key": "tế thần",
+    "defA": "to make a gift, sacrifice (to a deity)",
+    "defB": "sacrifice/scapegoat/neurons/god/spiritual/divine/ghostwriting/priest"
+  },
+  {
     "key": "tỉnh ủy",
     "defA": "provincial delegate, committee, commissioner",
     "defB": "Provincial Party Committee"
@@ -1133,6 +1673,16 @@
     "key": "tị",
     "defA": "tiny bit",
     "defB": "small, tiny, little"
+  },
+  {
+    "key": "tọc mạch",
+    "defA": "prying, curious, inquisitive",
+    "defB": "prying eyes/meddling"
+  },
+  {
+    "key": "tọc mạch",
+    "defA": "prying, curious, inquisitive",
+    "defB": "sny/nosy/prying/voyeur/voyeurism/vascular/inquisitive/meddlesome/snoop/turgid/circulation/interconnected/spy/acupuncture/tick/meddling"
   },
   {
     "key": "tổ",
@@ -1175,6 +1725,11 @@
     "defB": "VC, Viet Cong, Communist Vietnamese"
   },
   {
+    "key": "viên thuốc",
+    "defA": "pill, capsule",
+    "defB": "a/pill tablet"
+  },
+  {
     "key": "viếng thăm",
     "defA": "to visit",
     "defB": "a visit"
@@ -1190,9 +1745,24 @@
     "defB": "Communist Vietnamese, Vietnamese Communists"
   },
   {
+    "key": "ví tiền",
+    "defA": "billfold, wallet",
+    "defB": "wallet/purse/cash/money"
+  },
+  {
+    "key": "vòi nước",
+    "defA": "tap, faucet, spout",
+    "defB": "water tap/faucet/hose/tower/spout"
+  },
+  {
     "key": "vô căn cứ",
     "defA": "unfounded",
     "defB": "unfounded/be utterly groundless/whereas/baseless/unsubstantiated/unsound/without basis"
+  },
+  {
+    "key": "vô vàn",
+    "defA": "innumerable, numberless, no end of",
+    "defB": "innumerable/countless/infinite/fancying/inside/endless/galore/still"
   },
   {
     "key": "vũ trang",
@@ -1205,9 +1775,29 @@
     "defB": "Royal Family"
   },
   {
+    "key": "vượt ra ngoài",
+    "defA": "to exceed, pass, be outside, beyond",
+    "defB": "beyond/outside/overcome/exceeding"
+  },
+  {
+    "key": "vượt ra ngoài",
+    "defA": "to exceed, pass, be outside, beyond",
+    "defB": "to/surpass/exceed go beyond"
+  },
+  {
+    "key": "vải vóc",
+    "defA": "material, cloth, fabric, stuff",
+    "defB": "fabric/clothing/linen/textiles/figure/bodysuit"
+  },
+  {
     "key": "vấn đề chính",
     "defA": "main, primary problem, issue",
     "defB": "Main Issues"
+  },
+  {
+    "key": "vẫn thường",
+    "defA": "usually",
+    "defB": "still often/usually/normal/usual"
   },
   {
     "key": "vốn là",
@@ -1218,6 +1808,16 @@
     "key": "vỡ đê",
     "defA": "to break (a dike, e.g.)",
     "defB": "break the dyke"
+  },
+  {
+    "key": "xoa dịu",
+    "defA": "to appease, mollify, alleviate, calm, relieve, heal",
+    "defB": "soothe;calm;appease"
+  },
+  {
+    "key": "xoa dịu",
+    "defA": "to appease, mollify, alleviate, calm, relieve, heal",
+    "defB": "soothing/ease/console/appeasement/sweater/palliative/alleviate/diminish"
   },
   {
     "key": "xoay quanh",
@@ -1240,14 +1840,34 @@
     "defB": "around, surrounding"
   },
   {
+    "key": "xà nhà",
+    "defA": "beam (of a house)",
+    "defB": "beam/head//roof/sapphire/house/girder/shower/ceiling/bathroom/crossbeam"
+  },
+  {
+    "key": "xóa sổ",
+    "defA": "to eliminate",
+    "defB": "erasure/erase/delete/close/obliterate/eradicate/deregister/eliminate/obliteration"
+  },
+  {
     "key": "xô viết",
     "defA": "Soviet",
     "defB": "soviet"
   },
   {
+    "key": "yêu chiều",
+    "defA": "to love (and treat kindly)",
+    "defB": "love/cherish and pampering"
+  },
+  {
     "key": "yêu mến",
     "defA": "to love",
     "defB": "like/affectionate/lovely/dear/affection/beloved/fondly"
+  },
+  {
+    "key": "yêu nước",
+    "defA": "patriotic",
+    "defB": "patriotic/patriotism/patriot"
   },
   {
     "key": "yêu thương",
@@ -1290,9 +1910,29 @@
     "defB": "tasty, delicious"
   },
   {
+    "key": "ăn quá",
+    "defA": "to overeat, eat too much",
+    "defB": "to overeat; to overfeed"
+  },
+  {
+    "key": "đa dạng hóa",
+    "defA": "diversification",
+    "defB": "diversification/diversifying"
+  },
+  {
+    "key": "đa dạng hóa",
+    "defA": "to diversify",
+    "defB": "diversification/diversifying"
+  },
+  {
     "key": "điều đáng tiếc",
     "defA": "regrettable",
     "defB": "unfortunate/regret/regrettable/unfortunately/regrettably"
+  },
+  {
+    "key": "đáng khinh",
+    "defA": "abject, ignominious, contemptible, despicable",
+    "defB": "despicable/contemptible/disgusting/abjectly/disgraceable/shameful/lowdown/disrespectful"
   },
   {
     "key": "đèn chớp",
@@ -1365,6 +2005,11 @@
     "defB": "positive head/electrode/lead/terminal/start/pole"
   },
   {
+    "key": "đầu người",
+    "defA": "head",
+    "defB": "head/capita"
+  },
+  {
     "key": "đặt bút ký",
     "defA": "to sign",
     "defB": "sign/place the pen"
@@ -1390,6 +2035,11 @@
     "defB": "identification/identifier/name/fame/identity/identify/username"
   },
   {
+    "key": "đố kỵ",
+    "defA": "envious, jealous",
+    "defB": "envy/jealous/jealousy/rangoo/pantyhose/envious/puzzles/enmity/rivalry"
+  },
+  {
     "key": "đồ đĩ",
     "defA": "whore (term of abuse)",
     "defB": "whore/you/slut slut"
@@ -1398,6 +2048,21 @@
     "key": "độ bền",
     "defA": "durability",
     "defB": "durability/endurance/tenacity/toughness/persistence"
+  },
+  {
+    "key": "độ lớn",
+    "defA": "magnitude",
+    "defB": "magnitude/range/size/grandeur"
+  },
+  {
+    "key": "độc địa",
+    "defA": "spiteful, malicious, venomous",
+    "defB": "malicious/toxic/colonial/unique/poison/venom/vicious/venomous/poisonous/authentic/colony/monopoly/cruel/hellish/exclusive/colonialism"
+  },
+  {
+    "key": "độc địa",
+    "defA": "spiteful, malicious, venomous",
+    "defB": "venomous; poisonous; malicious; wicked"
   },
   {
     "key": "đủ sức",
@@ -1418,6 +2083,16 @@
     "key": "ẩn danh",
     "defA": "anonymous",
     "defB": "anonymous/anonymize/incognito/anonymity"
+  },
+  {
+    "key": "ở gần",
+    "defA": "near",
+    "defB": "near/nearby/proximate"
+  },
+  {
+    "key": "ở ngoài",
+    "defA": "outside",
+    "defB": "outside/outsiders"
   },
   {
     "key": "ủy ban",
