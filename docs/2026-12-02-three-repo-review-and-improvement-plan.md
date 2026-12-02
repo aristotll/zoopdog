@@ -83,29 +83,51 @@ Theo `.claude/rules/size-and-ratchet-gates.md`: giảm mã, không nới giới 
 kiểm tra cục bộ. Đề xuất: một target `make precommit` chạy ruff, hai ratchet và năm test chính sách (khoảng 10 giây),
 gắn vào hook `pre-push` tùy chọn. Ghi điều này vào `AGENTS.md` cạnh quy tắc push thẳng lên nhánh mặc định.
 
-### P1-2 · Test không kín: hỏng khi thiếu dữ liệu hoặc gói tùy chọn, thay vì bỏ qua
+### P1-2 · Test không kín: hỏng khi thiếu dữ liệu hoặc gói tùy chọn, thay vì bỏ qua — **đã xong** (02/12)
 
-- `/Users/cheng/mine/online-dict` được hard-code trong 10 test relay: `test_med_relay.py`, `test_wikihow_relay.py`,
-  `test_voz_relay.py`, `test_rosettacode_relay.py`, `test_tudientiengviet_relay.py`, `test_hoidongbaucu_relay.py`,
-  `test_otakusic_relay.py`, `test_danviet_relay.py`, `test_fahasa_relay.py`, `test_mydramalist_relay.py`. Cần dùng
-  helper chung `sibling_repo("online-dict")`, đọc biến môi trường `ONLINE_DICT_DIR` và `skip` khi không có checkout.
-  Mẫu đã có sẵn: `CDP_JSDOM_DIR` của zoopdog.
-- Gói tùy chọn: `Sastrawi` (`test_ms_root.py`) và `pythainlp` (`test_th_romanize.py`). Dùng `pytest.importorskip` ở
-  đầu module. Phần `numpy` (`test_profile_failover.py`, `test_tts_transient.py`, CI `native-audio`) **đã xong** ở
-  `90cc5be1`: `numpy` đã có trong `requirements.txt`.
-- Dữ liệu dựng sẵn: `test_kr_hanja_dict.py`, `test_katakana_gloss.py`, `test_live_loan_match.py`, `test_live_ja_names.py`
-  trả `None` khi thiếu cache `bulk-data`. Đánh dấu `@pytest.mark.bulk_data` và bỏ qua khi `scripts/bulk_data.py status`
-  báo thiếu.
-- Viết một test chính sách: mọi `import` của gói có trong `requirements-optional.txt` mà xuất hiện ở cấp module trong
-  test phải đi qua `importorskip`.
+Plugin pytest `tests/unavailable.py`, được `conftest.py` nạp, tự bật trong phiên cloud (`CLAUDE_CODE_REMOTE=true`). Có thể
+ép bật hoặc tắt bằng `BOOK_TRANSLATOR_SKIP_UNAVAILABLE=1/0`. Quy tắc nằm ở `docs/refactor_testing.md`, phần "Tests that
+cannot run here". Test của plugin là `tests/test_unavailable.py`.
 
-### P1-3 · `aiohttp` là phụ thuộc bắt buộc nhưng không được khai báo
+- Marker `requires(...)` cho dữ liệu sinh ra (`korean-hanja`, `katakana-gloss`, `kanjidic-readings`,
+  `jmnedict-names`), gói làm kết quả suy giảm mà không báo lỗi (`cmudict`, `pykakasi`, `pycantonese`, `Sastrawi`,
+  `fugashi`, `aiohttp`), `nonroot`, `tokenizer:cl100k_base` và `piper`. Mỗi nhu cầu đã được kiểm chứng bằng cách cài
+  hoặc gỡ gói rồi chạy lại.
+- `ImportError` của gói tùy chọn, ở bước thu thập hoặc khi chạy, được suy ra và chuyển thành skip. Gói trong
+  `requirements.txt`/`-dev` và module `scripts.*` vẫn fail.
+- 13 test bỏ đường dẫn `/Users/cheng/mine/...` và dùng `sibling_repo()` (`$ONLINE_DICT_DIR`, `../online-dict`,
+  `~/mine/online-dict`). Trong cloud, các test này giờ **chạy thật** với checkout anh em.
+- Test CDP `new_page` trong profile giả lập `sys.platform` và chạy được ở mọi nơi.
+- Kết quả trong cloud (venv sạch theo `requirements*.txt`): trước đó 8.336 đạt, 190 fail, 404 lỗi. Sau khi sửa:
+  10.454 đạt, 241 bỏ qua (mỗi test đều nêu lý do), 16 fail. Cả 16 fail đều là lỗi thật: các cổng ở P1-1, cùng P1-7 và
+  P1-8 bên dưới.
 
-`scripts/live/niconico.py:15` import `aiohttp` ở cấp module. Module live được nạp khi `reader/routes.py` khởi động, nên
-thiếu gói này làm **lỗi thu thập khoảng 400 test** (`test_reader_routes.py`, `test_live_*`, `test_hellotalk_chat_page.py`
-và các test khác). Gói không có trong `requirements*.txt`. Cách sửa: import lười trong hàm kết nối. Không đưa vào
-`requirements.txt` chỉ vì một adapter. Thêm test: `import scripts.reader.routes` phải thành công khi `aiohttp` bị chặn.
-Viết theo cùng mẫu với test thiếu `fcntl` của B9.
+### P1-3 · `aiohttp` được import ở cấp module nhưng không được khai báo — **đã xong** (02/12)
+
+`scripts/live/niconico.py` giờ import `aiohttp` trong `_run`. Gói này được khai báo trong `requirements-optional.txt`.
+Test `test_the_reader_server_loads_without_aiohttp` (trong `tests/test_canonical_script_imports.py`) fail trên mã cũ và
+đạt trên mã mới.
+
+### P1-7 · `ebooklib` 0.21 ghi EPUB hỏng khi một chương có `<script>`
+
+`requirements.txt` cho phép `ebooklib~=0.20`, nên CI và cloud cài bản 0.21. Bản 0.21 khai báo `nav.xhtml` trong OPF
+nhưng **không ghi tệp này** khi một chương có `<script>`. Đã tái hiện với một chương tối giản: bỏ `<script>` thì tệp
+được ghi. Hậu quả là `read_epub` lỗi `KeyError: 'EPUB/nav.xhtml'`, và
+`test_extract_epub.py::test_extraction_preserves_word_boundaries_and_marked_initial` hỏng. EPUB xuất ra
+(`book_export`) có thể bị ảnh hưởng theo cùng cách. Cần chọn một trong hai cách: ghim `ebooklib~=0.20.0`, hoặc loại
+`<script>` trước khi ghi. Sau đó thêm test ghi rồi đọc lại EPUB có script.
+
+### P1-8 · `test_immersive_client` phụ thuộc thứ tự luồng
+
+`test_thinking_channel_translates_a_long_text_piece_by_piece_and_a_short_one_in_one_call` mong đợi `'p0 p1'` ở đầu, nhưng
+nhận `'p6 p7 p9 p5 …'`. Lỗi lặp lại ở mọi lần chạy trong cloud. Các mẩu được dịch song song rồi nối theo thứ tự hoàn
+thành, không theo chỉ số. Cần xác định lỗi nằm ở test hay ở `immersive_client`, rồi sắp xếp theo chỉ số trước khi nối.
+
+### P3 · mypy với `pykakasi`
+
+`pykakasi` kéo theo `deprecated`. Bản mới của `deprecated` dùng cú pháp `type` của Python 3.12, nên `mypy`
+(`python_version = 3.11`) dừng ở `site-packages/deprecated/classic.py`. Việc này chỉ xảy ra khi đã cài
+`requirements-optional.txt`. Cách sửa: thêm `follow_imports = skip` cho `deprecated.*` trong `mypy.ini`.
 
 ### P2-1 · 303 module phẳng trong `scripts/`
 
@@ -233,7 +255,7 @@ lập, tách từ điển thành `@resource` được nén và chỉ giải nén
 ## 6. Thứ tự làm
 
 1. P0-1 (CSRF/LAN), làm ở cả ba repo, rồi P0-2 (SQLite).
-2. Làm CI xanh theo thứ tự lỗi bị che. Bước skill budget đã được sửa ở `90cc5be1`. Tiếp theo là P1-3 (`aiohttp`), P1-2 (test kín), các cổng còn lại
+2. Làm CI xanh theo thứ tự lỗi bị che. Bước skill budget đã được sửa ở `90cc5be1`. P1-3 và P1-2 đã xong. Tiếp theo là P1-7, P1-8, các cổng còn lại
    của P1-1. Song song với đó: P1-4 (online-dict), P1-5 và P1-6 (zoopdog).
 3. P2 theo repo. P2-1 (gói HelloTalk) nên làm cùng phần tách `hellotalk_chats.py` của P1-1.
 4. P3 khi chạm vào tệp liên quan.
