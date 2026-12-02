@@ -39,7 +39,7 @@
 ## 6. Tích hợp, tài liệu và xác minh
 
 - [x] 6.1 Cập nhật docs/build.md, docs/dictionary-data.md, docs/pronunciation-engine.md cho hợp đồng cuối; sửa các mô tả build đã lỗi thời trong phần liên quan.
-- [x] 6.2 Dựng lại userscript và runtime dictionary vào artifact tạm/gitignored, review diff nội dung/kích thước trên cùng snapshot nguồn; giữ nguyên dữ liệu Chữ Nôm đang được sửa đồng thời. Digest, thứ tự ví dụ và kích thước trước/sau được ghi trong `docs/maintainability-review-and-improvement-plan.en.md`.
+- [x] 6.2 Dựng lại userscript và runtime dictionary vào artifact tạm/gitignored, review diff nội dung/kích thước trên cùng snapshot nguồn; giữ nguyên dữ liệu Chữ Nôm đang được sửa đồng thời. Digest, thứ tự ví dụ và kích thước trước/sau được ghi trong `docs/plans/maintainability-review-and-improvement-plan.en.md`.
 - [x] 6.3 Chạy make verify, openspec validate harden-runtime-and-dictionary-processing --strict --no-interactive và make check-openspec; ghi lại kết quả thật. Node 24: 432 đạt, 2 tùy chọn bỏ qua; cả hai lệnh OpenSpec đạt.
 - [x] 6.4 (operator-only) Kiểm tra trình duyệt: trang pronunciation/homophones với whitespace và văn bản dài; popup lookup; widget rewrite text ở đầu/giữa/cuối span, editor exclusion và feed thêm nội dung. Đã thử trên localhost với runtime thực trong trình duyệt tích hợp; chưa thử userscript manager.
 - [x] 6.5 Đối chiếu R1–R9 với regression, kết quả build và kiểm tra thủ công trước khi đánh dấu change hoàn tất; chỉ triển khai liên repo nếu hợp đồng local mode thực sự thay đổi. Bảng bằng chứng nằm trong `review.md`; sửa case-sensitive preview đã được kiểm thử và ghi tài liệu ở cả hai repo.

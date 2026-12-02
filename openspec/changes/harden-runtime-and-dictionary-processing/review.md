@@ -142,7 +142,7 @@ console.log(r.stdout);process.exitCode=r.status;
 ## Đối chiếu triển khai ngày 2026-10-29
 
 Các ví dụ ở trên ghi lại trạng thái lúc review, không phải kết quả chạy hiện tại. Bằng chứng
-triển khai và giới hạn còn lại nằm trong [kế hoạch](../../../docs/maintainability-review-and-improvement-plan.en.md).
+triển khai và giới hạn còn lại nằm trong [kế hoạch](../../../docs/plans/maintainability-review-and-improvement-plan.en.md).
 
 | Phát hiện | Kiểm chứng hiện tại |
 | --- | --- |

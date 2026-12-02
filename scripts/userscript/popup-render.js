@@ -34,6 +34,7 @@
     }
 
     try {
+      // eslint-disable-next-line no-restricted-properties -- the one HTML sink (see scripts/lint-userscripts.js)
       el.innerHTML = zooTrustedTypesPolicy ? zooTrustedTypesPolicy.createHTML(html) : html;
     } catch (error) {
       // Some sites forbid all named policies. Build the known, escaped templates with DOM

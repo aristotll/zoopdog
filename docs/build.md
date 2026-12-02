@@ -85,7 +85,7 @@ rm /tmp/before/node_modules && git worktree remove --force /tmp/before
 
 Timings depend on the machine and Chromium build; compare numbers taken on one machine in one
 session. It is not part of `make verify`. The results of the phase 1 and 2 changes are recorded in
-[the performance plan](performance-and-maintainability-review-2026-11.md) (section 9).
+[the performance plan](plans/performance-and-maintainability-review-2026-11.md) (section 9).
 
 `node scripts/bench-nom.js --json` prints the benchmark numbers as one JSON object.
 

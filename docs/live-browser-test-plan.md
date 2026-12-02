@@ -4,7 +4,7 @@ Kế hoạch này dành cho một tác tử AI điều khiển trình duyệt th
 `book-translator`, hoặc công cụ trình duyệt tích hợp) để kiểm tra những gì `make verify` và
 `make browser-smoke` **không thể** kiểm: trình quản lý userscript thật, trang thật, CSP thật, trang
 đã qua trình dịch, tab nền, nhiều iframe thật. Nó khép các mục "chưa đo / chưa kiểm chứng" trong
-[kế hoạch cải thiện 2026-11](performance-and-maintainability-review-2026-11.md) (mục 9 và Giai đoạn 1–3).
+[kế hoạch cải thiện 2026-11](plans/performance-and-maintainability-review-2026-11.md) (mục 9 và Giai đoạn 1–3).
 
 Ngày soạn: 2026-11-17, trên commit `eec10c5`. Người chạy phải ghi lại commit thực tế đang thử.
 

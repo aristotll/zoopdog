@@ -70,7 +70,14 @@ async function lintUserscripts(rendered = renderAll()) {
           ecmaVersion: 2024,
           globals: {...globals.browser, ...GREASEMONKEY_GLOBALS, ...SHARED_SOURCE_GLOBALS, ...extraGlobals}
         },
-        rules: bugRules
+        // The one HTML sink is `zooSetHTML` (popup-render.js); a second one needs the same care about escaping.
+        rules: {
+          ...bugRules,
+          'no-restricted-properties': ['error', {
+            property: 'innerHTML',
+            message: 'Assign HTML only through zooSetHTML (popup-render.js); everything else builds nodes or sets textContent.'
+          }]
+        }
       }]
     });
     const [result] = await eslint.lintText(text, {filePath: `${name}.user.js`});

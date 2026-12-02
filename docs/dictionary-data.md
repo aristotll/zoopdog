@@ -24,7 +24,7 @@ was established by searching `scripts/`, `test/`, the `Makefile` and `.github/` 
 No script deletes or moves any of these. `vnedict2.json` and `mdx_nom.json` are not rebuilt from
 other inputs in this repository, so do not regenerate them casually. What to do with
 `vnedict.json`, `vnedict.txt` and `evdict.txt` is an open decision, tracked under "Giai đoạn 4" in
-[the performance and maintainability review](performance-and-maintainability-review-2026-11.md).
+[the performance and maintainability review](plans/performance-and-maintainability-review-2026-11.md).
 
 ## Website runtime dictionary
 
