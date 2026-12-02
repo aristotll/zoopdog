@@ -77,7 +77,7 @@ Theo `.claude/rules/size-and-ratchet-gates.md`: giảm mã, không nới giới 
 | Lint ratchet | 1.367 E501 và nhiều mã vượt ngưỡng (E402 +15, PLR0912 +18, PLR0913 +41, PLR0915 +12) | 111 E501 ở `reader/hellotalk_chats.py`, 75 ở `tests/test_hellotalk_chat_page.py`, 71 ở `hellotalk_moments.py`, cùng `live/jav_library*.py` và `native_live/service.py` | Chạy `ruff format` **chỉ** trên các tệp mới sau 29/11. Không có lịch sử `blame` nào cần giữ ở đó. Gom tham số thành dataclass để giảm PLR0913. |
 | Type ratchet | +37 lỗi (arg-type 8, assignment 8, union-attr 7, index 6) | `reader/hellotalk_chats.py` (7), `native_live/api_source.py` (5), `hellotalk_moments.py` (4) | Thêm kiểu `TypedDict` cho payload HelloTalk. |
 | `test_supported_scripts_index` | 19 script mới chưa có trong chỉ mục (`async_transport.py`, `codex_reset_card_reminder.py`, …) | | Thêm vào chỉ mục, hoặc chuyển vào gói. |
-| CI skill budget | `.claude/skills/userscript-integration-test/SKILL.md` vượt ngân sách byte và token (ba bản `.claude`, `.agents`, `.codex`) | | Tách phần chi tiết sang `.claude/tools/…md` và chỉ để lại đường dẫn trong SKILL. |
+| CI skill budget | `.claude/skills/userscript-integration-test/SKILL.md` vượt ngân sách byte và token (ba bản `.claude`, `.agents`, `.codex`) | | **Đã xong** ở `90cc5be1`, được push trong lúc rà soát: phần chi tiết đã chuyển sang `references/live-subtitles.md`. |
 
 **Nguyên nhân gốc.** Các commit "many fixes"/"more improvements" được push thẳng lên `diverge-new3` mà không chạy cổng
 kiểm tra cục bộ. Đề xuất: một target `make precommit` chạy ruff, hai ratchet và năm test chính sách (khoảng 10 giây),
@@ -90,9 +90,9 @@ gắn vào hook `pre-push` tùy chọn. Ghi điều này vào `AGENTS.md` cạnh
   `test_otakusic_relay.py`, `test_danviet_relay.py`, `test_fahasa_relay.py`, `test_mydramalist_relay.py`. Cần dùng
   helper chung `sibling_repo("online-dict")`, đọc biến môi trường `ONLINE_DICT_DIR` và `skip` khi không có checkout.
   Mẫu đã có sẵn: `CDP_JSDOM_DIR` của zoopdog.
-- Gói tùy chọn: `Sastrawi` (`test_ms_root.py`), `pythainlp` (`test_th_romanize.py`), `numpy`
-  (`test_profile_failover.py`, `test_tts_transient.py`). Dùng `pytest.importorskip` ở đầu module. CI `native-audio`
-  cần cài `numpy`, hoặc phải bỏ qua đúng các test đó.
+- Gói tùy chọn: `Sastrawi` (`test_ms_root.py`) và `pythainlp` (`test_th_romanize.py`). Dùng `pytest.importorskip` ở
+  đầu module. Phần `numpy` (`test_profile_failover.py`, `test_tts_transient.py`, CI `native-audio`) **đã xong** ở
+  `90cc5be1`: `numpy` đã có trong `requirements.txt`.
 - Dữ liệu dựng sẵn: `test_kr_hanja_dict.py`, `test_katakana_gloss.py`, `test_live_loan_match.py`, `test_live_ja_names.py`
   trả `None` khi thiếu cache `bulk-data`. Đánh dấu `@pytest.mark.bulk_data` và bỏ qua khi `scripts/bulk_data.py status`
   báo thiếu.
@@ -233,7 +233,7 @@ lập, tách từ điển thành `@resource` được nén và chỉ giải nén
 ## 6. Thứ tự làm
 
 1. P0-1 (CSRF/LAN), làm ở cả ba repo, rồi P0-2 (SQLite).
-2. Làm CI xanh theo thứ tự lỗi bị che: P1-1 bước skill budget, rồi P1-3 (`aiohttp`), P1-2 (test kín), các cổng còn lại
+2. Làm CI xanh theo thứ tự lỗi bị che. Bước skill budget đã được sửa ở `90cc5be1`. Tiếp theo là P1-3 (`aiohttp`), P1-2 (test kín), các cổng còn lại
    của P1-1. Song song với đó: P1-4 (online-dict), P1-5 và P1-6 (zoopdog).
 3. P2 theo repo. P2-1 (gói HelloTalk) nên làm cùng phần tách `hellotalk_chats.py` của P1-1.
 4. P3 khi chạm vào tệp liên quan.
