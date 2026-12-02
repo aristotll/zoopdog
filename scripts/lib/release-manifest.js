@@ -22,6 +22,7 @@ const {readUserscriptVersion} = require('./userscript');
  * @property {Record<string, ManifestFileInfo>} inputs
  * @property {Record<string, ManifestFileInfo | null>} optional
  * @property {Record<string, ManifestFileInfo>} assets
+ * @property {Record<string, ManifestFileInfo>} [external]
  */
 
 /**
@@ -33,6 +34,7 @@ const {readUserscriptVersion} = require('./userscript');
  * @property {string} commit
  * @property {string} nodeVersion
  * @property {Record<string, string>} toolVersions
+ * @property {Record<string, string>} [external]
  */
 
 /** @param {string} file @returns {ManifestFileInfo} */
@@ -43,7 +45,7 @@ function fileInfo(file) {
 
 // Deterministic inventory of actual input and output bytes. Missing optional sources are explicit.
 /** @param {ReleaseManifestOptions} options @returns {ReleaseManifest} */
-function createReleaseManifest({root, inputs, optional, assets, commit, nodeVersion, toolVersions}) {
+function createReleaseManifest({root, inputs, optional, assets, commit, nodeVersion, toolVersions, external}) {
   /** @type {Record<string, ManifestFileInfo>} */
   const inputFiles = {};
   /** @param {string} relative */
@@ -72,30 +74,38 @@ function createReleaseManifest({root, inputs, optional, assets, commit, nodeVers
     }
     outputFiles[relative] = info;
   }
-  return {schemaVersion: 1, commit, nodeVersion, toolVersions, inputRoots: inputs, inputs: inputFiles, optional: optionalFiles, assets: outputFiles};
+  const manifest = {schemaVersion: 1, commit, nodeVersion, toolVersions, inputRoots: inputs,
+    inputs: inputFiles, optional: optionalFiles, assets: outputFiles};
+  if (!external) return manifest;
+  return {...manifest, external: Object.fromEntries(Object.entries(external).map(([name, file]) => [name, fileInfo(file)]))};
 }
 
 /** @param {string} root @param {ReleaseManifest} manifest */
 function verifyReleaseManifest(root, manifest) {
   try {
+    const external = manifest.external
+      ? {japanese_loanwords: require('../build-cjk-ruby-userscript').jaLoanwordsPath()}
+      : undefined;
     const actual = createReleaseManifest({root, inputs: manifest.inputRoots,
       optional: Object.keys(manifest.optional), assets: Object.keys(manifest.assets),
-      commit: manifest.commit, nodeVersion: manifest.nodeVersion, toolVersions: manifest.toolVersions});
+      commit: manifest.commit, nodeVersion: manifest.nodeVersion, toolVersions: manifest.toolVersions, external});
     if (JSON.stringify(actual) !== JSON.stringify(manifest)) throw new Error('contents differ');
   } catch (error) {
     throw new Error(`Release manifest validation failed: ${/** @type {Error} */ (error).message}`);
   }
 }
 
-/** @param {string} root @param {string[]} [assets] @returns {ReleaseManifestOptions} */
-function releaseManifestOptions(root, assets = []) {
+/** @param {string} root @param {string[]} [assets] @param {string} [commit] @returns {ReleaseManifestOptions} */
+function releaseManifestOptions(root, assets = [], commit) {
+  const {jaLoanwordsPath} = require('../build-cjk-ruby-userscript');
   return {
     root,
     inputs: ['scripts', 'zd-extension/db_src', 'zd-extension/js/zd-words.js',
       'zd-extension/js/zd-nom-match.js', 'package-lock.json'],
+    external: {japanese_loanwords: jaLoanwordsPath()},
     optional: ['zd-extension/db_src/chunom_standard.json', 'zd-extension/db_src/fonts/NomNaTong-Regular.otf'],
     assets,
-    commit: execFileSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim(),
+    commit: commit || execFileSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim(),
     nodeVersion: process.version,
     toolVersions: {esbuild: require('esbuild/package.json').version, pug: require('pug/package.json').version,
       stylus: require('stylus/package.json').version, typescript: require('typescript/package.json').version}
@@ -104,7 +114,7 @@ function releaseManifestOptions(root, assets = []) {
 
 /** @param {ReleaseManifest} before @param {ReleaseManifest} after */
 function assertReleaseInputsUnchanged(before, after) {
-  for (const field of /** @type {const} */ (['schemaVersion', 'commit', 'nodeVersion', 'toolVersions', 'inputRoots', 'inputs', 'optional'])) {
+  for (const field of /** @type {const} */ (['schemaVersion', 'commit', 'nodeVersion', 'toolVersions', 'inputRoots', 'inputs', 'optional', 'external'])) {
     if (JSON.stringify(before[field]) !== JSON.stringify(after[field])) {
       throw new Error(`Release inputs changed during build (${field}); rebuild before publishing`);
     }

@@ -96,22 +96,8 @@ test('the chatgpt.com sidebar is never annotated, so its rows stop jumping while
   assert.match(source, /holder\.closest\(siteFix\.exclude\)/, 'the scan honours the site exclusion');
 });
 
-// jsdom is not a dependency of this repository; online-dict (a sibling checkout) has it.
-function findJsdom() {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const candidates = [
-    process.env.CDP_JSDOM_DIR,
-    path.join(__dirname, '..', '..', 'online-dict', 'node_modules', 'jsdom'),
-    '/Users/cheng/mine/online-dict/node_modules/jsdom'
-  ].filter(Boolean);
-  return candidates.find((candidate) => fs.existsSync(candidate));
-}
-
 async function withCjkPage(t, html, url, body, variant = VARIANTS[0]) {
-  const jsdomPath = findJsdom();
-  if (!jsdomPath) return t.skip('jsdom not available');
-  const {JSDOM} = require(jsdomPath);
+  const {JSDOM} = require('jsdom');
   const source = buildUserscript(variant).split('// ==/UserScript==')[1];
   const dom = new JSDOM(html, {runScripts: 'outside-only', url});
   const w = dom.window;
@@ -420,24 +406,36 @@ test('(Local): the server is asked for words the build lacks, and only the rest 
   });
 });
 
-test('(Local): Google\'s English is submitted for review, and kept while the server is off', async (t) => {
+test('(Local): Google\'s English is submitted to be saved, and kept while the server is off', async (t) => {
   const page = {scriptName: 'Zoopdog CJK Ruby (Local)', html: 'ゾゾイイ', google: {ゾゾイイ: 'Zozo I'}};
   await katakanaPage(t, page, async (w, {reviews}) => {
     await sleep(2500);
-    assert.deepEqual(reviews, [{ゾゾイイ: 'Zozo I'}], 'queued for the review, once');
-    assert.equal(w.localStorage.getItem('zoopdogCjkReview:v1'), '{}', 'cleared once the server took it');
+    assert.deepEqual(reviews, [{ゾゾイイ: 'Zozo I'}], 'submitted once');
+    assert.equal(w.localStorage.getItem('zoopdogCjkLearn:v1'), '{}', 'cleared once the server took it');
   });
   await katakanaPage(t, {...page, serverUp: false}, async (w, {reviews}) => {
     await sleep(2500);
     assert.equal(reviews.length, 0);
-    assert.equal(JSON.parse(w.localStorage.getItem('zoopdogCjkReview:v1')).ゾゾイイ, 'Zozo I', 'kept for later');
+    assert.equal(JSON.parse(w.localStorage.getItem('zoopdogCjkLearn:v1')).ゾゾイイ, 'Zozo I', 'kept for later');
   });
 });
 
-test('the release build never asks the local server nor queues anything for review', async (t) => {
+test('the release build never asks the local server nor queues anything to save', async (t) => {
   await katakanaPage(t, {scriptName: 'Zoopdog CJK Ruby', html: 'ゾゾイイ', known: {ゾゾイイ: 'x'}, google: {ゾゾイイ: 'Zozo I'}}, async (w, {asked}) => {
     await sleep(2500);
     assert.ok(asked.every((request) => !request.url.startsWith('http://127.0.0.1')));
-    assert.equal(w.localStorage.getItem('zoopdogCjkReview:v1'), null);
+    assert.equal(w.localStorage.getItem('zoopdogCjkLearn:v1'), null);
   });
+});
+
+test('the embedded katakana list is only katakana -> English: the src column never reaches the scripts', () => {
+  const {readJaLoanwords} = require('../scripts/build-cjk-ruby-userscript');
+  const words = readJaLoanwords();
+  assert.ok(Object.values(words).every((english) => typeof english === 'string' && english));
+  for (const variant of VARIANTS) {
+    const source = buildUserscript(variant);
+    const embedded = source.split('var JA_LOANWORDS_JSON = ')[1].split('\n')[0];
+    assert.equal(JSON.parse(JSON.parse(embedded.replace(/;$/, ''))).アイアン, words.アイアン);
+    assert.doesNotMatch(embedded, /wikipedia|jisho|google|wiktionary|src/);
+  }
 });

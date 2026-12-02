@@ -13,7 +13,7 @@ both repositories and regenerate/re-verify this fixture table.
 ## Algorithm
 
 ```
-normalized = normalizeTerm(vi)              # NFC, vi-VN casefold, whitespace-collapsed
+normalized = normalizeTerm(vi)              # NFC, JavaScript lowercase, whitespace-collapsed
 digest     = sha256(normalized as UTF-8).hexdigest()
 shard      = int(digest[:4], 16) % 128       # 0-127
 folder     = str(shard // 16).zfill(2)       # "00".."07"
@@ -77,3 +77,9 @@ Every implementation of `shardPathFor(vi)` MUST agree with this table. Regenerat
 | máy tính | 02/15.csv |
 | internet | 00/15.csv |
 | điện thoại di động | 02/04.csv |
+| Straße | 07/15.csv |
+| Cà phê | 03/13.csv |
+| a﻿b | 06/08.csv |
+
+The final row contains U+FEFF between `a` and `b`. The preceding Vietnamese
+example uses a decomposed accent.

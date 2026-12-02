@@ -433,13 +433,21 @@ back. The release build never asks: only the (Local) build has `@connect 127.0.0
 then it is left alone for a minute. Tests: `test/cjk-ruby-userscript.test.js`. Server side and file format: book-translator
 `docs/instructions/server-reader.md`, "Katakana loanword file".
 
-### Built-in list, and review of Google's answers (2026-11-28, same day)
+### Built-in list, and saving Google's answers (2026-11-28, same day)
 
 Both builds (release and (Local)) carry `memory/japanese_loanword_learned.csv` of book-translator **inside the script**
-(`__ZOOPDOG_JA_LOANWORDS__`, a JSON string literal): `scripts/build-cjk-ruby-userscript.js` reads the one copy of the file, in the sibling
-book-translator checkout (`BOOK_TRANSLATOR_DIR`, default `../book-translator`; the build fails if it is missing), so rebuild
-(`make rebuild-userscripts`) after the list grows. Order for a katakana word: built-in list, then (Local) only the server route
-above, then Google. In the (Local) build every English that Google gave for a word the project did not know is queued in the
-manager's storage (`zoopdogCjkReview:v1`, so it survives pages and a server that is off) and submitted in batches to
-`POST /v1/zoopdog/ja-loanword/review` (`{items: {katakana: english}}`), which writes `memory/japanese_loanword_review.csv`
-for the project's review. It is never trusted by itself: only a reviewed row is copied to the learned file.
+(`__ZOOPDOG_JA_LOANWORDS__`, a JSON string literal; only katakana -> English, the file's `src` column is left out):
+`scripts/build-cjk-ruby-userscript.js` reads the one copy of the file, in the sibling book-translator checkout
+(`BOOK_TRANSLATOR_DIR`, default `../book-translator`; the build fails if it is missing), so rebuild (`make rebuild-userscripts`)
+after the list grows. Order for a katakana word: built-in list, then (Local) only the server route above, then Google. In the
+(Local) build every English that Google gave for a word the project did not know is kept in the manager's storage
+(`zoopdogCjkLearn:v1`, so it survives pages and a server that is off) and submitted in batches to
+`POST /v1/zoopdog/ja-loanword/learn` (`{items: {katakana: english}}`), which saves it in the learned file with `src` google.
+
+The server step above is book-translator's single katakana algorithm (`katakana_gloss.CanonicalGlossLookup`: learned file, JMdict,
+JMnedict, then Jisho and Japanese Wikipedia in the background, each hit saved with its `src`); the reader, the study pages and the
+danmaku use the same one (book-translator `docs/instructions/server-reader.md`). This script only adds its built-in list before it
+and Google after it. Never add another katakana lookup here: extend that chain.
+# Offline Nôm review import
+
+The public popup userscript sends queued review entries to the reader in UTF-8 JSON batches of at most 1 MiB. It removes each batch from GM storage only after the reader confirms every entry as added or already present. A failed batch stays queued and can be retried.

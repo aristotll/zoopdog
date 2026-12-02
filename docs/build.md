@@ -318,3 +318,8 @@ Selection checks bound both element and text-node traversal before materializing
 text. Context capture is bounded too. A storage failure leaves the save button available to
 retry instead of displaying a successful save. These controls do not change local-mode
 reader endpoints or its separate entry/order forms.
+# Isolated verification inputs
+
+`make verify` supplies a small Japanese loanword fixture to its isolated test snapshot. Set `BOOK_TRANSLATOR_DIR` to a book-translator checkout to verify against its actual loanword data. Release builds continue to read that checkout's data.
+
+Release input manifests include the byte hash of that checkout's Japanese loanword CSV. A change to the CSV during a release build requires a fresh build.

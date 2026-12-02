@@ -6,6 +6,35 @@ const os = require('node:os');
 const path = require('node:path');
 const {createReleaseManifest} = require('../scripts/lib/release-manifest');
 
+test('release inputs include the external loanword bytes', () => {
+  const {releaseManifestOptions, verifyReleaseManifest, assertReleaseInputsUnchanged} = require('../scripts/lib/release-manifest');
+  const root = path.resolve(__dirname, '..');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'zd-loanwords-'));
+  const previous = process.env.BOOK_TRANSLATOR_DIR;
+  try {
+    const memory = path.join(directory, 'memory');
+    fs.mkdirSync(memory);
+    const file = path.join(memory, 'japanese_loanword_learned.csv');
+    process.env.BOOK_TRANSLATOR_DIR = directory;
+    fs.writeFileSync(file, 'one');
+    const first = createReleaseManifest(releaseManifestOptions(root, [], 'fixture'));
+    assert.ok(first.external.japanese_loanwords);
+    assert.ok(!JSON.stringify(first).includes(directory));
+    assert.doesNotThrow(() => verifyReleaseManifest(root, first));
+    fs.writeFileSync(file, 'two');
+    const second = createReleaseManifest(releaseManifestOptions(root, [], 'fixture'));
+    assert.notDeepEqual(first.external, second.external);
+    assert.throws(() => assertReleaseInputsUnchanged(first, second), /inputs changed/);
+    assert.throws(() => verifyReleaseManifest(root, first), /manifest/i);
+    fs.unlinkSync(file);
+    assert.throws(() => createReleaseManifest(releaseManifestOptions(root, [], 'fixture')), /ENOENT/);
+  } finally {
+    if (previous === undefined) delete process.env.BOOK_TRANSLATOR_DIR;
+    else process.env.BOOK_TRANSLATOR_DIR = previous;
+    fs.rmSync(directory, {recursive: true, force: true});
+  }
+});
+
 test('release manifest captures input hashes, absent optional data and stamped assets', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-manifest-'));
   try {

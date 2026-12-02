@@ -54,7 +54,7 @@ function renderAll() {
     });
   }
   for (const variant of cjkBuilder.VARIANTS) {
-    rendered.push({name: variant.targetKey, text: cjkBuilder.buildUserscript(variant), globals: CJK_RUBY_GLOBALS});
+    rendered.push({name: variant.targetKey, text: cjkBuilder.buildUserscript(variant, {'テスト': 'test'}), globals: CJK_RUBY_GLOBALS});
   }
   return rendered;
 }

@@ -15,6 +15,23 @@ const path = require('node:path');
 const repoPaths = require('../scripts/lib/paths');
 const {normalizeTerm} = require('../scripts/lib/text');
 const {allShardPaths, shardPathFor} = require('../scripts/lib/shard-path');
+
+test('sharding keeps lowercase and JavaScript whitespace semantics', () => {
+  assert.equal(shardPathFor('Straße'), '07/15.csv');
+  assert.equal(shardPathFor('a\ufeffb'), '06/08.csv');
+  assert.equal(shardPathFor('a\u0085b'), '06/07.csv');
+  assert.equal(shardPathFor('a\u00a0b'), '06/08.csv');
+  assert.equal(shardPathFor('Cà phê'), '03/13.csv');
+});
+
+test('sharding matches the shared fixture table', () => {
+  const file = path.join(shardRoot, 'SHARDING.md');
+  const rows = fs.readFileSync(file, 'utf8').split(/\r?\n/)
+    .map(line => /^\|\s*(.+?)\s*\|\s*(\d{2}\/\d{2}\.csv)\s*\|$/.exec(line))
+    .filter(Boolean);
+  assert.ok(rows.length > 20);
+  for (const row of rows) assert.equal(shardPathFor(row[1]), row[2], row[1]);
+});
 const {parseShardCsv, serializeShardCsv} = require('../scripts/lib/nom-entries-csv');
 
 const shardRoot = repoPaths.absolute.userNomEntries;

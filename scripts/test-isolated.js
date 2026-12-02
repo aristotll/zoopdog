@@ -27,7 +27,13 @@ function runIsolatedTests({root = path.resolve(__dirname, '..'), tempRoot = os.t
     }
     const modules = path.join(root, 'node_modules');
     if (fs.existsSync(modules)) fs.symlinkSync(modules, path.join(dir, 'node_modules'), 'dir');
-    const options = {cwd: dir, stdio: 'inherit'};
+    const fixtureRoot = path.join(dir, '.verification-book-translator');
+    const memory = path.join(fixtureRoot, 'memory');
+    fs.mkdirSync(memory, {recursive: true});
+    fs.writeFileSync(path.join(memory, 'japanese_loanword_learned.csv'), 'katakana,english\nテスト,test\n');
+    const options = {cwd: dir, stdio: 'inherit', env: {
+      ...process.env, BOOK_TRANSLATOR_DIR: process.env.BOOK_TRANSLATOR_DIR || fixtureRoot
+    }};
     for (const script of ['scripts/build-nom-userscript.js', 'scripts/build-popupdict-userscript.js',
       'scripts/build-cjk-ruby-userscript.js', 'scripts/build-extension-vnedict-json.js']) {
       run(process.execPath, [script], options);

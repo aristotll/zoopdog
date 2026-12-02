@@ -95,8 +95,14 @@
   }
 
   var zooNomReviewStore = createZooNomReviewStore({
-    read: function() { return typeof GM_getValue === 'function' ? GM_getValue(ZOO_NOM_REVIEW_QUEUE_KEY, '[]') : '[]'; },
-    write: function(value) { if (typeof GM_setValue === 'function') GM_setValue(ZOO_NOM_REVIEW_QUEUE_KEY, value); }
+    read: function() {
+      if (typeof GM_getValue !== 'function') throw new Error('GM_getValue không khả dụng');
+      return GM_getValue(ZOO_NOM_REVIEW_QUEUE_KEY, '[]');
+    },
+    write: function(value) {
+      if (typeof GM_setValue !== 'function') throw new Error('GM_setValue không khả dụng');
+      GM_setValue(ZOO_NOM_REVIEW_QUEUE_KEY, value);
+    }
   });
 
   function zooReadNomReviewQueue() { return zooNomReviewStore.read(); }
@@ -106,7 +112,8 @@
   }
 
   function zooIsNomReviewQueued(vi) {
-    return zooNomReviewStore.has(vi);
+    try { return zooNomReviewStore.has(vi); }
+    catch (error) { return false; }
   }
 
   // Once queued, the button stays disabled for that term (never re-enabled by a timeout):
@@ -115,7 +122,13 @@
   // pressed. It re-renders enabled again only if the term is later exported/cleared from the
   // queue and this popup is reopened.
   function zooQueueNomReview(vi, context, button) {
-    if (!zooNomReviewStore.add({ vi: vi, context: context || '', ts: Date.now() })) return;
+    try {
+      if (!zooNomReviewStore.add({ vi: vi, context: context || '', ts: Date.now() })) return;
+    } catch (error) {
+      if (button) button.textContent = 'Lưu thất bại, thử lại';
+      else window.alert('Không thể lưu hàng đợi Nôm: ' + error.message);
+      return;
+    }
     if (button) {
       button.textContent = 'Đã đánh dấu ✓';
       button.disabled = true;
@@ -183,7 +196,6 @@
     button.addEventListener('click', function() {
       button.disabled = true;
       error.style.display = 'none';
-      var words = queue.map(function(entry) { return entry.vi; });
       var entries = queue.map(function(entry) {
         return {
           word: zooScrubLoneSurrogates(String(entry.vi || '')),
@@ -194,33 +206,57 @@
       // carried: a queue of sentence-length contexts overflows a URL and the server answers 414.
       // (The server still accepts the old `entries=` / `words=` query forms for older installs.)
       var url = window.location.origin + '/v1/nom/entries/import';
-      fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(entries)
-      }).then(function(response) {
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        return response.json().catch(function() { return {}; });
-      }).then(function() {
-        zooWriteNomReviewQueue(zooReadNomReviewQueue().filter(function(entry) {
-          return words.indexOf(entry.vi) === -1;
-        }));
+      Promise.resolve().then(async function() {
+        var batches = zooNomImportBatches(entries, 1024 * 1024);
+        var offset = 0;
+        for (var batch of batches) {
+          var sent = queue.slice(offset, offset + batch.length);
+          var response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(batch)
+          });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          zooValidateNomImport(await response.json(), batch.length);
+          zooWriteNomReviewQueue(zooReadNomReviewQueue().filter(function(entry) {
+            return !sent.some(function(item) {
+              return item.vi === entry.vi && item.ts === entry.ts && item.context === entry.context;
+            });
+          }));
+          offset += batch.length;
+        }
         panel.remove();
       }).catch(function(err) {
-        error.textContent = 'Export thất bại: ' + err.message;
-        error.style.display = 'block';
-        button.disabled = false;
+        try {
+          var remaining = zooReadNomReviewQueue();
+          panel.remove();
+          if (!remaining.length) return;
+          var refreshed = zooRenderNomReviewExportPanel(remaining);
+          var refreshedError = refreshed.querySelector('p');
+          refreshedError.textContent = 'Export thất bại: ' + err.message;
+          refreshedError.style.display = 'block';
+        } catch (readError) {
+          error.textContent = 'Export thất bại: ' + err.message;
+          error.style.display = 'block';
+          button.disabled = false;
+        }
       });
     });
     panel.appendChild(button);
 
     document.body.appendChild(panel);
+    return panel;
   }
 
   function zooMaybeRenderNomReviewExportPanel() {
     if (zooLocal) return;
     if (!zooOnReaderControlPage()) return;
-    var queue = zooReadNomReviewQueue();
+    var queue;
+    try { queue = zooReadNomReviewQueue(); }
+    catch (error) {
+      console.error('Không thể đọc hàng đợi Nôm:', error);
+      return;
+    }
     if (!queue.length) return;
     zooRenderNomReviewExportPanel(queue);
   }

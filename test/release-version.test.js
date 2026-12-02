@@ -71,6 +71,7 @@ test('dry-run preflights and stamps a complete release using mocked GitHub metad
   const {buildMetadata} = require('../scripts/build-extension-vnedict-json');
   const {verifyReleaseManifest} = require('../scripts/lib/release-manifest');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-release-dry-'));
+  const previousCompanion = process.env.BOOK_TRANSLATOR_DIR;
   try {
     fs.cpSync(path.join(__dirname, '../scripts'), path.join(root, 'scripts'), {recursive: true});
     fs.symlinkSync(path.join(__dirname, '../node_modules'), path.join(root, 'node_modules'), 'dir');
@@ -78,6 +79,10 @@ test('dry-run preflights and stamps a complete release using mocked GitHub metad
     fs.writeFileSync(path.join(root, 'package-lock.json'), '{}');
     fs.writeFileSync(path.join(root, 'zd-extension/js/zd-words.js'), '');
     fs.writeFileSync(path.join(root, 'zd-extension/js/zd-nom-match.js'), '');
+    const companion = path.join(root, 'companion');
+    fs.mkdirSync(path.join(companion, 'memory'), {recursive: true});
+    fs.writeFileSync(path.join(companion, 'memory/japanese_loanword_learned.csv'), 'katakana,english\nテスト,test\n');
+    process.env.BOOK_TRANSLATOR_DIR = companion;
     for (const name of ['zoopdog-nom-ruby.user.js', 'zoopdog-popupdict.user.js', 'zoopdog-cjk-ruby.user.js']) fs.writeFileSync(path.join(root, 'dist', name), template);
     const payload = '[{"key":"bạn","headwords":["bạn"],"en":[]}]';
     const metadata = buildMetadata(payload);
@@ -106,7 +111,11 @@ test('dry-run preflights and stamps a complete release using mocked GitHub metad
     const changed = spawnSync(process.execPath, ['scripts/release-userscripts.js', '--dry-run'], {cwd: root, env, encoding: 'utf8'});
     assert.notEqual(changed.status, 0);
     assert.match(changed.stderr, /inputs changed/i);
-  } finally { fs.rmSync(root, {recursive: true, force: true}); }
+  } finally {
+    if (previousCompanion === undefined) delete process.env.BOOK_TRANSLATOR_DIR;
+    else process.env.BOOK_TRANSLATOR_DIR = previousCompanion;
+    fs.rmSync(root, {recursive: true, force: true});
+  }
 });
 
 test('release rejects a version outside a complete userscript metadata header', () => {

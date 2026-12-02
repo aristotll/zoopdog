@@ -23,6 +23,7 @@ const {
 // into the script, in every variant. There is ONE copy of that file, in book-translator; this repository reads it
 // from the sibling checkout (BOOK_TRANSLATOR_DIR overrides ../book-translator) and fails loudly when it is missing.
 
+/** @param {string} text */
 function parseCsv(text) {
   const rows = [];
   let row = [];
@@ -46,14 +47,19 @@ function parseCsv(text) {
   return rows;
 }
 
-function readJaLoanwords() {
-  const file = path.join(
+function jaLoanwordsPath() {
+  return path.join(
     process.env.BOOK_TRANSLATOR_DIR || path.join(repoPaths.rootDir, '..', 'book-translator'),
     'memory', 'japanese_loanword_learned.csv'
   );
+}
+
+function readJaLoanwords() {
+  const file = jaLoanwordsPath();
   if (!fs.existsSync(file)) {
     throw new Error(`${file} not found: check out book-translator beside this repository or set BOOK_TRANSLATOR_DIR`);
   }
+  /** @type {Record<string, string>} */
   const words = {};
   for (const [katakana, english] of parseCsv(fs.readFileSync(file, 'utf8')).slice(1)) {
     if (katakana && english) words[katakana] = english;
@@ -66,7 +72,8 @@ const VARIANTS = [
   {targetKey: 'cjkRubyLocalUserscript', nameSuffix: ' (Local)', localMode: true}
 ];
 
-function buildUserscript(variant) {
+/** @param {{targetKey: string, nameSuffix: string, localMode: boolean}} variant @param {Record<string, string>} [loanwords] */
+function buildUserscript(variant, loanwords) {
   const updateUrl = variant.localMode
     ? repoPaths.localFileUrl(variant.targetKey)
     : repoPaths.releaseUrl(variant.targetKey);
@@ -78,7 +85,7 @@ function buildUserscript(variant) {
   return renderRuntime(source, {
     '__ZOOPDOG_OVERLAY_LABELS__': readRuntime('overlay-labels.js'),
     '__ZOOPDOG_USERSCRIPT_COMMON__': readRuntime('zd-userscript-common.js'),
-    '__ZOOPDOG_JA_LOANWORDS__': jsonStringLiteral(readJaLoanwords()),
+    '__ZOOPDOG_JA_LOANWORDS__': jsonStringLiteral(loanwords === undefined ? readJaLoanwords() : loanwords),
     '__ZOOPDOG_LOCAL_CONNECT__': variant.localMode ? '\n// @connect     127.0.0.1' : '',
     '__ZOOPDOG_LOCAL_SITE_RULES__': JSON.stringify(readLocalSiteRules('cjk-ruby', variant.localMode)),
     '__ZOOPDOG_UPDATE_URL__': updateUrl,
@@ -100,13 +107,13 @@ function main(argv = process.argv.slice(2)) {
   }
 }
 
-module.exports = {VARIANTS, buildUserscript, main, parseCsv, readJaLoanwords};
+module.exports = {VARIANTS, buildUserscript, main, parseCsv, readJaLoanwords, jaLoanwordsPath};
 
 if (require.main === module) {
   try {
     main();
   } catch (error) {
-    console.error(error.message);
+    console.error(/** @type {Error} */ (error).message);
     process.exit(1);
   }
 }

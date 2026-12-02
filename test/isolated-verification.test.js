@@ -42,6 +42,8 @@ test('verification checks generated site files and minifies only inside the isol
     fs.writeFileSync(path.join(root, 'test', 'example.test.js'), 'fixture');
     const calls = [];
     runIsolatedTests({root, tempRoot: work, run: (command, args, options) => {
+      assert.ok(options.env.BOOK_TRANSLATOR_DIR);
+      assert.ok(fs.existsSync(path.join(options.env.BOOK_TRANSLATOR_DIR, 'memory', 'japanese_loanword_learned.csv')));
       calls.push({command, args, cwd: options.cwd});
     }});
     assert.deepEqual(calls.slice(-2).map(call => call.args), [
@@ -51,4 +53,17 @@ test('verification checks generated site files and minifies only inside the isol
     assert.equal(fs.readdirSync(work).length, 0);
     assert.equal(fs.existsSync(path.join(root, 'dist')), false);
   } finally { fs.rmSync(root, {recursive: true, force: true}); fs.rmSync(work, {recursive: true, force: true}); }
+});
+
+test('built userscripts lint without the sibling loanword checkout', () => {
+  const old = process.env.BOOK_TRANSLATOR_DIR;
+  process.env.BOOK_TRANSLATOR_DIR = path.join(os.tmpdir(), 'missing-book-translator-for-lint');
+  try {
+    const {renderAll} = require('../scripts/lint-userscripts');
+    const rendered = renderAll();
+    assert.ok(rendered.some(script => script.name === 'cjkRubyUserscript'));
+  } finally {
+    if (old === undefined) delete process.env.BOOK_TRANSLATOR_DIR;
+    else process.env.BOOK_TRANSLATOR_DIR = old;
+  }
 });

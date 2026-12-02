@@ -739,47 +739,48 @@
         return Object.prototype.hasOwnProperty.call(embeddedWords, phrase) ? String(embeddedWords[phrase]) : '';
     }
 
-    // ----- Google's English for words the project does not know: queued, then submitted for review -----
-    // (the (Local) build only). Kept in the manager's storage so it survives pages and a server that is off, and
-    // sent to POST /v1/zoopdog/ja-loanword/review, which queues it (never trusted straight away) for review.
-    var REVIEW_KEY = 'zoopdogCjkReview:v1';
-    var LOCAL_REVIEW_URL = 'http://127.0.0.1:8770/v1/zoopdog/ja-loanword/review';
-    var REVIEW_BATCH = 100;
-    var REVIEW_DELAY_MS = 2000;
-    var reviewTimer = 0;
-    function readReview() {
+    // ----- Google's English for words the project does not know: submitted to be saved (the (Local) build only) -----
+    // Kept in the manager's storage so it survives pages and a server that is off, and sent in batches to
+    // POST /v1/zoopdog/ja-loanword/learn, which saves it in japanese_loanword_learned.csv with src "google" (the
+    // column is for review; it is not part of this script).
+    var LEARN_KEY = 'zoopdogCjkLearn:v1';
+    var LOCAL_LEARN_URL = 'http://127.0.0.1:8770/v1/zoopdog/ja-loanword/learn';
+    var LEARN_BATCH = 100;
+    var LEARN_DELAY_MS = 2000;
+    var learnTimer = 0;
+    function readLearn() {
         try {
-            var map = JSON.parse(storageRead(REVIEW_KEY) || '{}');
+            var map = JSON.parse(storageRead(LEARN_KEY) || '{}');
             return map && typeof map === 'object' && !Array.isArray(map) ? map : {};
         } catch (ignored) { return {}; }
     }
-    function scheduleReview(delay) {
-        if (!reviewTimer) reviewTimer = setTimeout(flushReview, delay);
+    function scheduleLearn(delay) {
+        if (!learnTimer) learnTimer = setTimeout(flushLearn, delay);
     }
-    function queueReview(phrase, english) {
+    function queueLearn(phrase, english) {
         if (!isLocalBuild() || english === phrase) return;
-        var pending = readReview();
+        var pending = readLearn();
         if (pending[phrase]) return;
         pending[phrase] = english;
-        storageWrite(JSON.stringify(pending), REVIEW_KEY);
-        scheduleReview(REVIEW_DELAY_MS);
+        storageWrite(JSON.stringify(pending), LEARN_KEY);
+        scheduleLearn(LEARN_DELAY_MS);
     }
-    function flushReview() {
-        reviewTimer = 0;
-        var pending = readReview();
-        var words = Object.keys(pending).slice(0, REVIEW_BATCH);
+    function flushLearn() {
+        learnTimer = 0;
+        var pending = readLearn();
+        var words = Object.keys(pending).slice(0, LEARN_BATCH);
         if (!words.length) return;
-        if (localDownUntil > Date.now()) { scheduleReview(LOCAL_COOLDOWN_MS); return; }
+        if (localDownUntil > Date.now()) { scheduleLearn(LOCAL_COOLDOWN_MS); return; }
         var batch = {};
         words.forEach(function (word) { batch[word] = pending[word]; });
-        request(LOCAL_REVIEW_URL, LOCAL_TIMEOUT_MS, JSON.stringify({ items: batch })).then(function () {
-            var rest = readReview();
+        request(LOCAL_LEARN_URL, LOCAL_TIMEOUT_MS, JSON.stringify({ items: batch })).then(function () {
+            var rest = readLearn();
             words.forEach(function (word) { delete rest[word]; });
-            storageWrite(JSON.stringify(rest), REVIEW_KEY);
-            if (Object.keys(rest).length) scheduleReview(REVIEW_DELAY_MS);
+            storageWrite(JSON.stringify(rest), LEARN_KEY);
+            if (Object.keys(rest).length) scheduleLearn(LEARN_DELAY_MS);
         }, function () {
             localDownUntil = Date.now() + LOCAL_COOLDOWN_MS;
-            scheduleReview(LOCAL_COOLDOWN_MS); // still stored: submitted when the server is back
+            scheduleLearn(LOCAL_COOLDOWN_MS); // still stored: submitted when the server is back
         });
     }
 
@@ -859,7 +860,7 @@
     // The project's own English is settled first and for good, so a Google that is down or throttled (the reason
     // for these lists) never holds it back. 1) The list built into this script (every build, no network); 2) the
     // server's list (the (Local) build); 3) what is left goes to Google, and in the (Local) build Google's answers
-    // are queued for the project's review.
+    // are submitted to the server to be saved.
     function translateChunk(kind, phrases) {
         if (kind !== 'english') return translateRemote(kind, phrases);
         phrases.forEach(function (phrase) { inflight.add(keyOf(kind, phrase)); });
@@ -908,7 +909,7 @@
                 if (kind === 'english' && label === phrase) label = '';
                 labels.set(key, label); // '' = nothing to say; never ask again
                 remember(key, label);
-                if (kind === 'english' && label) queueReview(phrase, label);
+                if (kind === 'english' && label) queueLearn(phrase, label);
                 flushEntry(key);
             });
         }, function (error) {
@@ -932,10 +933,10 @@
         });
     }
 
-    var reviewKicked = false;
+    var learnKicked = false;
     function translatePending() {
         // Words queued on an earlier page (or while the server was off) are submitted now.
-        if (!reviewKicked) { reviewKicked = true; if (isLocalBuild() && Object.keys(readReview()).length) scheduleReview(REVIEW_DELAY_MS); }
+        if (!learnKicked) { learnKicked = true; if (isLocalBuild() && Object.keys(readLearn()).length) scheduleLearn(LEARN_DELAY_MS); }
         try {
             doc.documentElement.dataset.zoopdogCjkStatus = 'build=diag2 converter=' + converterStage +
                 ' queued=' + queue.size + ' inflight=' + inflight.size + ' labels=' + labels.size;
