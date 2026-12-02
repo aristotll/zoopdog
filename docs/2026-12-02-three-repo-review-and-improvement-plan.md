@@ -270,3 +270,9 @@ Mỗi mục chỉ xong khi có test hỏng trên mã cũ và đạt trên mã m�
 - online-dict: `tsc --noEmit` (ba cấu hình), `yarn lint`, `yarn docs:check`, `node tools/libid_reservations.js check`,
   `yarn test:fast`, full `jest` offline, và log Actions của lượt `46789889295`.
 - zoopdog: `npm ci && make verify`, log Actions của `Dictionary meaning audit`.
+
+## Trạng thái triển khai (02/12, phiên sau)
+
+- **Xong:** P0-2 (31 chỗ `with sqlite3.connect` đổi sang `sqlite_connection`, guard `tests/test_no_bare_sqlite_with.py`), P1-7 (ghim `ebooklib~=0.20.0`), P1-8 (test không còn phụ thuộc thứ tự luồng), P3 mypy `deprecated`, duplicate-body `page`/`_page`, P1-4 (`describeBuilt` + `test/dicts/built-rule.spec.ts`), P1-5 (`master` đã ở HEAD).
+- **Xong một phần:** P0-1 — `cross_site_write_refused` (Origin/Host) ở `_dispatch_extra`; còn token chung cho route nguy hiểm và `limit` của `_read_body` (P2-2).
+- **Chưa làm:** P1-6 (151 cặp gloss cần duyệt qua `/add-chu-nom`, không nới baseline), phần còn lại của P1-1 (tách gói HelloTalk, ratchet lint/type, chỉ mục script), P2-1…P2-7, P3 còn lại.
