@@ -10,7 +10,7 @@ was established by searching `scripts/`, `test/`, the `Makefile` and `.github/` 
 
 | Path | Status | Written by | Read by |
 | --- | --- | --- | --- |
-| `vnedict2.json` | **Source of truth** for the base dictionary (committed). Edited in place by tools, not rebuilt from anything. | `scripts/merge-mdx-nom-into-vnedict2.js` (in-place merge of `mdx_nom.json`); otherwise edited directly | The popup and nom-ruby userscript builders, `scripts/build-extension-vnedict-json.js`, `merge-mdx-nom-into-vnedict2.js`, several tests; `scripts/nom-inspect.js` through the builders |
+| `vnedict2.json` | **Source of truth** for the base dictionary (committed). Edited in place by tools, not rebuilt from anything. | `scripts/merge-mdx-nom-into-vnedict2.js` (in-place merge of `mdx_nom.json`), `scripts/merge-vi-entries-into-vnedict2.js` (appends headwords with no entry, [Supplemental Eudic data](#supplemental-eudic-vietnamese-data)); otherwise edited directly | The popup and nom-ruby userscript builders, `scripts/build-extension-vnedict-json.js`, `merge-mdx-nom-into-vnedict2.js`, several tests; `scripts/nom-inspect.js` through the builders |
 | `user_nom_entries/` | **Hand-maintained** source: 128 CSV shards under `00/`-`07/` plus `SHARDING.md` (the shard-assignment fixture shared with `book-translator`). | The local-mode popup and the reader server's modals (through `scripts/lib/nom-entries-store.js`), `scripts/migrate-user-nom-entries-to-shards.js` (one-off migration), by hand | Both userscript builders (through `scripts/user-nom-entries.js`), `build-extension-vnedict-json.js`, `watch-local-userscripts.js` (change detection); `nom-inspect.js` through the builders |
 | `user_nom_order.jsonc` | **Hand-maintained** source: display-order overrides applied last. | By hand, or the local-mode "Set order" modal | `scripts/user-nom-order.js`, used by both userscript builders, `build-extension-vnedict-json.js` and `chunom-standard-layer.js`; `watch-local-userscripts.js` (change detection) |
 | `realwords-source.txt` | **Hand-maintained** source of the real-word lexicon used for homophone filtering. | By hand | `scripts/build-realwords-lexicon.js` (`make rebuild-realwords-lexicon`) -> generated `zd-extension/js/realwords.js` |
@@ -161,6 +161,27 @@ node scripts/merge-mdx-nom-into-vnedict2.js
 make rebuild-extension-vnedict-json
 make rebuild-userscripts
 ```
+
+## Supplemental Eudic Vietnamese data
+
+The user's phone holds offline MDict dictionaries in the Eudic app (Lạc Việt, the 4-in-1 Anh-Việt/Việt-Anh, mtMdict,
+the Vietnamese-English dictionary of 尿片, Prodic business). `book-translator` reads them from the phone's WiFi-transfer
+console (no internet needed) and writes the Vietnamese headwords that `vnedict2.json` has no entry for:
+
+```sh
+# in ~/mine/book-translator (see docs/research/eudic-offline-mdx/README.md for fetching the .mdx files)
+.venv/bin/python scripts/glossary/build_eudic_mdx_words.py vi-en --existing ~/mine/zoopdog/zd-extension/db_src/vnedict2.json --out /tmp/vi_new.json
+# here
+node scripts/merge-vi-entries-into-vnedict2.js --input /tmp/vi_new.json [--dry-run]
+make rebuild-extension-vnedict-json && make rebuild-userscripts
+```
+
+Rules: an entry that already exists (same normalized key as `dictionary-identity.js`) is never touched and never gets the
+new glosses; new rows go last, so a rerun adds nothing. Only English glosses of headwords with an accented Vietnamese letter
+are kept (the dictionaries are two-way: an unaccented headword was English in every sample). A gloss that the grouping
+would fold in a way `verifyLossless` refuses is left out (it failed the build once: `bay sà`), so the merge checks each
+candidate with the real grouping code first. 2026-12-05: 111,037 rows added to 76,178 (`vnedict2.json` grew from 6.3 MB to 16.1 MB; the
+popup userscript built in the test run was 18.3 MB, 16.4 MB minified).
 
 ## Hand-maintained Chu Nom entries
 
