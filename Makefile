@@ -8,7 +8,7 @@ TERM ?=
 .DEFAULT_GOAL := help
 
 .PHONY: help \
-	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts minify-userscripts \
+	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts fetch-dictionary minify-userscripts \
 	rebuild-local-userscripts rebuild-cycle-local-userscripts \
 	rebuild-extension-dict rebuild-extension-vnedict-json import-chunom-standard rebuild-realwords-lexicon nom-annotate nom-popup \
 	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast browser-smoke browser-perf
@@ -19,6 +19,7 @@ help:
 	@echo "make rebuild-cjk-ruby-userscript"
 	@echo "make rebuild-userscripts"
 	@echo "make minify-userscripts  # minified release builds into dist/ (esbuild)"
+	@echo "make fetch-dictionary  # download the gitignored vnedict2.json from the latest release (FORCE=1 replaces a local copy)"
 	@echo "make release-userscripts  # publish dist/*.user.js as a GitHub Release (DRY_RUN=1 to preview)"
 	@echo "make rebuild-local-userscripts  # rebuild only the (Local) userscript variants"
 	@echo "make rebuild-cycle-local-userscripts  # watch user entries, rebuild (Local) on change; runs until stopped"
@@ -71,6 +72,10 @@ rebuild-local-userscripts:
 # and rebuilds only the (Local) variants when one is found. Runs until interrupted (Ctrl+C).
 rebuild-cycle-local-userscripts:
 	$(NODE) scripts/watch-local-userscripts.js
+
+# vnedict2.json is gitignored and published with each release: a fresh clone needs this first (FORCE=1 replaces a local copy).
+fetch-dictionary:
+	$(NODE) scripts/fetch-dictionary.js $(if $(FORCE),--force)
 
 rebuild-extension-dict:
 	$(NODE) scripts/build-extension-dictionary.js

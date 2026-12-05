@@ -24,6 +24,9 @@ const DICTIONARY_KEYS = ['runtimeDictionary', 'runtimeDictionaryMetadata'];
 // chunom.org's standard characters (generated, gitignored): shipped when this checkout has imported it, so a release carries the data the
 // builds folded in. Optional: a checkout that never ran import-chunom-standard.js simply has none.
 const OPTIONAL_DATA_KEYS = ['chunomStandard'];
+// The base dictionary is gitignored (it is ~16 MB per edit) and lives only here: `make fetch-dictionary` and CI download it from the
+// latest release, so every release must carry the current file.
+const REQUIRED_DATA_KEYS = ['dictionary'];
 
 function releaseTag(now = new Date()) {
   const pad = (value) => String(value).padStart(2, '0');
@@ -130,6 +133,14 @@ function main(argv = process.argv.slice(2)) {
     }
     dictionaryAssets.push({file: immutable, bytes: fs.statSync(immutable).size});
   }
+
+  REQUIRED_DATA_KEYS.forEach((key) => {
+    const file = repoPaths.absolute[key];
+    if (!fs.existsSync(file)) {
+      throw new Error(`Missing ${file}: run \`make fetch-dictionary\` first`);
+    }
+    dictionaryAssets.push({file, bytes: fs.statSync(file).size});
+  });
 
   OPTIONAL_DATA_KEYS.forEach((key) => {
     const file = repoPaths.absolute[key];

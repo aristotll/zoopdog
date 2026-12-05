@@ -10,7 +10,7 @@ was established by searching `scripts/`, `test/`, the `Makefile` and `.github/` 
 
 | Path | Status | Written by | Read by |
 | --- | --- | --- | --- |
-| `vnedict2.json` | **Source of truth** for the base dictionary (committed). Edited in place by tools, not rebuilt from anything. | `scripts/merge-mdx-nom-into-vnedict2.js` (in-place merge of `mdx_nom.json`), `scripts/merge-vi-entries-into-vnedict2.js` (appends headwords with no entry, [Supplemental Eudic data](#supplemental-eudic-vietnamese-data)); otherwise edited directly | The popup and nom-ruby userscript builders, `scripts/build-extension-vnedict-json.js`, `merge-mdx-nom-into-vnedict2.js`, several tests; `scripts/nom-inspect.js` through the builders |
+| `vnedict2.json` | **Source of truth** for the base dictionary (**gitignored since 2026-12-05**: ~16 MB, published as an asset of every GitHub Release; `make fetch-dictionary` restores it). Edited in place by tools, not rebuilt from anything. | `scripts/merge-mdx-nom-into-vnedict2.js` (in-place merge of `mdx_nom.json`), `scripts/merge-vi-entries-into-vnedict2.js` (appends headwords with no entry, [Supplemental Eudic data](#supplemental-eudic-vietnamese-data)); otherwise edited directly | The popup and nom-ruby userscript builders, `scripts/build-extension-vnedict-json.js`, `merge-mdx-nom-into-vnedict2.js`, several tests; `scripts/nom-inspect.js` through the builders |
 | `user_nom_entries/` | **Hand-maintained** source: 128 CSV shards under `00/`-`07/` plus `SHARDING.md` (the shard-assignment fixture shared with `book-translator`). | The local-mode popup and the reader server's modals (through `scripts/lib/nom-entries-store.js`), `scripts/migrate-user-nom-entries-to-shards.js` (one-off migration), by hand | Both userscript builders (through `scripts/user-nom-entries.js`), `build-extension-vnedict-json.js`, `watch-local-userscripts.js` (change detection); `nom-inspect.js` through the builders |
 | `user_nom_order.jsonc` | **Hand-maintained** source: display-order overrides applied last. | By hand, or the local-mode "Set order" modal | `scripts/user-nom-order.js`, used by both userscript builders, `build-extension-vnedict-json.js` and `chunom-standard-layer.js`; `watch-local-userscripts.js` (change detection) |
 | `realwords-source.txt` | **Hand-maintained** source of the real-word lexicon used for homophone filtering. | By hand | `scripts/build-realwords-lexicon.js` (`make rebuild-realwords-lexicon`) -> generated `zd-extension/js/realwords.js` |
@@ -25,6 +25,15 @@ No script deletes or moves any of these. `vnedict2.json` and `mdx_nom.json` are 
 other inputs in this repository, so do not regenerate them casually. What to do with
 `vnedict.json`, `vnedict.txt` and `evdict.txt` is an open decision, tracked under "Giai đoạn 4" in
 [the performance and maintainability review](plans/performance-and-maintainability-review-2026-11.md).
+
+## Where `vnedict2.json` lives (not in git)
+
+The file is gitignored and each release (`make release-userscripts`) uploads the current copy as the asset `vnedict2.json`.
+A fresh clone and CI run `make fetch-dictionary` (needs `gh`; CI passes `GH_TOKEN`) before building or testing; an existing local file is
+never replaced unless `FORCE=1`, which discards unpublished edits. **Before a machine is wiped, publish a release or the edits
+since the last one are lost.** Untracking does not shrink the history already pushed (the last committed copy stays in it); it
+stops every further edit from adding ~16 MB. The file holds data derived from third-party dictionaries (see
+[Supplemental Eudic data](#supplemental-eudic-vietnamese-data)), and this repository and its releases are public.
 
 ## Website runtime dictionary
 

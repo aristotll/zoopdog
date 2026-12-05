@@ -20,6 +20,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: make fetch-dictionary
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: node --test test/dictionary-redundancy-review.test.js
         env:
           ZD_REVIEW_DICTIONARY: '1'
