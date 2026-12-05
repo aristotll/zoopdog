@@ -19,7 +19,7 @@ The repository intentionally tracks generated assets: `*.pug` compiles to a comm
 `*.html` and `css/*.styl` compiles to a committed `css/*.css`. The github-hosted userscripts
 (`zoopdog-*.user.js`) are built from `zd-extension/db_src/` and `scripts/userscript/` but are
 **not committed**: they are gitignored, minified into `dist/` by esbuild, and published as
-GitHub Release assets (`make release-userscripts`). Edit the source, then rebuild.
+GitHub Release assets (`make release-userscripts`, which also runs book-translator's `make data-publish` through `scripts/release-local-repos.js`; see `docs/build.md`). Edit the source, then rebuild.
 
 `package.json` pins build-time dependencies esbuild, Pug, Stylus, TypeScript and ESLint (run `npm ci` once);
 there are no runtime dependencies, and the shipped browser code is still plain JavaScript.

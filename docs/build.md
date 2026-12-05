@@ -146,6 +146,12 @@ npm ci                      # install pinned build dependencies
 make release-userscripts    # rebuild, minify into dist/, gh release create (DRY_RUN=1 to preview)
 ```
 
+**Coupled release (user rule, 2026-12-05).** `make release-userscripts` ends with `scripts/release-local-repos.js`, an optional step that runs
+`make data-publish` in the sibling `../book-translator` checkout (its gitignored learned/name CSVs, listed in its `bulk-data.toml`, go to its private
+`bulk-data` release). The data changes constantly, so this is what keeps it synced on every release. Skipped when the checkout is absent;
+`ZOOPDOG_LOCAL_REPOS=<dir>[:<dir>]` replaces the default, `SKIP_LOCAL_REPOS=1` turns it off, `DRY_RUN=1` is passed on. A failure here exits 1
+but never undoes the userscript release. Mirror: book-translator `docs/instructions/bulk-data.md`.
+
 `make minify-userscripts` writes the esbuild-minified copies to `dist/` (metadata block kept
 verbatim; the `-local` builds are not minified). `release-userscripts` needs the GitHub CLI
 (`gh`) and uploads them as assets of a new release; `@updateURL`/`@downloadURL` point at

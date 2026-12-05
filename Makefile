@@ -20,7 +20,7 @@ help:
 	@echo "make rebuild-userscripts"
 	@echo "make minify-userscripts  # minified release builds into dist/ (esbuild)"
 	@echo "make fetch-dictionary  # download the gitignored vnedict2.json from the latest release (FORCE=1 replaces a local copy)"
-	@echo "make release-userscripts  # publish dist/*.user.js as a GitHub Release (DRY_RUN=1 to preview)"
+	@echo "make release-userscripts  # publish dist/*.user.js as a GitHub Release (DRY_RUN=1 to preview); then book-translator's `make data-publish` (SKIP_LOCAL_REPOS=1 skips)"
 	@echo "make rebuild-local-userscripts  # rebuild only the (Local) userscript variants"
 	@echo "make rebuild-cycle-local-userscripts  # watch user entries, rebuild (Local) on change; runs until stopped"
 	@echo "make rebuild-extension-dict           # regenerate db_src/vnedict.json from db_src/vnedict.txt"
@@ -60,6 +60,7 @@ release-userscripts:
 	$(MAKE) rebuild-userscripts rebuild-extension-vnedict-json
 	$(NODE) scripts/minify-userscripts.js
 	$(NODE) scripts/release-userscripts.js $(if $(DRY_RUN),--dry-run)
+	$(NODE) scripts/release-local-repos.js $(if $(DRY_RUN),--dry-run)
 
 # The (Local) variants are never committed (see .gitignore) and update from their own file on
 # this machine, so rebuilding just them skips writing the github-hosted variants needlessly.
