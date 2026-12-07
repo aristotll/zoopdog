@@ -161,6 +161,8 @@ gitignored output but does not publish it. Before the build, the release target 
 hashes; preflight fails if inputs changed during the build. Its manifest records the commit,
 Node/compiler versions, input and output hashes, release versions, and whether optional
 chunom/font inputs were present. It is checked again before publishing and included as an asset.
+Publishing requires a clean checkout and uses the manifest commit for a new release tag; an
+existing tag must already point to that commit.
 
 Each builder writes two gitignored files: the release `zoopdog-*.user.js` (updates from GitHub, as
 above) and a `zoopdog-*-local.user.js` that updates from its own `file://` path on

@@ -253,7 +253,9 @@ __ZOOPDOG_RUNTIME_SOURCES__
     // every page runs main(), and most never see a pointer move over text.
     var highlighter = null;
     var popup = null;
-    var oldWord = null;
+    var hoverGeneration = 0;
+    var activeOrigin = null;
+    var localLookupPending = false;
 
     function ensureUi() {
       if (popup) return;
@@ -279,6 +281,9 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
     function clearActiveResult() {
       cancelPendingHover();
+      hoverGeneration++;
+      activeOrigin = null;
+      localLookupPending = false;
       if (!popup) return;
       highlighter.off();
       popup.hide();
@@ -359,49 +364,51 @@ __ZOOPDOG_RUNTIME_SOURCES__
         } else {
           noteHover(missKind);
         }
-        if (clearOnMiss) {
+        if (clearOnMiss || localLookupPending) {
           clearActiveResult();
         }
         return true;
       }
 
-      // Checked before clearing: a multi-word match's highlight rect covers
-      // every word in the phrase (e.g. "một câu" also covers "câu"), so the
-      // mouse can sit over a *different* word than the one that produced the
-      // current match without ever leaving that rect. Comparing words here,
-      // instead of gating on the rect the way `mouseout` below does, is what
-      // lets hovering onto "câu" re-look-up and find "câu nói" instead of
-      // getting stuck on "một câu". Same word: nothing to do, and skipping
-      // the clear/reshow keeps the popup from flickering while it sits still.
-      if (origin.word === oldWord) {
+      // Same spelling at a different location may lead to a different multiword match.
+      if (activeOrigin && activeOrigin.node === origin.node && activeOrigin.begin === origin.begin &&
+          activeOrigin.word === origin.word && activeOrigin.context === origin.context) {
         noteHover('same');
         return true;
       }
 
       clearActiveResult();
-      oldWord = origin.word;
-      var word = origin.word;
+      activeOrigin = origin;
+      var generation = hoverGeneration;
       if (ZOO_SERVER_LOOKUP && zooLocal) {
-        // The -local build has no embedded dictionary: ask the reader server. The answer is shown
-        // only if the pointer is still on the same word (a later hover changed `oldWord`).
+        localLookupPending = true;
+        var originalData = origin.node.data;
         zooLocal.lookup(origin.context, function(found) {
-          if (oldWord !== word) return;
-          showLookup(found, origin, mouse);
+          if (hoverGeneration !== generation) return;
+          if (origin.node.isConnected === false || origin.node.data !== originalData) {
+            clearActiveResult();
+            return;
+          }
+          localLookupPending = false;
+          showLookup(found, origin, mouse, generation);
         });
         return true;
       }
-      showLookup(lookupContext(origin.context), origin, mouse);
+      showLookup(lookupContext(origin.context), origin, mouse, generation);
       return true;
     }
 
-    function showLookup(lookup, origin, mouse) {
+    function showLookup(lookup, origin, mouse, generation) {
+      function resetOriginSoon() {
+        window.setTimeout(function() {
+          if (hoverGeneration === generation) activeOrigin = null;
+        }, ZOO_SETTINGS.oldWordResetMs);
+      }
       if (!lookup) {
         noteHover(ZOO_DEBUG
           ? 'nolookup word=' + JSON.stringify(origin.word) + ' ctx=' + JSON.stringify(String(origin.context).slice(0, 60)) + ' keys=' + ZOO_KEY_COUNT
           : 'nolookup');
-        window.setTimeout(function() {
-          oldWord = null;
-        }, ZOO_SETTINGS.oldWordResetMs);
+        resetOriginSoon();
         return;
       }
 
@@ -415,9 +422,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
         bottom: mouse.y
       });
 
-      window.setTimeout(function() {
-        oldWord = null;
-      }, ZOO_SETTINGS.oldWordResetMs);
+      resetOriginSoon();
     }
 
     window.addEventListener('resize', function() {
@@ -429,6 +434,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
     // 'scroll'/'resize', leaving the popup stranded (or half off screen) away from its word.
     if (window.visualViewport) {
       var onViewportChange = function() {
+        if (localLookupPending) { clearActiveResult(); return; }
         if (!popup || popup.container.style.visibility !== 'visible' || !popup.viewChanged()) return;
         if (popup.locked) {
           var box = popup.container.getBoundingClientRect();
@@ -507,7 +513,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
     // word, each often inside a link inside a card. Crossing one of them
     // while the pointer is still inside the word that is showing is not the
     // mouse leaving anything: the clear hid the popup a frame after it
-    // appeared, and the `oldWord` guard in mainListener then kept it from
+    // appeared, and the same-origin guard in mainListener then kept it from
     // coming back until the reset timer fired -- measured as visible/hidden
     // flipping every few hundred ms while the pointer sat on one word, which
     // is the flicker. Leaving the word, or the window, still clears.

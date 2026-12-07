@@ -1114,3 +1114,86 @@ test('HTTP reader recovers when a legacy deployment is upgraded during a fetch',
     fs.rmSync(dir, {recursive: true, force: true});
   }
 });
+
+test('two dictionary coordinators cannot overwrite a concurrently installed generation', async () => {
+  const oldBytes = fixtureBytes('old dog');
+  const newerBytes = fixtureBytes('newer dog');
+  const older = fixtureMetadata(oldBytes);
+  const newer = fixtureMetadata(newerBytes);
+  const db = createFakeDexie({entries: [], metadata: null});
+  let startSlow;
+  let resolveSlow;
+  const staleFetchStarted = new Promise(resolve => { startSlow = resolve; });
+  const stalePayload = new Promise(resolve => { resolveSlow = resolve; });
+  const first = createCoordinator({
+    adapter: createDexieAdapter(db),
+    fetchMetadata: async () => older,
+    fetchDictionaryText: async () => { startSlow(); return stalePayload; },
+    digest: async () => older.revision
+  });
+  const second = createCoordinator({
+    adapter: createDexieAdapter(db),
+    fetchMetadata: async () => newer,
+    fetchDictionaryText: async () => newerBytes,
+    digest: async () => newer.revision
+  });
+  const waiting = first.ensureReady();
+  await staleFetchStarted;
+  assert.equal((await second.ensureReady()).state, STATES.READY_REFRESHED);
+  resolveSlow(oldBytes);
+  const result = await waiting;
+  assert.equal(result.state, STATES.READY_STALE);
+  assert.equal(result.revision, newer.revision);
+  assert.deepEqual(db.snapshot(), {entries: JSON.parse(newerBytes), metadata: {...newer, key: 'dictionary'}});
+});
+
+test('an obsolete HTTP pointer cannot roll back a newer installed dictionary', async () => {
+  const oldBytes = fixtureBytes('old cached generation');
+  const freshBytes = fixtureBytes('installed fresh generation');
+  const obsolete = fixtureMetadata(oldBytes);
+  const fresh = fixtureMetadata(freshBytes);
+  const db = createFakeDexie({entries: JSON.parse(freshBytes), metadata: {...fresh, key: 'dictionary'}});
+  let reads = 0;
+  const payloadReads = [];
+  const coordinator = createCoordinator({
+    adapter: createDexieAdapter(db),
+    fetchMetadata: async () => ++reads === 1 ? obsolete : fresh,
+    fetchDictionaryText: async pointer => { payloadReads.push(pointer.revision); return oldBytes; },
+    digest: async text => crypto.createHash('sha256').update(text).digest('hex')
+  });
+  assert.equal((await coordinator.ensureReady()).state, STATES.READY_CURRENT);
+  assert.equal(reads, 2);
+  assert.deepEqual(payloadReads, [obsolete.revision]);
+  assert.equal(db.snapshot().metadata.revision, fresh.revision);
+});
+
+test('lost dictionary CAS retries one fresh pointer and never replays the rejected payload', async () => {
+  const bytes = ['first', 'between', 'latest'].map(fixtureBytes);
+  const pointers = bytes.map(fixtureMetadata);
+  const db = createFakeDexie({entries: [], metadata: null});
+  const adapter = createDexieAdapter(db);
+  let pointer = pointers[0];
+  const payloadReads = [];
+  const coordinator = createCoordinator({
+    adapter: {
+      readState: adapter.readState,
+      async replace(entries, metadata, expected) {
+        if (metadata.revision === pointers[0].revision) {
+          await adapter.replace(JSON.parse(bytes[1]), pointers[1]);
+          pointer = pointers[2];
+        }
+        return adapter.replace(entries, metadata, expected);
+      }
+    },
+    fetchMetadata: async () => pointer,
+    fetchDictionaryText: async metadata => {
+      payloadReads.push(metadata.revision);
+      return bytes[pointers.findIndex(p => p.revision === metadata.revision)];
+    },
+    digest: async text => crypto.createHash('sha256').update(text).digest('hex')
+  });
+  const result = await coordinator.ensureReady();
+  assert.equal(result.state, STATES.READY_REFRESHED);
+  assert.equal(db.snapshot().metadata.revision, pointers[2].revision);
+  assert.deepEqual(payloadReads, [pointers[0].revision, pointers[2].revision]);
+});

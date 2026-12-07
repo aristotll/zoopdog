@@ -200,7 +200,7 @@ function initializePopupDictionary() {
   const status = document.getElementById('dictionary-status')
   const retry = document.getElementById('dictionary-retry')
 
-  const loadText = (url) => {
+  const loadText = (url, mutable = false) => {
     if (location.protocol === 'file:') {
       return new Promise((resolve, reject) => {
         const request = new XMLHttpRequest()
@@ -216,7 +216,7 @@ function initializePopupDictionary() {
         request.send()
       })
     }
-    return fetch(url).then((response) => {
+    return fetch(url, mutable ? {cache: 'no-store'} : {}).then((response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status} loading ${url}`)
       return response.text()
     })
@@ -240,7 +240,7 @@ function initializePopupDictionary() {
   const coordinator = zdDictionaryRuntime.createCoordinator({
     adapter: zdDictionaryRuntime.createDexieAdapter(db),
     fetchMetadata: async () => {
-      const text = await loadText(metadataURL)
+      const text = await loadText(metadataURL, true)
       try {
         return JSON.parse(text)
       } catch (error) {
@@ -251,7 +251,7 @@ function initializePopupDictionary() {
         )
       }
     },
-    fetchDictionaryText: (metadata) => loadText(metadata.payload ? `zd-extension/js/${metadata.payload}` : jsonURL),
+    fetchDictionaryText: (metadata) => loadText(metadata.payload ? `zd-extension/js/${metadata.payload}` : jsonURL, !metadata.payload),
     digest: digest,
     onState: renderState
   })

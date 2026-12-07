@@ -180,8 +180,13 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
   /** @type {Promise<DictionaryReadiness> | null} */
   let queuedForce = null;
 
-  /** @param {boolean} force @param {any} [metadataOverride] @param {boolean} [retriedLegacy] @returns {Promise<DictionaryReadiness>} */
-  async function run(force, metadataOverride, retriedLegacy = false) {
+  /** @param {DictionaryMetadata} first @param {DictionaryMetadata} second */
+  const samePointer = (first, second) => first.revision === second.revision &&
+    first.schemaVersion === second.schemaVersion && first.payload === second.payload &&
+    first.entryCount === second.entryCount;
+
+  /** @param {boolean} force @param {any} [metadataOverride] @param {number} [retries] @returns {Promise<DictionaryReadiness>} */
+  async function run(force, metadataOverride, retries = 1) {
     let installed = null;
     try {
       installed = await adapter.readState();
@@ -238,10 +243,10 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     } catch (error) {
       // Legacy metadata names a mutable payload. If publication switched generations
       // between the two reads, retry once only after observing a different pointer.
-      if (!metadata.payload && !retriedLegacy) {
+      if (!metadata.payload && retries > 0) {
         try {
           const latest = validateMetadata(await fetchMetadata());
-          if (latest.revision !== metadata.revision) return run(force, latest, true);
+          if (!samePointer(latest, metadata)) return run(force, latest, retries - 1);
         } catch (_retryError) { /* retain the original validation failure */ }
       }
       const failure = error instanceof RuntimeError
@@ -253,19 +258,51 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
       return result;
     }
 
+    // A content hash is not an ordering token. Before replacing a different IDB revision,
+    // re-read the uncached publication pointer rather than guessing which hash is newer.
+    let latest;
     try {
-      await adapter.replace(entries, metadata);
+      latest = validateMetadata(await fetchMetadata());
     } catch (error) {
-      const failure = classifyFailure(error, ERRORS.TRANSACTION_FAILED);
+      const failure = classifyFailure(error, ERRORS.METADATA_FETCH);
       const state = installedStateIsUsable(installed) ? STATES.READY_STALE : STATES.UNAVAILABLE;
       const result = resultFor(state, installed && installed.metadata, null, failure);
       onState(result);
       return result;
     }
-
-    const result = resultFor(STATES.READY_REFRESHED, metadata, verification);
-    onState(result);
-    return result;
+    try {
+      if (!samePointer(latest, metadata)) {
+        if (retries > 0) return run(force, latest, retries - 1);
+      } else {
+        const wrote = await adapter.replace(entries, metadata, (installed && installed.metadata) || null);
+        if (wrote !== false) {
+          const result = resultFor(STATES.READY_REFRESHED, metadata, verification);
+          onState(result);
+          return result;
+        }
+        // A transaction lost to another tab. Retry only a newly published pointer, never
+        // replay the payload that lost; the transaction API does not give hashes an order.
+        latest = validateMetadata(await fetchMetadata());
+        if (retries > 0 && !samePointer(latest, metadata)) return run(false, latest, retries - 1);
+      }
+      const current = await adapter.readState();
+      const usable = installedStateIsUsable(current);
+      const same = usable && samePointer(current.metadata, latest);
+      const result = resultFor(same ? STATES.READY_CURRENT : usable ? STATES.READY_STALE : STATES.UNAVAILABLE,
+        current && current.metadata, same ? 'revision' : null,
+        same ? null : runtimeError(ERRORS.TRANSACTION_FAILED, 'Dictionary changed during the refresh'));
+      onState(result);
+      return result;
+    } catch (error) {
+      const failure = classifyFailure(error, ERRORS.TRANSACTION_FAILED);
+      // Do not report the old snapshot after another tab may have installed a usable copy.
+      let current;
+      try { current = await adapter.readState(); } catch (_readError) { current = installed; }
+      const state = installedStateIsUsable(current) ? STATES.READY_STALE : STATES.UNAVAILABLE;
+      const result = resultFor(state, current && current.metadata, null, failure);
+      onState(result);
+      return result;
+    }
   }
 
   /** @param {boolean} force */
@@ -300,15 +337,21 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
 function createDexieAdapter(db) {
   return {
     async readState() {
-      const [metadata, entryCount] = await Promise.all([
-        db.metadata.get('dictionary'),
-        db.entries.count()
-      ]);
-      return {metadata, entryCount};
+      return db.transaction('r', db.entries, db.metadata, async () => {
+        const [metadata, entryCount] = await Promise.all([
+          db.metadata.get('dictionary'),
+          db.entries.count()
+        ]);
+        return {metadata, entryCount};
+      });
     },
-    /** @param {any[]} entries @param {DictionaryMetadata} metadata */
-    replace(entries, metadata) {
+    /** @param {any[]} entries @param {DictionaryMetadata} metadata @param {DictionaryMetadata | null} [expected] */
+    replace(entries, metadata, expected) {
       return db.transaction('rw', db.entries, db.metadata, async () => {
+        const current = await db.metadata.get('dictionary');
+        const matches = (current && current.revision) === (expected && expected.revision)
+          && (current && current.schemaVersion) === (expected && expected.schemaVersion);
+        if (expected !== undefined && (current || expected) && !matches) return false;
         await db.entries.clear();
         await db.entries.bulkAdd(entries);
         await db.metadata.put({...metadata, key: 'dictionary'});
@@ -316,6 +359,7 @@ function createDexieAdapter(db) {
         if (actualCount !== metadata.entryCount) {
           throw runtimeError(ERRORS.TRANSACTION_FAILED, 'IndexedDB row count does not match metadata');
         }
+        return true;
       });
     }
   };

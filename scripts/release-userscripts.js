@@ -99,9 +99,45 @@ function validateDictionaryPair(bytes, metadataBytes) {
   return metadata;
 }
 
+// Pin source provenance regardless of the default branch at publish time.
+function releaseCreateArguments(tag, files, notes, commit, remoteTags) {
+  if (!/^[a-f0-9]{40}$/u.test(commit)) throw new Error('Release manifest lacks a full commit SHA');
+  const tagRef = `refs/tags/${tag}`;
+  const refs = new Map(remoteTags.trim().split('\n').filter(Boolean).map(line => {
+    const [sha, ref] = line.split('\t');
+    return [ref, sha];
+  }));
+  const existing = refs.get(`${tagRef}^{}`) || refs.get(tagRef);
+  if (existing && existing !== commit) throw new Error(`Release tag ${tag} points to a different commit`);
+  return [
+    'release', 'create', tag, ...files, '--title', tag, '--notes', notes, '--latest',
+    ...(existing ? ['--verify-tag'] : ['--target', commit])
+  ];
+}
+
+function githubOriginRepository(remoteUrl) {
+  let match = /^(?:https:\/\/|ssh:\/\/git@)github\.com\/([^/]+)\/([^/]+)\/?$/iu.exec(remoteUrl);
+  if (!match) match = /^git@github\.com:([^/]+)\/([^/]+)$/iu.exec(remoteUrl);
+  if (!match) throw new Error('Release origin must be a GitHub repository URL');
+  const repo = match[2].replace(/\.git$/u, '');
+  if (!/^[a-z0-9-]+$/iu.test(match[1]) || !/^[a-z0-9_.-]+$/iu.test(repo) || /^\.{1,2}$/u.test(repo)) {
+    throw new Error('Invalid GitHub origin repository');
+  }
+  return match[1] + '/' + repo;
+}
+
+function assertCleanReleaseCheckout(root) {
+  const changes = execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'], {cwd: root, encoding: 'utf8'});
+  if (changes.trim()) throw new Error('Commit or remove working-tree changes before publishing a release');
+}
+
 function main(argv = process.argv.slice(2)) {
   const dryRun = argv.includes('--dry-run');
-  const gh = args => execFileSync('gh', ['release', ...args], {
+  if (!dryRun) assertCleanReleaseCheckout(repoPaths.rootDir);
+  // Keep the tag lookup and release creation in the same repository.
+  const target = dryRun ? [] : ['--repo', githubOriginRepository(execFileSync('git',
+    ['remote', 'get-url', 'origin'], {cwd: repoPaths.rootDir, encoding: 'utf8'}).trim())];
+  const gh = args => execFileSync('gh', ['release', ...args, ...target], {
     encoding: 'utf8', cwd: repoPaths.rootDir, maxBuffer: 50 * 1024 * 1024
   });
   const assets = KEYS.map((key) => {
@@ -180,13 +216,16 @@ function main(argv = process.argv.slice(2)) {
   if (currentTag !== published.tag) throw new Error('Latest release changed during preflight; rebuild and retry');
   verifyReleaseManifest(repoPaths.rootDir, manifest);
 
-  execFileSync('gh', [
-    'release', 'create', tag, ...releaseAssets.map((asset) => asset.file), manifestFile,
-    '--title', tag, '--notes', notes, '--latest'
-  ], {stdio: 'inherit', cwd: repoPaths.rootDir});
+  assertCleanReleaseCheckout(repoPaths.rootDir);
+  const tagRef = `refs/tags/${tag}`;
+  const remoteTags = execFileSync('git', ['ls-remote', '--tags', 'origin', tagRef, `${tagRef}^{}`],
+    {cwd: repoPaths.rootDir, encoding: 'utf8'});
+  const args = releaseCreateArguments(tag, [...releaseAssets.map(asset => asset.file), manifestFile],
+    notes, manifest.commit, remoteTags);
+  execFileSync('gh', [...args, ...target], {stdio: 'inherit', cwd: repoPaths.rootDir});
 }
 
-module.exports = {releaseTag, chooseReleaseVersion, stampReleaseAssets, readPublishedRelease, validateDictionaryPair, validateUserscriptHeader, main};
+module.exports = {releaseTag, releaseCreateArguments, githubOriginRepository, chooseReleaseVersion, stampReleaseAssets, readPublishedRelease, validateDictionaryPair, validateUserscriptHeader, main};
 
 if (require.main === module) {
   try {

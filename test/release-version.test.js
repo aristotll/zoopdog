@@ -125,3 +125,29 @@ test('release rejects a version outside a complete userscript metadata header', 
   assert.throws(() => validateUserscriptHeader('// ==UserScript==\n// ==/UserScript==\n// @version 2020.01.01\n'), /version/i);
   assert.throws(() => validateUserscriptHeader('// ==UserScript==\n// @version 2020.01.01\n'), /header/i);
 });
+
+test('release creation pins the checked-out commit, or verifies an existing matching tag', () => {
+  const {releaseCreateArguments} = require('../scripts/release-userscripts');
+  const tag = 'userscripts-20261208';
+  const built = 'a'.repeat(40);
+  const other = 'b'.repeat(40);
+  const ref = `refs/tags/${tag}`;
+  const expected = ['release', 'create', tag, 'foo.user.js', 'manifest.json', '--title', tag, '--notes', 'test', '--latest'];
+  assert.deepEqual(releaseCreateArguments(tag, ['foo.user.js', 'manifest.json'], 'test', built, ''),
+    [...expected, '--target', built]);
+  assert.deepEqual(releaseCreateArguments(tag, ['foo.user.js', 'manifest.json'], 'test', built, `${built}\t${ref}\n`),
+    [...expected, '--verify-tag']);
+  assert.deepEqual(releaseCreateArguments(tag, ['foo.user.js', 'manifest.json'], 'test', built,
+    `${other}\t${ref}\n${built}\t${ref}^{}\n`), [...expected, '--verify-tag']);
+  assert.throws(() => releaseCreateArguments(tag, [], 'test', built, `${other}\t${ref}\n`), /different commit/);
+  assert.throws(() => releaseCreateArguments(tag, [], 'test', 'bad', ''), /commit SHA/);
+});
+
+test('release target and tag verification derive from the same GitHub origin', () => {
+  const {githubOriginRepository} = require('../scripts/release-userscripts');
+  for (const remote of ['https://github.com/example/fork.git', 'ssh://git@github.com/example/fork.git',
+    'git@github.com:example/fork.git']) {
+    assert.equal(githubOriginRepository(remote), 'example/fork');
+  }
+  assert.throws(() => githubOriginRepository('https://example.org/example/fork.git'), /GitHub/u);
+});
