@@ -17,9 +17,11 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const {checkDictionaryTabs, checkLocalPopup} = require('./browser-fixtures');
 
 const root = path.resolve(__dirname, '..');
 const requireBrowser = process.argv.includes('--require');
+const fixturesOnly = process.argv.includes('--fixtures');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -72,9 +74,11 @@ function renderUserscripts() {
   const nom = require('./build-nom-userscript');
   const dictionary = {'bạn': [[['bạn'], [['friend', '']]]], 'bè': [[['bè'], [['friends', '']]]]};
   const popupVariant = popup.VARIANTS.find((variant) => !variant.localMode);
+  const localPopupVariant = popup.VARIANTS.find((variant) => variant.localMode);
   const nomVariant = nom.VARIANTS.find((variant) => variant.targetKey === 'nomUserscript');
   return {
     popup: popup.buildUserscript(dictionary, 3, popup.readRuntimeSources(false), popupVariant),
+    localPopup: popup.buildUserscript(dictionary, 3, popup.readRuntimeSources(true), localPopupVariant),
     nom: nom.buildUserscript({'xin chào': '𠸦 / 𠳒', 'bạn': '伴'}, {}, nomVariant)
   };
 }
@@ -90,8 +94,10 @@ async function main() {
     return requireBrowser ? 1 : 0;
   }
 
-  console.log('building the runtime dictionary ...');
-  execFileSync(process.execPath, [path.join(__dirname, 'build-extension-vnedict-json.js')], {cwd: root, stdio: 'pipe'});
+  if (!fixturesOnly) {
+    console.log('building the runtime dictionary ...');
+    execFileSync(process.execPath, [path.join(__dirname, 'build-extension-vnedict-json.js')], {cwd: root, stdio: 'pipe'});
+  }
   const scripts = renderUserscripts();
 
   const failures = [];
@@ -100,9 +106,9 @@ async function main() {
     if (!ok) failures.push(name);
   };
 
+  const browser = await playwright.chromium.launch({executablePath: process.env.ZOOPDOG_CHROMIUM_PATH});
   const server = await serveRepo();
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await playwright.chromium.launch();
   const watch = (page, errors) => {
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
     page.on('console', (message) => {
@@ -124,6 +130,13 @@ async function main() {
   };
 
   try {
+    await checkLocalPopup({newPage, hover, check, localPopup: scripts.localPopup, gmShim: GM_SHIM});
+    await checkDictionaryTabs({browser, base, check});
+    if (fixturesOnly) {
+      if (!failures.length) console.log('all offline browser fixture checks passed');
+      return failures.length ? 1 : 0;
+    }
+
     // 1. The website pages load without uncaught errors.
     for (const name of ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html']) {
       const {page, errors, context} = await newPage();

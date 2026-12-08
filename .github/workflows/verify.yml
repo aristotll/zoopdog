@@ -2,7 +2,7 @@ name: Verify
 on:
   pull_request:
   push:
-    branches: [main, master]
+    branches: [main, master, dot/followup-2026-12-08, dot/review-fixes-2026-12-08]
 permissions:
   contents: read
 jobs:
@@ -20,10 +20,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - run: make verify
       - run: make check-openspec
-  # Real-browser smoke test; informational until it has proven stable (does not block merges).
+  # The deterministic offline fixtures gate verification; the full smoke is informational.
   browser-smoke:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,4 +35,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - run: npm install --no-save playwright@1.63.0
       - run: npx --yes playwright@1.63.0 install --with-deps chromium
-      - run: make browser-smoke REQUIRE=1
+      - name: Offline Local and two-tab dictionary fixtures
+        run: make browser-smoke REQUIRE=1 FIXTURES=1
+      - name: Full website and userscript smoke
+        continue-on-error: true
+        run: make browser-smoke REQUIRE=1

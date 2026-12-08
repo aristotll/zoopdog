@@ -22,7 +22,9 @@
     // editing -- mirrors book-translator's reader_nom_order.js.
     function isCaseSensitive() { return document.getElementById(ids.caseSensitive).checked; }
 
+    var previewState = createZooPreviewState();
     function resetPreview() {
+      previewState.reset();
       document.getElementById(ids.diffPreview).hidden = true;
       document.getElementById(ids.diffPreview).textContent = '';
       document.getElementById(ids.confirmBtn).hidden = true;
@@ -133,29 +135,49 @@
       event.preventDefault();
       var q = query();
       if (!q.vi || !q.nom) return;
-      var previewQuery = Object.assign({}, q, {preview: '1'});
+      var pending = previewState.start(q);
+      var previewQuery = Object.assign({}, pending.query, {preview: '1'});
       return zooPost('/v1/nom/order', previewQuery).then(function(payload) {
-        var changed = zooRenderEntryDiff(document.getElementById(ids.diffPreview), payload.diff);
+        if (!previewState.current(pending.generation) || document.getElementById(ids.backdrop).hidden) return;
+        var diff = zooReadNomPreview(payload, pending.query.vi);
+        var serverRevision = zooNomPreviewRevision(payload);
+        var changed = zooRenderEntryDiff(document.getElementById(ids.diffPreview), diff);
         if (!changed) {
           zooSetModalStatus(ids.status, 'Nothing to change -- already the preferred rendering.', true);
           document.getElementById(ids.confirmBtn).hidden = true;
           return;
         }
+        previewState.accept(pending.generation, pending.query, serverRevision);
         document.getElementById(ids.saveBtn).hidden = true;
         document.getElementById(ids.confirmBtn).hidden = false;
         zooSetModalStatus(ids.status, '', false);
-      }, function(error) {
-        zooSetModalStatus(ids.status, error.message, true);
+      }).catch(function(error) {
+        if (previewState.current(pending.generation) && !document.getElementById(ids.backdrop).hidden) {
+          zooSetModalStatus(ids.status, error.message, true);
+        }
       });
     }));
 
     document.getElementById(ids.confirmBtn).addEventListener('click', zooGuard(function() {
-      var q = query();
-      if (!q.vi || !q.nom) return;
-      return zooPost('/v1/nom/order', q).then(function(payload) {
-        zooCloseModal(ids.backdrop);
-        zooShowToast(payload.note || 'Saved.');
-      }, function(error) {
+      if (document.getElementById(ids.backdrop).hidden) return;
+      var confirmed = previewState.query(query());
+      if (!confirmed) {
+        resetPreview();
+        zooSetModalStatus(ids.status, 'Preview the current values before confirming.', true);
+        return;
+      }
+      var revision = previewState.revision();
+      return zooPost('/v1/nom/order', confirmed).then(function(payload) {
+        var message = zooNomWriteNote(payload, confirmed.vi, 'Saved.');
+        if (previewState.current(revision) && !document.getElementById(ids.backdrop).hidden) zooCloseModal(ids.backdrop);
+        zooShowToast(message);
+      }).catch(function(error) {
+        if (!previewState.current(revision) || document.getElementById(ids.backdrop).hidden) return;
+        if (zooNomPreviewConflict(error)) {
+          resetPreview();
+          zooSetModalStatus(ids.status, 'The order changed. Preview again before confirming.', true);
+          return;
+        }
         zooSetModalStatus(ids.status, error.message, true);
       });
     }));

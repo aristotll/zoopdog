@@ -596,7 +596,7 @@ test('explored highlight runs only on a Google search page; keys are asked once,
 test('explored highlight paints the cached answers at once, retries a failed first request, and re-asks when the version moves', async () => {
   let calls = 0;
   const asked = [];
-  const storage = {zooExploredMatches: JSON.stringify({version: 'old', matches: {'vdict.com': {color: '#eadcff', label: 'x'}}})};
+  const storage = {'zooExploredMatches.v2': JSON.stringify({version: 'old', savedAt: Date.now(), matches: {'vdict.com': {color: '#eadcff', label: 'x'}}})};
   const harness = createHarness((options) => {
     calls += 1;
     if (calls === 1) return options.onerror();
@@ -604,7 +604,14 @@ test('explored highlight paints the cached answers at once, retries a failed fir
     asked.push(keys);
     options.onload({status: 200, responseText: JSON.stringify({version: 'v2', matches: keys.includes('vdict.com') ? {'vdict.com': {color: '#c8f7c5', label: 'y'}} : {}})});
   });
-  harness.context.localStorage = {getItem: (k) => storage[k] || null, setItem: (k, v) => { storage[k] = v; }};
+  let oldRemoved = false;
+  harness.context.localStorage = {
+    getItem() { assert.fail('origin cache must not be read'); },
+    setItem() { assert.fail('origin cache must not be written'); },
+    removeItem(key) { assert.equal(key, 'zooExploredMatches'); oldRemoved = true; }
+  };
+  harness.context.GM_getValue = (k, fallback) => storage[k] || fallback;
+  harness.context.GM_setValue = (k, v) => { storage[k] = v; };
   const hit = googleResult('https://vdict.com/x');
   const doc = {body: null, querySelectorAll: () => [hit.anchor]};
   const started = harness.context.zooStartExploredHighlight(doc, {hostname: 'www.google.com', pathname: '/search'});
@@ -616,7 +623,8 @@ test('explored highlight paints the cached answers at once, retries a failed fir
   assert.deepEqual(asked[0], []);
   assert.deepEqual(asked[1], ['vdict.com']);
   assert.equal(hit.block.style.background, '#c8f7c5');
-  assert.equal(JSON.parse(storage.zooExploredMatches).version, 'v2');
+  assert.equal(JSON.parse(storage['zooExploredMatches.v2']).version, 'v2');
+  assert.equal(oldRemoved, true);
 });
 
 test('local transport can run with an injected request adapter and preserves error payloads', async () => {
@@ -648,12 +656,16 @@ test('order preview uses the same case-sensitive row as the confirmed save', asy
   assert.match(requests[0].url, /(?:\?|&)preview=1(?:&|$)/);
   assert.match(requests[0].url, /(?:\?|&)caseSensitive=1(?:&|$)/);
   harness.context.zooRenderEntryDiff = () => 1;
-  requests[0].onload({status: 200, responseText: '{"diff":{"changed":1,"rows":[]}}'});
+  requests[0].onload({status: 200, responseText: JSON.stringify({diff: {changed: 1, rows: [
+    {kind: 'key', field: 'VI', value: 'Đỗ'},
+    {kind: 'change', field: 'Nôm', new: [{text: '杜', changed: true}]}
+  ]}})});
   await new Promise(resolve => setImmediate(resolve));
   harness.elements.get(ids.confirmBtn).dispatch('click');
   assert.equal(requests.length, 2);
   assert.match(requests[1].url, /(?:\?|&)caseSensitive=1(?:&|$)/);
   assert.doesNotMatch(requests[1].url, /(?:\?|&)preview=/);
+  assert.equal(new URL(requests[1].url).searchParams.has('revision'), false, 'legacy preview remains supported');
   requests[1].onerror();
 });
 
@@ -1238,4 +1250,268 @@ test('local build: a miss from the server shows nothing', async () => {
   harness.pointerMove(5, 5);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(harness.lastHover, 'nolookup');
+});
+
+
+test('order discards an old preview and keeps the current form open until an acknowledged write', async () => {
+  const requests = [];
+  const h = createHarness(options => requests.push(options));
+  const ids = h.context.ZOO_MODAL_IDS.order;
+  const nodes = {};
+  Object.keys(ids).forEach(key => { nodes[key] = h.add(ids[key]); });
+  h.context.zooWireNomOrderForm();
+  nodes.vi.value = 'Đỗ'; nodes.nom.value = '杜'; nodes.confirmBtn.hidden = true;
+  nodes.form.dispatch('submit');
+  assert.equal(requests.length, 1);
+  nodes.nom.value = '逗'; nodes.nom.dispatch('input');
+  const preview = code => JSON.stringify({key: {field: 'vi', value: 'Đỗ'},
+    changes: [{field: 'preferred', from: '左', to: code}], unchanged: []});
+  requests[0].onload({status: 200, responseText: preview('杜')});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(nodes.confirmBtn.hidden, true);
+  nodes.confirmBtn.dispatch('click');
+  assert.equal(requests.length, 1);
+  nodes.form.dispatch('submit');
+  assert.equal(new URL(requests[1].url).searchParams.get('nom'), '逗');
+  requests[1].onload({status: 200, responseText: preview('逗')});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(nodes.confirmBtn.hidden, false);
+  nodes.confirmBtn.dispatch('click');
+  assert.equal(new URL(requests[2].url).searchParams.get('nom'), '逗');
+  assert.equal(new URL(requests[2].url).searchParams.has('preview'), false);
+  requests[2].onload({status: 200, responseText: '{}'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(nodes.backdrop.hidden, false);
+  assert.match(nodes.status.textContent, /did not confirm/u);
+  nodes.confirmBtn.dispatch('click');
+  requests[3].onload({status: 200, responseText: '{"status":"updated","vi":"Đỗ"}'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(nodes.backdrop.hidden, true);
+});
+
+test('local transport rejects a successful status when a write receives a non-JSON page', async () => {
+  let request;
+  const {context} = createHarness(options => { request = options; });
+  const pending = context.zooPost('/v1/nom/entries', {vi: 'thử'});
+  request.onload({status: 200, responseText: '<html>Login</html>'});
+  await assert.rejects(pending, error => error.status === 200 && /check whether/u.test(error.message));
+});
+
+test('explored match retries transient failure and cannot import stale replies after a version change', async () => {
+  const h = createHarness(() => {});
+  let now = 1000;
+  h.context.Date = {now: () => now};
+  const ticks = new Map(), requests = [];
+  h.context.setInterval = (fn, millis) => { ticks.set(millis, fn); };
+  h.context.zooGetJSON = (_route, params) => new Promise((resolve, reject) => {
+    requests.push({keys: JSON.parse(params.keys), resolve, reject});
+  });
+  const hit = googleResult('https://vdict.com/x');
+  const doc = {body: null, querySelectorAll: () => [hit.anchor]};
+  const started = h.context.zooStartExploredHighlight(doc, {hostname: 'www.google.com', pathname: '/search'});
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const matches = color => ({'vdict.com': {color, label: color}});
+  assert.deepEqual(requests[0].keys, []);
+  requests[0].resolve({version: 'v1', matches: {}});
+  await started;
+  assert.deepEqual(requests[1].keys, ['vdict.com']);
+  requests[1].reject(new Error('offline'));
+  await flush();
+  ticks.get(2500)();
+  assert.equal(requests.length, 2, 'do not retry before backoff');
+  now += 2500;
+  ticks.get(2500)();
+  assert.deepEqual(requests[2].keys, ['vdict.com']);
+  ticks.get(h.context.ZOO_EXPLORED_REFRESH_MS)();
+  assert.deepEqual(requests[3].keys, []);
+  requests[3].resolve({version: 'v2', matches: {}});
+  await flush();
+  assert.deepEqual(requests[4].keys, ['vdict.com']);
+  requests[4].resolve({version: 'v2', matches: matches('#00ff00')});
+  await flush();
+  requests[2].resolve({version: 'v1', matches: matches('#ff0000')});
+  await flush();
+  assert.equal(hit.block.style.background, '#00ff00');
+  ticks.get(2500)();
+  assert.equal(requests.length, 5, 'the completed request stays deduplicated');
+});
+
+test('local built popup ignores earlier lookup with the same word at a different context', async () => {
+  const h = createPopupHarness({localMode: true, serverLookup: true, serverAutoReply: false});
+  h.pointerMove(5, 5);
+  h.text.data = 'bạn thân';
+  h.pointerMove(6, 5);
+  assert.equal(h.requests.length, 2);
+  assert.notEqual(h.requests[0].url, h.requests[1].url);
+  const hit = {key: 'bạn', wordCount: 1, results: [[['bạn'], [['friend', '']]]]};
+  h.requests[1].onload({status: 200, responseText: JSON.stringify(hit)});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.lastHover, 'shown');
+  h.requests[0].onload({status: 200, responseText: '{}'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.lastHover, 'shown', 'stale miss cannot clear the current result');
+});
+
+test('entry update discards a late response after changing the term inputs', async () => {
+  const writes = [];
+  const h = createHarness(options => {
+    const url = new URL(options.url);
+    if (url.pathname === '/v1/nom/form') {
+      options.onload({status: 200, responseText: JSON.stringify({
+        candidates: ['杜'], next_order: '', is_update: true, title: 'Update', existing_info: ''
+      })});
+    } else if (url.pathname === '/v1/nom/entries') {
+      writes.push(options);
+    } else {
+      options.onload({status: 200, responseText: '{"candidates":[]}'});
+    }
+  });
+  const ids = h.context.ZOO_MODAL_IDS.nom;
+  const nodes = {};
+  Object.keys(ids).forEach(key => { nodes[key] = h.add(ids[key]); });
+  h.context.zooWireNomForm();
+  nodes.vi.value = 'Đỗ';
+  h.context.zooNomFormState.refresh(nodes.vi.value);
+  await new Promise(resolve => setImmediate(resolve));
+  nodes.nom.value = '杜'; nodes.confirmBtn.hidden = true;
+  nodes.form.dispatch('submit');
+  assert.equal(new URL(writes[0].url).searchParams.get('preview'), '1');
+  nodes.nom.value = '逗'; nodes.nom.dispatch('input');
+  const preview = value => JSON.stringify({
+    key: {field: 'vi', value: 'Đỗ'},
+    changes: [{field: 'nom', from: '左', to: value}], unchanged: []
+  });
+  writes[0].onload({status: 200, responseText: preview('杜')});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(nodes.confirmBtn.hidden, true);
+  nodes.form.dispatch('submit');
+  writes[1].onload({status: 200, responseText: preview('逗')});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(nodes.confirmBtn.hidden, false);
+  nodes.confirmBtn.dispatch('click');
+  assert.equal(new URL(writes[2].url).searchParams.get('nom'), '逗');
+  assert.equal(new URL(writes[2].url).searchParams.has('preview'), false);
+  // A known successful write for the earlier fields does not dismiss the new edit.
+  nodes.nom.value = '斗'; nodes.nom.dispatch('input');
+  writes[2].onload({status: 200, responseText: '{"status":"updated","vi":"Đỗ"}'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(nodes.backdrop.hidden, false);
+  assert.equal(nodes.confirmBtn.hidden, true);
+});
+
+test('legacy and semantic preview errors or hidden changes cannot arm confirmation', () => {
+  const {context} = createHarness(() => {});
+  const key = {kind: 'key', field: 'VI', value: 'bạn'};
+  const change = {kind: 'change', field: 'Nôm', old: [{text: '右'}], new: [{text: '左', changed: true}]};
+  const good = {diff: {rows: [key, change], changed: 1}};
+  const read = payload => context.zooReadNomPreview(payload, 'bạn');
+  assert.equal(read(good).changed, 1);
+  for (const payload of [
+    {...good, error: 'preview refused'},
+    {diff: {rows: [], changed: 1}},
+    {diff: {rows: [key, {...change, new: undefined}], changed: 1}},
+    {diff: {rows: [key, {...change, new: [null]}], changed: 1}},
+    {diff: {rows: [{...key, value: 'other'}, change], changed: 1}},
+    {error: 'preview refused', key: {field: 'vi', value: 'bạn'}, changes: [], unchanged: []}
+  ]) assert.throws(() => read(payload), /usable preview/u);
+});
+
+test('local built popup rejects a still-connected text node edited during lookup without hover', async () => {
+  const h = createPopupHarness({localMode: true, serverLookup: true, serverAutoReply: false});
+  const hit = {key: 'bạn', wordCount: 1, results: [[['bạn'], [['friend', '']]]]};
+  h.pointerMove(5, 5);
+  const original = h.text.data;
+  h.text.data = 'thay đổi';
+  h.requests[0].onload({status: 200, responseText: JSON.stringify(hit)});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.notEqual(h.lastHover, 'shown');
+  h.text.data = original;
+  h.pointerMove(5, 5);
+  assert.equal(h.requests.length, 2, 'invalidated origin can be looked up again');
+  h.requests[1].onload({status: 200, responseText: JSON.stringify(hit)});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.lastHover, 'shown');
+});
+
+for (const kind of ['nom', 'order']) {
+  test(`the ${kind} modal binds confirm to the server revision and requires a new preview on conflict`, async () => {
+    const writes = [], toasts = [];
+    const term = 'Đỗ';
+    const path = kind === 'nom' ? '/v1/nom/entries' : '/v1/nom/order';
+    const h = createHarness(options => {
+      const url = new URL(options.url);
+      if (url.pathname === path && options.method === 'POST') { writes.push(options); return; }
+      const payload = url.pathname === '/v1/nom/form'
+        ? {candidates: ['杜'], next_order: '', is_update: true, title: 'Update', existing_info: ''}
+        : {candidates: []};
+      options.onload({status: 200, responseText: JSON.stringify(payload)});
+    });
+    h.context.zooShowToast = message => toasts.push(message);
+    const ids = h.context.ZOO_MODAL_IDS[kind];
+    const nodes = {};
+    Object.keys(ids).forEach(key => { nodes[key] = h.add(ids[key]); });
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    nodes.vi.value = term;
+    nodes.nom.value = '逗';
+    nodes.confirmBtn.hidden = true;
+    if (kind === 'nom') {
+      h.context.zooWireNomForm();
+      h.context.zooNomFormState.refresh(term);
+      await flush();
+      nodes.nom.value = '逗';
+      nodes.replace.checked = true;
+    } else {
+      h.context.zooWireNomOrderForm();
+      nodes.caseSensitive.checked = true;
+    }
+    const preview = revision => JSON.stringify({key: {field: 'vi', value: term},
+      changes: [{field: 'nom', from: '杜', to: '逗'}], unchanged: [], revision});
+    const params = index => new URL(writes[index].url).searchParams;
+    nodes.form.dispatch('submit');
+    assert.equal(params(0).get('preview'), '1');
+    assert.equal(params(0).has('revision'), false);
+    writes[0].onload({status: 200, responseText: preview('rev:exact/1+2')});
+    await flush();
+    nodes.confirmBtn.dispatch('click');
+    assert.equal(params(1).get('revision'), 'rev:exact/1+2');
+    assert.equal(params(1).has('preview'), false);
+    assert.equal(params(1).get('nom'), '逗');
+    assert.equal(params(1).get(kind === 'nom' ? 'replace' : 'caseSensitive'), '1');
+    writes[1].onload({status: 409, responseText: '{"error":"conflict","code":"stale_nom_revision"}'});
+    await flush();
+    assert.equal(nodes.backdrop.hidden, false);
+    assert.equal(nodes.confirmBtn.hidden, true);
+    assert.equal(nodes.saveBtn.hidden, false);
+    assert.equal(nodes.nom.value, '逗');
+    assert.equal(nodes.diffPreview.childElementCount, 0);
+    assert.match(nodes.status.textContent, /Preview again/);
+    nodes.confirmBtn.dispatch('click');
+    assert.equal(writes.length, 2, 'a stale confirm cannot send another write');
+
+    nodes.form.dispatch('submit');
+    writes[2].onload({status: 200, responseText: preview(null)});
+    await flush();
+    assert.equal(nodes.confirmBtn.hidden, true);
+    assert.match(nodes.status.textContent, /usable preview revision/);
+    nodes.form.dispatch('submit');
+    writes[3].onload({status: 200, responseText: preview('newer-revision')});
+    await flush();
+    nodes.confirmBtn.dispatch('click');
+    assert.equal(params(4).get('revision'), 'newer-revision');
+    writes[4].onload({status: 200, responseText: JSON.stringify({status: 'updated', vi: term, audit: 'failed'})});
+    await flush();
+    assert.equal(nodes.backdrop.hidden, true);
+    assert.equal(toasts.length, 1);
+    assert.match(toasts[0], /saved, but .*audit history/);
+    assert.equal(writes.length, 5, 'an audit failure is not a failed mutation or a reason to retry');
+  });
+}
+
+test('a confirmed Nôm save presents the same recovery-log warning only once', () => {
+  const {context} = createHarness(() => {});
+  const vi = 'bạn';
+  const warning = 'Entry saved to the dictionary, but its recovery log could not be written.';
+  const committed = {vi, status: 'updated', audit: 'failed', warning};
+  assert.equal(context.zooNomWriteNote({...committed, note: warning}, vi, 'Updated.'), warning);
+  assert.equal(context.zooNomWriteNote({...committed, note: 'Updated.'}, vi, 'Updated.'), 'Updated. ' + warning);
 });

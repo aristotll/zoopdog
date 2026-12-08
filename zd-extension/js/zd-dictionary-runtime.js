@@ -180,45 +180,55 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
   /** @type {Promise<DictionaryReadiness> | null} */
   let queuedForce = null;
 
-  /** @param {boolean} force @param {any} [metadataOverride] @param {boolean} [retriedLegacy] @returns {Promise<DictionaryReadiness>} */
-  async function run(force, metadataOverride, retriedLegacy = false) {
-    let installed = null;
-    try {
-      installed = await adapter.readState();
-    } catch (_error) {
-      installed = null;
+  /** @param {any} [fallback] */
+  async function readInstalled(fallback = null) {
+    try { return await adapter.readState(); } catch (_error) { return fallback; }
+  }
+
+  /** @param {DictionaryReadiness} result */
+  function report(result) {
+    onState(result);
+    return result;
+  }
+
+  /** @param {RuntimeError} failure @param {any} previous @param {DictionaryMetadata} [verifiedPointer] */
+  async function fail(failure, previous, verifiedPointer) {
+    // A failed network or storage operation may have overlapped another tab's commit.
+    const installed = await readInstalled(previous);
+    const usable = installedStateIsUsable(installed);
+    if (usable && verifiedPointer && samePointer(installed.metadata, verifiedPointer)) {
+      return report(resultFor(STATES.READY_CURRENT, verifiedPointer, 'revision'));
     }
+    return report(resultFor(usable ? STATES.READY_STALE : STATES.UNAVAILABLE,
+      usable ? installed.metadata : null, null, failure));
+  }
+
+  /**
+   * @param {boolean} force
+   * @param {DictionaryMetadata} [validatedPointer]
+   * @param {number} [retries] One budget shared by pointer changes and transaction conflicts.
+   * @param {any} [snapshot] Fresh state read after losing a transaction, possibly null.
+   * @returns {Promise<DictionaryReadiness>}
+   */
+  async function run(force, validatedPointer, retries = 1, snapshot) {
+    const installed = snapshot === undefined ? await readInstalled() : snapshot;
 
     let metadata;
     try {
-      metadata = validateMetadata(metadataOverride || await fetchMetadata());
+      metadata = validatedPointer || validateMetadata(await fetchMetadata());
     } catch (error) {
-      const failure = error instanceof RuntimeError
-        ? error
-        : classifyFailure(error, ERRORS.METADATA_FETCH);
-      const state = installedStateIsUsable(installed) ? STATES.READY_STALE : STATES.UNAVAILABLE;
-      const result = resultFor(state, installed && installed.metadata, null, failure);
-      onState(result);
-      return result;
+      return fail(classifyFailure(error, ERRORS.METADATA_FETCH), installed);
     }
 
-    if (!force && installedStateIsUsable(installed)
-        && installed.metadata.revision === metadata.revision
-        && installed.metadata.schemaVersion === metadata.schemaVersion) {
-      const result = resultFor(STATES.READY_CURRENT, metadata, 'revision');
-      onState(result);
-      return result;
+    if (!force && installedStateIsUsable(installed) && samePointer(installed.metadata, metadata)) {
+      return report(resultFor(STATES.READY_CURRENT, metadata, 'revision'));
     }
 
     let dictionaryText;
     try {
       dictionaryText = await fetchDictionaryText(metadata);
     } catch (error) {
-      const failure = classifyFailure(error, ERRORS.PAYLOAD_FETCH);
-      const state = installedStateIsUsable(installed) ? STATES.READY_STALE : STATES.UNAVAILABLE;
-      const result = resultFor(state, installed && installed.metadata, null, failure);
-      onState(result);
-      return result;
+      return fail(classifyFailure(error, ERRORS.PAYLOAD_FETCH), installed);
     }
 
     let entries;
@@ -236,36 +246,52 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
         verification = 'sha256';
       }
     } catch (error) {
-      // Legacy metadata names a mutable payload. If publication switched generations
-      // between the two reads, retry once only after observing a different pointer.
-      if (!metadata.payload && !retriedLegacy) {
+      // Legacy metadata names a mutable payload. Recheck the pointer before retrying.
+      if (!metadata.payload && retries > 0) {
         try {
           const latest = validateMetadata(await fetchMetadata());
-          if (latest.revision !== metadata.revision) return run(force, latest, true);
+          if (!samePointer(latest, metadata)) return run(force, latest, retries - 1);
         } catch (_retryError) { /* retain the original validation failure */ }
       }
-      const failure = error instanceof RuntimeError
-        ? error
-        : classifyFailure(error, ERRORS.PAYLOAD_INVALID);
-      const state = installedStateIsUsable(installed) ? STATES.READY_STALE : STATES.UNAVAILABLE;
-      const result = resultFor(state, installed && installed.metadata, null, failure);
-      onState(result);
-      return result;
+      return fail(classifyFailure(error, ERRORS.PAYLOAD_INVALID), installed);
+    }
+
+    // A content hash is not an ordering token. Re-read the uncached publication pointer
+    // before the transaction, rather than guessing which hash is newer.
+    let latest;
+    try {
+      latest = validateMetadata(await fetchMetadata());
+    } catch (error) {
+      return fail(classifyFailure(error, ERRORS.METADATA_FETCH), installed);
+    }
+    const conflict = runtimeError(ERRORS.TRANSACTION_FAILED, 'Dictionary changed during the refresh');
+    if (!samePointer(latest, metadata)) {
+      if (retries > 0) return run(force, latest, retries - 1);
+      return fail(conflict, installed, latest);
     }
 
     try {
-      await adapter.replace(entries, metadata);
+      const wrote = await adapter.replace(entries, metadata, installed?.metadata || null);
+      if (wrote !== false) return report(resultFor(STATES.READY_REFRESHED, metadata, verification));
     } catch (error) {
-      const failure = classifyFailure(error, ERRORS.TRANSACTION_FAILED);
-      const state = installedStateIsUsable(installed) ? STATES.READY_STALE : STATES.UNAVAILABLE;
-      const result = resultFor(state, installed && installed.metadata, null, failure);
-      onState(result);
-      return result;
+      return fail(classifyFailure(error, ERRORS.TRANSACTION_FAILED), installed);
     }
 
-    const result = resultFor(STATES.READY_REFRESHED, metadata, verification);
-    onState(result);
-    return result;
+    // Another tab won the CAS. Starting from that installation, we can retry even
+    // when the authoritative pointer stayed the same: the other tab may have
+    // installed an older generation while we were fetching. Refetch and reverify
+    // under the fresh snapshot; never replay the rejected entries against it.
+    const afterConflict = await readInstalled(installed);
+    try {
+      latest = validateMetadata(await fetchMetadata());
+    } catch (error) {
+      return fail(classifyFailure(error, ERRORS.METADATA_FETCH), afterConflict);
+    }
+    if (installedStateIsUsable(afterConflict) && samePointer(afterConflict.metadata, latest)) {
+      return report(resultFor(STATES.READY_CURRENT, latest, 'revision'));
+    }
+    if (retries > 0) return run(false, latest, retries - 1, afterConflict);
+    return fail(conflict, afterConflict, latest);
   }
 
   /** @param {boolean} force */
@@ -296,19 +322,30 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
   return {ensureReady};
 }
 
+/** @param {DictionaryMetadata} first @param {DictionaryMetadata} second */
+function samePointer(first, second) {
+  return first.revision === second.revision && first.schemaVersion === second.schemaVersion &&
+    first.payload === second.payload && first.entryCount === second.entryCount;
+}
+
 /** @param {any} db */
 function createDexieAdapter(db) {
   return {
     async readState() {
-      const [metadata, entryCount] = await Promise.all([
-        db.metadata.get('dictionary'),
-        db.entries.count()
-      ]);
-      return {metadata, entryCount};
+      return db.transaction('r', db.entries, db.metadata, async () => {
+        const [metadata, entryCount] = await Promise.all([
+          db.metadata.get('dictionary'),
+          db.entries.count()
+        ]);
+        return {metadata, entryCount};
+      });
     },
-    /** @param {any[]} entries @param {DictionaryMetadata} metadata */
-    replace(entries, metadata) {
+    /** @param {any[]} entries @param {DictionaryMetadata} metadata @param {DictionaryMetadata | null} [expected] */
+    replace(entries, metadata, expected) {
       return db.transaction('rw', db.entries, db.metadata, async () => {
+        const current = await db.metadata.get('dictionary');
+        const matches = current && expected ? samePointer(current, expected) : !current && !expected;
+        if (expected !== undefined && !matches) return false;
         await db.entries.clear();
         await db.entries.bulkAdd(entries);
         await db.metadata.put({...metadata, key: 'dictionary'});
@@ -316,6 +353,7 @@ function createDexieAdapter(db) {
         if (actualCount !== metadata.entryCount) {
           throw runtimeError(ERRORS.TRANSACTION_FAILED, 'IndexedDB row count does not match metadata');
         }
+        return true;
       });
     }
   };

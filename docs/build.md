@@ -40,7 +40,7 @@ node --test test/*.test.js
 
 ```sh
 make test-fast      # about 15 s instead of ~40 s, in place
-make browser-smoke  # real Chromium, needs Playwright
+make browser-smoke  # real Chromium, needs Playwright (FIXTURES=1 for offline cases)
 ```
 
 `make test-fast` (`scripts/test-fast.js`) runs, directly in the checkout, every `test/*.test.js` that
@@ -51,18 +51,16 @@ listed when it finishes. It is a development shortcut and does not replace `make
 still builds from a clean snapshot and also minifies and checks the generated pages. It was
 checked against a checkout with no build output at all (a copy of the tracked files).
 
-`make browser-smoke` (`scripts/browser-smoke.js`) serves the repository on a throwaway local port
-and drives Chromium through Playwright: the website pages load without uncaught errors,
-`popupdict.html` reaches a ready dictionary status and shows its popup frame on hover, and the
-public popup and nom-ruby userscripts (rendered in memory with a stub dictionary, loaded as plain
-scripts with a `GM_addStyle` shim) show the popup on hover, build no UI before the first hover or
-in a 10x10 iframe, and annotate text, including text added later. Playwright is not a dependency
-of this repository: the script resolves a globally or CI-installed copy, prints "skipped" and
-exits 0 without one, and fails instead with `make browser-smoke REQUIRE=1`. It writes only the
-gitignored runtime dictionary files (as `make rebuild-extension-vnedict-json` does). CI runs it as a
-separate `browser-smoke` job with `continue-on-error`, so it does not block merges yet. Console
-errors about fonts blocked by CORS from the sandboxed popup frame are ignored: they come from
-serving locally.
+`make browser-smoke` (`scripts/browser-smoke.js`) serves the website on a local port and exercises
+the built userscripts in real Chromium via Playwright. The full test builds the gitignored runtime
+dictionary and checks page load, hover, and ruby annotation. `make browser-smoke REQUIRE=1 FIXTURES=1`
+runs only the offline gate: the built Local popup receives synthetic lookup replies, and two tabs
+share real IndexedDB while a synthetic dictionary is published or a metadata request fails. They
+verify the winning revision and that lookup works without clicking Retry. No real reader server,
+user dictionary data, or third-party web assets are needed by these fixtures. The GitHub Actions
+`browser-smoke` job requires the offline checks; its full-site step is informational.
+Playwright is supplied by the environment or CI; use `REQUIRE=1` to fail when it is absent.
+An installed Chromium may be selected via `ZOOPDOG_CHROMIUM_PATH` for local testing.
 
 `make browser-perf` (`scripts/browser-perf.js`) measures the built userscripts in the same real
 Chromium: script evaluation time, the longest long task, total main-thread task time and JS heap
@@ -143,7 +141,7 @@ The github-hosted `zoopdog-*.user.js` are gitignored build output, not committed
 
 ```sh
 npm ci                      # install pinned build dependencies
-make release-userscripts    # rebuild, minify into dist/, gh release create (DRY_RUN=1 to preview)
+make release-userscripts    # rebuild, verify and upload a draft before publishing (DRY_RUN=1 to preview)
 ```
 
 **Coupled release (user rule, 2026-12-05).** `make release-userscripts` ends with `scripts/release-local-repos.js`, an optional step that runs
@@ -157,8 +155,8 @@ verbatim; the `-local` builds are not minified). `release-userscripts` needs the
 (`gh`) and uploads them as assets of a new release; `@updateURL`/`@downloadURL` point at
 `releases/latest/download/<name>`, so a new release is what makes installed copies auto-update.
 Development builds still use the previous local file for their stamp. Release preflight instead
-reads both userscript versions from one latest GitHub Release, stamps the minified release
-assets with a version newer than both, and checks that the latest tag has not changed before
+reads userscript versions from one latest GitHub Release, stamps the minified release
+assets with a version newer than all of them, and checks that the latest tag has not changed before
 publishing. This requires an authenticated `gh` and access to the previous release even for a
 dry run. `RELEASE_VERSION=2026.10.28.2 make release-userscripts` selects an explicit newer
 numeric version; otherwise a date-based version is chosen automatically. A missing or
@@ -167,6 +165,60 @@ gitignored output but does not publish it. Before the build, the release target 
 hashes; preflight fails if inputs changed during the build. Its manifest records the commit,
 Node/compiler versions, input and output hashes, release versions, and whether optional
 chunom/font inputs were present. It is checked again before publishing and included as an asset.
+Publishing requires a clean checkout and GitHub Contents write access. All publishers must use this
+script and the same GitHub origin. Before reading the latest release or choosing a version, the
+script claims the repo-wide `refs/tags/zoopdog-userscripts-publish-lock`. It holds that lock through
+version reservation, draft upload, promotion, and verification of the new latest release. A second
+publisher stops without reading or changing releases, even for a different version. Dry runs never
+claim a lock. Protect release tags from outside edits, allow the publishing identity to create and
+delete the lock ref, and do not publish from an older script or directly through GitHub while using
+this workflow.
+
+The script also claims a separate, canonical `userscripts-v<version>` tag on the manifest commit.
+It never reuses, moves, or removes a version tag; it uploads verified staging copies, not files
+another build can overwrite. Before creating the draft and before promoting it, the script verifies
+that the version tag still points to the manifest commit and the previous latest release has not
+changed.
+
+### Recover an interrupted publish
+
+An ambiguous lock-acquisition reply stops before publication; it can leave its lock behind.
+An ordinary read-only preflight error releases the lock, but an interruption at any stage can
+leave it behind. After a version claim is attempted, an error can leave a version tag, draft, or
+published release. There is no automatic takeover or time-to-live. The lock points to an annotated marker with a unique ID, the
+source commit, and the acquisition time. These are for inspection, not authorization to bypass the
+lock. A failed deletion response is never retried, because another publisher may already own it.
+
+1. Pause **all** publishers for this repository and confirm the original command and its `gh`
+   subprocesses have exited. A disconnected request may still finish on GitHub; if it is
+   unclear whether upload or promotion is still in flight, do not remove the lock.
+2. Inspect the lock and record its **marker** SHA (not the source commit SHA). Inspect the marker
+   and check recent drafts and the latest published release to see whether promotion happened.
+
+   ```sh
+   repo=OWNER/REPO
+   gh api --hostname github.com "repos/$repo/git/ref/tags/zoopdog-userscripts-publish-lock"
+   gh api --hostname github.com "repos/$repo/git/tags/MARKER_SHA"
+   gh release list --repo "github.com/$repo"
+   gh release view --repo "github.com/$repo" --json tagName,isDraft
+   ```
+
+3. Only when all publishers are quiescent, recheck the marker and, if it still matches the stale
+   lock you inspected, remove **only** that lock ref. GitHub's delete endpoint is not conditional on
+   the SHA, so do not allow another publisher to run between the check and deletion. If deletion's
+   outcome is unclear, inspect again; never blindly repeat it. A missing lock needs no cleanup.
+
+   ```sh
+   expected=MARKER_SHA
+   lock="repos/$repo/git/ref/tags/zoopdog-userscripts-publish-lock"
+   actual=$(gh api --hostname github.com "$lock" --jq '.object.sha') &&
+     [ "$actual" = "$expected" ] &&
+     gh api --hostname github.com --method DELETE "repos/$repo/git/refs/tags/zoopdog-userscripts-publish-lock"
+   ```
+
+4. If the release already succeeded, do not rerun it. If a version is reserved but publication
+   did not finish, preserve the tag and draft, inspect them separately, and choose a higher
+   `RELEASE_VERSION` for a new publication instead of reusing the interrupted version.
 
 Each builder writes two gitignored files: the release `zoopdog-*.user.js` (updates from GitHub, as
 above) and a `zoopdog-*-local.user.js` that updates from its own `file://` path on

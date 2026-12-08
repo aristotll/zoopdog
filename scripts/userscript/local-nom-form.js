@@ -20,7 +20,9 @@
     zooWireDatalistAutoClear(nomInput, function() { return nomEdits.edited; });
     zooWireContainingDatalist(nomInput, document.getElementById(ids.suggestions));
 
+    var previewState = createZooPreviewState();
     function resetPreview() {
+      previewState.reset();
       document.getElementById(ids.diffPreview).hidden = true;
       document.getElementById(ids.diffPreview).textContent = '';
       document.getElementById(ids.confirmBtn).hidden = true;
@@ -186,38 +188,58 @@
         return;
       }
       if (!stateFlags.isUpdate) {
+        var revision = previewState.revision();
         return zooPost('/v1/nom/entries', parsed.query).then(function(payload) {
-          zooCloseModal(ids.backdrop);
-          zooShowToast(payload.note || 'Added.');
-        }, function(error) {
-          zooSetModalStatus(ids.status, error.message, true);
+          var message = zooNomWriteNote(payload, parsed.vi, 'Added.');
+          if (previewState.current(revision) && !document.getElementById(ids.backdrop).hidden) zooCloseModal(ids.backdrop);
+          zooShowToast(message);
+        }).catch(function(error) {
+          if (previewState.current(revision)) zooSetModalStatus(ids.status, error.message, true);
         });
       }
-      var previewQuery = {};
-      Object.keys(parsed.query).forEach(function(key) { previewQuery[key] = parsed.query[key]; });
-      previewQuery.preview = '1';
+      var pending = previewState.start(parsed.query);
+      var previewQuery = Object.assign({}, pending.query, {preview: '1'});
       return zooPost('/v1/nom/entries', previewQuery).then(function(payload) {
-        var changed = zooRenderEntryDiff(document.getElementById(ids.diffPreview), payload.diff);
+        if (!previewState.current(pending.generation) || document.getElementById(ids.backdrop).hidden) return;
+        var diff = zooReadNomPreview(payload, pending.query.vi);
+        var serverRevision = zooNomPreviewRevision(payload);
+        var changed = zooRenderEntryDiff(document.getElementById(ids.diffPreview), diff);
         if (!changed) {
           zooSetModalStatus(ids.status, 'Nothing new -- already recorded exactly this.', true);
           document.getElementById(ids.confirmBtn).hidden = true;
           return;
         }
+        previewState.accept(pending.generation, pending.query, serverRevision);
         document.getElementById(ids.saveBtn).hidden = true;
         document.getElementById(ids.confirmBtn).hidden = false;
         zooSetModalStatus(ids.status, '', false);
-      }, function(error) {
-        zooSetModalStatus(ids.status, error.message, true);
+      }).catch(function(error) {
+        if (previewState.current(pending.generation) && !document.getElementById(ids.backdrop).hidden) {
+          zooSetModalStatus(ids.status, error.message, true);
+        }
       });
     }));
 
     document.getElementById(ids.confirmBtn).addEventListener('click', zooGuard(function() {
-      var parsed = formQuery();
-      if (!parsed.vi || !parsed.nom) return;
-      return zooPost('/v1/nom/entries', parsed.query).then(function(payload) {
-        zooCloseModal(ids.backdrop);
-        zooShowToast(payload.note || 'Updated.');
-      }, function(error) {
+      if (document.getElementById(ids.backdrop).hidden) return;
+      var confirmed = previewState.query(formQuery().query);
+      if (!confirmed) {
+        resetPreview();
+        zooSetModalStatus(ids.status, 'Preview the current values before confirming.', true);
+        return;
+      }
+      var revision = previewState.revision();
+      return zooPost('/v1/nom/entries', confirmed).then(function(payload) {
+        var message = zooNomWriteNote(payload, confirmed.vi, 'Updated.');
+        if (previewState.current(revision) && !document.getElementById(ids.backdrop).hidden) zooCloseModal(ids.backdrop);
+        zooShowToast(message);
+      }).catch(function(error) {
+        if (!previewState.current(revision) || document.getElementById(ids.backdrop).hidden) return;
+        if (zooNomPreviewConflict(error)) {
+          resetPreview();
+          zooSetModalStatus(ids.status, 'The entry changed. Preview again before confirming.', true);
+          return;
+        }
         zooSetModalStatus(ids.status, error.message, true);
       });
     }));
@@ -228,6 +250,7 @@
       reset: function() {
         nomEdits.reset();
         explainEdits.reset();
+        previewState.reset();
         stateFlags.isUpdate = false;
         document.getElementById(ids.title).textContent = 'Add Ch\u1EEF N\u00F4m entry';
         document.getElementById(ids.existingInfo).hidden = true;

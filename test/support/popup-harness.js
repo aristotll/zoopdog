@@ -61,6 +61,7 @@ function createPopupHarness({
   // by default so the hover tests keep a synchronous, embedded fixture dictionary.
   serverLookup = false,
   serverAnswer = () => null,
+  serverAutoReply = true,
   // A window with requestIdleCallback (callbacks are queued, never run by themselves); without it
   // the runtime's setTimeout fallback is what gets recorded.
   idleCallbacks = false
@@ -72,7 +73,8 @@ function createPopupHarness({
   const windowListeners = {};
   const body = fakeElement('BODY');
   const paragraph = fakeElement('P');
-  const text = {nodeType: 3, data: 'bạn bè', parentNode: paragraph, parentElement: paragraph, nextSibling: null};
+  const text = {nodeType: 3, data: 'bạn bè', parentNode: paragraph, parentElement: paragraph, nextSibling: null,
+    get isConnected() { return !!this.parentNode && paragraph.isConnected; }};
   paragraph.firstChild = text;
   body.appendChild(paragraph);
 
@@ -149,6 +151,7 @@ function createPopupHarness({
   const requests = []; // every GM_xmlhttpRequest the runtime sent
   sandbox.GM_xmlhttpRequest = (details) => {
     requests.push(details);
+    if (!serverAutoReply) return;
     const query = new URL(details.url).searchParams;
     details.onload({status: 200, responseText: JSON.stringify(serverAnswer(query.get('context')) || {})});
   };
@@ -179,6 +182,7 @@ function createPopupHarness({
     pointerMove,
     popupElement,
     paragraph,
+    text,
     parentMessages,
     windowListenerCount: (type) => (windowListeners[type] || []).length,
     documentListeners,

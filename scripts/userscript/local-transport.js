@@ -59,7 +59,19 @@ function createZooLocalTransport(options) {
           onload: function(response) {
             /** @type {any} */
             var payload = {};
-            try { payload = JSON.parse(response.responseText || '{}'); } catch (parseError) { payload = {}; }
+            try {
+              payload = JSON.parse(response.responseText || '');
+              if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Expected object');
+            } catch (parseError) {
+              if (response.status >= 200 && response.status < 300) {
+                var invalid = /** @type {Error & {status?: number}} */ (new Error(
+                  'Invalid response from reader server; check whether the change was saved before retrying.'));
+                invalid.status = response.status;
+                settle(reject, invalid);
+                return;
+              }
+              payload = {};
+            }
             if (response.status >= 200 && response.status < 300) {
               settle(resolve, payload);
             } else {

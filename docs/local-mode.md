@@ -101,8 +101,10 @@ which hid what lay under it, is never used.
 
 **Hot reload and tolerance:** `?keys=[]` doubles as the version probe: the page polls it every minute and a new `version`
 (any plugin, engine, research note, alias or blacklist edit) drops the answers and asks again, so nothing needs a reload or
-a server restart. The answers are cached in the page's `localStorage` (`zooExploredMatches`) and painted at once; nothing is
-asked before the server has answered once; a failed first request is retried after 1.5/3/6/12/24 s (then every minute);
+a server restart. Recent answers are cached privately by the userscript manager (up to 1,000 matches; cached snapshots older than 24 hours since the last successful cache write are ignored at startup), not in
+the page's storage. The legacy page cache is removed without reading it. Labels visibly painted on the current page are
+still visible to the page. Nothing is asked before the server has answered once; a failed first request is retried after
+1.5/3/6/12/24 s (then every minute). Failed batches retry with bounded backoff; replies from an earlier version are ignored;
 results are repainted on DOM changes, every 2.5 s, and when the tab is shown again; the `/search` check is made at paint time;
 links are found under `#search`, `#rso`, `main` or `#main`; one odd result never stops the rest.
 
