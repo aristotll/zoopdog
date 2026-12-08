@@ -1347,8 +1347,90 @@ for (const stage of ['metadata', 'bad metadata', 'payload', 'bad payload', 'dige
     assert.equal((await second.ensureReady()).state, STATES.READY_REFRESHED);
     release.resolve();
     const ready = await firstReady;
-    assert.equal(ready.state, STATES.READY_STALE);
+    assert.equal(ready.state, stage === 'payload' ? STATES.READY_CURRENT : STATES.READY_STALE);
+    if (stage === 'payload') {
+      assert.equal(ready.error, undefined);
+      assert.equal(ready.verification, 'revision');
+      assert.equal(metadataReads, 2, 'the peer install is confirmed by one authoritative recheck');
+    }
     assert.equal(ready.revision, metadata.revision);
     assert.equal(ready.entryCount, 1);
   });
 }
+
+for (const scenario of ['different install', 'new publication', 'unreachable publication', 'install changes during recheck', 'empty database', 'forced reload']) {
+  test(`a failed dictionary download does not claim current after ${scenario}`, async () => {
+    const desiredBytes = fixtureBytes('desired');
+    const otherBytes = fixtureBytes('different');
+    const desired = buildMetadata(desiredBytes);
+    const other = buildMetadata(otherBytes);
+    const db = createFakeDexie({entries: [], metadata: null});
+    const adapter = createDexieAdapter(db);
+    const before = Promise.withResolvers(), release = Promise.withResolvers();
+    let reads = 0;
+    const sleeper = createCoordinator({adapter,
+      async fetchMetadata() {
+        if (++reads === 1) return desired;
+        if (scenario === 'unreachable publication') throw new Error('pointer offline');
+        if (scenario === 'install changes during recheck') {
+          await adapter.replace(JSON.parse(otherBytes), other);
+        }
+        return scenario === 'new publication' ? other : desired;
+      },
+      async fetchDictionaryText() {
+        before.resolve();
+        await release.promise;
+        throw new Error('payload offline');
+      }
+    });
+    const install = async (bytes, metadata) => {
+      const peer = createCoordinator({adapter, fetchMetadata: async () => metadata,
+        fetchDictionaryText: async () => bytes, digest: async () => metadata.revision});
+      assert.equal((await peer.ensureReady()).state, STATES.READY_REFRESHED);
+    };
+    if (scenario === 'forced reload') await install(desiredBytes, desired);
+    const pending = sleeper.ensureReady({force: scenario === 'forced reload'});
+    await before.promise;
+    if (scenario === 'different install') await install(otherBytes, other);
+    else if (scenario !== 'empty database' && scenario !== 'forced reload') await install(desiredBytes, desired);
+    release.resolve();
+    const result = await pending;
+    const expected = scenario === 'different install' || scenario === 'install changes during recheck' ? other : desired;
+    assert.equal(result.state, scenario === 'empty database' ? STATES.UNAVAILABLE : STATES.READY_STALE);
+    assert.equal(result.revision, scenario === 'empty database' ? undefined : expected.revision);
+    assert.equal(result.error.code, ERRORS.PAYLOAD_FETCH.code);
+    assert.equal(reads, ['different install', 'empty database', 'forced reload'].includes(scenario) ? 1 : 2);
+  });
+}
+
+test('a hung publication recheck returns the installed peer as stale after a bounded wait', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const bytes = fixtureBytes('a peer install');
+  const metadata = buildMetadata(bytes);
+  const adapter = createAdapter();
+  const entered = Promise.withResolvers(), release = Promise.withResolvers(), recheck = Promise.withResolvers();
+  let reads = 0;
+  const sleeper = createCoordinator({adapter,
+    async fetchMetadata() {
+      if (++reads === 1) return metadata;
+      recheck.resolve();
+      return new Promise(() => {});
+    },
+    async fetchDictionaryText() {
+      entered.resolve();
+      await release.promise;
+      throw new Error('payload offline');
+    }
+  });
+  const pending = sleeper.ensureReady();
+  await entered.promise;
+  await adapter.replace(JSON.parse(bytes), metadata);
+  release.resolve();
+  await recheck.promise;
+  t.mock.timers.tick(3000);
+  const result = await pending;
+  assert.equal(result.state, STATES.READY_STALE);
+  assert.equal(result.revision, metadata.revision);
+  assert.equal(result.error.code, ERRORS.PAYLOAD_FETCH.code);
+  assert.equal(reads, 2);
+});

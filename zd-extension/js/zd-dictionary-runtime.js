@@ -191,14 +191,50 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     return result;
   }
 
-  /** @param {RuntimeError} failure @param {any} previous @param {DictionaryMetadata} [verifiedPointer] */
-  async function fail(failure, previous, verifiedPointer) {
-    // A failed network or storage operation may have overlapped another tab's commit.
-    const installed = await readInstalled(previous);
-    const usable = installedStateIsUsable(installed);
-    if (usable && verifiedPointer && samePointer(installed.metadata, verifiedPointer)) {
-      return report(resultFor(STATES.READY_CURRENT, verifiedPointer, 'revision'));
+  async function recheckPublication() {
+    // This is optional recovery after a failed download, not a new refresh:
+    // do not make an already usable dictionary wait indefinitely.
+    let timer;
+    try {
+      const latest = await Promise.race([
+        Promise.resolve().then(fetchMetadata),
+        new Promise(resolve => { timer = setTimeout(resolve, 3000, null); })
+      ]);
+      return latest === null ? undefined : validateMetadata(latest);
+    } catch (_error) {
+      return undefined;
+    } finally {
+      clearTimeout(timer);
     }
+  }
+
+  /**
+   * @param {RuntimeError} failure
+   * @param {any} previous
+   * @param {DictionaryMetadata} [verifiedPointer]
+   * @param {boolean} [recheckPointer] A payload failure's starting pointer is not proof of current publication.
+   */
+  async function fail(failure, previous, verifiedPointer, recheckPointer = false) {
+    // A failed network or storage operation may have overlapped another tab's commit.
+    const readFailed = Symbol('failed to read dictionary state');
+    let observed = await readInstalled(readFailed);
+    let installed = observed === readFailed ? previous : observed;
+    if (observed !== readFailed && installedStateIsUsable(observed) && verifiedPointer &&
+        samePointer(observed.metadata, verifiedPointer)) {
+      if (!recheckPointer) return report(resultFor(STATES.READY_CURRENT, verifiedPointer, 'revision'));
+      // Do not disguise a failed forced reload of the already installed payload.
+      if (!installedStateIsUsable(previous) || !samePointer(previous.metadata, verifiedPointer)) {
+        const latest = await recheckPublication();
+        // The installation may have changed again while the publication check was in flight.
+        observed = await readInstalled(readFailed);
+        if (observed !== readFailed) installed = observed;
+        if (latest && samePointer(latest, verifiedPointer) && observed !== readFailed &&
+            installedStateIsUsable(observed) && samePointer(observed.metadata, latest)) {
+          return report(resultFor(STATES.READY_CURRENT, latest, 'revision'));
+        }
+      }
+    }
+    const usable = installedStateIsUsable(installed);
     return report(resultFor(usable ? STATES.READY_STALE : STATES.UNAVAILABLE,
       usable ? installed.metadata : null, null, failure));
   }
@@ -228,7 +264,7 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     try {
       dictionaryText = await fetchDictionaryText(metadata);
     } catch (error) {
-      return fail(classifyFailure(error, ERRORS.PAYLOAD_FETCH), installed);
+      return fail(classifyFailure(error, ERRORS.PAYLOAD_FETCH), installed, metadata, true);
     }
 
     let entries;
