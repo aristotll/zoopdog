@@ -1506,3 +1506,12 @@ for (const kind of ['nom', 'order']) {
     assert.equal(writes.length, 5, 'an audit failure is not a failed mutation or a reason to retry');
   });
 }
+
+test('a confirmed Nôm save presents the same recovery-log warning only once', () => {
+  const {context} = createHarness(() => {});
+  const vi = 'bạn';
+  const warning = 'Entry saved to the dictionary, but its recovery log could not be written.';
+  const committed = {vi, status: 'updated', audit: 'failed', warning};
+  assert.equal(context.zooNomWriteNote({...committed, note: warning}, vi, 'Updated.'), warning);
+  assert.equal(context.zooNomWriteNote({...committed, note: 'Updated.'}, vi, 'Updated.'), 'Updated. ' + warning);
+});

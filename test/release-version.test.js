@@ -101,7 +101,8 @@ test('dry-run preflights and stamps a complete release using mocked GitHub metad
     assert.equal(capture.status, 0, capture.stdout + capture.stderr);
     const result = spawnSync(process.execPath, ['scripts/release-userscripts.js', '--dry-run'], {cwd: root, env, encoding: 'utf8'});
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.doesNotMatch(fs.readFileSync(events, 'utf8'), /release create/);
+    assert.match(fs.readFileSync(events, 'utf8'), /^(release (view|download) [^\n]+\n)+$/u,
+      'dry run makes only read-only release queries and never acquires a lock');
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'dist/zoopdog-release-manifest.json'), 'utf8'));
     assert.equal(manifest.commit, 'abcdef');
     assert.equal(manifest.assets['dist/zoopdog-nom-ruby.user.js'].version, '2026.10.28.2');
@@ -140,7 +141,8 @@ function makePublishFixture(changes = {}) {
   const refs = new Map(), calls = [];
   const base = {
     repo: 'example/repo', version: '2026.12.08', commit, files: ['dist/asset.js'],
-    notes: 'version note', previousTag: 'old', checkAssets() {}
+    notes: 'version note', previousTag: 'old', checkAssets() {},
+    lock: {assertOwned() {}, beginPublication() {}}
   };
   const fixture = {
     refs, calls, latest: 'old',
@@ -166,6 +168,7 @@ function makePublishFixture(changes = {}) {
       calls.push(['release', ...args]);
       if (args[0] === 'view') return JSON.stringify({tagName: fixture.latest});
       if (args[0] === 'create' && changes.advanceLatest) fixture.latest = 'newer';
+      if (args[0] === 'edit') fixture.latest = args[1];
       if (args[0] === 'create' && changes.moveTag) refs.set('refs/tags/userscripts-v2026.12.8', 'b'.repeat(40));
       return '';
     },

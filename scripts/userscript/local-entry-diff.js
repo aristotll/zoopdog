@@ -135,9 +135,10 @@ function zooNomWriteNote(response, term, fallback) {
   }
   var message = response.status === 'unchanged' ? 'No change needed.'
     : (typeof response.note === 'string' && response.note || fallback);
-  return response.audit === 'failed'
-    ? message + ' The change was saved, but the reader could not record its audit history.'
-    : message;
+  if (response.audit !== 'failed') return message;
+  var warning = typeof response.warning === 'string' && response.warning.trim() ||
+    'The change was saved, but the reader could not record its audit history.';
+  return message.includes(warning) ? message : message + ' ' + warning;
 }
 
 // The current reader returns semantic preview rows; earlier versions return diff rows.

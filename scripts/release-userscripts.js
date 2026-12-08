@@ -16,6 +16,7 @@ const repoPaths = require('./lib/paths');
 const {METADATA_SCHEMA_VERSION} = require('./build-extension-vnedict-json');
 const {createReleaseManifest, verifyReleaseManifest, releaseManifestOptions, assertReleaseInputsUnchanged} = require('./lib/release-manifest');
 const {atomicWrite} = require('./lib/fsutil');
+const {withPublishLock} = require('./lib/release-lock');
 const {readUserscriptVersion, setUserscriptVersion, compareVersions, nextUserscriptVersion, versionDatestamp} = require('./lib/userscript');
 
 const KEYS = ['nomUserscript', 'popupUserscript', 'cjkRubyUserscript'];
@@ -134,13 +135,14 @@ function withStagedAssets(root, manifest, version, publish) {
 // A read-then-push of the ref is not an exclusive reservation: a second push of
 // the same tag/SHA can succeed as "up-to-date". The Create Ref API refuses any
 // existing ref, even when it points at exactly the same commit.
-function publishRelease({repo, version, commit, files, notes, previousTag, api, gh, checkAssets}) {
+function publishRelease({repo, version, commit, files, notes, previousTag, api, gh, checkAssets, lock}) {
   if (!/^[a-f0-9]{40}$/u.test(commit)) throw new Error('Release manifest lacks a full commit SHA');
   const tag = releaseTag(version);
   const ref = `refs/tags/${tag}`;
   const gitApi = `repos/${repo}/git`;
+  const latestTag = () => JSON.parse(gh(['view', '--json', 'tagName'])).tagName;
   const checkLatest = () => {
-    if (JSON.parse(gh(['view', '--json', 'tagName'])).tagName !== previousTag) {
+    if (latestTag() !== previousTag) {
       throw new Error('Latest release changed; review any draft and rebuild before trying another version');
     }
   };
@@ -150,8 +152,10 @@ function publishRelease({repo, version, commit, files, notes, previousTag, api, 
       throw new Error(`Release tag ${tag} does not point to the manifest commit`);
     }
   };
+  lock.assertOwned();
   checkLatest();
   checkAssets();
+  lock.beginPublication();
   try {
     api(['--method', 'POST', `${gitApi}/refs`,
       '--raw-field', `ref=${ref}`, '--raw-field', `sha=${commit}`]);
@@ -163,12 +167,15 @@ function publishRelease({repo, version, commit, files, notes, previousTag, api, 
   checkTag();
   checkLatest();
   checkAssets();
+  lock.assertOwned();
   gh(['create', tag, ...files, '--title', tag, '--notes', notes, '--verify-tag', '--draft']);
   // Do not enable auto-update until all assets were uploaded to the draft and
   // the tag's provenance and latest base have been checked again.
   checkTag();
   checkLatest();
+  lock.assertOwned();
   gh(['edit', tag, '--draft=false', '--latest']);
+  if (latestTag() !== tag) throw new Error(`Could not confirm ${tag} is the latest release after promotion`);
   return tag;
 }
 
@@ -234,8 +241,23 @@ function main(argv = process.argv.slice(2)) {
     }
   });
 
-  // The latest published files, rather than ignored local builds, are the version authority.
-  // Pin a tag for both downloads and check it again immediately before publication.
+  const snapshotFile = path.join(repoPaths.rootDir, 'dist', 'zoopdog-release-inputs.json');
+  if (!fs.existsSync(snapshotFile)) throw new Error('Missing release input snapshot; run make release-userscripts');
+  const inputSnapshot = JSON.parse(fs.readFileSync(snapshotFile, 'utf8'));
+  const inputPlan = createReleaseManifest(releaseManifestOptions(repoPaths.rootDir));
+  assertReleaseInputsUnchanged(inputSnapshot, inputPlan);
+
+  const api = (args, input) => execFileSync('gh', ['api', '--hostname', 'github.com', ...args],
+    {cwd: repoPaths.rootDir, encoding: 'utf8', input});
+  const prepare = lock => finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnapshot});
+  if (dryRun) return prepare();
+  const tag = withPublishLock({repo, commit: inputPlan.commit, api}, prepare);
+  console.log(`Published release ${tag}`);
+}
+
+function finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnapshot}) {
+  // Real publication holds the repo lock from this first read through promotion.
+  // The latest published assets, not existing local builds, are the version authority.
   const published = readPublishedRelease(assets.map(asset => path.basename(asset.file)), gh);
   const version = chooseReleaseVersion(published.versions, versionDatestamp(), process.env.RELEASE_VERSION);
   const stamped = stampReleaseAssets(assets.map(asset => ({...asset, source: fs.readFileSync(asset.file, 'utf8')})), version);
@@ -248,9 +270,7 @@ function main(argv = process.argv.slice(2)) {
   const releaseAssets = stamped.concat(dictionaryAssets);
   const assetNames = releaseAssets.map(asset => path.relative(repoPaths.rootDir, asset.file).split(path.sep).join('/'));
   const manifest = createReleaseManifest(releaseManifestOptions(repoPaths.rootDir, assetNames));
-  const snapshotFile = path.join(repoPaths.rootDir, 'dist', 'zoopdog-release-inputs.json');
-  if (!fs.existsSync(snapshotFile)) throw new Error('Missing release input snapshot; run make release-userscripts');
-  assertReleaseInputsUnchanged(JSON.parse(fs.readFileSync(snapshotFile, 'utf8')), manifest);
+  assertReleaseInputsUnchanged(inputSnapshot, manifest);
   const manifestFile = path.join(repoPaths.rootDir, 'dist', 'zoopdog-release-manifest.json');
   atomicWrite(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
   verifyReleaseManifest(repoPaths.rootDir, JSON.parse(fs.readFileSync(manifestFile, 'utf8')));
@@ -265,22 +285,19 @@ function main(argv = process.argv.slice(2)) {
   }
   console.log(`Release manifest: ${manifestFile}`);
   console.log(`Release tag: ${tag}`);
-  if (dryRun) {
+  if (!lock) {
     console.log('Dry run: nothing published.');
     return;
   }
 
-  withStagedAssets(repoPaths.rootDir, manifest, version, files => {
-    publishRelease({repo, version, commit: manifest.commit, previousTag: published.tag, notes, gh, files,
-      api: args => execFileSync('gh', ['api', '--hostname', 'github.com', ...args],
-        {cwd: repoPaths.rootDir, encoding: 'utf8'}),
+  return withStagedAssets(repoPaths.rootDir, manifest, version, files =>
+    publishRelease({repo, version, commit: manifest.commit, previousTag: published.tag, notes, gh, files, api, lock,
       checkAssets() {
         verifyReleaseManifest(repoPaths.rootDir, manifest);
         assertCleanReleaseCheckout(repoPaths.rootDir);
       }
-    });
-  });
-  console.log(`Published release ${tag}`);
+    })
+  );
 }
 
 module.exports = {releaseTag, publishRelease, withStagedAssets, githubOriginRepository, chooseReleaseVersion, stampReleaseAssets, readPublishedRelease, validateDictionaryPair, validateUserscriptHeader, main};

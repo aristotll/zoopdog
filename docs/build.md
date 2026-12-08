@@ -159,15 +159,60 @@ gitignored output but does not publish it. Before the build, the release target 
 hashes; preflight fails if inputs changed during the build. Its manifest records the commit,
 Node/compiler versions, input and output hashes, release versions, and whether optional
 chunom/font inputs were present. It is checked again before publishing and included as an asset.
-Publishing requires a clean checkout. It claims a canonical `userscripts-v<version>` tag
-on the manifest commit using GitHub’s create-only ref API; an existing tag is never reused,
-even if its SHA matches. Before creating the draft and again before promoting it, publishing
-verifies that the tag still points to that commit and that the previous latest release has not
-changed. The draft uploads verified staging copies, not files another build can overwrite. An incomplete
-publish can leave the tag or draft behind: check it before choosing a
-higher `RELEASE_VERSION`; the script never deletes or overwrites a tag or release. Use one
-operator or serialized automation when publishing different versions, and protect these tags
-from outside edits. The reservation only serializes claims for the same version.
+Publishing requires a clean checkout and GitHub Contents write access. All publishers must use this
+script and the same GitHub origin. Before reading the latest release or choosing a version, the
+script claims the repo-wide `refs/tags/zoopdog-userscripts-publish-lock`. It holds that lock through
+version reservation, draft upload, promotion, and verification of the new latest release. A second
+publisher stops without reading or changing releases, even for a different version. Dry runs never
+claim a lock. Protect release tags from outside edits, allow the publishing identity to create and
+delete the lock ref, and do not publish from an older script or directly through GitHub while using
+this workflow.
+
+The script also claims a separate, canonical `userscripts-v<version>` tag on the manifest commit.
+It never reuses, moves, or removes a version tag; it uploads verified staging copies, not files
+another build can overwrite. Before creating the draft and before promoting it, the script verifies
+that the version tag still points to the manifest commit and the previous latest release has not
+changed.
+
+### Recover an interrupted publish
+
+An ambiguous lock-acquisition reply stops before publication; it can leave its lock behind.
+An ordinary read-only preflight error releases the lock, but an interruption at any stage can
+leave it behind. After a version claim is attempted, an error can leave a version tag, draft, or
+published release. There is no automatic takeover or time-to-live. The lock points to an annotated marker with a unique ID, the
+source commit, and the acquisition time. These are for inspection, not authorization to bypass the
+lock. A failed deletion response is never retried, because another publisher may already own it.
+
+1. Pause **all** publishers for this repository and confirm the original command and its `gh`
+   subprocesses have exited. A disconnected request may still finish on GitHub; if it is
+   unclear whether upload or promotion is still in flight, do not remove the lock.
+2. Inspect the lock and record its **marker** SHA (not the source commit SHA). Inspect the marker
+   and check recent drafts and the latest published release to see whether promotion happened.
+
+   ```sh
+   repo=OWNER/REPO
+   gh api --hostname github.com "repos/$repo/git/ref/tags/zoopdog-userscripts-publish-lock"
+   gh api --hostname github.com "repos/$repo/git/tags/MARKER_SHA"
+   gh release list --repo "github.com/$repo"
+   gh release view --repo "github.com/$repo" --json tagName,isDraft
+   ```
+
+3. Only when all publishers are quiescent, recheck the marker and, if it still matches the stale
+   lock you inspected, remove **only** that lock ref. GitHub's delete endpoint is not conditional on
+   the SHA, so do not allow another publisher to run between the check and deletion. If deletion's
+   outcome is unclear, inspect again; never blindly repeat it. A missing lock needs no cleanup.
+
+   ```sh
+   expected=MARKER_SHA
+   lock="repos/$repo/git/ref/tags/zoopdog-userscripts-publish-lock"
+   actual=$(gh api --hostname github.com "$lock" --jq '.object.sha') &&
+     [ "$actual" = "$expected" ] &&
+     gh api --hostname github.com --method DELETE "repos/$repo/git/refs/tags/zoopdog-userscripts-publish-lock"
+   ```
+
+4. If the release already succeeded, do not rerun it. If a version is reserved but publication
+   did not finish, preserve the tag and draft, inspect them separately, and choose a higher
+   `RELEASE_VERSION` for a new publication instead of reusing the interrupted version.
 
 Each builder writes two gitignored files: the release `zoopdog-*.user.js` (updates from GitHub, as
 above) and a `zoopdog-*-local.user.js` that updates from its own `file://` path on
