@@ -35,7 +35,7 @@ help:
 	@echo "make lint              # ESLint bug rules on sources and on the built userscripts (in memory)"
 	@echo "make verify            # tests + syntax-check + type check + lint"
 	@echo "make test-fast         # tests that need no build, straight in the checkout (~15 s; not a substitute for verify)"
-	@echo "make browser-smoke    # website and built userscripts in real Chromium via Playwright (not part of verify)"
+	@echo "make browser-smoke    # website and built userscripts in real Chromium via Playwright (FIXTURES=1 for offline cases)"
 	@echo "make browser-perf     # load time, long tasks and heap of the built userscripts in real Chromium (not part of verify; ARGS='--runs 5 --json')"
 
 rebuild-nom-userscript:
@@ -135,7 +135,7 @@ test-fast:
 # prints "skipped" without it, REQUIRE=1 makes that a failure. Builds the gitignored runtime
 # dictionary the website loads. Deliberately not part of `make verify`.
 browser-smoke:
-	$(NODE) scripts/browser-smoke.js $(if $(REQUIRE),--require)
+	$(NODE) scripts/browser-smoke.js $(if $(REQUIRE),--require) $(if $(FIXTURES),--fixtures)
 
 # Needs Playwright with Chromium, like browser-smoke. Measures the built userscripts at the repository
 # root (built first when missing); pass other builds through ARGS, e.g.

@@ -1121,13 +1121,14 @@ test('two dictionary coordinators cannot overwrite a concurrently installed gene
   const older = fixtureMetadata(oldBytes);
   const newer = fixtureMetadata(newerBytes);
   const db = createFakeDexie({entries: [], metadata: null});
+  let published = older;
   let startSlow;
   let resolveSlow;
   const staleFetchStarted = new Promise(resolve => { startSlow = resolve; });
   const stalePayload = new Promise(resolve => { resolveSlow = resolve; });
   const first = createCoordinator({
     adapter: createDexieAdapter(db),
-    fetchMetadata: async () => older,
+    fetchMetadata: async () => published,
     fetchDictionaryText: async () => { startSlow(); return stalePayload; },
     digest: async () => older.revision
   });
@@ -1139,10 +1140,11 @@ test('two dictionary coordinators cannot overwrite a concurrently installed gene
   });
   const waiting = first.ensureReady();
   await staleFetchStarted;
+  published = newer;
   assert.equal((await second.ensureReady()).state, STATES.READY_REFRESHED);
   resolveSlow(oldBytes);
   const result = await waiting;
-  assert.equal(result.state, STATES.READY_STALE);
+  assert.equal(result.state, STATES.READY_CURRENT);
   assert.equal(result.revision, newer.revision);
   assert.deepEqual(db.snapshot(), {entries: JSON.parse(newerBytes), metadata: {...newer, key: 'dictionary'}});
 });
@@ -1197,3 +1199,156 @@ test('lost dictionary CAS retries one fresh pointer and never replays the reject
   assert.equal(db.snapshot().metadata.revision, pointers[2].revision);
   assert.deepEqual(payloadReads, [pointers[0].revision, pointers[2].revision]);
 });
+
+test('a newer dictionary retries after losing to an older install with the same remote pointer', async () => {
+  const a = fixtureBytes('older dictionary');
+  const b = fixtureBytes('newest dictionary');
+  const older = buildMetadata(a);
+  const newest = buildMetadata(b);
+  const db = createFakeDexie({entries: [], metadata: null});
+  const adapter = createDexieAdapter(db);
+  const enteredOldReplace = Promise.withResolvers();
+  const releaseOldReplace = Promise.withResolvers();
+  const enteredNewFetch = Promise.withResolvers();
+  const releaseNewFetch = Promise.withResolvers();
+  let latest = older;
+  let newFetches = 0;
+  const digest = async text => crypto.createHash('sha256').update(text).digest('hex');
+  const oldTab = createCoordinator({
+    adapter: {...adapter, async replace(...args) {
+      enteredOldReplace.resolve();
+      await releaseOldReplace.promise;
+      return adapter.replace(...args);
+    }},
+    fetchMetadata: async () => latest,
+    fetchDictionaryText: async () => a,
+    digest
+  });
+  const newTab = createCoordinator({adapter,
+    fetchMetadata: async () => latest,
+    fetchDictionaryText: async pointer => {
+      assert.equal(pointer.revision, newest.revision);
+      if (++newFetches === 1) {
+        enteredNewFetch.resolve();
+        await releaseNewFetch.promise;
+      }
+      return b;
+    },
+    digest
+  });
+  const finishingOld = oldTab.ensureReady();
+  await enteredOldReplace.promise;
+  latest = newest;
+  const finishingNew = newTab.ensureReady();
+  await enteredNewFetch.promise;
+  releaseOldReplace.resolve();
+  assert.equal((await finishingOld).revision, older.revision);
+  releaseNewFetch.resolve();
+  const ready = await finishingNew;
+  assert.equal(ready.state, STATES.READY_REFRESHED);
+  assert.equal(ready.revision, newest.revision);
+  assert.equal(newFetches, 2, 're-fetch the authoritative payload after the conflict');
+  assert.deepEqual(db.snapshot().entries, JSON.parse(b));
+});
+
+test('an older tab paused after revalidation cannot overwrite a newer successful install', async () => {
+  const olderBytes = fixtureBytes('older');
+  const newestBytes = fixtureBytes('newest');
+  const older = buildMetadata(olderBytes);
+  const newest = buildMetadata(newestBytes);
+  const db = createFakeDexie({entries: [], metadata: null});
+  const adapter = createDexieAdapter(db);
+  const entered = Promise.withResolvers(), release = Promise.withResolvers();
+  let latest = older;
+  const oldPayloads = [];
+  const digest = async text => crypto.createHash('sha256').update(text).digest('hex');
+  const olderTab = createCoordinator({
+    adapter: {...adapter, async replace(...args) {
+      entered.resolve();
+      await release.promise;
+      return adapter.replace(...args);
+    }},
+    fetchMetadata: async () => latest,
+    fetchDictionaryText: async ({revision}) => {
+      oldPayloads.push(revision);
+      return olderBytes;
+    }, digest
+  });
+  const newerTab = createCoordinator({adapter, fetchMetadata: async () => latest,
+    fetchDictionaryText: async () => newestBytes, digest});
+  const pending = olderTab.ensureReady();
+  await entered.promise;
+  latest = newest;
+  assert.equal((await newerTab.ensureReady()).state, STATES.READY_REFRESHED);
+  release.resolve();
+  const result = await pending;
+  assert.equal(result.state, STATES.READY_CURRENT);
+  assert.equal(result.revision, newest.revision);
+  assert.deepEqual(oldPayloads, [older.revision]);
+  assert.deepEqual(db.snapshot().entries, JSON.parse(newestBytes));
+});
+
+test('repeated dictionary CAS conflicts stop after one fresh attempt and keep the installed dictionary', async () => {
+  const currentBytes = fixtureBytes('current');
+  const remoteBytes = fixtureBytes('most recent pointer');
+  const newer = buildMetadata(remoteBytes);
+  const adapter = createAdapter({metadata: buildMetadata(currentBytes), entries: JSON.parse(currentBytes)});
+  let attempts = 0, downloads = 0;
+  const coordinator = createCoordinator({
+    adapter: {...adapter, replace: async () => { attempts++; return false; }},
+    fetchMetadata: async () => newer,
+    fetchDictionaryText: async () => { downloads++; return remoteBytes; },
+    digest: async () => newer.revision
+  });
+  const ready = await coordinator.ensureReady();
+  assert.equal(ready.state, STATES.READY_STALE);
+  assert.equal(ready.error.code, ERRORS.TRANSACTION_FAILED.code);
+  assert.equal(ready.revision, adapter.state.metadata.revision);
+  assert.equal(attempts, 2);
+  assert.equal(downloads, 2);
+});
+
+for (const stage of ['metadata', 'bad metadata', 'payload', 'bad payload', 'digest', 'final pointer']) {
+  test(`a first-run ${stage} failure rereads the database installed by another tab`, async () => {
+    const bytes = fixtureBytes();
+    const metadata = buildMetadata(bytes);
+    const db = createFakeDexie({entries: [], metadata: null});
+    const adapter = createDexieAdapter(db);
+    const blocked = Promise.withResolvers(), release = Promise.withResolvers();
+    const wait = async () => {
+      blocked.resolve();
+      await release.promise;
+    };
+    let metadataReads = 0;
+    const first = createCoordinator({adapter,
+      async fetchMetadata() {
+        metadataReads++;
+        if (stage === 'metadata' || (stage === 'final pointer' && metadataReads === 2)) {
+          await wait();
+          throw new Error('offline');
+        }
+        if (stage === 'bad metadata') { await wait(); return {}; }
+        return metadata;
+      },
+      async fetchDictionaryText() {
+        if (stage === 'payload') { await wait(); throw new Error('offline'); }
+        if (stage === 'bad payload') { await wait(); return '{}'; }
+        return bytes;
+      },
+      async digest() {
+        if (stage === 'digest') { await wait(); return '0'.repeat(64); }
+        return metadata.revision;
+      }
+    });
+    const second = createCoordinator({adapter, fetchMetadata: async () => metadata,
+      fetchDictionaryText: async () => bytes, digest: async () => metadata.revision});
+    const firstReady = first.ensureReady();
+    await blocked.promise;
+    assert.equal((await second.ensureReady()).state, STATES.READY_REFRESHED);
+    release.resolve();
+    const ready = await firstReady;
+    assert.equal(ready.state, STATES.READY_STALE);
+    assert.equal(ready.revision, metadata.revision);
+    assert.equal(ready.entryCount, 1);
+  });
+}

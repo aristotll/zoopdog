@@ -140,13 +140,14 @@
       return zooPost('/v1/nom/order', previewQuery).then(function(payload) {
         if (!previewState.current(pending.generation) || document.getElementById(ids.backdrop).hidden) return;
         var diff = zooReadNomPreview(payload, pending.query.vi);
+        var serverRevision = zooNomPreviewRevision(payload);
         var changed = zooRenderEntryDiff(document.getElementById(ids.diffPreview), diff);
         if (!changed) {
           zooSetModalStatus(ids.status, 'Nothing to change -- already the preferred rendering.', true);
           document.getElementById(ids.confirmBtn).hidden = true;
           return;
         }
-        previewState.accept(pending.generation, pending.query);
+        previewState.accept(pending.generation, pending.query, serverRevision);
         document.getElementById(ids.saveBtn).hidden = true;
         document.getElementById(ids.confirmBtn).hidden = false;
         zooSetModalStatus(ids.status, '', false);
@@ -171,7 +172,13 @@
         if (previewState.current(revision) && !document.getElementById(ids.backdrop).hidden) zooCloseModal(ids.backdrop);
         zooShowToast(message);
       }).catch(function(error) {
-        if (previewState.current(revision)) zooSetModalStatus(ids.status, error.message, true);
+        if (!previewState.current(revision) || document.getElementById(ids.backdrop).hidden) return;
+        if (zooNomPreviewConflict(error)) {
+          resetPreview();
+          zooSetModalStatus(ids.status, 'The order changed. Preview again before confirming.', true);
+          return;
+        }
+        zooSetModalStatus(ids.status, error.message, true);
       });
     }));
 

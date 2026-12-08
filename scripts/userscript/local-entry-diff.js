@@ -78,6 +78,8 @@ function createZooPreviewState() {
   var generation = 0;
   /** @type {Readonly<Record<string, string>> | null} */
   var confirmed = null;
+  /** @type {string | undefined} */
+  var confirmedRevision;
   return {
     reset: function() { generation++; confirmed = null; },
     revision: function() { return generation; },
@@ -86,9 +88,11 @@ function createZooPreviewState() {
       confirmed = null;
       return { generation: ++generation, query: Object.freeze(Object.assign({}, query)) };
     },
-    /** @param {number} ticket @param {Readonly<Record<string, string>>} query */
-    accept: function(ticket, query) {
-      if (ticket === generation) confirmed = query;
+    /** @param {number} ticket @param {Readonly<Record<string, string>>} query @param {string} [revision] */
+    accept: function(ticket, query, revision) {
+      if (ticket !== generation) return;
+      confirmed = query;
+      confirmedRevision = revision;
     },
     /** @param {number} ticket */
     current: function(ticket) { return generation === ticket; },
@@ -99,9 +103,27 @@ function createZooPreviewState() {
       var keys = Object.keys(snapshot);
       if (keys.length !== Object.keys(current).length) return null;
       for (var key of keys) { if (snapshot[key] !== current[key]) return null; }
-      return snapshot;
+      return confirmedRevision === undefined
+        ? snapshot : Object.freeze(Object.assign({}, snapshot, {revision: confirmedRevision}));
     }
   };
+}
+
+// Only older readers omit the token. Invalid tokens must not silently turn a protected save
+// into a legacy save, and opaque tokens are forwarded exactly as observed in the preview.
+/** @param {any} payload @returns {string | undefined} */
+function zooNomPreviewRevision(payload) {
+  var revision = payload.revision;
+  if (revision !== undefined &&
+      (typeof revision !== 'string' || !revision.trim() || revision.length > 1024)) {
+    throw new Error('Reader did not return a usable preview revision.');
+  }
+  return revision;
+}
+
+/** @param {any} error */
+function zooNomPreviewConflict(error) {
+  return error?.status === 409 && error.payload?.code === 'stale_nom_revision';
 }
 
 // The server already returns the status and term for confirmed writes in both Nôm routes.
@@ -111,8 +133,11 @@ function zooNomWriteNote(response, term, fallback) {
       !['added', 'updated', 'unchanged'].includes(response.status)) {
     throw new Error('Reader did not confirm the write; refresh the entry before retrying.');
   }
-  if (response.status === 'unchanged') return 'No change needed.';
-  return typeof response.note === 'string' && response.note || fallback;
+  var message = response.status === 'unchanged' ? 'No change needed.'
+    : (typeof response.note === 'string' && response.note || fallback);
+  return response.audit === 'failed'
+    ? message + ' The change was saved, but the reader could not record its audit history.'
+    : message;
 }
 
 // The current reader returns semantic preview rows; earlier versions return diff rows.

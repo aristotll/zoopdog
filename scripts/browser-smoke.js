@@ -17,9 +17,11 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const {checkDictionaryTabs, checkLocalPopup} = require('./browser-fixtures');
 
 const root = path.resolve(__dirname, '..');
 const requireBrowser = process.argv.includes('--require');
+const fixturesOnly = process.argv.includes('--fixtures');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -92,8 +94,10 @@ async function main() {
     return requireBrowser ? 1 : 0;
   }
 
-  console.log('building the runtime dictionary ...');
-  execFileSync(process.execPath, [path.join(__dirname, 'build-extension-vnedict-json.js')], {cwd: root, stdio: 'pipe'});
+  if (!fixturesOnly) {
+    console.log('building the runtime dictionary ...');
+    execFileSync(process.execPath, [path.join(__dirname, 'build-extension-vnedict-json.js')], {cwd: root, stdio: 'pipe'});
+  }
   const scripts = renderUserscripts();
 
   const failures = [];
@@ -102,9 +106,9 @@ async function main() {
     if (!ok) failures.push(name);
   };
 
+  const browser = await playwright.chromium.launch({executablePath: process.env.ZOOPDOG_CHROMIUM_PATH});
   const server = await serveRepo();
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await playwright.chromium.launch();
   const watch = (page, errors) => {
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
     page.on('console', (message) => {
@@ -126,6 +130,13 @@ async function main() {
   };
 
   try {
+    await checkLocalPopup({newPage, hover, check, localPopup: scripts.localPopup, gmShim: GM_SHIM});
+    await checkDictionaryTabs({browser, base, check});
+    if (fixturesOnly) {
+      if (!failures.length) console.log('all offline browser fixture checks passed');
+      return failures.length ? 1 : 0;
+    }
+
     // 1. The website pages load without uncaught errors.
     for (const name of ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html']) {
       const {page, errors, context} = await newPage();
@@ -185,50 +196,6 @@ async function main() {
       }, null, {timeout: 10000}).then(() => true, () => false);
       check('popup userscript shows the popup with the definition on hover', shown);
       check('popup userscript had no page errors', errors.length === 0, errors.join(' | '));
-      await context.close();
-    }
-
-    // The built local variant must keep a late reply for the same word at
-    // another location from overwriting the currently hovered phrase.
-    {
-      const {page, errors, context} = await newPage();
-      await page.route(/^https?:\/\//u, route => route.fulfill({status: 204, body: ''}));
-      await page.goto('about:blank');
-      await page.setContent('<body style="font:28px sans-serif"><p id="old" style="margin:40px">bạn bè</p>' +
-        '<p id="current" style="margin:40px">bạn thân</p></body>');
-      await page.addScriptTag({content: GM_SHIM + [
-        'window.fixtureLookups = [];',
-        'window.GM_xmlhttpRequest = function(options) {',
-        '  var request = new URL(options.url);',
-        '  if (request.pathname === "/v1/zoopdog/lookup") {',
-        '    fixtureLookups.push({text:request.searchParams.get("context"), options:options});',
-        '  } else options.onerror();',
-        '};'
-      ].join('\n') + '\n' + scripts.localPopup});
-      await hover(page, '#old');
-      const pendingOld = await page.waitForFunction(() => window.fixtureLookups.some(x => x.text === 'bạn bè'),
-        null, {timeout: 5000}).then(() => true, () => false);
-      await hover(page, '#current');
-      const pendingCurrent = await page.waitForFunction(() => window.fixtureLookups.some(x => x.text === 'bạn thân'),
-        null, {timeout: 5000}).then(() => true, () => false);
-      if (pendingOld && pendingCurrent) {
-        await page.evaluate(() => {
-          function reply(text, definition) {
-            for (const record of window.fixtureLookups.filter(x => x.text === text)) {
-              record.options.onload({status: 200, responseText: JSON.stringify({
-                key: 'bạn', wordCount: 1, results: [[['bạn'], [[definition, '']]]]
-              })});
-            }
-          }
-          reply('bạn thân', 'current local definition');
-          reply('bạn bè', 'obsolete local definition');
-        });
-      }
-      const result = await page.locator('#zoopdog-userscript-popup').textContent({timeout: 5000}).catch(() => '');
-      check('local popup ignores a late same-word response from another location',
-        pendingOld && pendingCurrent && /current local definition/.test(result) && !/obsolete local definition/.test(result),
-        result);
-      check('local popup had no page errors', errors.length === 0, errors.join(' | '));
       await context.close();
     }
 

@@ -665,6 +665,7 @@ test('order preview uses the same case-sensitive row as the confirmed save', asy
   assert.equal(requests.length, 2);
   assert.match(requests[1].url, /(?:\?|&)caseSensitive=1(?:&|$)/);
   assert.doesNotMatch(requests[1].url, /(?:\?|&)preview=/);
+  assert.equal(new URL(requests[1].url).searchParams.has('revision'), false, 'legacy preview remains supported');
   requests[1].onerror();
 });
 
@@ -1431,3 +1432,77 @@ test('local built popup rejects a still-connected text node edited during lookup
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(h.lastHover, 'shown');
 });
+
+for (const kind of ['nom', 'order']) {
+  test(`the ${kind} modal binds confirm to the server revision and requires a new preview on conflict`, async () => {
+    const writes = [], toasts = [];
+    const term = 'Đỗ';
+    const path = kind === 'nom' ? '/v1/nom/entries' : '/v1/nom/order';
+    const h = createHarness(options => {
+      const url = new URL(options.url);
+      if (url.pathname === path && options.method === 'POST') { writes.push(options); return; }
+      const payload = url.pathname === '/v1/nom/form'
+        ? {candidates: ['杜'], next_order: '', is_update: true, title: 'Update', existing_info: ''}
+        : {candidates: []};
+      options.onload({status: 200, responseText: JSON.stringify(payload)});
+    });
+    h.context.zooShowToast = message => toasts.push(message);
+    const ids = h.context.ZOO_MODAL_IDS[kind];
+    const nodes = {};
+    Object.keys(ids).forEach(key => { nodes[key] = h.add(ids[key]); });
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    nodes.vi.value = term;
+    nodes.nom.value = '逗';
+    nodes.confirmBtn.hidden = true;
+    if (kind === 'nom') {
+      h.context.zooWireNomForm();
+      h.context.zooNomFormState.refresh(term);
+      await flush();
+      nodes.nom.value = '逗';
+      nodes.replace.checked = true;
+    } else {
+      h.context.zooWireNomOrderForm();
+      nodes.caseSensitive.checked = true;
+    }
+    const preview = revision => JSON.stringify({key: {field: 'vi', value: term},
+      changes: [{field: 'nom', from: '杜', to: '逗'}], unchanged: [], revision});
+    const params = index => new URL(writes[index].url).searchParams;
+    nodes.form.dispatch('submit');
+    assert.equal(params(0).get('preview'), '1');
+    assert.equal(params(0).has('revision'), false);
+    writes[0].onload({status: 200, responseText: preview('rev:exact/1+2')});
+    await flush();
+    nodes.confirmBtn.dispatch('click');
+    assert.equal(params(1).get('revision'), 'rev:exact/1+2');
+    assert.equal(params(1).has('preview'), false);
+    assert.equal(params(1).get('nom'), '逗');
+    assert.equal(params(1).get(kind === 'nom' ? 'replace' : 'caseSensitive'), '1');
+    writes[1].onload({status: 409, responseText: '{"error":"conflict","code":"stale_nom_revision"}'});
+    await flush();
+    assert.equal(nodes.backdrop.hidden, false);
+    assert.equal(nodes.confirmBtn.hidden, true);
+    assert.equal(nodes.saveBtn.hidden, false);
+    assert.equal(nodes.nom.value, '逗');
+    assert.equal(nodes.diffPreview.childElementCount, 0);
+    assert.match(nodes.status.textContent, /Preview again/);
+    nodes.confirmBtn.dispatch('click');
+    assert.equal(writes.length, 2, 'a stale confirm cannot send another write');
+
+    nodes.form.dispatch('submit');
+    writes[2].onload({status: 200, responseText: preview(null)});
+    await flush();
+    assert.equal(nodes.confirmBtn.hidden, true);
+    assert.match(nodes.status.textContent, /usable preview revision/);
+    nodes.form.dispatch('submit');
+    writes[3].onload({status: 200, responseText: preview('newer-revision')});
+    await flush();
+    nodes.confirmBtn.dispatch('click');
+    assert.equal(params(4).get('revision'), 'newer-revision');
+    writes[4].onload({status: 200, responseText: JSON.stringify({status: 'updated', vi: term, audit: 'failed'})});
+    await flush();
+    assert.equal(nodes.backdrop.hidden, true);
+    assert.equal(toasts.length, 1);
+    assert.match(toasts[0], /saved, but .*audit history/);
+    assert.equal(writes.length, 5, 'an audit failure is not a failed mutation or a reason to retry');
+  });
+}

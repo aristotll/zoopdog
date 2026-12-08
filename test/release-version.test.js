@@ -126,21 +126,85 @@ test('release rejects a version outside a complete userscript metadata header', 
   assert.throws(() => validateUserscriptHeader('// ==UserScript==\n// @version 2020.01.01\n'), /header/i);
 });
 
-test('release creation pins the checked-out commit, or verifies an existing matching tag', () => {
-  const {releaseCreateArguments} = require('../scripts/release-userscripts');
-  const tag = 'userscripts-20261208';
-  const built = 'a'.repeat(40);
-  const other = 'b'.repeat(40);
-  const ref = `refs/tags/${tag}`;
-  const expected = ['release', 'create', tag, 'foo.user.js', 'manifest.json', '--title', tag, '--notes', 'test', '--latest'];
-  assert.deepEqual(releaseCreateArguments(tag, ['foo.user.js', 'manifest.json'], 'test', built, ''),
-    [...expected, '--target', built]);
-  assert.deepEqual(releaseCreateArguments(tag, ['foo.user.js', 'manifest.json'], 'test', built, `${built}\t${ref}\n`),
-    [...expected, '--verify-tag']);
-  assert.deepEqual(releaseCreateArguments(tag, ['foo.user.js', 'manifest.json'], 'test', built,
-    `${other}\t${ref}\n${built}\t${ref}^{}\n`), [...expected, '--verify-tag']);
-  assert.throws(() => releaseCreateArguments(tag, [], 'test', built, `${other}\t${ref}\n`), /different commit/);
-  assert.throws(() => releaseCreateArguments(tag, [], 'test', 'bad', ''), /commit SHA/);
+test('semantically equivalent version strings reserve the same unique tag', () => {
+  const {releaseTag} = require('../scripts/release-userscripts');
+  assert.equal(releaseTag('2026.10.08'), 'userscripts-v2026.10.8');
+  assert.equal(releaseTag('2026.10.8.00'), releaseTag('2026.10.08'));
+  assert.notEqual(releaseTag('2026.10.8.1'), releaseTag('2026.10.8'));
+  assert.throws(() => releaseTag('1.10000000000000000'), /numeric userscript version/);
+});
+
+function makePublishFixture(changes = {}) {
+  const {publishRelease} = require('../scripts/release-userscripts');
+  const commit = 'a'.repeat(40);
+  const refs = new Map(), calls = [];
+  const base = {
+    repo: 'example/repo', version: '2026.12.08', commit, files: ['dist/asset.js'],
+    notes: 'version note', previousTag: 'old', checkAssets() {}
+  };
+  const fixture = {
+    refs, calls, latest: 'old',
+    api(args) {
+      calls.push(['api', ...args]);
+      if (args[1] === 'POST') {
+        assert.equal(args[2], 'repos/example/repo/git/refs');
+        const ref = args[4].slice('ref='.length);
+        assert.match(ref, /^refs\/tags\/userscripts-v2026\.12\.8$/u);
+        assert.equal(args[6], 'sha=' + commit);
+        // Reentrant second writer can start after the first's latest check, but only
+        // this atomic operation may claim the version. There is still one latest release.
+        if (refs.has(ref)) throw new Error('Reference already exists');
+        refs.set(ref, changes.wrongCommit ? 'b'.repeat(40) : commit);
+        if (fixture.interleave) fixture.interleave();
+        return '{}';
+      }
+      assert.equal(args[2], 'repos/example/repo/git/ref/tags/userscripts-v2026.12.8');
+      const ref = 'refs/tags/userscripts-v2026.12.8';
+      return JSON.stringify({ref, object: {type: 'commit', sha: refs.get(ref)}});
+    },
+    gh(args) {
+      calls.push(['release', ...args]);
+      if (args[0] === 'view') return JSON.stringify({tagName: fixture.latest});
+      if (args[0] === 'create' && changes.advanceLatest) fixture.latest = 'newer';
+      if (args[0] === 'create' && changes.moveTag) refs.set('refs/tags/userscripts-v2026.12.8', 'b'.repeat(40));
+      return '';
+    },
+    publish(opts = {}) {
+      return publishRelease({...base, api: fixture.api, gh: fixture.gh, ...opts});
+    }
+  };
+  return fixture;
+}
+
+test('two publishers that saw the same latest cannot reserve equal versions even for the same commit', () => {
+  const f = makePublishFixture();
+  f.interleave = () => assert.throws(() => f.publish({version: '2026.12.8.0'}), /could not reserve/i);
+  const tag = f.publish();
+  assert.equal(tag, 'userscripts-v2026.12.8');
+  assert.equal(f.refs.size, 1);
+  const writes = f.calls.filter(call => call[0] === 'release' && call[1] !== 'view');
+  assert.deepEqual(writes, [
+    ['release', 'create', tag, 'dist/asset.js', '--title', tag, '--notes', 'version note', '--verify-tag', '--draft'],
+    ['release', 'edit', tag, '--draft=false', '--latest']
+  ]);
+});
+
+test('a wrong claim is never drafted and a moved claim is never published', () => {
+  const f = makePublishFixture({wrongCommit: true});
+  assert.throws(() => f.publish(), /manifest commit/);
+  assert.ok(f.calls.every(call => call[0] !== 'release' || call[1] === 'view'));
+  const moved = makePublishFixture({moveTag: true});
+  assert.throws(() => moved.publish(), /manifest commit/);
+  assert.ok(moved.calls.some(call => call[1] === 'create'));
+  assert.ok(!moved.calls.some(call => call[1] === 'edit'));
+});
+
+test('a newer latest release leaves the prepared release as a draft', () => {
+  const f = makePublishFixture({advanceLatest: true});
+  assert.throws(() => f.publish(), /latest release changed/i);
+  assert.ok(f.calls.some(call => call[1] === 'create'));
+  assert.ok(!f.calls.some(call => call[1] === 'edit'));
+  assert.ok(!f.calls.some(call => call.includes('DELETE')));
 });
 
 test('release target and tag verification derive from the same GitHub origin', () => {
@@ -150,4 +214,35 @@ test('release target and tag verification derive from the same GitHub origin', (
     assert.equal(githubOriginRepository(remote), 'example/fork');
   }
   assert.throws(() => githubOriginRepository('https://example.org/example/fork.git'), /GitHub/u);
+});
+
+test('release uploads immutable staging bytes and refuses a changed or differently stamped asset', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const crypto = require('node:crypto');
+  const {withStagedAssets} = require('../scripts/release-userscripts');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-stage-test-'));
+  try {
+    const asset = 'demo.user.js';
+    const local = path.join(root, asset);
+    fs.writeFileSync(local, template);
+    const manifest = {assets: {[asset]: {bytes: Buffer.byteLength(template),
+      sha256: crypto.createHash('sha256').update(template).digest('hex')}}};
+    assert.throws(() => withStagedAssets(root, manifest, '2020.1.2', () => {
+      assert.fail('the different version must not be staged');
+    }), /different version/);
+    let uploaded;
+    withStagedAssets(root, manifest, '2020.01.01', ([file, manifestFile]) => {
+      assert.notEqual(file, local);
+      fs.writeFileSync(local, 'replacement during draft upload');
+      assert.equal(fs.readFileSync(file, 'utf8'), template);
+      assert.deepEqual(JSON.parse(fs.readFileSync(manifestFile, 'utf8')), manifest);
+      uploaded = file;
+    });
+    assert.equal(fs.existsSync(uploaded), false, 'temporary staging was removed');
+    assert.throws(() => withStagedAssets(root, manifest, '2020.01.01', () => {
+      assert.fail('the changed bytes must not be staged');
+    }), /changed while preparing upload/);
+  } finally { fs.rmSync(root, {recursive: true, force: true}); }
 });

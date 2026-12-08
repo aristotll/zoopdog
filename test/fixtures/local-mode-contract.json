@@ -35,14 +35,14 @@
     {
       "method": "POST",
       "path": "/v1/nom/entries",
-      "request": "query vi, nom, optional explain, replace and preview",
-      "response": "note or preview diff with changed and rows"
+      "request": "query vi, nom, optional explain, replace and preview; revision from a replace preview on confirm",
+      "response": "note (and audit/warning if the row was saved without its recovery log), or preview diff with changed and rows and revision for replace; HTTP 409 stale_nom_revision requires a new preview"
     },
     {
       "method": "POST",
       "path": "/v1/nom/order",
-      "request": "query vi, nom, global scope, optional caseSensitive and preview",
-      "response": "note or preview diff with changed and rows"
+      "request": "query vi, nom, global scope, optional caseSensitive and preview; revision from preview on confirm",
+      "response": "note or preview diff with changed, rows and revision; HTTP 409 stale_nom_revision requires a new preview"
     },
     {
       "method": "GET",

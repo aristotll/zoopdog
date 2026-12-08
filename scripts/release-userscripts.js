@@ -9,6 +9,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const crypto = require('node:crypto');
 const {execFileSync} = require('node:child_process');
 const repoPaths = require('./lib/paths');
@@ -25,16 +26,20 @@ const DICTIONARY_KEYS = ['runtimeDictionary', 'runtimeDictionaryMetadata'];
 // builds folded in. Optional: a checkout that never ran import-chunom-standard.js simply has none.
 const OPTIONAL_DATA_KEYS = ['chunomStandard'];
 
-function releaseTag(now = new Date()) {
-  const pad = (value) => String(value).padStart(2, '0');
-  return `userscripts-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
-    `-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-}
-
 function assertVersion(version) {
-  if (!/^\d+(?:\.\d+)*$/.test(String(version || ''))) {
+  if (typeof version !== 'string' || !/^\d+(?:\.\d+)*$/.test(version) || version.length > 128 ||
+      version.split('.').some(segment => !Number.isSafeInteger(Number(segment)))) {
     throw new Error(`Invalid numeric userscript version: ${version}`);
   }
+}
+
+function releaseTag(version) {
+  assertVersion(version);
+  // Canonicalize as compareVersions does: leading and trailing zeros cannot reserve
+  // different tags for userscript versions that compare equal.
+  const segments = version.split('.').map(segment => Number(segment));
+  while (segments.length > 1 && segments.at(-1) === 0) segments.pop();
+  return `userscripts-v${segments.join('.')}`;
 }
 
 function validateUserscriptHeader(source) {
@@ -99,20 +104,72 @@ function validateDictionaryPair(bytes, metadataBytes) {
   return metadata;
 }
 
-// Pin source provenance regardless of the default branch at publish time.
-function releaseCreateArguments(tag, files, notes, commit, remoteTags) {
+// Keep the exact verified bytes private to this publisher. Another process in the same
+// checkout may rebuild dist/ while gh is uploading the draft.
+function withStagedAssets(root, manifest, version, publish) {
+  const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-release-'));
+  try {
+    const files = [];
+    for (const [relative, expected] of Object.entries(manifest.assets)) {
+      const source = fs.readFileSync(path.join(root, relative));
+      if (source.length !== expected.bytes ||
+          crypto.createHash('sha256').update(source).digest('hex') !== expected.sha256) {
+        throw new Error(`Release asset changed while preparing upload: ${relative}`);
+      }
+      if (relative.endsWith('.user.js') && validateUserscriptHeader(source.toString('utf8')) !== version) {
+        throw new Error(`Release asset has a different version: ${relative}`);
+      }
+      const file = path.join(stage, path.basename(relative));
+      fs.writeFileSync(file, source, {flag: 'wx'});
+      files.push(file);
+    }
+    const manifestFile = path.join(stage, 'zoopdog-release-manifest.json');
+    fs.writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`, {flag: 'wx'});
+    return publish([...files, manifestFile]);
+  } finally {
+    fs.rmSync(stage, {recursive: true, force: true});
+  }
+}
+
+// A read-then-push of the ref is not an exclusive reservation: a second push of
+// the same tag/SHA can succeed as "up-to-date". The Create Ref API refuses any
+// existing ref, even when it points at exactly the same commit.
+function publishRelease({repo, version, commit, files, notes, previousTag, api, gh, checkAssets}) {
   if (!/^[a-f0-9]{40}$/u.test(commit)) throw new Error('Release manifest lacks a full commit SHA');
-  const tagRef = `refs/tags/${tag}`;
-  const refs = new Map(remoteTags.trim().split('\n').filter(Boolean).map(line => {
-    const [sha, ref] = line.split('\t');
-    return [ref, sha];
-  }));
-  const existing = refs.get(`${tagRef}^{}`) || refs.get(tagRef);
-  if (existing && existing !== commit) throw new Error(`Release tag ${tag} points to a different commit`);
-  return [
-    'release', 'create', tag, ...files, '--title', tag, '--notes', notes, '--latest',
-    ...(existing ? ['--verify-tag'] : ['--target', commit])
-  ];
+  const tag = releaseTag(version);
+  const ref = `refs/tags/${tag}`;
+  const gitApi = `repos/${repo}/git`;
+  const checkLatest = () => {
+    if (JSON.parse(gh(['view', '--json', 'tagName'])).tagName !== previousTag) {
+      throw new Error('Latest release changed; review any draft and rebuild before trying another version');
+    }
+  };
+  const checkTag = () => {
+    const claim = JSON.parse(api(['--method', 'GET', `${gitApi}/ref/tags/${tag}`]));
+    if (claim.ref !== ref || claim.object?.type !== 'commit' || claim.object.sha !== commit) {
+      throw new Error(`Release tag ${tag} does not point to the manifest commit`);
+    }
+  };
+  checkLatest();
+  checkAssets();
+  try {
+    api(['--method', 'POST', `${gitApi}/refs`,
+      '--raw-field', `ref=${ref}`, '--raw-field', `sha=${commit}`]);
+  } catch (error) {
+    // Even an ambiguous network failure might have created the ref. Never assume
+    // it belongs to us based on its SHA or delete/overwrite the remote claim.
+    throw new Error(`Could not reserve ${tag}; inspect the remote tag and use a newer version if it is reserved`, {cause: error});
+  }
+  checkTag();
+  checkLatest();
+  checkAssets();
+  gh(['create', tag, ...files, '--title', tag, '--notes', notes, '--verify-tag', '--draft']);
+  // Do not enable auto-update until all assets were uploaded to the draft and
+  // the tag's provenance and latest base have been checked again.
+  checkTag();
+  checkLatest();
+  gh(['edit', tag, '--draft=false', '--latest']);
+  return tag;
 }
 
 function githubOriginRepository(remoteUrl) {
@@ -135,8 +192,9 @@ function main(argv = process.argv.slice(2)) {
   const dryRun = argv.includes('--dry-run');
   if (!dryRun) assertCleanReleaseCheckout(repoPaths.rootDir);
   // Keep the tag lookup and release creation in the same repository.
-  const target = dryRun ? [] : ['--repo', githubOriginRepository(execFileSync('git',
-    ['remote', 'get-url', 'origin'], {cwd: repoPaths.rootDir, encoding: 'utf8'}).trim())];
+  const repo = dryRun ? '' : githubOriginRepository(execFileSync('git',
+    ['remote', 'get-url', 'origin'], {cwd: repoPaths.rootDir, encoding: 'utf8'}).trim());
+  const target = repo ? ['--repo', 'github.com/' + repo] : [];
   const gh = args => execFileSync('gh', ['release', ...args, ...target], {
     encoding: 'utf8', cwd: repoPaths.rootDir, maxBuffer: 50 * 1024 * 1024
   });
@@ -197,7 +255,7 @@ function main(argv = process.argv.slice(2)) {
   atomicWrite(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
   verifyReleaseManifest(repoPaths.rootDir, JSON.parse(fs.readFileSync(manifestFile, 'utf8')));
 
-  const tag = releaseTag();
+  const tag = releaseTag(version);
   const notes = stamped.map(({file, version}) => `- ${path.basename(file)} @version ${version}`).join('\n');
   for (const asset of stamped) {
     console.log(`${asset.file}  @version ${asset.version}  ${asset.bytes} bytes`);
@@ -212,20 +270,20 @@ function main(argv = process.argv.slice(2)) {
     return;
   }
 
-  const currentTag = JSON.parse(gh(['view', '--json', 'tagName'])).tagName;
-  if (currentTag !== published.tag) throw new Error('Latest release changed during preflight; rebuild and retry');
-  verifyReleaseManifest(repoPaths.rootDir, manifest);
-
-  assertCleanReleaseCheckout(repoPaths.rootDir);
-  const tagRef = `refs/tags/${tag}`;
-  const remoteTags = execFileSync('git', ['ls-remote', '--tags', 'origin', tagRef, `${tagRef}^{}`],
-    {cwd: repoPaths.rootDir, encoding: 'utf8'});
-  const args = releaseCreateArguments(tag, [...releaseAssets.map(asset => asset.file), manifestFile],
-    notes, manifest.commit, remoteTags);
-  execFileSync('gh', [...args, ...target], {stdio: 'inherit', cwd: repoPaths.rootDir});
+  withStagedAssets(repoPaths.rootDir, manifest, version, files => {
+    publishRelease({repo, version, commit: manifest.commit, previousTag: published.tag, notes, gh, files,
+      api: args => execFileSync('gh', ['api', '--hostname', 'github.com', ...args],
+        {cwd: repoPaths.rootDir, encoding: 'utf8'}),
+      checkAssets() {
+        verifyReleaseManifest(repoPaths.rootDir, manifest);
+        assertCleanReleaseCheckout(repoPaths.rootDir);
+      }
+    });
+  });
+  console.log(`Published release ${tag}`);
 }
 
-module.exports = {releaseTag, releaseCreateArguments, githubOriginRepository, chooseReleaseVersion, stampReleaseAssets, readPublishedRelease, validateDictionaryPair, validateUserscriptHeader, main};
+module.exports = {releaseTag, publishRelease, withStagedAssets, githubOriginRepository, chooseReleaseVersion, stampReleaseAssets, readPublishedRelease, validateDictionaryPair, validateUserscriptHeader, main};
 
 if (require.main === module) {
   try {
