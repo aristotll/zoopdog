@@ -178,19 +178,11 @@ const dunzo = () => {
 
 function initializePopupDictionary() {
 
-  const db = new Dexie("entries")
-  db.version(2).stores({
-    entries: '++,vn,en',
-  })
-  db.version(3).stores({
-    entries: '++,vn,en',
-    metadata: '&key',
-  })
-  // Schema v4: rows moved from one-per-source-headword ({vn, en}) to one grouped row per
-  // normalized key ({key, headwords, en}); see zd-dictionary-runtime.js's
-  // ZD_DICTIONARY_METADATA_SCHEMA_VERSION bump. `key` is the unique lookup identity; the
-  // multi-entry `*headwords` index lets a prefix/exact search match any display variant.
-  db.version(4).stores({
+  // Dexie cannot change an existing store's primary key. The legacy "entries"
+  // cache used a different auto-incrementing key, so leave it untouched and
+  // rebuild the grouped dictionary in its own database.
+  const db = new Dexie("zoopdog-website-dictionary")
+  db.version(1).stores({
     entries: '&key,*headwords',
     metadata: '&key',
   })
@@ -200,11 +192,16 @@ function initializePopupDictionary() {
   const status = document.getElementById('dictionary-status')
   const retry = document.getElementById('dictionary-retry')
 
-  const loadText = (url, mutable = false) => {
+  const loadText = (url, mutable = false, signal) => {
     if (location.protocol === 'file:') {
       return new Promise((resolve, reject) => {
         const request = new XMLHttpRequest()
         request.open('GET', url)
+        const abort = () => request.abort()
+        if (signal?.aborted) return reject(signal.reason)
+        signal?.addEventListener('abort', abort, {once: true})
+        request.onloadend = () => signal?.removeEventListener('abort', abort)
+        request.onabort = () => reject(new Error('Dictionary fetch aborted'))
         request.onload = () => {
           if (request.status === 0 || (request.status >= 200 && request.status < 300)) {
             resolve(request.responseText)
@@ -216,7 +213,7 @@ function initializePopupDictionary() {
         request.send()
       })
     }
-    return fetch(url, mutable ? {cache: 'no-store'} : {}).then((response) => {
+    return fetch(url, {signal, ...(mutable ? {cache: 'no-store'} : {})}).then((response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status} loading ${url}`)
       return response.text()
     })
@@ -229,6 +226,7 @@ function initializePopupDictionary() {
   const renderState = (readiness) => {
     const remedy = readiness.error ? readiness.error.remedy : ''
     const labels = {
+      'checking-cache': 'Using the saved dictionary while checking for updates…',
       'ready-current': `Dictionary ready (${readiness.entryCount} entries).`,
       'ready-refreshed': `Dictionary refreshed (${readiness.entryCount} entries).`,
       'ready-stale': `Using the previous dictionary. ${remedy}`,
@@ -237,10 +235,12 @@ function initializePopupDictionary() {
     status.textContent = labels[readiness.state] || `Dictionary state: ${readiness.state}`
     retry.hidden = !['ready-stale', 'unavailable'].includes(readiness.state)
   }
+  let resolveLookup
+  let lookupReady
   const coordinator = zdDictionaryRuntime.createCoordinator({
     adapter: zdDictionaryRuntime.createDexieAdapter(db),
-    fetchMetadata: async () => {
-      const text = await loadText(metadataURL, true)
+    fetchMetadata: async (signal) => {
+      const text = await loadText(metadataURL, true, signal)
       try {
         return JSON.parse(text)
       } catch (error) {
@@ -251,22 +251,31 @@ function initializePopupDictionary() {
         )
       }
     },
-    fetchDictionaryText: (metadata) => loadText(metadata.payload ? `zd-extension/js/${metadata.payload}` : jsonURL, !metadata.payload),
+    fetchDictionaryText: (metadata, signal) => loadText(metadata.payload ? `zd-extension/js/${metadata.payload}` : jsonURL, !metadata.payload, signal),
     digest: digest,
-    onState: renderState
+    onState: renderState,
+    onCached: () => {
+      resolveLookup(true)
+      renderState({state: 'checking-cache'})
+      dunzo()
+    }
   })
-  let dictionaryReady = coordinator.ensureReady().then((readiness) => {
-    renderState(readiness)
-    dunzo()
-    return readiness
-  })
+  function startDictionaryCheck(force = false) {
+    let ready
+    lookupReady = new Promise(resolve => { ready = resolve })
+    resolveLookup = ready
+    return coordinator.ensureReady({force}).then((readiness) => {
+      ready(readiness.state !== zdDictionaryRuntime.STATES.UNAVAILABLE)
+      if (!force) dunzo()
+    }, () => {
+      ready(false)
+      renderState({state: 'unavailable', error: {remedy: 'Try loading the dictionary again.'}})
+    })
+  }
+  startDictionaryCheck()
   retry.addEventListener('click', () => {
     retry.disabled = true
-    dictionaryReady = coordinator.ensureReady({force: true}).then((readiness) => {
-      retry.disabled = false
-      renderState(readiness)
-      return readiness
-    })
+    startDictionaryCheck(true).finally(() => { retry.disabled = false })
   })
 
   if (!/Chrome|Firefox/.test(navigator.userAgent)) {
@@ -379,9 +388,9 @@ function initializePopupDictionary() {
 
     var searchTerm = origin.word.replace(/[Đ\u00D0]/ug, "đ")
 
-    const readiness = await dictionaryReady
+    const canLookup = await lookupReady
     if (!lookupTasks.isCurrent(task)) return false
-    if (readiness.state === zdDictionaryRuntime.STATES.UNAVAILABLE) {
+    if (!canLookup) {
       oldWord = null
       return false
     }

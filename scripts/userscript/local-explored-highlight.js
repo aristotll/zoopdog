@@ -163,30 +163,10 @@
     return painted;
   }
 
-  // Keep recent matches in userscript-manager storage, not storage readable by the visited page.
-  var ZOO_EXPLORED_CACHE_KEY = 'zooExploredMatches.v2';
-  var ZOO_EXPLORED_CACHE_MAX = 1000;
-  var ZOO_EXPLORED_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+  // A version is opaque; tabs must not publish snapshots over each other.
+  // Paint only results verified by this document and clear the old origin cache.
   var ZOO_EXPLORED_RETRY_MS = [1500, 3000, 6000, 12000, 24000];
   var ZOO_EXPLORED_REPAINT_MS = 2500;
-
-  function zooExploredCacheRead() {
-    try { localStorage.removeItem('zooExploredMatches'); } catch (error) { /* storage disabled */ }
-    try {
-      if (typeof GM_getValue !== 'function') return null;
-      var cached = JSON.parse(GM_getValue(ZOO_EXPLORED_CACHE_KEY, 'null'));
-      return cached && Date.now() - cached.savedAt <= ZOO_EXPLORED_CACHE_MAX_AGE ? cached : null;
-    } catch (error) { return null; }
-  }
-
-  function zooExploredCacheWrite(state) {
-    try {
-      if (typeof GM_setValue !== 'function') return;
-      var matches = Object.create(null);
-      Object.keys(state.matches).slice(-ZOO_EXPLORED_CACHE_MAX).forEach(function(key) { matches[key] = state.matches[key]; });
-      GM_setValue(ZOO_EXPLORED_CACHE_KEY, JSON.stringify({version: state.version, savedAt: Date.now(), matches: matches}));
-    } catch (error) { /* quota/private mode */ }
-  }
 
   function zooStartExploredHighlight(doc, loc) {
     doc = doc || document;
@@ -194,10 +174,8 @@
     var engine = loc ? zooSearchEngineFor({hostname: loc.hostname, pathname: loc.pathname || '/search', search: loc.search || ''}) || (/(^|\.)google\.[a-z.]+$/.test(loc.hostname) ? ZOO_SEARCH_ENGINES[0] : null) : null;
     if (!engine) return Promise.resolve(false);
     ZOO_ENGINE = engine;
-    var cached = zooExploredCacheRead();
-    var state = {version: cached && cached.version || '', matches: Object.assign(Object.create(null), cached && cached.matches),
-      asked: Object.create(null), loaded: false};
-    Object.keys(state.matches).forEach(function(key) { state.asked[key] = true; });
+    try { localStorage.removeItem('zooExploredMatches'); } catch (error) { /* storage disabled */ }
+    var state = {version: '', matches: Object.create(null), asked: Object.create(null), loaded: false};
     var pending = Object.create(null), retries = Object.create(null);
     var epoch = 0, ticket = 0, probeTicket = 0;
     var requery = function(keys) {
@@ -216,7 +194,6 @@
           if (Object.prototype.hasOwnProperty.call(data.matches || {}, key)) state.matches[key] = data.matches[key];
           else delete state.matches[key];
         });
-        zooExploredCacheWrite(state);
         zooPaintExplored(doc, state.matches);
         return keys.filter(function(key) { return state.matches[key]; }).length;
       }).catch(function(error) {
@@ -298,7 +275,6 @@
         state.version = data.version;
         state.matches = Object.create(null); state.asked = Object.create(null);
         pending = Object.create(null); retries = Object.create(null);
-        zooExploredCacheWrite(state);
         paintNow();
       }, function() {
         if (request === probeTicket && n < ZOO_EXPLORED_RETRY_MS.length) {

@@ -128,6 +128,12 @@ The frame page retains its pretty output; the other pages are compact. The templ
 extension (they were `.jade`, which Pug deprecated and warned about on every include); the generated
 `.html` is byte-identical across that rename. Always edit sources before generated files.
 
+For browser checks, `make browser-smoke REQUIRE=1 FIXTURES=1` uses synthetic loopback fixtures;
+`make browser-smoke REQUIRE=1` also builds the website with the pinned dictionary and stubs requests off the
+loopback origin. Both keep first-party errors and JavaScript exceptions visible. Run
+`make browser-smoke REQUIRE=1 EXTERNAL=1` separately to diagnose external font/audio availability by URL.
+The external check is informational in CI and does not gate first-party functionality.
+
 ## Rebuilding the userscripts
 
 ```sh
@@ -144,11 +150,14 @@ npm ci                      # install pinned build dependencies
 make release-userscripts    # rebuild, verify and upload a draft before publishing (DRY_RUN=1 to preview)
 ```
 
-**Coupled release (user rule, 2026-12-05).** `make release-userscripts` ends with `scripts/release-local-repos.js`, an optional step that runs
-`make data-publish` in the sibling `../book-translator` checkout (its gitignored learned/name CSVs, listed in its `bulk-data.toml`, go to its private
-`bulk-data` release). The data changes constantly, so this is what keeps it synced on every release. Skipped when the checkout is absent;
-`ZOOPDOG_LOCAL_REPOS=<dir>[:<dir>]` replaces the default, `SKIP_LOCAL_REPOS=1` turns it off, `DRY_RUN=1` is passed on. A failure here exits 1
-but never undoes the userscript release. Mirror: book-translator `docs/instructions/bulk-data.md`.
+**Optional coupled release.** The normal userscript release does not publish sibling datasets.
+`make release-userscripts PUBLISH_LOCAL_REPOS=1` also runs `make data-publish` in the sibling
+`../book-translator` checkout after the userscript release. Its gitignored learned/name CSVs,
+listed in `bulk-data.toml`, go to its private bulk-data release. `ZOOPDOG_LOCAL_REPOS=<dir>[:<dir>]`
+selects other sibling paths; missing checkouts are skipped. `DRY_RUN=1` previews both steps
+when both were requested. If the sibling step fails after public promotion, fix that error
+then run `make release-local-repos` to retry **only** bulk publication; don't rerun the public
+release. See book-translator `docs/instructions/bulk-data.md`.
 
 `make minify-userscripts` writes the esbuild-minified copies to `dist/` (metadata block kept
 verbatim; the `-local` builds are not minified). `release-userscripts` needs the GitHub CLI

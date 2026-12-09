@@ -12,6 +12,7 @@
 // last, so a rerun with the same input adds nothing.
 
 const {atomicWrite} = require('./lib/fsutil');
+const {withDictionarySourceLock} = require('./lib/dictionary-source-lock');
 const {readJson} = require('./lib/sources');
 const {groupEntries, verifyLossless} = require('./lib/dictionary-identity');
 const {normalizeTerm} = require('./lib/text');
@@ -81,14 +82,19 @@ function main(argv = process.argv.slice(2)) {
     throw new Error('usage: merge-vi-entries-into-vnedict2.js --input FILE [--dictionary FILE] [--dry-run]');
   }
   const dictionaryPath = flag('--dictionary') || repoPaths.absolute.dictionary;
-  const dictionary = readJson(dictionaryPath);
-  const result = mergeViEntries(dictionary, readJson(input));
-  if (!argv.includes('--dry-run')) {
-    atomicWrite(dictionaryPath, JSON.stringify(dictionary));
+  const candidates = readJson(input);
+  function apply(dictionary, publish) {
+    const result = mergeViEntries(dictionary, candidates);
+    if (result.added) publish(JSON.stringify(dictionary));
+    console.log(`Added ${result.added} entries (skipped existing: ${result.skippedExisting}, dropped entries: ` +
+      `${result.droppedEntries}, dropped glosses: ${result.droppedSenses}); total ${dictionary.length}`);
+    return result;
   }
-  console.log(`Added ${result.added} entries (skipped existing: ${result.skippedExisting}, dropped entries: ` +
-    `${result.droppedEntries}, dropped glosses: ${result.droppedSenses}); total ${dictionary.length}`);
-  return result;
+  if (argv.includes('--dry-run')) return apply(readJson(dictionaryPath), () => {});
+  return withDictionarySourceLock(dictionaryPath, (bytes, replace) => {
+    if (!bytes) throw new Error(`Missing dictionary: ${dictionaryPath}`);
+    return apply(JSON.parse(bytes.toString('utf8')), body => replace(body, atomicWrite));
+  });
 }
 
 module.exports = {mergeViEntries, vetCandidate, main};

@@ -8,7 +8,7 @@ TERM ?=
 .DEFAULT_GOAL := help
 
 .PHONY: help \
-	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts fetch-dictionary minify-userscripts \
+	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts release-local-repos fetch-dictionary minify-userscripts \
 	rebuild-local-userscripts rebuild-cycle-local-userscripts \
 	rebuild-extension-dict rebuild-extension-vnedict-json import-chunom-standard rebuild-realwords-lexicon nom-annotate nom-popup \
 	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast browser-smoke browser-perf
@@ -19,8 +19,9 @@ help:
 	@echo "make rebuild-cjk-ruby-userscript"
 	@echo "make rebuild-userscripts"
 	@echo "make minify-userscripts  # minified release builds into dist/ (esbuild)"
-	@echo "make fetch-dictionary  # download the gitignored vnedict2.json from the latest release (FORCE=1 replaces a local copy)"
-	@echo "make release-userscripts  # publish dist/*.user.js as a GitHub Release (DRY_RUN=1 to preview); then book-translator's `make data-publish` (SKIP_LOCAL_REPOS=1 skips)"
+	@echo "make fetch-dictionary  # download the gitignored vnedict2.json from the pinned release (FORCE=1 replaces a local copy)"
+	@echo "make release-userscripts  # publish dist/*.user.js as a GitHub Release (DRY_RUN=1 to preview; PUBLISH_LOCAL_REPOS=1 opts into sibling publication)"
+	@echo "make release-local-repos  # explicitly publish sibling bulk data without making a userscript release"
 	@echo "make rebuild-local-userscripts  # rebuild only the (Local) userscript variants"
 	@echo "make rebuild-cycle-local-userscripts  # watch user entries, rebuild (Local) on change; runs until stopped"
 	@echo "make rebuild-extension-dict           # regenerate db_src/vnedict.json from db_src/vnedict.txt"
@@ -60,6 +61,14 @@ release-userscripts:
 	$(MAKE) rebuild-userscripts rebuild-extension-vnedict-json
 	$(NODE) scripts/minify-userscripts.js
 	$(NODE) scripts/release-userscripts.js $(if $(DRY_RUN),--dry-run)
+ifeq ($(PUBLISH_LOCAL_REPOS),1)
+ifneq ($(SKIP_LOCAL_REPOS),1)
+	$(MAKE) release-local-repos
+endif
+endif
+
+# Separate, explicit bulk-only retry after a public release or by itself.
+release-local-repos:
 	$(NODE) scripts/release-local-repos.js $(if $(DRY_RUN),--dry-run)
 
 # The (Local) variants are never committed (see .gitignore) and update from their own file on
@@ -76,7 +85,11 @@ rebuild-cycle-local-userscripts:
 
 # vnedict2.json is gitignored and published with each release: a fresh clone needs this first (FORCE=1 replaces a local copy).
 fetch-dictionary:
-	$(NODE) scripts/fetch-dictionary.js $(if $(FORCE),--force)
+ifeq ($(FORCE),1)
+	$(NODE) scripts/fetch-dictionary.js --force
+else
+	$(NODE) scripts/fetch-dictionary.js
+endif
 
 rebuild-extension-dict:
 	$(NODE) scripts/build-extension-dictionary.js
@@ -141,7 +154,7 @@ test-fast:
 # prints "skipped" without it, REQUIRE=1 makes that a failure. Builds the gitignored runtime
 # dictionary the website loads. Deliberately not part of `make verify`.
 browser-smoke:
-	$(NODE) scripts/browser-smoke.js $(if $(REQUIRE),--require) $(if $(FIXTURES),--fixtures)
+	$(NODE) scripts/browser-smoke.js $(if $(REQUIRE),--require) $(if $(FIXTURES),--fixtures) $(if $(EXTERNAL),--external)
 
 # Needs Playwright with Chromium, like browser-smoke. Measures the built userscripts at the repository
 # root (built first when missing); pass other builds through ARGS, e.g.

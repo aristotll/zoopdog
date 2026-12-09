@@ -2,7 +2,7 @@ name: Verify
 on:
   pull_request:
   push:
-    branches: [main, master, dot/followup-2026-12-08, dot/review-fixes-2026-12-08]
+    branches: [main, master, dot/followup-2026-12-08, dot/review-fixes-2026-12-08, dot/implement-deep-review-2026-12-09]
 permissions:
   contents: read
 jobs:
@@ -20,7 +20,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - run: make verify
       - run: make check-openspec
-  # The deterministic offline fixtures gate verification; the full smoke is informational.
+  # The deterministic fixtures and first-party website checks are independent of external media.
   browser-smoke:
     runs-on: ubuntu-latest
     steps:
@@ -30,13 +30,25 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: make fetch-dictionary
-        env:
-          GH_TOKEN: ${{ github.token }}
       - run: npm install --no-save playwright@1.63.0
       - run: npx --yes playwright@1.63.0 install --with-deps chromium
       - name: Offline Local and two-tab dictionary fixtures
         run: make browser-smoke REQUIRE=1 FIXTURES=1
-      - name: Full website and userscript smoke
-        continue-on-error: true
-        run: make browser-smoke REQUIRE=1
+      - name: First-party website and userscript smoke
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make fetch-dictionary && make browser-smoke REQUIRE=1
+  external-asset-health:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx --yes playwright@1.63.0 install --with-deps chromium
+      - name: External asset health (informational)
+        run: make browser-smoke REQUIRE=1 EXTERNAL=1

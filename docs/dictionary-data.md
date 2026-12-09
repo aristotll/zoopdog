@@ -30,12 +30,28 @@ other inputs in this repository, so do not regenerate them casually. What to do 
 
 The file is gitignored and each release (`make release-userscripts`) uploads the current copy as the asset `vnedict2.json`.
 A fresh clone and CI run `make fetch-dictionary` (needs `gh`; CI passes `GH_TOKEN`) before building or testing; an existing local file is
-never replaced unless `FORCE=1`, which discards unpublished edits. **Before a machine is wiped, publish a release or the edits
+never replaced unless `FORCE=1`, which discards unpublished edits. Fetch pins the upstream GitHub release tag and SHA-256 in
+`scripts/fetch-dictionary.js`; it rejects missing or changed asset bytes before writing. To adopt a new release as the baseline,
+update both pin fields in that script intentionally. The offline browser fixtures do not need the source file. **Before a machine is wiped, publish a release or the edits
 since the last one are lost.** Untracking does not shrink the history already pushed (the last committed copy stays in it); it
 stops every further edit from adding ~16 MB. The file holds data derived from third-party dictionaries (see
 [Supplemental Eudic data](#supplemental-eudic-vietnamese-data)), and this repository and its releases are public.
 
+### Updating the source dictionary safely
+
+The Vietnamese and MDX importers, and forced fetch, share an exclusive lock on the canonical source path. An import
+that reports the dictionary is busy has not written anything; retry after the other writer exits. Imports that make
+no changes do not rewrite the source; `--dry-run` only reads it. If a writer was killed and left the
+`vnedict2.json.write-lock/` directory, inspect its `owner` PID, confirm there is no active writer, and only then remove
+the stale directory manually. Do not remove a lock while its writer is active. Edits from external tools are not
+serialized by this lock. Keep a backup of unpublished edits; a last-moment edit by an external tool can still race the
+pre-write check.
+
 ## Website runtime dictionary
+
+The website rebuilds its generated grouped dictionary in a dedicated IndexedDB cache. On the first successful online load
+this may require downloading the dictionary again. The older `entries` database is left intact; the browser does not need a
+manual cache reset to update.
 
 `zd-extension/db_src/vnedict.json` is a regenerated, bug-fixed copy of the legacy
 `zd-extension/db_src/vnedict.txt` base vocabulary. It is not read by the
