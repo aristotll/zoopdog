@@ -201,7 +201,7 @@ async function checkDictionaryMigration({browser, base, check}) {
         await page.evaluate(async version => {
           await new Promise((resolve, reject) => {
             // Dexie stores its logical version multiplied by ten in IndexedDB.
-            const request = indexedDB.open('entries', version * 10);
+            const request = globalThis.indexedDB.open('entries', version * 10);
             request.onerror = () => reject(request.error);
             request.onupgradeneeded = () => {
               if (version <= 3) {
@@ -231,7 +231,7 @@ async function checkDictionaryMigration({browser, base, check}) {
           return {
             row: await db.table('entries').get('chó'),
             revision: (await db.table('metadata').get('dictionary')).revision,
-            oldDatabase: (await indexedDB.databases()).find(item => item.name === 'entries')?.version ?? null
+            oldDatabase: (await globalThis.indexedDB.databases()).find(item => item.name === 'entries')?.version ?? null
           };
         } finally { db.close(); }
       });

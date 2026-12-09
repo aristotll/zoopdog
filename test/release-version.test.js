@@ -86,6 +86,7 @@ test('dry-run preflights and stamps a complete release using mocked GitHub metad
     for (const name of ['zoopdog-nom-ruby.user.js', 'zoopdog-popupdict.user.js', 'zoopdog-cjk-ruby.user.js']) fs.writeFileSync(path.join(root, 'dist', name), template);
     const payload = '[{"key":"bạn","headwords":["bạn"],"en":[]}]';
     const metadata = buildMetadata(payload);
+    fs.writeFileSync(path.join(root, 'zd-extension/db_src/vnedict2.json'), JSON.stringify([{vn: 'bạn', en: []}]));
     fs.writeFileSync(path.join(root, 'zd-extension/js/vnedict.json'), payload);
     fs.writeFileSync(path.join(root, 'zd-extension/js', metadata.payload), payload);
     fs.writeFileSync(path.join(root, 'zd-extension/js/vnedict.meta.json'), JSON.stringify(metadata));
@@ -107,6 +108,7 @@ test('dry-run preflights and stamps a complete release using mocked GitHub metad
     assert.equal(manifest.commit, 'abcdef');
     assert.equal(manifest.assets['dist/zoopdog-nom-ruby.user.js'].version, '2026.10.28.2');
     assert.ok(manifest.assets[`zd-extension/js/${metadata.payload}`]);
+    assert.ok(manifest.assets['zd-extension/db_src/vnedict2.json']);
     assert.doesNotThrow(() => verifyReleaseManifest(root, manifest));
     fs.writeFileSync(path.join(root, 'zd-extension/db_src', 'changed.json'), '{}');
     const changed = spawnSync(process.execPath, ['scripts/release-userscripts.js', '--dry-run'], {cwd: root, env, encoding: 'utf8'});

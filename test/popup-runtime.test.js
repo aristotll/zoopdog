@@ -628,7 +628,8 @@ test('website source and generated page load dictionary runtime before popup log
     assert.match(source, /dictionary-status/u, relativePath);
   }
   const popupSource = fs.readFileSync(path.join(repoRoot, 'js/popupdict.js'), 'utf8');
-  assert.match(popupSource, /db\.version\(3\)\.stores\([\s\S]*metadata:\s*['"]&key['"]/u);
+  assert.match(popupSource, /new Dexie\(['"]zoopdog-website-dictionary['"]\)/u);
+  assert.match(popupSource, /db\.version\(1\)\.stores\([\s\S]*metadata:\s*['"]&key['"]/u);
   assert.match(popupSource, /zdDictionaryRuntime\.createCoordinator/u);
   assert.match(popupSource, /location\.protocol\s*===\s*['"]file:['"]/u);
   assert.match(popupSource, /new XMLHttpRequest\(\)/u);
