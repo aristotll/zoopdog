@@ -2,7 +2,7 @@ name: Verify
 on:
   pull_request:
   push:
-    branches: [main, master, dot/followup-2026-12-08, dot/review-fixes-2026-12-08]
+    branches: [main, master, dot/followup-2026-12-08, dot/review-fixes-2026-12-08, dot/implement-deep-review-2026-12-09]
 permissions:
   contents: read
 jobs:
