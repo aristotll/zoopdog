@@ -178,19 +178,11 @@ const dunzo = () => {
 
 function initializePopupDictionary() {
 
-  const db = new Dexie("entries")
-  db.version(2).stores({
-    entries: '++,vn,en',
-  })
-  db.version(3).stores({
-    entries: '++,vn,en',
-    metadata: '&key',
-  })
-  // Schema v4: rows moved from one-per-source-headword ({vn, en}) to one grouped row per
-  // normalized key ({key, headwords, en}); see zd-dictionary-runtime.js's
-  // ZD_DICTIONARY_METADATA_SCHEMA_VERSION bump. `key` is the unique lookup identity; the
-  // multi-entry `*headwords` index lets a prefix/exact search match any display variant.
-  db.version(4).stores({
+  // Dexie cannot change an existing store's primary key. The legacy "entries"
+  // cache used a different auto-incrementing key, so leave it untouched and
+  // rebuild the grouped dictionary in its own database.
+  const db = new Dexie("zoopdog-website-dictionary")
+  db.version(1).stores({
     entries: '&key,*headwords',
     metadata: '&key',
   })

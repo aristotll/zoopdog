@@ -17,7 +17,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {checkDictionaryTabs, checkLocalPopup} = require('./browser-fixtures');
+const {checkDictionaryMigration, checkDictionaryTabs, checkLocalPopup} = require('./browser-fixtures');
 
 const root = path.resolve(__dirname, '..');
 const requireBrowser = process.argv.includes('--require');
@@ -131,6 +131,7 @@ async function main() {
 
   try {
     await checkLocalPopup({newPage, hover, check, localPopup: scripts.localPopup, gmShim: GM_SHIM});
+    await checkDictionaryMigration({browser, base, check});
     await checkDictionaryTabs({browser, base, check});
     if (fixturesOnly) {
       if (!failures.length) console.log('all offline browser fixture checks passed');

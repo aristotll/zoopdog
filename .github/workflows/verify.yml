@@ -30,13 +30,12 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: make fetch-dictionary
-        env:
-          GH_TOKEN: ${{ github.token }}
       - run: npm install --no-save playwright@1.63.0
       - run: npx --yes playwright@1.63.0 install --with-deps chromium
       - name: Offline Local and two-tab dictionary fixtures
         run: make browser-smoke REQUIRE=1 FIXTURES=1
       - name: Full website and userscript smoke
         continue-on-error: true
-        run: make browser-smoke REQUIRE=1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make fetch-dictionary && make browser-smoke REQUIRE=1

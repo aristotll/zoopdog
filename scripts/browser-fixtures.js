@@ -137,7 +137,7 @@ async function checkDictionaryTabs({browser, base, check}) {
       assert.equal(downloads, 2, 'the new tab fetches and validates again after losing CAS');
       assert.equal(await newTab.locator('#dictionary-retry').isHidden(), true);
       const savedRevision = await newTab.evaluate(async () => {
-        const db = new globalThis.Dexie('entries');
+        const db = new globalThis.Dexie('zoopdog-website-dictionary');
         await db.open();
         try { return (await db.table('metadata').get('dictionary')).revision; }
         finally { db.close(); }
@@ -189,4 +189,58 @@ async function checkDictionaryTabs({browser, base, check}) {
   check('a first-load failure still lets the tab look up data installed by another tab', true);
 }
 
-module.exports = {checkDictionaryTabs, checkLocalPopup};
+
+async function checkDictionaryMigration({browser, base, check}) {
+  const bytes = definition('grouped replacement definition');
+  const meta = buildMetadata(bytes);
+  for (const oldVersion of [2, 3, 4, null]) {
+    await withSharedTabs(browser, base, async (page) => {
+      if (oldVersion !== null) {
+        await page.route('**/seed-old-dictionary', route => route.fulfill({contentType: 'text/html', body: '<!doctype html>'}));
+        await page.goto(base + '/seed-old-dictionary');
+        await page.evaluate(async version => {
+          await new Promise((resolve, reject) => {
+            // Dexie stores its logical version multiplied by ten in IndexedDB.
+            const request = indexedDB.open('entries', version * 10);
+            request.onerror = () => reject(request.error);
+            request.onupgradeneeded = () => {
+              if (version <= 3) {
+                const entries = request.result.createObjectStore('entries', {autoIncrement: true});
+                entries.createIndex('vn', 'vn');
+                entries.createIndex('en', 'en');
+                entries.add({vn: 'old only', en: [{def: 'legacy row'}]});
+              } else {
+                const entries = request.result.createObjectStore('entries', {keyPath: 'key'});
+                entries.createIndex('headwords', 'headwords', {multiEntry: true});
+                entries.add({key: 'old only', headwords: ['old only'], en: [{def: 'legacy row', pos: ''}]});
+              }
+              if (version >= 3) request.result.createObjectStore('metadata', {keyPath: 'key'});
+            };
+            request.onsuccess = () => { request.result.close(); resolve(); };
+          });
+        }, oldVersion);
+      }
+      await page.route(metaPath, route => route.fulfill(json(JSON.stringify(meta))));
+      await page.route('**/' + meta.payload, route => route.fulfill(json(bytes)));
+      await gotoPopup(page, base);
+      await waitForStatus(page, 'Dictionary refreshed');
+      const result = await page.evaluate(async () => {
+        const db = new globalThis.Dexie('zoopdog-website-dictionary');
+        await db.open();
+        try {
+          return {
+            row: await db.table('entries').get('chó'),
+            revision: (await db.table('metadata').get('dictionary')).revision,
+            oldDatabase: (await indexedDB.databases()).find(item => item.name === 'entries')?.version ?? null
+          };
+        } finally { db.close(); }
+      });
+      assert.equal(result.row.en[0].def, 'grouped replacement definition');
+      assert.equal(result.revision, meta.revision);
+      assert.equal(result.oldDatabase, oldVersion === null ? null : oldVersion * 10, 'old database was not modified');
+    });
+    check('grouped dictionary loads with ' + (oldVersion === null ? 'no legacy database' : 'legacy IndexedDB v' + oldVersion), true);
+  }
+}
+
+module.exports = {checkDictionaryMigration, checkDictionaryTabs, checkLocalPopup};
