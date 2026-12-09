@@ -48,3 +48,4 @@ gen
 # The base dictionary (~16 MB; docs/dictionary-data.md): gitignored, published as an asset of every GitHub Release
 # (scripts/release-userscripts.js) and restored by `make fetch-dictionary`, so edits do not grow the history.
 /zd-extension/db_src/vnedict2.json
+/zd-extension/db_src/vnedict2.json.write-lock/

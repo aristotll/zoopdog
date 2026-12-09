@@ -593,7 +593,7 @@ test('explored highlight runs only on a Google search page; keys are asked once,
   assert.match(hit.block.title, /Probably explored/);
 });
 
-test('explored highlight paints the cached answers at once, retries a failed first request, and re-asks when the version moves', async () => {
+test('explored highlight ignores prior-tab cache, retries failures and paints only answers confirmed by this document', async () => {
   let calls = 0;
   const asked = [];
   const storage = {'zooExploredMatches.v2': JSON.stringify({version: 'old', savedAt: Date.now(), matches: {'vdict.com': {color: '#eadcff', label: 'x'}}})};
@@ -610,12 +610,13 @@ test('explored highlight paints the cached answers at once, retries a failed fir
     setItem() { assert.fail('origin cache must not be written'); },
     removeItem(key) { assert.equal(key, 'zooExploredMatches'); oldRemoved = true; }
   };
-  harness.context.GM_getValue = (k, fallback) => storage[k] || fallback;
-  harness.context.GM_setValue = (k, v) => { storage[k] = v; };
+  let sharedReads = 0, sharedWrites = 0;
+  harness.context.GM_getValue = (k, fallback) => { sharedReads++; return storage[k] || fallback; };
+  harness.context.GM_setValue = () => { sharedWrites++; };
   const hit = googleResult('https://vdict.com/x');
   const doc = {body: null, querySelectorAll: () => [hit.anchor]};
   const started = harness.context.zooStartExploredHighlight(doc, {hostname: 'www.google.com', pathname: '/search'});
-  assert.equal(hit.block.style.background, '#eadcff'); // cached answer, before any reply
+  assert.notEqual(hit.block.style.background, '#eadcff'); // prior-tab cache, before any reply
   await started; // first attempt failed
   assert.equal(calls, 1);
   await new Promise((resolve) => setTimeout(resolve, 1700)); // first retry (1.5 s): version old -> v2 drops the answers
@@ -623,7 +624,8 @@ test('explored highlight paints the cached answers at once, retries a failed fir
   assert.deepEqual(asked[0], []);
   assert.deepEqual(asked[1], ['vdict.com']);
   assert.equal(hit.block.style.background, '#c8f7c5');
-  assert.equal(JSON.parse(storage['zooExploredMatches.v2']).version, 'v2');
+  assert.equal(sharedReads, 0);
+  assert.equal(sharedWrites, 0);
   assert.equal(oldRemoved, true);
 });
 
@@ -1514,4 +1516,42 @@ test('a confirmed Nôm save presents the same recovery-log warning only once', (
   const committed = {vi, status: 'updated', audit: 'failed', warning};
   assert.equal(context.zooNomWriteNote({...committed, note: warning}, vi, 'Updated.'), warning);
   assert.equal(context.zooNomWriteNote({...committed, note: 'Updated.'}, vi, 'Updated.'), 'Updated. ' + warning);
+});
+
+test('Nôm order lookup cannot restore prior term or overwrite a newly typed rendering', async () => {
+  const requests = [];
+  const harness = createHarness(options => requests.push(options));
+  const ctx = harness.context;
+  const ids = ctx.ZOO_MODAL_IDS.order;
+  Object.keys(ids).forEach(key => harness.add(ids[key]));
+  ctx.zooWireNomOrderForm();
+  const vi = harness.elements.get(ids.vi);
+  const nom = harness.elements.get(ids.nom);
+  const backdrop = harness.elements.get(ids.backdrop);
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const reply = (index, title) => requests[index].onload({status: 200, responseText: JSON.stringify({
+    exists: false, variants: ['伴'], title, existing_info: '', current_hint: 'A hint', pick: '伴'
+  })});
+  vi.value = 'bạn';
+  harness.elements.get(ids.caseSensitive).dispatch('change');
+  vi.value = 'bè';
+  vi.dispatch('input');
+  nom.value = '𠊛';
+  nom.dispatch('input');
+  reply(0, 'Old term');
+  await flush();
+  assert.equal(nom.value, '𠊛');
+  assert.notEqual(harness.elements.get(ids.title).textContent, 'Old term');
+  await new Promise(resolve => setTimeout(resolve, 450));
+  assert.match(decodeURIComponent(requests[1].url), /vi=bè/);
+  reply(1, 'Current term');
+  await flush();
+  assert.equal(nom.value, '𠊛');
+  assert.equal(harness.elements.get(ids.title).textContent, 'Current term');
+  vi.value = 'ba';
+  harness.elements.get(ids.caseSensitive).dispatch('change');
+  backdrop.hidden = true;
+  reply(2, 'Modal closed');
+  await flush();
+  assert.notEqual(harness.elements.get(ids.title).textContent, 'Modal closed');
 });

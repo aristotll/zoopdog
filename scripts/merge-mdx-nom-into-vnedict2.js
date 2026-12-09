@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const {atomicWrite} = require('./lib/fsutil');
+const {withDictionarySourceLock} = require('./lib/dictionary-source-lock');
 const {mdxEntries, readJson} = require('./lib/sources');
 const {
   cjkTokens,
@@ -18,43 +19,52 @@ const mdxNomPath = repoPaths.absolute.mdxNom;
 function main({
   dictionaryPath: targetDictionaryPath = dictionaryPath,
   mdxNomPath: targetMdxNomPath = mdxNomPath,
-  write = atomicWrite
+  write = atomicWrite,
+  dryRun = false
 } = {}) {
-  const dictionary = readJson(targetDictionaryPath);
-  const mdxPayload = readJson(targetMdxNomPath);
-  const mdxNomEntries = mdxEntries(mdxPayload);
-  const index = indexEntriesByKey(dictionary);
+  function apply(dictionary, publish) {
+    const mdxPayload = readJson(targetMdxNomPath);
+    const mdxNomEntries = mdxEntries(mdxPayload);
+    const index = indexEntriesByKey(dictionary);
 
-  // The pre-pass dedupe is this write-back tool's own intent (the chunom layer, which never writes, does not run it).
-  let removedDuplicateDefinitions = 0;
-  for (const entry of dictionary) {
-    removedDuplicateDefinitions += dedupeDefinitions(entry);
+    // The pre-pass dedupe is this write-back tool's own intent (the chunom layer, which never writes, does not run it).
+    let removedDuplicateDefinitions = 0;
+    for (const entry of dictionary) {
+      removedDuplicateDefinitions += dedupeDefinitions(entry);
+    }
+
+    const {updatedEntries, addedDefinitions, createdEntries, skippedMalformed} = mergeNomFormsIntoEntries(
+      dictionary,
+      mdxNomEntries,
+      {index}
+    );
+
+    if (removedDuplicateDefinitions || updatedEntries || createdEntries || addedDefinitions) {
+      publish(JSON.stringify(dictionary));
+    }
+
+    console.log(`Updated ${targetDictionaryPath}`);
+    console.log(`Updated existing entries: ${updatedEntries}`);
+    console.log(`Created new entries: ${createdEntries}`);
+    console.log(`Added definitions: ${addedDefinitions}`);
+    console.log(`Removed duplicate definitions: ${removedDuplicateDefinitions}`);
+    console.log(`Skipped malformed MDX entries: ${skippedMalformed}`);
+    console.log(`Total dictionary entries: ${dictionary.length}`);
+
+    return {
+      updatedEntries,
+      addedDefinitions,
+      createdEntries,
+      removedDuplicateDefinitions,
+      skippedMalformed,
+      totalEntries: dictionary.length
+    };
   }
-
-  const {updatedEntries, addedDefinitions, createdEntries, skippedMalformed} = mergeNomFormsIntoEntries(
-    dictionary,
-    mdxNomEntries,
-    {index}
-  );
-
-  write(targetDictionaryPath, JSON.stringify(dictionary));
-
-  console.log(`Updated ${targetDictionaryPath}`);
-  console.log(`Updated existing entries: ${updatedEntries}`);
-  console.log(`Created new entries: ${createdEntries}`);
-  console.log(`Added definitions: ${addedDefinitions}`);
-  console.log(`Removed duplicate definitions: ${removedDuplicateDefinitions}`);
-  console.log(`Skipped malformed MDX entries: ${skippedMalformed}`);
-  console.log(`Total dictionary entries: ${dictionary.length}`);
-
-  return {
-    updatedEntries,
-    addedDefinitions,
-    createdEntries,
-    removedDuplicateDefinitions,
-    skippedMalformed,
-    totalEntries: dictionary.length
-  };
+  if (dryRun) return apply(readJson(targetDictionaryPath), () => {});
+  return withDictionarySourceLock(targetDictionaryPath, (bytes, replace) => {
+    if (!bytes) throw new Error(`Missing dictionary: ${targetDictionaryPath}`);
+    return apply(JSON.parse(bytes.toString('utf8')), body => replace(body, write));
+  });
 }
 
 // The helpers live in scripts/lib/nom-merge.js; re-exported for the existing importers.
@@ -67,5 +77,5 @@ module.exports = {
 };
 
 if (require.main === module) {
-  main();
+  main({dryRun: process.argv.includes('--dry-run')});
 }

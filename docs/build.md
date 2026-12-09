@@ -128,6 +128,12 @@ The frame page retains its pretty output; the other pages are compact. The templ
 extension (they were `.jade`, which Pug deprecated and warned about on every include); the generated
 `.html` is byte-identical across that rename. Always edit sources before generated files.
 
+For browser checks, `make browser-smoke REQUIRE=1 FIXTURES=1` uses synthetic loopback fixtures;
+`make browser-smoke REQUIRE=1` also builds the website with the pinned dictionary and stubs requests off the
+loopback origin. Both keep first-party errors and JavaScript exceptions visible. Run
+`make browser-smoke REQUIRE=1 EXTERNAL=1` separately to diagnose external font/audio availability by URL.
+The external check is informational in CI and does not gate first-party functionality.
+
 ## Rebuilding the userscripts
 
 ```sh

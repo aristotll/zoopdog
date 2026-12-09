@@ -70,7 +70,6 @@ async function withSharedTabs(browser, base, run) {
   try {
     await context.route('**/*', route => new URL(route.request().url()).origin === base
       ? route.continue() : route.fulfill({status: 204, body: ''}));
-    await context.route('**/images/favicon/manifest.json', route => route.fulfill(json('{}')));
     const pages = [await context.newPage(), await context.newPage()];
     const errors = [];
     for (const page of pages) page.on('pageerror', error => errors.push(error.message));
@@ -187,6 +186,41 @@ async function checkDictionaryTabs({browser, base, check}) {
     }
   });
   check('a first-load failure still lets the tab look up data installed by another tab', true);
+
+  await withSharedTabs(browser, base, async (seed, checking) => {
+    await seed.route(metaPath, route => route.fulfill(json(metadataFor(newBytes))));
+    await seed.route('**/' + newMeta.payload, route => route.fulfill(json(newBytes)));
+    await gotoPopup(seed, base);
+    await waitForStatus(seed, 'Dictionary refreshed');
+    const held = Promise.withResolvers();
+    const observed = Promise.withResolvers();
+    await checking.route(metaPath, async route => {
+      observed.resolve();
+      await held.promise;
+      await route.fulfill(json(metadataFor(newBytes)));
+    });
+    try {
+      await gotoPopup(checking, base);
+      await deadline(observed.promise, 'checking requests metadata');
+      await waitForStatus(checking, 'Using the saved dictionary while checking for updates');
+      await checking.locator('#instructions').waitFor({state: 'visible', timeout: 8000});
+      const textPoint = await checking.locator('#textfield').evaluate(field => {
+        field.textContent = 'chó';
+        const range = field.ownerDocument.createRange();
+        range.selectNodeContents(field);
+        const box = range.getBoundingClientRect();
+        return {x: box.left + box.width / 2, y: box.top + box.height / 2};
+      });
+      await checking.mouse.move(textPoint.x - 2, textPoint.y);
+      await checking.mouse.move(textPoint.x, textPoint.y);
+      await checking.frameLocator('#zoopdog-popup').getByText('current fixture definition', {exact: true})
+        .waitFor({state: 'visible', timeout: 8000});
+      await waitForStatus(checking, 'Using the saved dictionary while checking for updates');
+    } finally {
+      held.resolve();
+    }
+  });
+  check('cached website lookup works before its metadata request settles', true);
 }
 
 

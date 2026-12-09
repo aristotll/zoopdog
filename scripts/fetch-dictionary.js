@@ -12,6 +12,7 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {execFileSync} = require('node:child_process');
 const {atomicWrite} = require('./lib/fsutil');
+const {withDictionarySourceLock} = require('./lib/dictionary-source-lock');
 const repoPaths = require('./lib/paths');
 
 const ASSET = 'vnedict2.json';
@@ -70,27 +71,32 @@ function fetchDictionary({target = repoPaths.absolute.dictionary, force = false,
   if (!/^[a-f0-9]{64}$/u.test(source.sha256)) {
     throw new Error('Invalid pinned dictionary SHA-256');
   }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-dictionary-'));
-  try {
-    gh(['download', source.tag, '--repo', source.repository, '--pattern', ASSET, '--dir', dir, '--clobber']);
-    const file = path.join(dir, ASSET);
-    if (!fs.existsSync(file)) {
-      throw new Error(`Release ${source.tag} has no ${ASSET} asset`);
+  function download() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-dictionary-'));
+    try {
+      gh(['download', source.tag, '--repo', source.repository, '--pattern', ASSET, '--dir', dir, '--clobber']);
+      const file = path.join(dir, ASSET);
+      if (!fs.existsSync(file)) {
+        throw new Error(`Release ${source.tag} has no ${ASSET} asset`);
+      }
+      const bytes = fs.readFileSync(file);
+      if (createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
+        throw new Error(`${ASSET} does not match the pinned SHA-256 for ${source.tag}`);
+      }
+      const rows = JSON.parse(bytes.toString('utf8'));
+      if (!Array.isArray(rows) || !rows.length || !rows.every(row => row && typeof row.vn === 'string')) {
+        throw new Error(`${ASSET} from the release is not a dictionary`);
+      }
+      return bytes;
+    } finally {
+      fs.rmSync(dir, {recursive: true, force: true});
     }
-    const bytes = fs.readFileSync(file);
-    if (createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
-      throw new Error(`${ASSET} does not match the pinned SHA-256 for ${source.tag}`);
-    }
-    const rows = JSON.parse(bytes.toString('utf8'));
-    if (!Array.isArray(rows) || !rows.length || !rows.every(row => row && typeof row.vn === 'string')) {
-      throw new Error(`${ASSET} from the release is not a dictionary`);
-    }
-    if (!force) return createDictionary(target, bytes) ? 'downloaded' : 'present';
-    atomicWrite(target, bytes);
-    return 'downloaded';
-  } finally {
-    fs.rmSync(dir, {recursive: true, force: true});
   }
+  if (!force) return createDictionary(target, download()) ? 'downloaded' : 'present';
+  return withDictionarySourceLock(target, (_bytes, replace) => {
+    replace(download(), atomicWrite);
+    return 'downloaded';
+  });
 }
 
 module.exports = {fetchDictionary, ASSET, DICTIONARY_SOURCE};

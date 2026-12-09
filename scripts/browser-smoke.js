@@ -22,16 +22,14 @@ const {checkDictionaryMigration, checkDictionaryTabs, checkLocalPopup} = require
 const root = path.resolve(__dirname, '..');
 const requireBrowser = process.argv.includes('--require');
 const fixturesOnly = process.argv.includes('--fixtures');
+const externalOnly = process.argv.includes('--external');
+const websitePages = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html'];
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.eot': 'application/vnd.ms-fontobject'
 };
-
-// The site is served from a random local port; fonts requested by the sandboxed popup frame fail
-// CORS there (the frame has an opaque origin), which is a property of serving locally.
-const IGNORED_CONSOLE = /font|CORS|Access-Control-Allow-Origin|net::ERR_FAILED/i;
 
 function loadPlaywright() {
   try {
@@ -61,7 +59,11 @@ function serveRepo() {
         response.writeHead(404).end();
         return;
       }
-      response.writeHead(200, {'Content-Type': MIME[path.extname(file)] || 'application/octet-stream'}).end(body);
+      const ext = path.extname(file);
+      const headers = {'Content-Type': MIME[ext] || 'application/octet-stream'};
+      // Local harness permits fonts used by its intentionally opaque iframe.
+      if (['.woff', '.woff2', '.ttf', '.eot'].includes(ext)) headers['Access-Control-Allow-Origin'] = '*';
+      response.writeHead(200, headers).end(body);
     });
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
@@ -94,11 +96,11 @@ async function main() {
     return requireBrowser ? 1 : 0;
   }
 
-  if (!fixturesOnly) {
+  if (!fixturesOnly && !externalOnly) {
     console.log('building the runtime dictionary ...');
     execFileSync(process.execPath, [path.join(__dirname, 'build-extension-vnedict-json.js')], {cwd: root, stdio: 'pipe'});
   }
-  const scripts = renderUserscripts();
+  const scripts = externalOnly ? null : renderUserscripts();
 
   const failures = [];
   const check = (name, ok, detail = '') => {
@@ -112,14 +114,21 @@ async function main() {
   const watch = (page, errors) => {
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
     page.on('console', (message) => {
-      if (message.type() === 'error' && !IGNORED_CONSOLE.test(message.text())) errors.push(`console: ${message.text()}`);
+      if (message.type() === 'error') errors.push(`console: ${message.text()}`);
     });
   };
   const newPage = async () => {
     const context = await browser.newContext({viewport: {width: 1000, height: 700}});
-    const page = await context.newPage();
     const errors = [];
+    await context.route('**/*', route => new URL(route.request().url()).origin === base
+      ? route.continue() : route.fulfill({status: 204, body: ''}));
+    const page = await context.newPage();
     watch(page, errors);
+    page.on('response', response => {
+      if (new URL(response.url()).origin === base && response.status() >= 400) {
+        errors.push(`HTTP ${response.status()}: ${response.url()}`);
+      }
+    });
     return {page, errors, context};
   };
   const hover = async (page, selector) => {
@@ -130,6 +139,27 @@ async function main() {
   };
 
   try {
+    if (externalOnly) {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const externalErrors = new Set();
+      const isExternal = url => /^https?:/u.test(url) && new URL(url).origin !== base;
+      page.on('requestfailed', request => {
+        const error = request.failure()?.errorText;
+        if (isExternal(request.url()) && error !== 'net::ERR_ABORTED') externalErrors.add(`${error} ${request.url()}`);
+      });
+      page.on('response', response => {
+        if (isExternal(response.url()) && response.status() >= 400) {
+          externalErrors.add(`HTTP ${response.status()} ${response.url()}`);
+        }
+      });
+      for (const name of websitePages) {
+        await page.goto(`${base}/${name}`, {waitUntil: 'load', timeout: 15000});
+      }
+      check('external website assets', externalErrors.size === 0, [...externalErrors].join(' | '));
+      await context.close();
+      return failures.length ? 1 : 0;
+    }
     await checkLocalPopup({newPage, hover, check, localPopup: scripts.localPopup, gmShim: GM_SHIM});
     await checkDictionaryMigration({browser, base, check});
     await checkDictionaryTabs({browser, base, check});
@@ -139,7 +169,7 @@ async function main() {
     }
 
     // 1. The website pages load without uncaught errors.
-    for (const name of ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html']) {
+    for (const name of websitePages) {
       const {page, errors, context} = await newPage();
       const response = await page.goto(`${base}/${name}`, {waitUntil: 'load'});
       await page.waitForTimeout(500);

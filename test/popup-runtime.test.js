@@ -1435,3 +1435,61 @@ test('a hung publication recheck returns the installed peer as stale after a bou
   assert.equal(result.error.code, ERRORS.PAYLOAD_FETCH.code);
   assert.equal(reads, 2);
 });
+
+test('stalled metadata or payload consumes one bounded refresh and cached data is offered first', async () => {
+  const bytes = fixtureBytes();
+  const current = fixtureMetadata(bytes);
+  for (const stage of ['initial metadata', 'payload', 'verification metadata']) {
+    const cached = fixtureMetadata(fixtureBytes('previous synthetic meaning'));
+    const adapter = createAdapter({metadata: cached, entries: JSON.parse(bytes)});
+    const usedSignals = [];
+    const states = [];
+    const newMetadata = () => current;
+    let metadataReads = 0, release;
+    const hold = new Promise(resolve => { release = resolve; });
+    let offline = true;
+    const c = createCoordinator({
+      adapter, deadlineMs: 30, digest: async () => current.revision, onCached: entry => states.push(entry.revision),
+      fetchMetadata: async signal => {
+        metadataReads++;
+        if (offline && (stage === 'initial metadata' || (stage === 'verification metadata' && metadataReads === 2))) {
+          usedSignals.push(signal);
+          return hold;
+        }
+        return newMetadata();
+      },
+      fetchDictionaryText: async (_metadata, signal) => {
+        if (offline && stage === 'payload') {
+          usedSignals.push(signal);
+          await hold;
+        }
+        return bytes;
+      }
+    });
+    const pending = c.ensureReady();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(states[0], cached.revision);
+    const result = await pending;
+    assert.equal(result.state, STATES.READY_STALE);
+    assert.ok(usedSignals[0].aborted);
+    assert.equal(adapter.state.replacements, 0);
+    offline = false;
+    release(current);
+    assert.equal((await c.ensureReady()).state, STATES.READY_REFRESHED);
+    assert.equal(adapter.state.replacements, 1, 'late reply cannot write');
+  }
+});
+
+test('cold cache with stalled metadata becomes unavailable and can retry', async () => {
+  const adapter = createAdapter();
+  const bytes = fixtureBytes();
+  const metadata = fixtureMetadata(bytes);
+  let blocked = true;
+  const c = createCoordinator({adapter, deadlineMs: 25, digest: async () => metadata.revision,
+    fetchMetadata: async () => blocked ? new Promise(() => {}) : metadata,
+    fetchDictionaryText: async () => bytes
+  });
+  assert.equal((await c.ensureReady()).state, STATES.UNAVAILABLE);
+  blocked = false;
+  assert.equal((await c.ensureReady({force: true})).state, STATES.READY_REFRESHED);
+});

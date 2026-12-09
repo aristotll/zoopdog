@@ -13,6 +13,8 @@
     var viInput = document.getElementById(ids.vi);
     var order = { vi: '', words: [], variants: [], stored: null, hint: '' };
     var token = 0;
+    var edited = 0;
+    var termEdit = false;
 
     zooWirePickerAutoClear(nomInput);
 
@@ -68,7 +70,7 @@
       hint.hidden = !hint.textContent;
     }
 
-    function refresh() {
+    function refresh(preserveText) {
       var vi = term();
       var myToken = (token += 1);
 
@@ -76,7 +78,8 @@
       order.variants = [];
       order.stored = null;
       order.hint = '';
-      nomInput.value = '';
+      if (!preserveText) { nomInput.value = ''; termEdit = false; }
+      var initialEdit = edited;
       document.getElementById(ids.suggestions).textContent = '';
       document.getElementById(ids.existingInfo).hidden = true;
       document.getElementById(ids.title).textContent = 'Set Ch\u1EEF N\u00F4m order';
@@ -90,7 +93,7 @@
       var lookupQuery = { vi: vi, scope: 'global' };
       if (isCaseSensitive()) lookupQuery.caseSensitive = '1';
       zooGetJSON('/v1/nom/order', lookupQuery).then(function(payload) {
-        if (myToken !== token) return;
+        if (myToken !== token || document.getElementById(ids.backdrop).hidden) return;
         order.variants = payload.variants || [];
         order.stored = payload.exists ? (payload.order || []) : null;
         order.hint = payload.current_hint || '';
@@ -100,23 +103,37 @@
         document.getElementById(ids.existingInfo).hidden = !payload.existing_info;
         // The server's default pick: never variants[0] (already what is on screen, so offering it back would be a
         // no-op): the recorded first choice when it is not shown, else the *second* rendering.
-        nomInput.value = payload.pick || '';
-        resetPreview();
+        if (!termEdit && edited === initialEdit) {
+          nomInput.value = payload.pick || '';
+          resetPreview();
+        }
       }, function(error) {
-        if (myToken !== token) return;
+        if (myToken !== token || document.getElementById(ids.backdrop).hidden) return;
         zooSetModalStatus(ids.status, error.message, true);
       });
     }
 
-    var refreshDebounced = zooDebounce(function() { refresh(); }, 400);
+    var refreshDebounced = zooDebounce(function(expectedToken) {
+      if (expectedToken === token && !document.getElementById(ids.backdrop).hidden) refresh(true);
+    }, 400);
 
     viInput.addEventListener('input', function() {
+      token += 1;
+      termEdit = false;
+      nomInput.value = '';
+      order.variants = [];
+      order.hint = '';
+      renderOptions();
+      document.getElementById(ids.existingInfo).hidden = true;
+      document.getElementById(ids.title).textContent = 'Set Chữ Nôm order';
       renderWords();
       resetPreview();
-      refreshDebounced();
+      refreshDebounced(token);
     });
 
     nomInput.addEventListener('input', function() {
+      edited += 1;
+      termEdit = true;
       resetPreview();
       zooSetModalStatus(ids.status, '', false);
     });

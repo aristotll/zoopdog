@@ -166,12 +166,14 @@ function classifyFailure(error, definition) {
 /**
  * @param {object} options
  * @param {any} options.adapter
- * @param {() => Promise<any>} options.fetchMetadata
- * @param {(metadata: DictionaryMetadata) => Promise<string>} options.fetchDictionaryText
+ * @param {(signal?: AbortSignal) => Promise<any>} options.fetchMetadata
+ * @param {(metadata: DictionaryMetadata, signal?: AbortSignal) => Promise<string>} options.fetchDictionaryText
  * @param {((text: string) => Promise<string>) | undefined} [options.digest]
  * @param {(state: DictionaryReadiness) => void} [options.onState]
+ * @param {(metadata: DictionaryMetadata) => void} [options.onCached]
+ * @param {number} [options.deadlineMs]
  */
-function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest, onState = () => {}}) {
+function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest, onState = () => {}, onCached = () => {}, deadlineMs = 12000}) {
   if (!adapter || typeof adapter.readState !== 'function' || typeof adapter.replace !== 'function') {
     throw new TypeError('Dictionary coordinator requires a database adapter');
   }
@@ -191,16 +193,13 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     return result;
   }
 
-  async function recheckPublication() {
-    // This is optional recovery after a failed download, not a new refresh:
-    // do not make an already usable dictionary wait indefinitely.
-    let timer;
+  /** @param {AbortSignal} signal */
+  async function recheckPublication(signal) {
+    const controller = new AbortController();
+    const combined = AbortSignal.any([signal, controller.signal]);
+    const timer = setTimeout(() => controller.abort(new Error('Publication recovery timed out')), 3000);
     try {
-      const latest = await Promise.race([
-        Promise.resolve().then(fetchMetadata),
-        new Promise(resolve => { timer = setTimeout(resolve, 3000, null); })
-      ]);
-      return latest === null ? undefined : validateMetadata(latest);
+      return validateMetadata(await withinBudget(combined, () => fetchMetadata(combined)));
     } catch (_error) {
       return undefined;
     } finally {
@@ -209,12 +208,13 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
   }
 
   /**
+   * @param {AbortSignal} signal
    * @param {RuntimeError} failure
    * @param {any} previous
    * @param {DictionaryMetadata} [verifiedPointer]
    * @param {boolean} [recheckPointer] A payload failure's starting pointer is not proof of current publication.
    */
-  async function fail(failure, previous, verifiedPointer, recheckPointer = false) {
+  async function fail(signal, failure, previous, verifiedPointer, recheckPointer = false) {
     // A failed network or storage operation may have overlapped another tab's commit.
     const readFailed = Symbol('failed to read dictionary state');
     let observed = await readInstalled(readFailed);
@@ -224,7 +224,7 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
       if (!recheckPointer) return report(resultFor(STATES.READY_CURRENT, verifiedPointer, 'revision'));
       // Do not disguise a failed forced reload of the already installed payload.
       if (!installedStateIsUsable(previous) || !samePointer(previous.metadata, verifiedPointer)) {
-        const latest = await recheckPublication();
+        const latest = await recheckPublication(signal);
         // The installation may have changed again while the publication check was in flight.
         observed = await readInstalled(readFailed);
         if (observed !== readFailed) installed = observed;
@@ -240,20 +240,42 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
   }
 
   /**
+   * Observe an abort even when the underlying I/O does not implement AbortSignal.
+   * @template T
+   * @param {AbortSignal} signal
+   * @param {() => Promise<T>} operation
+   * @returns {Promise<T>}
+   */
+  function withinBudget(signal, operation) {
+    return new Promise((resolve, reject) => {
+      const abort = () => reject(signal.reason);
+      if (signal.aborted) return abort();
+      signal.addEventListener('abort', abort, {once: true});
+      Promise.resolve().then(() => {
+        signal.throwIfAborted();
+        return operation();
+      }).then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+    });
+  }
+
+  /**
+   * @param {AbortSignal} signal
    * @param {boolean} force
    * @param {DictionaryMetadata} [validatedPointer]
    * @param {number} [retries] One budget shared by pointer changes and transaction conflicts.
    * @param {any} [snapshot] Fresh state read after losing a transaction, possibly null.
    * @returns {Promise<DictionaryReadiness>}
    */
-  async function run(force, validatedPointer, retries = 1, snapshot) {
+  async function run(signal, force, validatedPointer, retries = 1, snapshot) {
     const installed = snapshot === undefined ? await readInstalled() : snapshot;
+
+    if (installedStateIsUsable(installed)) onCached(installed.metadata);
 
     let metadata;
     try {
-      metadata = validatedPointer || validateMetadata(await fetchMetadata());
+      metadata = validatedPointer || validateMetadata(await withinBudget(signal, () => fetchMetadata(signal)));
     } catch (error) {
-      return fail(classifyFailure(error, ERRORS.METADATA_FETCH), installed);
+      return fail(signal, classifyFailure(error, ERRORS.METADATA_FETCH), installed);
     }
 
     if (!force && installedStateIsUsable(installed) && samePointer(installed.metadata, metadata)) {
@@ -262,9 +284,9 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
 
     let dictionaryText;
     try {
-      dictionaryText = await fetchDictionaryText(metadata);
+      dictionaryText = await withinBudget(signal, () => fetchDictionaryText(metadata, signal));
     } catch (error) {
-      return fail(classifyFailure(error, ERRORS.PAYLOAD_FETCH), installed, metadata, true);
+      return fail(signal, classifyFailure(error, ERRORS.PAYLOAD_FETCH), installed, metadata, !signal.aborted);
     }
 
     let entries;
@@ -275,7 +297,7 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
         throw runtimeError(ERRORS.DIGEST_UNAVAILABLE, 'Cannot verify a mutable legacy dictionary without SHA-256');
       }
       if (typeof digest === 'function') {
-        const actualRevision = await digest(dictionaryText);
+        const actualRevision = await withinBudget(signal, () => digest(dictionaryText));
         if (actualRevision !== metadata.revision) {
           throw runtimeError(ERRORS.DIGEST_MISMATCH, 'Runtime dictionary digest does not match metadata');
         }
@@ -285,32 +307,33 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
       // Legacy metadata names a mutable payload. Recheck the pointer before retrying.
       if (!metadata.payload && retries > 0) {
         try {
-          const latest = validateMetadata(await fetchMetadata());
-          if (!samePointer(latest, metadata)) return run(force, latest, retries - 1);
+          const latest = validateMetadata(await withinBudget(signal, () => fetchMetadata(signal)));
+          if (!samePointer(latest, metadata)) return run(signal, force, latest, retries - 1);
         } catch (_retryError) { /* retain the original validation failure */ }
       }
-      return fail(classifyFailure(error, ERRORS.PAYLOAD_INVALID), installed);
+      return fail(signal, classifyFailure(error, ERRORS.PAYLOAD_INVALID), installed);
     }
 
     // A content hash is not an ordering token. Re-read the uncached publication pointer
     // before the transaction, rather than guessing which hash is newer.
     let latest;
     try {
-      latest = validateMetadata(await fetchMetadata());
+      latest = validateMetadata(await withinBudget(signal, () => fetchMetadata(signal)));
     } catch (error) {
-      return fail(classifyFailure(error, ERRORS.METADATA_FETCH), installed);
+      return fail(signal, classifyFailure(error, ERRORS.METADATA_FETCH), installed);
     }
     const conflict = runtimeError(ERRORS.TRANSACTION_FAILED, 'Dictionary changed during the refresh');
     if (!samePointer(latest, metadata)) {
-      if (retries > 0) return run(force, latest, retries - 1);
-      return fail(conflict, installed, latest);
+      if (retries > 0) return run(signal, force, latest, retries - 1);
+      return fail(signal, conflict, installed, latest);
     }
 
     try {
+      signal.throwIfAborted();
       const wrote = await adapter.replace(entries, metadata, installed?.metadata || null);
       if (wrote !== false) return report(resultFor(STATES.READY_REFRESHED, metadata, verification));
     } catch (error) {
-      return fail(classifyFailure(error, ERRORS.TRANSACTION_FAILED), installed);
+      return fail(signal, classifyFailure(error, ERRORS.TRANSACTION_FAILED), installed);
     }
 
     // Another tab won the CAS. Starting from that installation, we can retry even
@@ -319,20 +342,22 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     // under the fresh snapshot; never replay the rejected entries against it.
     const afterConflict = await readInstalled(installed);
     try {
-      latest = validateMetadata(await fetchMetadata());
+      latest = validateMetadata(await withinBudget(signal, () => fetchMetadata(signal)));
     } catch (error) {
-      return fail(classifyFailure(error, ERRORS.METADATA_FETCH), afterConflict);
+      return fail(signal, classifyFailure(error, ERRORS.METADATA_FETCH), afterConflict);
     }
     if (installedStateIsUsable(afterConflict) && samePointer(afterConflict.metadata, latest)) {
       return report(resultFor(STATES.READY_CURRENT, latest, 'revision'));
     }
-    if (retries > 0) return run(false, latest, retries - 1, afterConflict);
-    return fail(conflict, afterConflict, latest);
+    if (retries > 0) return run(signal, false, latest, retries - 1, afterConflict);
+    return fail(signal, conflict, afterConflict, latest);
   }
 
   /** @param {boolean} force */
   function startRun(force) {
-    const promise = run(force);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new Error('Dictionary refresh timed out')), deadlineMs);
+    const promise = run(controller.signal, force).finally(() => clearTimeout(timer));
     current = {promise, forced: force};
     promise.finally(() => {
       if (current && current.promise === promise) current = null;

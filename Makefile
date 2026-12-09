@@ -154,7 +154,7 @@ test-fast:
 # prints "skipped" without it, REQUIRE=1 makes that a failure. Builds the gitignored runtime
 # dictionary the website loads. Deliberately not part of `make verify`.
 browser-smoke:
-	$(NODE) scripts/browser-smoke.js $(if $(REQUIRE),--require) $(if $(FIXTURES),--fixtures)
+	$(NODE) scripts/browser-smoke.js $(if $(REQUIRE),--require) $(if $(FIXTURES),--fixtures) $(if $(EXTERNAL),--external)
 
 # Needs Playwright with Chromium, like browser-smoke. Measures the built userscripts at the repository
 # root (built first when missing); pass other builds through ARGS, e.g.
