@@ -1597,3 +1597,38 @@ test('abort signals active storage exactly once and waits for actual rollback', 
   committed.reject(new Error('ordered rollback'));
   await assert.rejects(write, /ordered rollback/);
 });
+
+test('healthy storage batches can finish after the publication budget without allowing stalled writes', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const bytes = fixtureBytes();
+  const metadata = fixtureMetadata(bytes);
+  for (const healthy of [true, false]) {
+    const begun = Promise.withResolvers(), done = Promise.withResolvers();
+    const c = createCoordinator({
+      deadlineMs: 10,
+      adapter: {readState: async () => null,
+        replace(_rows, _meta, _prior, signal, progress) {
+          signal.addEventListener('abort', () => done.reject(signal.reason), {once: true});
+          begun.resolve({signal, progress});
+          return done.promise;
+        }},
+      fetchMetadata: async () => metadata, fetchDictionaryText: async () => bytes,
+      digest: async () => metadata.revision
+    });
+    const pending = c.ensureReady();
+    const {signal, progress} = await begun.promise;
+    t.mock.timers.tick(9);
+    if (healthy) progress();
+    t.mock.timers.tick(9);
+    assert.equal(signal.aborted, !healthy);
+    if (healthy) {
+      progress();
+      done.resolve(true);
+      assert.equal((await pending).state, STATES.READY_REFRESHED);
+    } else {
+      const failure = await pending;
+      assert.equal(failure.state, STATES.UNAVAILABLE);
+      assert.match(failure.error.message, /storage stopped making progress/);
+    }
+  }
+});

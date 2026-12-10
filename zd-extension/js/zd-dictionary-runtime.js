@@ -362,8 +362,25 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
 
     try {
       signal.throwIfAborted();
-      const wrote = await adapter.replace(entries, metadata, installed?.metadata || null, signal);
-      if (wrote !== false) return report(resultFor(STATES.READY_REFRESHED, metadata, verification));
+      // Publication I/O is bounded by the original deadline. Installation has
+      // a separate inactivity watchdog: a large dictionary may need several
+      // seconds of continuous durable-store work after the download finishes.
+      const writer = new AbortController();
+      /** @type {ReturnType<typeof setTimeout>|undefined} */
+      let writeTimer;
+      const madeProgress = () => {
+        clearTimeout(writeTimer);
+        if (!writer.signal.aborted) {
+          writeTimer = setTimeout(() => writer.abort(new Error('Dictionary storage stopped making progress')), deadlineMs);
+        }
+      };
+      madeProgress();
+      try {
+        const wrote = await adapter.replace(entries, metadata, installed?.metadata || null, writer.signal, madeProgress);
+        if (wrote !== false) return report(resultFor(STATES.READY_REFRESHED, metadata, verification));
+      } finally {
+        clearTimeout(writeTimer);
+      }
     } catch (error) {
       return fail(signal, classifyFailure(error, ERRORS.TRANSACTION_FAILED), installed);
     }
@@ -426,9 +443,10 @@ function samePointer(first, second) {
  * Dexie does not reliably maintain implied transactional scope across awaits.
  * @param {any} db @param {any[]} entries @param {DictionaryMetadata} metadata
  * @param {DictionaryMetadata|null|undefined} expected @param {AbortSignal} [signal]
+ * @param {() => void} [madeProgress]
  * @returns {Promise<boolean>}
  */
-function replaceNativeDictionary(db, entries, metadata, expected, signal) {
+function replaceNativeDictionary(db, entries, metadata, expected, signal, madeProgress) {
   return new Promise((resolve, reject) => {
     /** @type {IDBTransaction|undefined} */
     let transaction;
@@ -447,6 +465,7 @@ function replaceNativeDictionary(db, entries, metadata, expected, signal) {
       /** @type {IDBTransaction} */
       const tx = db.backendDB().transaction(['entries', 'metadata'], 'readwrite');
       transaction = tx;
+      madeProgress?.();
       let wrote = false;
       tx.oncomplete = () => { cleanup(); resolve(wrote); };
       tx.onabort = () => {
@@ -455,8 +474,10 @@ function replaceNativeDictionary(db, entries, metadata, expected, signal) {
       };
       tx.onerror = event => { failure ||= /** @type {IDBRequest} */ (event.target)?.error; };
       function failWrite(/** @type {unknown} */ error) {
-        failure = error;
-        tx.abort();
+        failure ||= error;
+        // A signal listener may already have aborted this transaction during
+        // the same request's success event. Only the terminal event settles.
+        try { tx.abort(); } catch (_error) { /* transaction is already finishing */ }
       }
       try {
         const rows = tx.objectStore('entries');
@@ -468,17 +489,37 @@ function replaceNativeDictionary(db, entries, metadata, expected, signal) {
             const current = before.result;
             const matches = current && expected ? samePointer(current, expected) : !current && !expected;
             if (expected !== undefined && !matches) return;
+            madeProgress?.();
             rows.clear();
-            for (const row of entries) rows.add(row);
-            records.put({...metadata, key: 'dictionary'});
-            const count = rows.count();
-            count.onsuccess = () => {
-              if (count.result !== metadata.entryCount) {
-                failWrite(runtimeError(ERRORS.TRANSACTION_FAILED, 'IndexedDB row count does not match metadata'));
-              } else {
-                wrote = true;
+            let offset = 0;
+            const nextBatch = () => {
+              try {
+                signal?.throwIfAborted();
+                if (offset < entries.length) {
+                  const end = Math.min(offset + 256, entries.length);
+                  /** @type {IDBRequest|undefined} */
+                  let tail;
+                  while (offset < end) tail = rows.add(entries[offset++]);
+                  if (tail) tail.onsuccess = () => {
+                    madeProgress?.();
+                    nextBatch();
+                  };
+                  return;
+                }
+                records.put({...metadata, key: 'dictionary'});
+                const count = rows.count();
+                count.onsuccess = () => {
+                  if (count.result !== metadata.entryCount) {
+                    failWrite(runtimeError(ERRORS.TRANSACTION_FAILED, 'IndexedDB row count does not match metadata'));
+                  } else {
+                    wrote = true;
+                  }
+                };
+              } catch (error) {
+                failWrite(error);
               }
             };
+            nextBatch();
           } catch (error) {
             failWrite(error);
           }
@@ -506,9 +547,10 @@ function createDexieAdapter(db) {
      * If the DB has not even opened by the deadline, a late start must never write.
      * @param {any[]} entries @param {DictionaryMetadata} metadata
      * @param {DictionaryMetadata | null} [expected] @param {AbortSignal} [signal]
+     * @param {() => void} [madeProgress]
      */
-    async replace(entries, metadata, expected, signal) {
-      if (typeof db.backendDB === 'function') return replaceNativeDictionary(db, entries, metadata, expected, signal);
+    async replace(entries, metadata, expected, signal, madeProgress) {
+      if (typeof db.backendDB === 'function') return replaceNativeDictionary(db, entries, metadata, expected, signal, madeProgress);
       /** @type {any} */
       let activeTransaction;
       let started = false;
