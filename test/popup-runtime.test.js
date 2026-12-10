@@ -1493,3 +1493,107 @@ test('cold cache with stalled metadata becomes unavailable and can retry', async
   blocked = false;
   assert.equal((await c.ensureReady({force: true})).state, STATES.READY_REFRESHED);
 });
+
+test('a held IndexedDB read reaches a final status and Retry does not share the old lookup', async () => {
+  const bytes = fixtureBytes(), metadata = fixtureMetadata(bytes);
+  const holder = Promise.withResolvers();
+  const adapter = createAdapter();
+  const read = adapter.readState;
+  let first = true, fetches = 0;
+  adapter.readState = () => {
+    if (!first) return read();
+    first = false;
+    return holder.promise;
+  };
+  const c = createCoordinator({adapter, deadlineMs: 30, digest: async () => metadata.revision,
+    fetchMetadata: async () => { fetches++; return metadata; },
+    fetchDictionaryText: async () => bytes});
+  const pending = c.ensureReady();
+  const timedOut = await pending;
+  assert.equal(timedOut.state, STATES.UNAVAILABLE);
+  assert.equal(timedOut.error.code, ERRORS.STORAGE_READ.code);
+  assert.equal(fetches, 0);
+  const retry = c.ensureReady();
+  assert.notEqual(retry, pending);
+  holder.resolve(null);
+  assert.equal((await retry).state, STATES.READY_REFRESHED);
+});
+
+test('a held failure observation does not outlive the refresh or discard previously observed cache', async () => {
+  const bytes = fixtureBytes(), metadata = fixtureMetadata(bytes);
+  const adapter = createAdapter({metadata, entries: JSON.parse(bytes)});
+  const read = adapter.readState;
+  let first = true;
+  adapter.readState = () => {
+    if (!first) return new Promise(() => {});
+    first = false;
+    return read();
+  };
+  const c = createCoordinator({adapter, deadlineMs: 30,
+    fetchMetadata: async () => { throw Error('offline'); },
+    fetchDictionaryText: () => assert.fail('must not download')});
+  const result = await c.ensureReady();
+  assert.equal(result.state, STATES.READY_STALE);
+  assert.equal(result.revision, metadata.revision);
+  assert.equal(result.error.code, ERRORS.METADATA_FETCH.code);
+});
+
+test('the current shortcut rechecks the cache after a peer changes generation while metadata waits', async () => {
+  const aBytes = fixtureBytes('old A'), bBytes = fixtureBytes('peer B');
+  const a = fixtureMetadata(aBytes), b = fixtureMetadata(bBytes);
+  const adapter = createAdapter({metadata: a, entries: JSON.parse(aBytes)});
+  const held = Promise.withResolvers(), started = Promise.withResolvers();
+  let calls = 0;
+  const c = createCoordinator({adapter,
+    fetchMetadata: async () => {
+      if (++calls > 1) return b;
+      started.resolve();
+      return held.promise;
+    },
+    fetchDictionaryText: () => assert.fail('do not download an outdated payload after peer install')
+  });
+  const pending = c.ensureReady();
+  await started.promise;
+  await adapter.replace(JSON.parse(bBytes), b);
+  held.resolve(a);
+  const result = await pending;
+  assert.equal(result.state, STATES.READY_CURRENT);
+  assert.equal(result.revision, b.revision);
+  assert.equal(adapter.state.replacements, 1);
+});
+
+test('a timed out write waiting to open cannot start on late DB readiness', async () => {
+  const queued = Promise.withResolvers();
+  let attempted = 0;
+  const db = {entries: {}, metadata: {get() { attempted++; }}, transaction(_mode, _rows, _metadata, run) {
+    return queued.promise.then(() => run({abort() {}}));
+  }};
+  const controller = new AbortController();
+  const pending = createDexieAdapter(db).replace([], fixtureMetadata(), null, controller.signal);
+  controller.abort(new Error('deadline expired'));
+  await assert.rejects(pending, /deadline expired/);
+  queued.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(attempted, 0);
+});
+
+test('abort signals active storage exactly once and waits for actual rollback', async () => {
+  const committed = Promise.withResolvers(), started = Promise.withResolvers();
+  let aborts = 0, settled = false;
+  const db = {entries: {}, metadata: {get() { started.resolve(); return new Promise(() => {}); }},
+    transaction(_mode, _rows, _metadata, run) {
+      run({abort() { aborts++; }}).catch(() => {});
+      return committed.promise;
+    }
+  };
+  const controller = new AbortController();
+  const write = createDexieAdapter(db).replace([], fixtureMetadata(), null, controller.signal);
+  write.catch(() => { settled = true; });
+  await started.promise;
+  controller.abort();
+  await Promise.resolve();
+  assert.equal(aborts, 1);
+  assert.equal(settled, false);
+  committed.reject(new Error('ordered rollback'));
+  await assert.rejects(write, /ordered rollback/);
+});

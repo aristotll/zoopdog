@@ -221,6 +221,72 @@ async function checkDictionaryTabs({browser, base, check}) {
     }
   });
   check('cached website lookup works before its metadata request settles', true);
+
+  await withSharedTabs(browser, base, async (page) => {
+    await page.route(metaPath, route => route.fulfill(json(metadataFor(newBytes))));
+    await page.route('**/' + newMeta.payload, route => route.fulfill(json(newBytes)));
+    await page.route('**/js/popupdict.js', async route => {
+      const response = await route.fetch();
+      const injection = `
+        {
+          const runtime = globalThis.zdDictionaryRuntime;
+          const createAdapter = runtime.createDexieAdapter;
+          const createCoordinator = runtime.createCoordinator;
+          let first = true;
+          runtime.createCoordinator = options => createCoordinator({...options, deadlineMs: 600});
+          runtime.createDexieAdapter = db => {
+            const adapter = createAdapter(db);
+            const read = adapter.readState;
+            adapter.readState = () => {
+              if (!first) return read();
+              first = false;
+              return new Promise(() => {});
+            };
+            return adapter;
+          };
+        }
+      `;
+      await route.fulfill({response, body: injection + await response.text()});
+    });
+    await gotoPopup(page, base);
+    await waitForStatus(page, 'Dictionary unavailable');
+    await page.locator('#dictionary-retry').click();
+    await waitForStatus(page, 'Dictionary refreshed');
+
+    const result = await page.evaluate(async ({oldMeta, newMeta, oldBytes, newBytes}) => {
+      const db = new globalThis.Dexie('abort-fixture');
+      db.version(1).stores({entries: '&key,*headwords', metadata: '&key'});
+      const adapter = globalThis.zdDictionaryRuntime.createDexieAdapter(db);
+      try {
+        await adapter.replace(JSON.parse(oldBytes), oldMeta);
+        const controller = new AbortController();
+        const originalAdd = globalThis.IDBObjectStore.prototype.add;
+        globalThis.IDBObjectStore.prototype.add = function(value, key) {
+          const request = key === undefined ? originalAdd.call(this, value) : originalAdd.call(this, value, key);
+          if (this.name === 'entries' && value.key === 'new-only') {
+            request.addEventListener('success', () => controller.abort(new Error('synthetic abort after a row was staged')));
+          }
+          return request;
+        };
+        const fixtureRows = [...JSON.parse(newBytes), {key: 'new-only', headwords: ['new-only'], en: []}];
+        let abortMessage = '';
+        try { await adapter.replace(fixtureRows, {...newMeta, entryCount: 2}, oldMeta, controller.signal); }
+        catch (error) { abortMessage = error.message; }
+        finally { globalThis.IDBObjectStore.prototype.add = originalAdd; }
+        const state = await adapter.readState();
+        const row = await db.entries.get('chó');
+        return {abortMessage, revision: state.metadata.revision, definition: row.en[0].def, newAbsent: !await db.entries.get('new-only')};
+      } finally {
+        db.close();
+      }
+    }, {oldMeta, newMeta, oldBytes, newBytes});
+    assert.match(result.abortMessage, /synthetic abort after a row was staged/);
+    assert.equal(result.revision, oldMeta.revision);
+    assert.equal(result.definition, 'older fixture definition');
+    assert.equal(result.newAbsent, true);
+  });
+  check('a held IndexedDB read exposes Retry, and native write abort retains the old cache', true);
+
 }
 
 

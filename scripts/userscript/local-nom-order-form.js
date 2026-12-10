@@ -84,8 +84,10 @@
       document.getElementById(ids.existingInfo).hidden = true;
       document.getElementById(ids.title).textContent = 'Set Ch\u1EEF N\u00F4m order';
       document.getElementById(ids.current).hidden = true;
-      zooSetModalStatus(ids.status, '', false);
-      resetPreview();
+      if (!preserveText) {
+        zooSetModalStatus(ids.status, '', false);
+        resetPreview();
+      }
       renderWords();
 
       if (!vi) return;
@@ -103,13 +105,14 @@
         document.getElementById(ids.existingInfo).hidden = !payload.existing_info;
         // The server's default pick: never variants[0] (already what is on screen, so offering it back would be a
         // no-op): the recorded first choice when it is not shown, else the *second* rendering.
-        if (!termEdit && edited === initialEdit) {
-          nomInput.value = payload.pick || '';
+        var pick = payload.pick || '';
+        if (!termEdit && edited === initialEdit && nomInput.value !== pick) {
+          nomInput.value = pick;
           resetPreview();
         }
       }, function(error) {
         if (myToken !== token || document.getElementById(ids.backdrop).hidden) return;
-        zooSetModalStatus(ids.status, error.message, true);
+        if (!preserveText) zooSetModalStatus(ids.status, error.message, true);
       });
     }
 

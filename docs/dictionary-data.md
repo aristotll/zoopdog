@@ -43,9 +43,14 @@ The Vietnamese and MDX importers, and forced fetch, share an exclusive lock on t
 that reports the dictionary is busy has not written anything; retry after the other writer exits. Imports that make
 no changes do not rewrite the source; `--dry-run` only reads it. If a writer was killed and left the
 `vnedict2.json.write-lock/` directory, inspect its `owner` PID, confirm there is no active writer, and only then remove
-the stale directory manually. Do not remove a lock while its writer is active. Edits from external tools are not
+the stale directory manually. A killed writer can leave an empty directory or partial marker; treat these as unknown
+until you independently confirm no writer is running. Do not remove a lock while its writer is active. Edits from external tools are not
 serialized by this lock. Keep a backup of unpublished edits; a last-moment edit by an external tool can still race the
 pre-write check.
+
+Vietnamese supplemental import requires a JSON array of rows with a nonempty string `vn` and an `en` array. It identifies
+malformed rows by 1-based index before taking the write lock. Neither normal nor dry-run imports write a partial result
+for a malformed file.
 
 ## Website runtime dictionary
 
