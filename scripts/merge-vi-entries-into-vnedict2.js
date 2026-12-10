@@ -72,6 +72,18 @@ function mergeViEntries(dictionary, candidates) {
   return result;
 }
 
+function readCandidates(input) {
+  const candidates = readJson(input);
+  if (!Array.isArray(candidates)) throw new Error(`Invalid import ${input}: expected a JSON array`);
+  for (const [index, candidate] of candidates.entries()) {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate) ||
+        typeof candidate.vn !== 'string' || !candidate.vn.trim() || !Array.isArray(candidate.en)) {
+      throw new Error(`Invalid import ${input}: row ${index + 1} must contain nonempty vn and an en array`);
+    }
+  }
+  return candidates;
+}
+
 function main(argv = process.argv.slice(2)) {
   const flag = (name) => {
     const index = argv.indexOf(name);
@@ -82,7 +94,7 @@ function main(argv = process.argv.slice(2)) {
     throw new Error('usage: merge-vi-entries-into-vnedict2.js --input FILE [--dictionary FILE] [--dry-run]');
   }
   const dictionaryPath = flag('--dictionary') || repoPaths.absolute.dictionary;
-  const candidates = readJson(input);
+  const candidates = readCandidates(input);
   function apply(dictionary, publish) {
     const result = mergeViEntries(dictionary, candidates);
     if (result.added) publish(JSON.stringify(dictionary));

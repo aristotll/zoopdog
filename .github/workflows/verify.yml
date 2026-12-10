@@ -2,7 +2,11 @@ name: Verify
 on:
   pull_request:
   push:
-    branches: [main, master, dot/followup-2026-12-08, dot/review-fixes-2026-12-08, dot/implement-deep-review-2026-12-09]
+    branches:
+      - main
+      - master
+      - claude/blissful-fermat-mzmlon
+      - dot/implement-review-2026-12-10
 permissions:
   contents: read
 jobs:

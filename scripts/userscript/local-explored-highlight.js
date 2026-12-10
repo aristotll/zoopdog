@@ -168,6 +168,20 @@
   var ZOO_EXPLORED_RETRY_MS = [1500, 3000, 6000, 12000, 24000];
   var ZOO_EXPLORED_REPAINT_MS = 2500;
 
+  // A malformed successful HTTP result is a transport failure, not an empty match.
+  function zooExploredResponse(data) {
+    if (!data || typeof data.version !== 'string' || !data.version.trim() ||
+        !data.matches || typeof data.matches !== 'object' || Array.isArray(data.matches) ||
+        Object.keys(data.matches).some(function(key) {
+          var entry = data.matches[key];
+          return !entry || typeof entry !== 'object' || Array.isArray(entry) ||
+            typeof entry.color !== 'string' || !entry.color.trim() || typeof entry.label !== 'string';
+        })) {
+      throw new Error('Reader returned unusable explored-site results.');
+    }
+    return data;
+  }
+
   function zooStartExploredHighlight(doc, loc) {
     doc = doc || document;
     loc = loc || (typeof location === 'undefined' ? null : location);
@@ -181,9 +195,11 @@
     var requery = function(keys) {
       var request = ++ticket, since = epoch;
       keys.forEach(function(key) { pending[key] = request; });
-      return zooGetJSON('/v1/explored-sites/match', {keys: JSON.stringify(keys)}).then(function(data) {
-        if (epoch !== since || data.version !== state.version) {
-          if (epoch === since) refresh();
+      return zooGetJSON('/v1/explored-sites/match', {keys: JSON.stringify(keys)}).then(function(response) {
+        if (epoch !== since) throw new Error('Explored-site results changed; refresh to try again.');
+        var data = zooExploredResponse(response);
+        if (data.version !== state.version) {
+          refresh();
           throw new Error('Explored-site results changed; refresh to try again.');
         }
         keys.forEach(function(key) {
@@ -191,7 +207,7 @@
           delete pending[key];
           delete retries[key];
           state.asked[key] = true;
-          if (Object.prototype.hasOwnProperty.call(data.matches || {}, key)) state.matches[key] = data.matches[key];
+          if (Object.prototype.hasOwnProperty.call(data.matches, key)) state.matches[key] = data.matches[key];
           else delete state.matches[key];
         });
         zooPaintExplored(doc, state.matches);
@@ -267,8 +283,9 @@
     };
     var attempt = function(n) {
       var request = ++probeTicket;
-      return zooGetJSON('/v1/explored-sites/match', {keys: '[]'}).then(function(data) {
+      return zooGetJSON('/v1/explored-sites/match', {keys: '[]'}).then(function(response) {
         if (request !== probeTicket) return;
+        var data = zooExploredResponse(response);
         state.loaded = true;
         if (data.version === state.version) { paintNow(); return; }
         epoch++;
@@ -276,7 +293,7 @@
         state.matches = Object.create(null); state.asked = Object.create(null);
         pending = Object.create(null); retries = Object.create(null);
         paintNow();
-      }, function() {
+      }).catch(function() {
         if (request === probeTicket && n < ZOO_EXPLORED_RETRY_MS.length) {
           setTimeout(function() { if (request === probeTicket) attempt(n + 1); }, ZOO_EXPLORED_RETRY_MS[n]);
         }

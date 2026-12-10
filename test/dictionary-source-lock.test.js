@@ -55,3 +55,20 @@ test('a failed writer releases its lock but an external edit or foreign lock is 
   assert.throws(() => withDictionarySourceLock(target, () => assert.fail()), /Dictionary is busy/);
   assert.equal(fs.readFileSync(path.join(lock, 'owner'), 'utf8'), 'foreign owner');
 });
+
+test('a write failure while creating the owner marker does not poison the next import', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zoo-owner-marker-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const target = path.join(dir, 'source.json');
+  fs.writeFileSync(target, 'old');
+  const actualWrite = fs.writeFileSync;
+  const mock = t.mock.method(fs, 'writeFileSync', (targetOrFd, bytes, options) => {
+    if (typeof targetOrFd !== 'number') return actualWrite(targetOrFd, bytes, options);
+    actualWrite(targetOrFd, 'partial');
+    throw Object.assign(Error('no space for marker'), {code: 'ENOSPC'});
+  });
+  assert.throws(() => withDictionarySourceLock(target, () => assert.fail('do not write')), /no space/);
+  mock.mock.restore();
+  assert.equal(fs.existsSync(target + '.write-lock'), false);
+  assert.equal(withDictionarySourceLock(target, bytes => bytes.toString()), 'old');
+});

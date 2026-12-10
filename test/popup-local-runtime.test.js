@@ -1555,3 +1555,78 @@ test('Nôm order lookup cannot restore prior term or overwrite a newly typed ren
   await flush();
   assert.notEqual(harness.elements.get(ids.title).textContent, 'Modal closed');
 });
+
+test('Nôm background lookup preserves the exact preview in either response order', async () => {
+  for (const previewFirst of [true, false]) {
+    const requests = [];
+    const {context, add, elements} = createHarness(options => requests.push(options));
+    const ids = context.ZOO_MODAL_IDS.order;
+    Object.keys(ids).forEach(key => add(ids[key]));
+    context.zooDebounce = callback => (...args) => { context.runDebounce = () => callback(...args); };
+    context.zooWireNomOrderForm();
+    const vi = elements.get(ids.vi), nom = elements.get(ids.nom);
+    vi.value = 'bạn';
+    vi.dispatch('input');
+    nom.value = '伴';
+    nom.dispatch('input');
+    elements.get(ids.form).dispatch('submit');
+    const respondPreview = () => requests[0].onload({status: 200, responseText: JSON.stringify({
+      revision: 'fixture-v1',
+      diff: {changed: 1, rows: [{kind: 'key', field: 'VI', value: 'bạn'},
+        {kind: 'change', field: 'Nôm', new: [{text: '伴', changed: true}]}]}
+    })});
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    if (previewFirst) {
+      respondPreview();
+      await flush();
+      assert.equal(elements.get(ids.confirmBtn).hidden, false);
+    }
+    context.runDebounce();
+    requests[1].onload({status: 200, responseText: JSON.stringify({
+      exists: false, variants: ['𠊛', '伴'], current_hint: 'choose', title: 'bạn', pick: '𠊛'
+    })});
+    if (!previewFirst) respondPreview();
+    await flush();
+    assert.equal(nom.value, '伴');
+    assert.equal(elements.get(ids.confirmBtn).hidden, false);
+    elements.get(ids.confirmBtn).dispatch('click');
+    assert.equal(new URL(requests[2].url).searchParams.get('revision'), 'fixture-v1');
+    requests[2].onerror();
+  }
+});
+
+test('malformed explored batches preserve verified colour and valid empty batches clear it', async () => {
+  let tools, override, probeOverride;
+  const notices = [];
+  const host = 'vdict.com';
+  const harness = createHarness(options => {
+    const keys = JSON.parse(new URL(options.url).searchParams.get('keys'));
+    const data = keys.length ? override ?? {version: 'abc', matches: {[host]: {color: '#c8f7c5', label: 'verified'}}}
+      : probeOverride ?? {version: 'abc', matches: {}};
+    options.onload({status: 200, responseText: JSON.stringify(data)});
+  });
+  harness.context.zooExploredToolsCreate = options => { tools = options; return {decorate() {}, attach() {}}; };
+  harness.context.zooBuildModals = () => {};
+  harness.context.zooShowToast = message => notices.push(message);
+  const hit = googleResult('https://vdict.com/x');
+  const handlers = {};
+  const doc = {body: null, querySelectorAll: () => [hit.anchor], addEventListener: (name, fn) => { handlers[name] = fn; }};
+  await harness.context.zooStartExploredHighlight(doc, {hostname: 'www.google.com', pathname: '/search'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(hit.block.style.background, '#c8f7c5');
+  probeOverride = {matches: {}};
+  handlers.visibilitychange();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(hit.block.style.background, '#c8f7c5', 'invalid probe must not turn over generation');
+  for (const data of [{version: 'abc'}, {version: 'abc', matches: []},
+    {version: 'abc', matches: {[host]: {color: 123, label: 'bad'}}}]) {
+    override = data;
+    await tools.refresh(hit.anchor);
+    assert.equal(hit.block.style.background, '#c8f7c5');
+    assert.match(notices.at(-1), /unusable/);
+  }
+  override = {version: 'abc', matches: {}};
+  await tools.refresh(hit.anchor);
+  assert.equal(hit.block.style.background, '');
+  assert.match(notices.at(-1), /none explored yet/);
+});

@@ -50,3 +50,25 @@ test('the command writes the dictionary atomically and a dry run writes nothing'
   assert.deepEqual(JSON.parse(fs.readFileSync(dictionary, 'utf8')).map((entry) => entry.vn), ['ếch', 'mới']);
   assert.deepEqual(fs.readdirSync(dir).sort(), ['new.json', 'vnedict2.json']);
 });
+
+test('malformed input is rejected before any mutation or lock, in normal and dry-run mode', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zoo-import-shape-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const dictionary = path.join(dir, 'vnedict2.json');
+  const input = path.join(dir, 'candidate.json');
+  const bytes = JSON.stringify([row('cây', 'tree')]);
+  fs.writeFileSync(dictionary, bytes);
+  for (const [data, pattern] of [
+    ['invalid', /expected a JSON array/],
+    [{rows: []}, /expected a JSON array/],
+    [[row('mới', 'new'), null], /row 2/],
+    [[{vn: 'mới', en: 'new'}], /row 1/]
+  ]) {
+    fs.writeFileSync(input, JSON.stringify(data));
+    for (const flags of [[], ['--dry-run']]) {
+      assert.throws(() => main(['--input', input, '--dictionary', dictionary, ...flags]), pattern);
+      assert.equal(fs.readFileSync(dictionary, 'utf8'), bytes);
+      assert.equal(fs.existsSync(dictionary + '.write-lock'), false);
+    }
+  }
+});
