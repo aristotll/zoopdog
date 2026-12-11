@@ -1630,3 +1630,37 @@ test('malformed explored batches preserve verified colour and valid empty batche
   assert.equal(hit.block.style.background, '');
   assert.match(notices.at(-1), /none explored yet/);
 });
+
+test('explored result blocks prefer the title over auxiliary links, irrespective of DOM order', () => {
+  const {context} = createHarness(() => {});
+  context.ZOO_ENGINE = {id: 'brave', scope: 'a', block: '.result', own: /brave\.com$/u};
+  const block = {dataset: {}, style: {setProperty(key, value) { this[key] = value; }}};
+  const link = (host, heading, tile) => ({
+    href: `https://${host}/fixture`,
+    getAttribute: () => null,
+    querySelector: () => heading ? {} : null,
+    closest: selector => selector === '.result' ? tile : null
+  });
+  const title = link('title.invalid', true, block), auxiliary = link('aux.invalid', false, block);
+  const matches = {
+    'title.invalid': {color: 'green', label: 'verified article'},
+    'aux.invalid': {color: 'red', label: 'auxiliary result'}
+  };
+  for (const links of [[title, auxiliary], [auxiliary, title]]) {
+    assert.equal(context.zooPaintExplored({querySelectorAll: () => links}, matches), 1);
+    assert.equal(block.style.background, 'green');
+    assert.equal(block.title, 'verified article');
+  }
+  assert.equal(context.zooPaintExplored({querySelectorAll: () => [title, auxiliary]},
+    {'aux.invalid': matches['aux.invalid']}), 1);
+  assert.equal(block.style.background, 'red');
+  assert.equal(context.zooPaintExplored({querySelectorAll: () => [auxiliary, title]}, {}), 0);
+  assert.equal(block.style.background, '');
+  assert.equal(block.dataset.zooExplored, undefined);
+
+  const chipA = Object.assign(link('title.invalid', false, null), {style: {}, dataset: {}});
+  const chipB = Object.assign(link('aux.invalid', false, null), {style: {}, dataset: {}});
+  assert.equal(context.zooPaintExplored({querySelectorAll: () => [chipA, chipB]}, matches), 2);
+  assert.equal(chipA.style.background, 'green');
+  assert.equal(chipB.style.background, 'red');
+});

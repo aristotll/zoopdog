@@ -56,6 +56,9 @@ function withDictionarySourceLock(target, operation) {
   const marker = Buffer.from(`${process.pid} ${randomUUID()}\n`);
   let ownerIdentity = null;
   let markerReady = false;
+  let committed = false;
+  let operationFailed = false;
+  let operationError;
   try {
     const fd = fs.openSync(owner, 'wx');
     try {
@@ -72,19 +75,42 @@ function withDictionarySourceLock(target, operation) {
         throw new Error('Dictionary was edited during this operation; no changes were written. Retry with the current file.');
       }
       write(location, bytes);
+      committed = true;
     });
+  } catch (error) {
+    operationFailed = true;
+    operationError = error;
+    throw error;
   } finally {
     // Initialization can fail before an owner file exists, or leave a partial marker.
     // Clean up only the directory and marker identities created by this attempt.
-    if (sameIdentity(lockIdentity, identityIfPresent(lock))) {
-      const observedOwner = identityIfPresent(owner);
-      if (sameIdentity(ownerIdentity, observedOwner) &&
-          (!markerReady || readIfPresent(owner)?.equals(marker))) {
-        fs.unlinkSync(owner);
+    try {
+      if (sameIdentity(lockIdentity, identityIfPresent(lock))) {
+        const observedOwner = identityIfPresent(owner);
+        if (sameIdentity(ownerIdentity, observedOwner) &&
+            (!markerReady || readIfPresent(owner)?.equals(marker))) {
+          fs.unlinkSync(owner);
+        }
+        if (!identityIfPresent(owner)) fs.rmdirSync(lock);
       }
-      if (!identityIfPresent(owner)) fs.rmdirSync(lock);
+    } catch (cleanupError) {
+      const cause = operationFailed ? new AggregateError([operationError, cleanupError]) : cleanupError;
+      const original = operationFailed ? ` Original operation error: ${String(operationError)}.` : '';
+      const outcome = committed
+        ? 'Dictionary data was saved. Do not repeat the write.'
+        : 'No successful dictionary write was confirmed.';
+      throw Object.assign(new Error(`${outcome}${original} Lock cleanup failed at ${lock}: ${String(cleanupError)}`, {cause}), {
+        code: committed ? 'DICTIONARY_COMMITTED_LOCK_CLEANUP' : 'DICTIONARY_LOCK_CLEANUP',
+        committed
+      });
     }
   }
 }
 
-module.exports = {withDictionarySourceLock};
+/** Exit 2 is an actionable cleanup warning after committed data, not a safe retry. */
+function reportDictionarySourceError(error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  return error?.code === 'DICTIONARY_COMMITTED_LOCK_CLEANUP' ? 2 : 1;
+}
+
+module.exports = {withDictionarySourceLock, reportDictionarySourceError};

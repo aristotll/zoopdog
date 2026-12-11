@@ -117,40 +117,43 @@
 
   function zooPaintExplored(doc, matches) {
     var anchors = doc.querySelectorAll(ZOO_ENGINE.scope);
-    var painted = 0;
-    // A result block holds several links (title, favicon, site line): one without an answer must not wipe the colour
-    // another one of the same block earned, so a block is only cleared when none of its links has an answer.
-    var live = [];
-    for (var j = 0; j < anchors.length; j++) {
-      try {
-        var own = zooAnchorKeys(anchors[j]);
-        for (var m = 0; m < own.length; m++) {
-          if (matches[own[m]]) { live.push(zooExploredBlock(anchors[j])); break; }
-        }
-      } catch (error) { /* one odd result must not stop the rest */ }
-    }
+    var blocks = new Map();
     for (var i = 0; i < anchors.length; i++) {
       try {
         var anchor = anchors[i];
-        var ai = ZOO_ENGINE.id === 'google'
-          ? !anchor.querySelector || !anchor.querySelector('h3, [role="heading"]')
-          : !(ZOO_ENGINE.block && anchor.closest && anchor.closest(ZOO_ENGINE.block));
-        var entry = null;
-        var keys = zooAnchorKeys(anchor);
-        for (var k = 0; k < keys.length && !entry; k++) entry = matches[keys[k]] || null;
-        // An AI-panel reference is a small chip/inline link: outline the link itself instead of a whole block.
         var block = zooExploredBlock(anchor);
-        if (ai && !entry && !block.dataset.zooExplored) continue;
-        if (!entry) {
-          if (block.dataset.zooExplored && live.indexOf(block) === -1) { block.style.background = ''; block.style.mixBlendMode = ''; block.style.outline = ''; block.title = ''; delete block.dataset.zooExplored; }
-          continue;
+        if (!blocks.has(block)) blocks.set(block, null);
+        var keys = zooAnchorKeys(anchor);
+        var key = keys.find(function(candidate) { return Object.prototype.hasOwnProperty.call(matches, candidate); });
+        if (key === undefined) continue;
+        var heading = Boolean(anchor.querySelector && anchor.querySelector('h1, h2, h3, h4, [role="heading"]') ||
+          anchor.closest && anchor.closest('h1, h2, h3, h4, [role="heading"]'));
+        var href = (anchor.getAttribute && anchor.getAttribute('data-zoo-result-url')) || anchor.href || '';
+        var direct = key === zooResultHost(href);
+        // Prefer the actual headline, then a direct destination over inferred
+        // hints. Equal priorities use a stable key instead of DOM order.
+        var rank = (heading ? 0 : 2) + (direct ? 0 : 1);
+        var winner = blocks.get(block);
+        if (!winner || rank < winner.rank || (rank === winner.rank && key < winner.key)) {
+          var ai = ZOO_ENGINE.id === 'google'
+            ? !anchor.querySelector || !anchor.querySelector('h3, [role="heading"]')
+            : !(ZOO_ENGINE.block && anchor.closest && anchor.closest(ZOO_ENGINE.block));
+          blocks.set(block, {rank: rank, key: key, ai: ai});
         }
-        // Organic results get a plain background (it lies under the text). A headingless link is often a transparent overlay
-        // above a chip or card: a plain fill hid what is under it (measured: an empty green block).
-        // `multiply` tints what lies under the overlay instead of covering it, so chip text stays readable.
-        if (ai) { block.style.background = entry.color; block.style.mixBlendMode = 'multiply'; block.style.outline = '2px solid ' + entry.color; block.style.outlineOffset = '-1px'; block.style.borderRadius = '6px'; }
+      } catch (error) { /* one odd result must not stop the rest */ }
+    }
+    var painted = 0;
+    blocks.forEach(function(winner, block) {
+      try {
+        if (!winner) {
+          if (block.dataset.zooExplored) { block.style.background = ''; block.style.mixBlendMode = ''; block.style.outline = ''; block.title = ''; delete block.dataset.zooExplored; }
+          return;
+        }
+        var entry = matches[winner.key];
+        // A headingless AI reference is often a transparent overlay. Tint
+        // without covering the chip text; independent chips stay independent.
+        if (winner.ai) { block.style.background = entry.color; block.style.mixBlendMode = 'multiply'; block.style.outline = '2px solid ' + entry.color; block.style.outlineOffset = '-1px'; block.style.borderRadius = '6px'; }
         else block.style.background = entry.color;
-        // These sites force citation backgrounds and outlines with !important.
         if ((ZOO_ENGINE.id === 'gibiru' || ZOO_ENGINE.id === 'brave-ai' || ZOO_ENGINE.id === 'brave') && block.style.setProperty) {
           block.style.setProperty('background', entry.color, 'important');
           block.style.setProperty('outline', '2px solid ' + entry.color, 'important');
@@ -159,7 +162,7 @@
         block.dataset.zooExplored = '1';
         painted++;
       } catch (error) { /* one odd result must not stop the rest */ }
-    }
+    });
     return painted;
   }
 

@@ -12,7 +12,7 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {execFileSync} = require('node:child_process');
 const {atomicWrite} = require('./lib/fsutil');
-const {withDictionarySourceLock} = require('./lib/dictionary-source-lock');
+const {withDictionarySourceLock, reportDictionarySourceError} = require('./lib/dictionary-source-lock');
 const repoPaths = require('./lib/paths');
 
 const ASSET = 'vnedict2.json';
@@ -106,7 +106,6 @@ if (require.main === module) {
     const result = fetchDictionary({force: process.argv.includes('--force')});
     console.log(result === 'present' ? `${ASSET} is already in place` : `Downloaded ${ASSET} from ${DICTIONARY_SOURCE.tag}`);
   } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
+    process.exitCode = reportDictionarySourceError(error);
   }
 }

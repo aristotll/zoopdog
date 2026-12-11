@@ -12,7 +12,7 @@
 // last, so a rerun with the same input adds nothing.
 
 const {atomicWrite} = require('./lib/fsutil');
-const {withDictionarySourceLock} = require('./lib/dictionary-source-lock');
+const {withDictionarySourceLock, reportDictionarySourceError} = require('./lib/dictionary-source-lock');
 const {readJson} = require('./lib/sources');
 const {groupEntries, verifyLossless} = require('./lib/dictionary-identity');
 const {normalizeTerm} = require('./lib/text');
@@ -112,5 +112,5 @@ function main(argv = process.argv.slice(2)) {
 module.exports = {mergeViEntries, vetCandidate, main};
 
 if (require.main === module) {
-  main();
+  try { main(); } catch (error) { process.exitCode = reportDictionarySourceError(error); }
 }

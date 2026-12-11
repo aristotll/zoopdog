@@ -191,6 +191,29 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     try { return await withinBudget(signal, () => adapter.readState()); } catch (_error) { return fallback; }
   }
 
+  /**
+   * Reconcile the live DB after awaiting an authoritative pointer.
+   * @param {AbortSignal} signal @param {DictionaryMetadata} pointer @param {symbol} readFailed
+   */
+  async function observeCurrent(signal, pointer, readFailed) {
+    const observed = await readInstalled(signal, readFailed);
+    return {observed, current: installedStateIsUsable(observed) && samePointer(observed.metadata, pointer)};
+  }
+
+  /** @param {symbol} readFailed */
+  async function recoverAfterWrite(readFailed) {
+    // Only called after the writer's terminal result. This never refreshes
+    // publication metadata, authorizes a write, or turns a cache into current.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new Error('Dictionary recovery read timed out')),
+      Math.min(300, deadlineMs));
+    try {
+      return await readInstalled(controller.signal, readFailed);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   /** @param {DictionaryReadiness} result */
   function report(result) {
     onState(result);
@@ -217,11 +240,16 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
    * @param {any} previous
    * @param {DictionaryMetadata} [verifiedPointer]
    * @param {boolean} [recheckPointer] A payload failure's starting pointer is not proof of current publication.
+   * @param {boolean} [writeTerminal] A terminal write outcome can get one bounded read-only recovery.
    */
-  async function fail(signal, failure, previous, verifiedPointer, recheckPointer = false) {
+  async function fail(signal, failure, previous, verifiedPointer, recheckPointer = false, writeTerminal = false) {
     // A failed network or storage operation may have overlapped another tab's commit.
     const readFailed = Symbol('failed to read dictionary state');
     let observed = await readInstalled(signal, readFailed);
+    if (observed === readFailed && signal.aborted && writeTerminal) {
+      observed = await recoverAfterWrite(readFailed);
+      verifiedPointer = undefined;
+    }
     let installed = observed === readFailed ? previous : observed;
     if (observed !== readFailed && installedStateIsUsable(observed) && verifiedPointer &&
         samePointer(observed.metadata, verifiedPointer)) {
@@ -289,16 +317,16 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
 
     if (!force && installedStateIsUsable(installed) && samePointer(installed.metadata, metadata)) {
       // The tab may have observed A before a peer installed B during the metadata request.
-      const observed = await readInstalled(signal, readFailed);
-      if (installedStateIsUsable(observed) && samePointer(observed.metadata, metadata)) {
+      const {observed, current} = await observeCurrent(signal, metadata, readFailed);
+      if (current) {
         return report(resultFor(STATES.READY_CURRENT, metadata, 'revision'));
       }
       const usable = installedStateIsUsable(observed);
       if (usable) {
         try {
           const latest = validateMetadata(await withinBudget(signal, () => fetchMetadata(signal)));
-          const readBack = await readInstalled(signal, readFailed);
-          if (installedStateIsUsable(readBack) && samePointer(readBack.metadata, latest)) {
+          const {observed: readBack, current: verified} = await observeCurrent(signal, latest, readFailed);
+          if (verified) {
             return report(resultFor(STATES.READY_CURRENT, latest, 'revision'));
           }
           if (readBack !== readFailed) {
@@ -360,6 +388,7 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
       return fail(signal, conflict, installed, latest);
     }
 
+    let writeAttempted = false;
     try {
       signal.throwIfAborted();
       // Publication I/O is bounded by the original deadline. Installation has
@@ -376,30 +405,40 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
       };
       madeProgress();
       try {
+        writeAttempted = true;
         const wrote = await adapter.replace(entries, metadata, installed?.metadata || null, writer.signal, madeProgress);
         if (wrote !== false) return report(resultFor(STATES.READY_REFRESHED, metadata, verification));
       } finally {
         clearTimeout(writeTimer);
       }
     } catch (error) {
-      return fail(signal, classifyFailure(error, ERRORS.TRANSACTION_FAILED), installed);
+      return fail(signal, classifyFailure(error, ERRORS.TRANSACTION_FAILED), installed, undefined, false, writeAttempted);
     }
 
     // Another tab won the CAS. Starting from that installation, we can retry even
     // when the authoritative pointer stayed the same: the other tab may have
     // installed an older generation while we were fetching. Refetch and reverify
     // under the fresh snapshot; never replay the rejected entries against it.
-    const afterConflict = await readInstalled(signal, installed);
+    const afterConflict = await readInstalled(signal, readFailed);
     try {
       latest = validateMetadata(await withinBudget(signal, () => fetchMetadata(signal)));
     } catch (error) {
-      return fail(signal, classifyFailure(error, ERRORS.METADATA_FETCH), afterConflict);
+      return fail(signal, classifyFailure(error, ERRORS.METADATA_FETCH),
+        afterConflict === readFailed ? installed : afterConflict, undefined, false, true);
     }
-    if (installedStateIsUsable(afterConflict) && samePointer(afterConflict.metadata, latest)) {
-      return report(resultFor(STATES.READY_CURRENT, latest, 'revision'));
+    const {observed, current} = await observeCurrent(signal, latest, readFailed);
+    if (current) return report(resultFor(STATES.READY_CURRENT, latest, 'revision'));
+
+    const beforeUsable = installedStateIsUsable(afterConflict), afterUsable = installedStateIsUsable(observed);
+    const changed = beforeUsable !== afterUsable ||
+      (beforeUsable && afterUsable && !samePointer(afterConflict.metadata, observed.metadata));
+    // Do not download against a pointer that may have gone stale while a peer
+    // installed a third generation. Finish degraded and let a new check retry.
+    if (!changed && afterConflict !== readFailed && observed !== readFailed && retries > 0) {
+      return run(signal, false, latest, retries - 1, observed);
     }
-    if (retries > 0) return run(signal, false, latest, retries - 1, afterConflict);
-    return fail(signal, conflict, afterConflict, latest);
+    const fallback = observed !== readFailed ? observed : afterConflict !== readFailed ? afterConflict : installed;
+    return fail(signal, conflict, fallback, undefined, false, true);
   }
 
   /** @param {boolean} force */

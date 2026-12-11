@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 const {atomicWrite} = require('./lib/fsutil');
-const {withDictionarySourceLock} = require('./lib/dictionary-source-lock');
+const {withDictionarySourceLock, reportDictionarySourceError} = require('./lib/dictionary-source-lock');
 const {mdxEntries, readJson} = require('./lib/sources');
 const {
   cjkTokens,
@@ -77,5 +77,6 @@ module.exports = {
 };
 
 if (require.main === module) {
-  main({dryRun: process.argv.includes('--dry-run')});
+  try { main({dryRun: process.argv.includes('--dry-run')}); }
+  catch (error) { process.exitCode = reportDictionarySourceError(error); }
 }

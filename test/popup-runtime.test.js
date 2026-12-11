@@ -1632,3 +1632,72 @@ test('healthy storage batches can finish after the publication budget without al
     }
   }
 });
+
+test('a terminal write can recover peer cache with one bounded read and no fresh network or write', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const bytes = fixtureBytes('peer cache'), metadata = fixtureMetadata(bytes);
+  for (const stubborn of [false, true]) {
+    const begun = Promise.withResolvers(), reading = Promise.withResolvers(), finishWriter = Promise.withResolvers();
+    let reads = 0, fetches = 0, writes = 0;
+    const c = createCoordinator({deadlineMs: 10, digest: async () => metadata.revision,
+      adapter: {
+        readState() {
+          if (++reads === 1) return Promise.resolve(null);
+          reading.resolve();
+          return stubborn ? new Promise(() => {}) : Promise.resolve({metadata, entryCount: 1});
+        },
+        replace(_entries, _metadata, _expected, signal) {
+          writes++;
+          signal.addEventListener('abort', () => begun.resolve(signal.reason));
+          return finishWriter.promise;
+        }
+      },
+      fetchMetadata: async () => { fetches++; return metadata; },
+      fetchDictionaryText: async () => bytes
+    });
+    const pending = c.ensureReady();
+    while (!writes) await Promise.resolve();
+    t.mock.timers.tick(10);
+    const error = await begun.promise;
+    assert.equal(reads, 1, 'no recovery before the writer settles');
+    finishWriter.reject(error);
+    await reading.promise;
+    if (stubborn) t.mock.timers.tick(10);
+    const result = await pending;
+    assert.equal(result.state, stubborn ? STATES.UNAVAILABLE : STATES.READY_STALE);
+    if (!stubborn) assert.equal(result.revision, metadata.revision);
+    assert.equal(reads, 2);
+    assert.equal(fetches, 2);
+    assert.equal(writes, 1);
+  }
+});
+
+test('after CAS loss, delayed metadata is not used to attest a snapshot replaced before read-back', async () => {
+  const source = fixtureBytes('publication B');
+  const a = fixtureMetadata(fixtureBytes('previous A')), b = fixtureMetadata(source);
+  const c = fixtureMetadata(fixtureBytes('peer C'));
+  let installed = a, writes = 0, fetches = 0;
+  const waiting = Promise.withResolvers(), deferred = Promise.withResolvers();
+  const coordinator = createCoordinator({
+    adapter: {
+      readState: async () => ({metadata: installed, entryCount: 1}),
+      replace: async () => { writes++; installed = b; return false; }
+    },
+    fetchMetadata: async () => {
+      if (++fetches < 3) return b;
+      waiting.resolve();
+      return deferred.promise;
+    },
+    fetchDictionaryText: async () => source,
+    digest: async () => b.revision
+  });
+  const pending = coordinator.ensureReady();
+  await waiting.promise;
+  installed = c;
+  deferred.resolve(b);
+  const result = await pending;
+  assert.equal(result.state, STATES.READY_STALE);
+  assert.equal(result.revision, c.revision);
+  assert.equal(fetches, 3);
+  assert.equal(writes, 1, 'do not overwrite peer C with stale publication B');
+});
