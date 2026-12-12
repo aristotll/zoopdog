@@ -46,8 +46,10 @@ runtimes' shared helpers, every `scripts/lib/` module, and the small build scrip
 `release-inputs.js`, `test-fast.js`, `test-isolated.js` and `user-nom-entries.js`, the
 dictionary builders `build-extension-vnedict-json.js`, `build-nom-userscript.js` and
 `build-popupdict-userscript.js` with their order layers `user-nom-order.js` and
-`chunom-standard-layer.js`, and `lint-userscripts.js`, `nom-inspect.js` and
-`watch-local-userscripts.js` (the entry shapes of `dictionary-identity.js`, `nom-entries-store.js` and `release-manifest.js` are
+`chunom-standard-layer.js`, the release and site scripts `release-userscripts.js`,
+`publish-runtime-dictionary.js`, `build-site.js` and `build-cjk-ruby-userscript.js`, and
+`extract-mdx-nom-data.js`, `lint-userscripts.js`, `nom-inspect.js`, `watch-local-userscripts.js` and
+`eslint.config.js` (the entry shapes of `dictionary-identity.js`, `nom-entries-store.js` and `release-manifest.js` are
 `@typedef`s in those files). It checks the existing
 JavaScript without transpiling or adding a runtime dependency; `make verify` runs the same check.
 The DOM-heavy runtimes (and `overlay-labels.js` / `zd-words.js`, ~40 untyped DOM parameters each)

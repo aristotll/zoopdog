@@ -3,10 +3,15 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+// @ts-ignore -- pug ships no type declarations, and none are installed.
 const pug = require('pug');
+// @ts-ignore -- nor does stylus.
 const stylus = require('stylus');
 const {atomicWrite} = require('./lib/fsutil');
 
+/** @typedef {{source: string, output: string, type: string, pretty?: boolean}} SiteInput */
+
+/** @type {SiteInput[]} */
 const pages = ['index', 'popupdict', 'pronunciation', 'homophones', 'pronguide']
   .map(name => ({source: `${name}.pug`, output: `${name}.html`, type: 'pug'}));
 pages.push({source: 'zd-extension/frame.pug', output: 'zd-extension/frame.html', type: 'pug', pretty: true});
@@ -14,6 +19,7 @@ const styles = ['css/style', 'css/pronunciation', 'zd-extension/css/zoopdog',
   'zd-extension/css/zoopdog-frame', 'zd-extension/css/zd-pron']
   .map(name => ({source: `${name}.styl`, output: `${name}.css`, type: 'stylus'}));
 
+/** @param {{root?: string, inputs?: SiteInput[], check?: boolean}} [options] */
 async function buildSite({root = path.resolve(__dirname, '..'), inputs = [...pages, ...styles], check = false} = {}) {
   const differences = [];
   for (const input of inputs) {
@@ -24,7 +30,7 @@ async function buildSite({root = path.resolve(__dirname, '..'), inputs = [...pag
       output = pug.renderFile(source, {pretty: Boolean(input.pretty)});
     } else if (input.type === 'stylus') {
       output = await new Promise((resolve, reject) => {
-        stylus(fs.readFileSync(source, 'utf8')).set('filename', source).render((error, css) => error ? reject(error) : resolve(css));
+        stylus(fs.readFileSync(source, 'utf8')).set('filename', source).render((/** @type {Error | null} */ error, /** @type {string} */ css) => error ? reject(error) : resolve(css));
       });
     } else throw new Error(`Unknown input type: ${input.type}`);
     if (check) {

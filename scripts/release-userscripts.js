@@ -31,12 +31,14 @@ function releaseTag(now = new Date()) {
     `-${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
 }
 
+/** @param {unknown} version */
 function assertVersion(version) {
   if (!/^\d+(?:\.\d+)*$/.test(String(version || ''))) {
     throw new Error(`Invalid numeric userscript version: ${version}`);
   }
 }
 
+/** @param {string} source @returns {string} the header's one @version */
 function validateUserscriptHeader(source) {
   const header = /^\/\/ ==UserScript==\r?\n([\s\S]*?)^\/\/ ==\/UserScript==\r?$/m.exec(source);
   if (!header || header.index !== 0) throw new Error('Missing or invalid userscript metadata header');
@@ -46,6 +48,7 @@ function validateUserscriptHeader(source) {
   return versions[0][1];
 }
 
+/** @param {string[]} publishedVersions @param {string} date @param {string} [requested] */
 function chooseReleaseVersion(publishedVersions, date, requested) {
   if (!publishedVersions.length) throw new Error('Published userscript versions are required');
   publishedVersions.forEach(assertVersion);
@@ -59,6 +62,10 @@ function chooseReleaseVersion(publishedVersions, date, requested) {
   return version;
 }
 
+/**
+ * @template {{source: string}} A
+ * @param {A[]} assets @param {string} version @returns {A[]}
+ */
 function stampReleaseAssets(assets, version) {
   assertVersion(version);
   return assets.map(asset => {
@@ -69,11 +76,12 @@ function stampReleaseAssets(assets, version) {
   });
 }
 
+/** @param {string[]} names @param {(args: string[]) => string} gh */
 function readPublishedRelease(names, gh) {
   const {tagName: tag, assets} = JSON.parse(gh(['view', '--json', 'tagName,assets']));
   if (!tag || typeof tag !== 'string') throw new Error('Cannot determine the latest published release');
   // A script added since the last release has no published asset yet: it is new, not an error.
-  const published = Array.isArray(assets) ? new Set(assets.map(asset => asset.name)) : null;
+  const published = Array.isArray(assets) ? new Set(assets.map((/** @type {{name: string}} */ asset) => asset.name)) : null;
   const versions = names.filter(name => !published || published.has(name)).map(name => {
     const contents = gh(['download', tag, '--pattern', name, '--output', '-']);
     const version = validateUserscriptHeader(contents);
@@ -84,15 +92,16 @@ function readPublishedRelease(names, gh) {
   return {tag, versions};
 }
 
+/** @param {string | Buffer} bytes @param {string | Buffer} metadataBytes */
 function validateDictionaryPair(bytes, metadataBytes) {
-  const metadata = JSON.parse(metadataBytes);
+  const metadata = JSON.parse(String(metadataBytes));
   if (metadata.schemaVersion !== METADATA_SCHEMA_VERSION) throw new Error('Invalid dictionary metadata schema');
   const revision = crypto.createHash('sha256').update(bytes).digest('hex');
   if (metadata.revision !== revision) throw new Error('Dictionary revision does not match metadata');
   if (metadata.payload !== undefined && metadata.payload !== `vnedict.${revision}.json`) {
     throw new Error('Invalid revision-specific dictionary payload');
   }
-  const entries = JSON.parse(bytes);
+  const entries = JSON.parse(String(bytes));
   if (!Array.isArray(entries) || metadata.entryCount !== entries.length) {
     throw new Error('Dictionary entry count does not match metadata');
   }
@@ -101,7 +110,7 @@ function validateDictionaryPair(bytes, metadataBytes) {
 
 function main(argv = process.argv.slice(2)) {
   const dryRun = argv.includes('--dry-run');
-  const gh = args => execFileSync('gh', ['release', ...args], {
+  const gh = (/** @type {string[]} */ args) => execFileSync('gh', ['release', ...args], {
     encoding: 'utf8', cwd: repoPaths.rootDir, maxBuffer: 50 * 1024 * 1024
   });
   const assets = KEYS.map((key) => {
@@ -151,7 +160,7 @@ function main(argv = process.argv.slice(2)) {
     asset.bytes = Buffer.byteLength(asset.source);
   });
 
-  const releaseAssets = stamped.concat(dictionaryAssets);
+  const releaseAssets = /** @type {{file: string}[]} */ (stamped).concat(dictionaryAssets);
   const assetNames = releaseAssets.map(asset => path.relative(repoPaths.rootDir, asset.file).split(path.sep).join('/'));
   const manifest = createReleaseManifest(releaseManifestOptions(repoPaths.rootDir, assetNames));
   const snapshotFile = path.join(repoPaths.rootDir, 'dist', 'zoopdog-release-inputs.json');
@@ -191,7 +200,8 @@ module.exports = {releaseTag, chooseReleaseVersion, stampReleaseAssets, readPubl
 if (require.main === module) {
   try {
     main();
-  } catch (error) {
+  } catch (caught) {
+    const error = /** @type {NodeJS.ErrnoException} */ (caught);
     console.error(error.code === 'ENOENT' ? 'The GitHub CLI (`gh`) is not installed: brew install gh' : error.message);
     process.exit(1);
   }

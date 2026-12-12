@@ -155,9 +155,9 @@ function serializeRuntimeDictionary(entries) {
   return JSON.stringify(entries);
 }
 
-/** @param {string} dictionaryBytes */
+/** @param {string | Buffer} dictionaryBytes */
 function buildMetadata(dictionaryBytes) {
-  const entries = JSON.parse(dictionaryBytes);
+  const entries = JSON.parse(String(dictionaryBytes));
   if (!Array.isArray(entries)) {
     throw new TypeError('Runtime dictionary bytes must encode an array');
   }
@@ -174,11 +174,11 @@ function buildMetadata(dictionaryBytes) {
 // pointer; the legacy mutable dictionary remains for old clients, with rollback on metadata
 // write failure. Old clients can still observe the mutable file between the two renames.
 /**
- * @param {string} dictionaryPath @param {string} dictionaryBytes @param {string} metadataPath @param {string} metadataBytes
+ * @param {string} dictionaryPath @param {string | Buffer} dictionaryBytes @param {string} metadataPath @param {string | Buffer} metadataBytes
  * @param {{write?: WriteFile}} [options]
  */
 function publishDictionaryAndMetadata(dictionaryPath, dictionaryBytes, metadataPath, metadataBytes, {write = atomicWrite} = {}) {
-  const metadata = JSON.parse(metadataBytes);
+  const metadata = JSON.parse(String(metadataBytes));
   if (metadata.payload !== undefined) {
     const revision = crypto.createHash('sha256').update(dictionaryBytes).digest('hex');
     if (metadata.revision !== revision || metadata.payload !== `vnedict.${revision}.json`) {

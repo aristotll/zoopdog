@@ -7,6 +7,7 @@ const {atomicWrite} = require('./lib/fsutil');
 // Loading it lazily keeps this module importable (and testable) without it installed.
 function loadMdx() {
   try {
+    // @ts-ignore -- optional, out-of-repo dependency (see above); not installed for the type check.
     return require('js-mdict').MDX;
   } catch (error) {
     console.error('Missing dependency: js-mdict');
@@ -27,10 +28,11 @@ const vietnameseKeyPattern = /[A-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯ�
 // MDX payloads can carry embedded NUL bytes, so this script always strips them. These are
 // the shared helpers with one option set, not a second implementation.
 const MDX_TEXT = {stripNul: true};
-const cleanMdxText = (value) => sharedText.cleanText(value, MDX_TEXT);
-const normalizeMdxTerm = (value) => sharedText.normalizeTerm(value, MDX_TEXT);
+const cleanMdxText = (/** @type {unknown} */ value) => sharedText.cleanText(value, MDX_TEXT);
+const normalizeMdxTerm = (/** @type {unknown} */ value) => sharedText.normalizeTerm(value, MDX_TEXT);
 
 
+/** @param {unknown} value */
 function stripHtml(value) {
   return cleanMdxText(value)
     .replace(/<[^>]*>/g, ' ')
@@ -38,10 +40,12 @@ function stripHtml(value) {
     .replace(/\s+/g, ' ');
 }
 
+/** @param {string} key */
 function isVietnameseKey(key) {
   return vietnameseKeyPattern.test(key) && !cjkPattern.test(key);
 }
 
+/** @param {unknown} definition @param {string} key */
 function extractCandidates(definition, key) {
   let text = stripHtml(definition);
   const normalizedKey = normalizeMdxTerm(key);
@@ -53,6 +57,7 @@ function extractCandidates(definition, key) {
   return Array.from(new Set(text.match(cjkSequencePattern) || []));
 }
 
+/** @param {Record<string, string[]>} entries @param {string} key @param {string[]} candidates */
 function addEntry(entries, key, candidates) {
   const normalizedKey = normalizeMdxTerm(key);
 
@@ -79,6 +84,7 @@ function main() {
 
   const MDX = loadMdx();
   const mdx = new MDX(sourcePath);
+  /** @type {Record<string, string[]>} */
   const entries = {};
   let fetched = 0;
   let withCandidates = 0;
