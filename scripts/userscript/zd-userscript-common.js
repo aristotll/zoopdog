@@ -53,3 +53,34 @@ function zdCreateBackoffPoll(options) {
 
   return {start: start, stop: stop, wake: wake};
 }
+
+/**
+ * @typedef {object} ZdSiteFix
+ * @property {RegExp} [host] The hosts an entry applies to (absent on a merged result).
+ * @property {string} [css] Rules appended to the stylesheet.
+ * @property {string} [exclude] A selector whose subtree is never annotated.
+ * @property {number} [maxRun] cjk-ruby: split Han runs into words of at most this many characters.
+ * @property {boolean} [perWord] nom-ruby: annotate a multi-word match word by word.
+ */
+
+// The fix for `hostname`: every entry naming the host applies, merged in table order. `css` and
+// `exclude` add up; any other field set by a later entry replaces an earlier one's. A -local rule
+// for a host that has a built-in fix therefore extends it instead of being hidden behind it
+// (review 2026-11-25, finding 11). An empty object when no entry names the host.
+/**
+ * @param {ZdSiteFix[]} fixes
+ * @param {string} hostname
+ * @returns {ZdSiteFix}
+ */
+function zdPickSiteFix(fixes, hostname) {
+  /** @type {ZdSiteFix} */
+  var fix = {};
+  fixes.forEach(function(entry) {
+    if (!entry.host || !entry.host.test(hostname)) return;
+    if (entry.css) fix.css = fix.css ? fix.css + '\n' + entry.css : entry.css;
+    if (entry.exclude) fix.exclude = fix.exclude ? fix.exclude + ', ' + entry.exclude : entry.exclude;
+    if (entry.maxRun) fix.maxRun = entry.maxRun;
+    if (entry.perWord) fix.perWord = entry.perWord;
+  });
+  return fix;
+}

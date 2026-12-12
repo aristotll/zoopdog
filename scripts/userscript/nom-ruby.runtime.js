@@ -114,7 +114,8 @@
   // ===== per-site fixes and renderer choice ======================================================
   // `ruby` (default): annotations are <ruby> elements in the page text. `overlay`: the page is never
   // touched, labels are drawn in a layer above it (overlay-labels.js) -- for sites whose own scripts or CSS
-  // fight inline <ruby>. A fix only applies on the hosts it names.
+  // fight inline <ruby>. A fix only applies on the hosts it names; every entry naming the host applies, merged in table order
+  // (zdPickSiteFix, zd-userscript-common.js).
   var SITE_FIXES = [
     {
       host: /(^|\.)reddit\.com$/,
@@ -139,13 +140,6 @@
   });
   var MODE_KEY = 'zoopdogNomMode';
 
-  function pickSiteFix() {
-    for (var i = 0; i < SITE_FIXES.length; i++) {
-      if (SITE_FIXES[i].host.test(window.location.hostname)) return SITE_FIXES[i];
-    }
-    return {};
-  }
-
   function chooseMode() {
     try {
       var saved = window.localStorage.getItem(MODE_KEY + ':' + window.location.hostname);
@@ -157,7 +151,7 @@
     return 'ruby';
   }
 
-  var siteFix = pickSiteFix();
+  var siteFix = zdPickSiteFix(SITE_FIXES, window.location.hostname);
   var mode = chooseMode();
   var overlay = null;
 

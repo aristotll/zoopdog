@@ -1125,20 +1125,8 @@
         SITE_FIXES.push({ host: new RegExp(rule.host), css: rule.css, exclude: rule.exclude, maxRun: rule.maxRun });
     });
 
-    // Every entry naming the host applies, merged in table order: css and exclude add up, and a later
-    // maxRun replaces an earlier one. A local rule for a host that has a built-in fix (chatgpt.com)
-    // therefore extends it instead of being hidden behind it (review 2026-11-25, finding 11).
-    function pickSiteFix() {
-        var fix = {};
-        SITE_FIXES.forEach(function (entry) {
-            if (!entry.host.test(location.hostname)) return;
-            if (entry.css) fix.css = fix.css ? fix.css + '\n' + entry.css : entry.css;
-            if (entry.exclude) fix.exclude = fix.exclude ? fix.exclude + ', ' + entry.exclude : entry.exclude;
-            if (entry.maxRun) fix.maxRun = entry.maxRun;
-        });
-        return fix;
-    }
-    var siteFix = pickSiteFix();
+    // Every entry naming the host applies, merged (zd-userscript-common.js).
+    var siteFix = zdPickSiteFix(SITE_FIXES, location.hostname);
 
     // First annotatable word in `text`: {index, text, kinds} or null. Shared by every renderer.
     function findMatch(text, ja) {

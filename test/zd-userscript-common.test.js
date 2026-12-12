@@ -174,3 +174,29 @@ test('the timer functions are used exactly as given, never looked up on a global
   poll.stop();
   assert.deepEqual(calls, [['clear', null], ['set', 10], ['clear', 'handle']]);
 });
+
+function loadPickSiteFix() {
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  return context.zdPickSiteFix;
+}
+
+test('every site fix naming the host applies: css and exclude add up, a later maxRun or perWord wins', () => {
+  const pick = loadPickSiteFix();
+  const fixes = [
+    {host: /(^|\.)example\.com$/, css: 'a {}', exclude: 'nav', maxRun: 3},
+    {host: /(^|\.)other\.test$/, css: 'never {}'},
+    {host: /(^|\.)example\.com$/, css: 'b {}', exclude: 'aside', maxRun: 5, perWord: true}
+  ];
+  assert.deepEqual({...pick(fixes, 'www.example.com')}, {css: 'a {}\nb {}', exclude: 'nav, aside', maxRun: 5, perWord: true});
+  assert.deepEqual({...pick(fixes, 'unknown.test')}, {});
+});
+
+test('a later site fix without a field keeps the earlier entry\'s value', () => {
+  const pick = loadPickSiteFix();
+  const fixes = [
+    {host: /example\.com$/, maxRun: 3, perWord: true},
+    {host: /example\.com$/, css: 'c {}', maxRun: undefined, perWord: undefined}
+  ];
+  assert.deepEqual({...pick(fixes, 'example.com')}, {maxRun: 3, perWord: true, css: 'c {}'});
+});
