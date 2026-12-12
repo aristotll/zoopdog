@@ -2,8 +2,8 @@
 // word.
 // A fragment, not a standalone script: scripts/build-popupdict-userscript.js concatenates it into
 // the popup userscript's single IIFE (PUBLIC_RUNTIME_SOURCES), so it shares that scope. It relies
-// on zdContainerBoundary, zdIsWordChar and zdNextTextNode (zd-words.js). Moved verbatim out of
-// popupdict.runtime.js; see docs/runtime-boundaries.md.
+// on zdWordSpans (zd-words.js), the word walk it shares with the website's highlighter.js. Moved out
+// of popupdict.runtime.js; see docs/runtime-boundaries.md.
 
   function Highlighter() {
     this.highlights = [];
@@ -41,69 +41,12 @@
     this.node = node;
     this.begin = begin;
 
-    var boundary = zdContainerBoundary(node);
-    var ranges = [];
-    var words = 0;
-    var prevChar = '';
-    var curNode = node;
-    var curBegin = begin;
-
-    // A match can straddle more than one <ruby>-wrapped word (see zd-words.js), so keep
-    // building ranges into whatever text node follows once this one runs out, rather than
-    // stopping at this node's own end.
-    while (curNode && words < howManyWords) {
-      var data = curNode.data;
-      var i;
-      for (i = curBegin; i < data.length; i++) {
-        if (/\s/.test(data[i])) {
-          if (prevChar && zdIsWordChar(prevChar)) {
-            words++;
-          }
-        } else if (!zdIsWordChar(data[i])) {
-          break;
-        }
-
-        if (words === howManyWords) {
-          break;
-        }
-
-        prevChar = data[i];
-      }
-
-      if (i === curBegin) {
-        break;
-      }
-
-      var rangeBegin = curBegin;
-      if (/\s/.test(data[rangeBegin])) {
-        rangeBegin++;
-      }
-      if (rangeBegin < i) {
-        var range = new Range();
-        range.setStart(curNode, rangeBegin);
-        range.setEnd(curNode, i);
-        ranges.push(range);
-      }
-
-      if (words >= howManyWords || i < data.length) {
-        break;
-      }
-
-      var nextNode = zdNextTextNode(curNode, boundary);
-      if (!nextNode) {
-        break;
-      }
-      if (prevChar && zdIsWordChar(prevChar)) {
-        // The node boundary itself stands in for the space between words.
-        words++;
-        prevChar = '';
-        if (words === howManyWords) {
-          break;
-        }
-      }
-      curNode = nextNode;
-      curBegin = 0;
-    }
+    var ranges = zdWordSpans(node, begin, howManyWords).map(function(span) {
+      var range = new Range();
+      range.setStart(span.node, span.start);
+      range.setEnd(span.node, span.end);
+      return range;
+    });
 
     if (!ranges.length) {
       return true;

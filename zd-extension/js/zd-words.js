@@ -430,6 +430,63 @@ function zdGatherFollowingContext(fromNode) {
   return text;
 }
 
+// The text a highlight of `howManyWords` words from offset `begin` of text node `node` covers, as
+// `{node, start, end}` spans, one per text node, in reading order; empty when there is nothing to
+// paint. Counting stops at punctuation. A match can straddle more than one <ruby>-wrapped word, so
+// once a node runs out the walk carries on into the next text node inside the same container
+// (zdContainerBoundary), the node boundary standing in for the space between words. Both
+// highlighters (zd-extension/js/highlighter.js, scripts/userscript/popup-highlighter.js) turn these
+// spans into Ranges.
+function zdWordSpans(node, begin, howManyWords) {
+  const boundary = zdContainerBoundary(node);
+  const spans = [];
+  let words = 0;
+  let prevChar = '';
+  let curNode = node;
+  let curBegin = begin;
+  while (curNode && words < howManyWords) {
+    const data = curNode.data;
+    let i;
+    for (i = curBegin; i < data.length; i++) {
+      if (/\s/.test(data[i])) {
+        if (prevChar && zdIsWordChar(prevChar)) {
+          words++;
+        }
+      } else if (!zdIsWordChar(data[i])) {
+        break;
+      }
+      if (words === howManyWords) {
+        break;
+      }
+      prevChar = data[i];
+    }
+    if (i === curBegin) {
+      break;
+    }
+    const start = /\s/.test(data[curBegin]) ? curBegin + 1 : curBegin;
+    if (start < i) {
+      spans.push({node: curNode, start: start, end: i});
+    }
+    if (words >= howManyWords || i < data.length) {
+      break;
+    }
+    const nextNode = zdNextTextNode(curNode, boundary);
+    if (!nextNode) {
+      break;
+    }
+    if (prevChar && zdIsWordChar(prevChar)) {
+      words++;
+      prevChar = '';
+      if (words === howManyWords) {
+        break;
+      }
+    }
+    curNode = nextNode;
+    curBegin = 0;
+  }
+  return spans;
+}
+
 // adapted from https://stackoverflow.com/a/30606508
 function getWordAndContext(mouse) {
   const caret = zdCaretFromPoint(mouse);
@@ -527,6 +584,7 @@ if (typeof module !== 'undefined' && module.exports) {
     zdCreateBoundaryCache,
     zdPrefillBoundaryCache,
     zdGatherFollowingContext,
+    zdWordSpans,
     getWordAndContext,
     generateCandidates,
     mouseInRects

@@ -33,54 +33,12 @@ class Highlighter {
     if (this.highlights.length) this.off()
     if (node === undefined) return true
 
-    var boundary = zdContainerBoundary(node)
-    var ranges = []
-    var words = 0,
-        prevChar = "",
-        curNode = node,
-        curBegin = begin
-
-    // A match can straddle more than one <ruby>-wrapped word (see zd-words.js), so keep
-    // building ranges into whatever text node follows once this one runs out, rather than
-    // stopping at this node's own end.
-    while (curNode && words < howManyWords) {
-      var data = curNode.data
-      var i
-      for (i = curBegin; i < data.length; i++) {
-        if (/\s/.test(data[i])) {
-          if (prevChar && zdIsWordChar(prevChar)) words++
-        } else if (!zdIsWordChar(data[i])) { // break on punctuation
-          break
-        }
-        if (words === howManyWords) {
-          break
-        }
-        prevChar = data[i]
-      }
-
-      if (i === curBegin) break
-      var rangeBegin = curBegin
-      if (/\s/.test(data[rangeBegin])) rangeBegin++
-      if (rangeBegin < i) {
-        var range = new Range()
-        range.setStart(curNode, rangeBegin)
-        range.setEnd(curNode, i)
-        ranges.push(range)
-      }
-
-      if (words >= howManyWords || i < data.length) break
-
-      var nextNode = zdNextTextNode(curNode, boundary)
-      if (!nextNode) break
-      if (prevChar && zdIsWordChar(prevChar)) {
-        // The node boundary itself stands in for the space between words.
-        words++
-        prevChar = ""
-        if (words === howManyWords) break
-      }
-      curNode = nextNode
-      curBegin = 0
-    }
+    var ranges = zdWordSpans(node, begin, howManyWords).map((span) => {
+      var range = new Range()
+      range.setStart(span.node, span.start)
+      range.setEnd(span.node, span.end)
+      return range
+    })
 
     if (!ranges.length) return true
 
@@ -119,7 +77,7 @@ class Highlighter {
 }
 
 // Present only under Node, so the class is unit-testable without a browser -- see
-// zd-words.js, which the class relies on for zdIsWordChar/zdContainerBoundary/zdNextTextNode
+// zd-words.js, which the class relies on for zdWordSpans
 // as ambient globals exactly as the extension's manifest load order provides them.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {Highlighter}

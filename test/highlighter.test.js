@@ -9,13 +9,11 @@ const vm = require('node:vm');
 const words = require('../zd-extension/js/zd-words');
 const {textNode, elementNode, linkChildren, rubyWord, rubyPageStyle} = require('./support/ruby-dom');
 
-// highlighter.js expects zdIsWordChar / zdContainerBoundary / zdNextTextNode and `Range` as
+// highlighter.js expects zdWordSpans and `Range` as
 // ambient globals -- exactly what a browser sees once the page has loaded zd-words.js first
 // (see popupdict.pug). Wiring the real functions in here, rather than re-implementing fakes
 // for them, is what keeps this test honest about what the shipped class actually calls.
-global.zdIsWordChar = words.zdIsWordChar;
-global.zdContainerBoundary = words.zdContainerBoundary;
-global.zdNextTextNode = words.zdNextTextNode;
+global.zdWordSpans = words.zdWordSpans;
 global.window = {innerWidth: 800, innerHeight: 600};
 
 // A fake Range that records the (node, offset) pair `Highlighter.on` asked for and reports back
@@ -197,8 +195,7 @@ test('the userscript highlighter fills all rects of a match once', () => {
   const source = fs.readFileSync(path.join(__dirname, '../scripts/userscript/popup-highlighter.js'), 'utf8');
   const sandbox = {
     document: fakeDocument(), window: {innerWidth: 800, innerHeight: 600}, Range: FakeRange,
-    zdIsWordChar: words.zdIsWordChar, zdContainerBoundary: words.zdContainerBoundary,
-    zdNextTextNode: words.zdNextTextNode
+    zdWordSpans: words.zdWordSpans
   };
   vm.runInNewContext(`${source}\nthis.Highlighter = Highlighter;`, sandbox);
   const start = threeWordMatch();
@@ -224,4 +221,26 @@ test('the website highlighter resizes its one canvas instead of being rebuilt', 
   const page = fs.readFileSync(path.join(__dirname, '../js/popupdict.js'), 'utf8');
   assert.equal(page.split('new Highlighter(').length - 1, 1, 'js/popupdict.js creates one Highlighter');
   assert.match(page, /highlighter\.resize\(\)/u);
+});
+
+// The walk itself, shared by both highlighters (zd-words.js): plain {node, start, end} spans.
+function spansOf(node, begin, howManyWords) {
+  return withComputedStyle(rubyPageStyle, () => words.zdWordSpans(node, begin, howManyWords))
+    .map((span) => [span.node.data, span.start, span.end]);
+}
+
+test('word spans cover the counted words of one node and stop at punctuation', () => {
+  const sentence = textNode('một câu nói, rồi');
+  linkChildren(elementNode('P'), [sentence]);
+  assert.deepEqual(spansOf(sentence, 0, 2), [['một câu nói, rồi', 0, 7]]);
+  assert.deepEqual(spansOf(sentence, 3, 2), [['một câu nói, rồi', 4, 11]], 'a leading space is not painted');
+  assert.deepEqual(spansOf(sentence, 4, 5), [['một câu nói, rồi', 4, 11]], 'the comma ends the match early');
+  assert.deepEqual(spansOf(sentence, 11, 1), [], 'nothing to paint from a punctuation mark');
+});
+
+test('word spans carry on into the next <ruby> word, one span per text node', () => {
+  const start = threeWordMatch();
+  assert.deepEqual(spansOf(start, 0, 2), [['một', 0, 3], ['câu', 0, 3]]);
+  assert.deepEqual(spansOf(start, 0, 3), [['một', 0, 3], ['câu', 0, 3], ['nói', 0, 3]]);
+  assert.deepEqual(spansOf(start, 1, 1), [['một', 1, 3]]);
 });
