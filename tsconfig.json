@@ -51,6 +51,7 @@
     "scripts/build-realwords-lexicon.js",
     "scripts/merge-mdx-nom-into-vnedict2.js",
     "scripts/minify-userscripts.js",
+    "scripts/quality-metrics.js",
     "scripts/release-inputs.js"
   ]
 }

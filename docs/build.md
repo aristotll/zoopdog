@@ -36,6 +36,11 @@ direct command below is useful during development, but may use or refresh shared
 node --test test/*.test.js
 ```
 
+`make quality-metrics` (`scripts/quality-metrics.js`, `VERBOSE=1` to list each item) prints the
+code-quality counts Z1-Z6 of the quality-pass plan
+([2026-12-12-quality-pass-plan.md](2026-12-12-quality-pass-plan.md)); pass it the root of an
+exported older revision to measure that one.
+
 ## Fast tests and browser smoke
 
 ```sh

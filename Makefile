@@ -11,7 +11,7 @@ TERM ?=
 	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts minify-userscripts \
 	rebuild-local-userscripts rebuild-cycle-local-userscripts \
 	rebuild-extension-dict rebuild-extension-vnedict-json import-chunom-standard rebuild-realwords-lexicon nom-annotate nom-popup \
-	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast browser-smoke browser-perf
+	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast quality-metrics browser-smoke browser-perf
 
 help:
 	@echo "make rebuild-nom-userscript"
@@ -35,6 +35,7 @@ help:
 	@echo "make lint              # ESLint bug rules on sources and on the built userscripts (in memory)"
 	@echo "make verify            # tests + syntax-check + type check + lint"
 	@echo "make test-fast         # tests that need no build, straight in the checkout (~15 s; not a substitute for verify)"
+	@echo "make quality-metrics   # code-quality counts Z1-Z6 of docs/2026-12-12-quality-pass-plan.md"
 	@echo "make browser-smoke    # website and built userscripts in real Chromium via Playwright (not part of verify)"
 	@echo "make browser-perf     # load time, long tasks and heap of the built userscripts in real Chromium (not part of verify; ARGS='--runs 5 --json')"
 
@@ -130,6 +131,10 @@ lint:
 # copy and no rebuild (scripts/test-fast.js). `make verify` remains the authoritative check.
 test-fast:
 	$(NODE) scripts/test-fast.js
+
+# Code-quality counts tracked by docs/2026-12-12-quality-pass-plan.md; VERBOSE=1 lists each item.
+quality-metrics:
+	$(NODE) scripts/quality-metrics.js $(if $(VERBOSE),--verbose)
 
 # Needs Playwright with Chromium (resolved from the environment, not a dependency of this repo);
 # prints "skipped" without it, REQUIRE=1 makes that a failure. Builds the gitignored runtime
