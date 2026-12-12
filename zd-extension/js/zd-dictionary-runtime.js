@@ -164,6 +164,103 @@ function classifyFailure(error, definition) {
 }
 
 /**
+ * Where a coordinator gets and keeps the dictionary (see `createCoordinator`).
+ * @typedef {object} DictionarySource
+ * @property {any} adapter
+ * @property {() => Promise<any>} fetchMetadata
+ * @property {(metadata: DictionaryMetadata) => Promise<string>} fetchDictionaryText
+ * @property {((text: string) => Promise<string>) | undefined} [digest]
+ * @property {(state: DictionaryReadiness) => void} onState
+ */
+
+// A failed step leaves the installed dictionary in use when it is still whole, else nothing.
+/** @param {any} installed @param {RuntimeError} failure */
+function fallbackResult(installed, failure) {
+  const state = installedStateIsUsable(installed) ? STATES.READY_STALE : STATES.UNAVAILABLE;
+  return resultFor(state, installed && installed.metadata, null, failure);
+}
+
+// Fetches and checks the dictionary the metadata names, verifying its digest; throws a RuntimeError.
+/** @param {DictionarySource} source @param {DictionaryMetadata} metadata @param {string} dictionaryText */
+async function verifiedEntries({digest}, metadata, dictionaryText) {
+  const entries = parseDictionary(dictionaryText, metadata);
+  if (!metadata.payload && typeof digest !== 'function') {
+    throw runtimeError(ERRORS.DIGEST_UNAVAILABLE, 'Cannot verify a mutable legacy dictionary without SHA-256');
+  }
+  if (typeof digest === 'function') {
+    const actualRevision = await digest(dictionaryText);
+    if (actualRevision !== metadata.revision) {
+      throw runtimeError(ERRORS.DIGEST_MISMATCH, 'Runtime dictionary digest does not match metadata');
+    }
+    return {entries, verification: 'sha256'};
+  }
+  return {entries, verification: 'shape-and-count'};
+}
+
+// One refresh: compare the installed revision with the published one and replace the rows when they
+// differ (or when forced). Every outcome is reported to `onState` and returned; nothing throws.
+/**
+ * @param {DictionarySource} source @param {boolean} force @param {any} [metadataOverride] @param {boolean} [retriedLegacy]
+ * @returns {Promise<DictionaryReadiness>}
+ */
+async function refreshDictionary(source, force, metadataOverride, retriedLegacy = false) {
+  const {adapter, fetchMetadata, fetchDictionaryText, onState} = source;
+  const report = (/** @type {DictionaryReadiness} */ result) => {
+    onState(result);
+    return result;
+  };
+  let installed = null;
+  try {
+    installed = await adapter.readState();
+  } catch (_error) {
+    installed = null;
+  }
+
+  let metadata;
+  try {
+    metadata = validateMetadata(metadataOverride || await fetchMetadata());
+  } catch (error) {
+    return report(fallbackResult(installed, classifyFailure(error, ERRORS.METADATA_FETCH)));
+  }
+
+  if (!force && installedStateIsUsable(installed)
+      && installed.metadata.revision === metadata.revision
+      && installed.metadata.schemaVersion === metadata.schemaVersion) {
+    return report(resultFor(STATES.READY_CURRENT, metadata, 'revision'));
+  }
+
+  let dictionaryText;
+  try {
+    dictionaryText = await fetchDictionaryText(metadata);
+  } catch (error) {
+    return report(fallbackResult(installed, classifyFailure(error, ERRORS.PAYLOAD_FETCH)));
+  }
+
+  let verified;
+  try {
+    verified = await verifiedEntries(source, metadata, dictionaryText);
+  } catch (error) {
+    // Legacy metadata names a mutable payload. If publication switched generations
+    // between the two reads, retry once only after observing a different pointer.
+    if (!metadata.payload && !retriedLegacy) {
+      try {
+        const latest = validateMetadata(await fetchMetadata());
+        if (latest.revision !== metadata.revision) return refreshDictionary(source, force, latest, true);
+      } catch (_retryError) { /* retain the original validation failure */ }
+    }
+    return report(fallbackResult(installed, classifyFailure(error, ERRORS.PAYLOAD_INVALID)));
+  }
+
+  try {
+    await adapter.replace(verified.entries, metadata);
+  } catch (error) {
+    return report(fallbackResult(installed, classifyFailure(error, ERRORS.TRANSACTION_FAILED)));
+  }
+
+  return report(resultFor(STATES.READY_REFRESHED, metadata, verified.verification));
+}
+
+/**
  * @param {object} options
  * @param {any} options.adapter
  * @param {() => Promise<any>} options.fetchMetadata
@@ -175,102 +272,16 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
   if (!adapter || typeof adapter.readState !== 'function' || typeof adapter.replace !== 'function') {
     throw new TypeError('Dictionary coordinator requires a database adapter');
   }
+  /** @type {DictionarySource} */
+  const source = {adapter, fetchMetadata, fetchDictionaryText, digest, onState};
   /** @type {{promise: Promise<DictionaryReadiness>, forced: boolean} | null} */
   let current = null;
   /** @type {Promise<DictionaryReadiness> | null} */
   let queuedForce = null;
 
-  /** @param {boolean} force @param {any} [metadataOverride] @param {boolean} [retriedLegacy] @returns {Promise<DictionaryReadiness>} */
-  async function run(force, metadataOverride, retriedLegacy = false) {
-    let installed = null;
-    try {
-      installed = await adapter.readState();
-    } catch (_error) {
-      installed = null;
-    }
-
-    let metadata;
-    try {
-      metadata = validateMetadata(metadataOverride || await fetchMetadata());
-    } catch (error) {
-      const failure = error instanceof RuntimeError
-        ? error
-        : classifyFailure(error, ERRORS.METADATA_FETCH);
-      const state = installedStateIsUsable(installed) ? STATES.READY_STALE : STATES.UNAVAILABLE;
-      const result = resultFor(state, installed && installed.metadata, null, failure);
-      onState(result);
-      return result;
-    }
-
-    if (!force && installedStateIsUsable(installed)
-        && installed.metadata.revision === metadata.revision
-        && installed.metadata.schemaVersion === metadata.schemaVersion) {
-      const result = resultFor(STATES.READY_CURRENT, metadata, 'revision');
-      onState(result);
-      return result;
-    }
-
-    let dictionaryText;
-    try {
-      dictionaryText = await fetchDictionaryText(metadata);
-    } catch (error) {
-      const failure = classifyFailure(error, ERRORS.PAYLOAD_FETCH);
-      const state = installedStateIsUsable(installed) ? STATES.READY_STALE : STATES.UNAVAILABLE;
-      const result = resultFor(state, installed && installed.metadata, null, failure);
-      onState(result);
-      return result;
-    }
-
-    let entries;
-    let verification = 'shape-and-count';
-    try {
-      entries = parseDictionary(dictionaryText, metadata);
-      if (!metadata.payload && typeof digest !== 'function') {
-        throw runtimeError(ERRORS.DIGEST_UNAVAILABLE, 'Cannot verify a mutable legacy dictionary without SHA-256');
-      }
-      if (typeof digest === 'function') {
-        const actualRevision = await digest(dictionaryText);
-        if (actualRevision !== metadata.revision) {
-          throw runtimeError(ERRORS.DIGEST_MISMATCH, 'Runtime dictionary digest does not match metadata');
-        }
-        verification = 'sha256';
-      }
-    } catch (error) {
-      // Legacy metadata names a mutable payload. If publication switched generations
-      // between the two reads, retry once only after observing a different pointer.
-      if (!metadata.payload && !retriedLegacy) {
-        try {
-          const latest = validateMetadata(await fetchMetadata());
-          if (latest.revision !== metadata.revision) return run(force, latest, true);
-        } catch (_retryError) { /* retain the original validation failure */ }
-      }
-      const failure = error instanceof RuntimeError
-        ? error
-        : classifyFailure(error, ERRORS.PAYLOAD_INVALID);
-      const state = installedStateIsUsable(installed) ? STATES.READY_STALE : STATES.UNAVAILABLE;
-      const result = resultFor(state, installed && installed.metadata, null, failure);
-      onState(result);
-      return result;
-    }
-
-    try {
-      await adapter.replace(entries, metadata);
-    } catch (error) {
-      const failure = classifyFailure(error, ERRORS.TRANSACTION_FAILED);
-      const state = installedStateIsUsable(installed) ? STATES.READY_STALE : STATES.UNAVAILABLE;
-      const result = resultFor(state, installed && installed.metadata, null, failure);
-      onState(result);
-      return result;
-    }
-
-    const result = resultFor(STATES.READY_REFRESHED, metadata, verification);
-    onState(result);
-    return result;
-  }
-
   /** @param {boolean} force */
   function startRun(force) {
-    const promise = run(force);
+    const promise = refreshDictionary(source, force);
     current = {promise, forced: force};
     promise.finally(() => {
       if (current && current.promise === promise) current = null;
