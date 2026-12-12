@@ -1,4 +1,7 @@
-const wordUnitsRegex = /[a-zđaáàảạãâấầẩậẫăắằẳặẵeéèẻẹẽêếềểệễiíìỉịĩoóòỏọõôốồổộỗơớờởợỡuúùủụũưứừửựữyýỳỷỵỹ]+|\d+(\.\d{1,2})?|\S|\n/gi
+// `u`: a token is a code point, so an astral character (emoji, CJK Extension B) stays whole
+// instead of two lone surrogates. A combining mark stays with the character before it; input is
+// NFC-normalized first, so only marks with no precomposed form (x̃) are left to keep.
+const wordUnitsRegex = /(?:[a-zđaáàảạãâấầẩậẫăắằẳặẵeéèẻẹẽêếềểệễiíìỉịĩoóòỏọõôốồổộỗơớờởợỡuúùủụũưứừửựữyýỳỷỵỹ]\p{M}*)+|\d+(\.\d{1,2})?|\S\p{M}*|\n/giu
 
 const dialects = ["hanoi", "quangnam", "saigon"]
 

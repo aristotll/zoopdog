@@ -199,3 +199,26 @@ test('homophone results remain well typed for numbers and unsupported input', ()
     for (const dialect of DIALECTS) assert.ok(Array.isArray(result[dialect]) || typeof result[dialect] === 'number');
   }
 });
+
+// The tokenizer cut text into UTF-16 code units: an astral character (an emoji, or CJK Extension B,
+// where many Chu Nom characters live) came out as two lone surrogates with a space between them, and
+// a combining mark with no precomposed form lost its base. Both render as garbage on the page.
+test('pronunciation keeps astral characters and combining marks whole', () => {
+  const loneSurrogate = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+  for (const input of ['😀 ba', '𠀀', 'ba 𡨸 nôm', 'x̃ ba', 'a⃝']) {
+    const guide = core.pronunciationGuide(input);
+    for (const dialect of DIALECTS) {
+      for (const style of ['ipa', 'zd']) {
+        const text = guide[dialect][style];
+        assert.doesNotMatch(text, loneSurrogate, `${JSON.stringify(input)} ${dialect}.${style}`);
+      }
+    }
+  }
+  const tokens = (input) => core.pronunciationGuide(input).hanoi.ipa.trim().split(/\s+/);
+  assert.deepEqual(tokens('😀'), ['😀']);
+  assert.deepEqual(tokens('𠀀'), ['𠀀']);
+  assert.deepEqual(tokens('x̃'), ['x̃']);
+  assert.deepEqual(tokens('a⃝'), ['a⃝']);
+  // Vietnamese words still split and convert as before.
+  assert.deepEqual(tokens('😀 ba'), ['😀', 'ʔɓaː˧']);
+});
