@@ -189,3 +189,58 @@ Notes on the numbers:
 Done: Round 1 items 1-5, Round 2 items 6-11, Round 3 items 12-14 and the round 3 list above.
 Left, and why, is under "Round 3: chosen after a fresh review": the IIFE-wrapper "functions",
 `cjk-ruby.runtime.js` and `dictionary-identity.js`, and the deliberate empty catches.
+
+### Round 4 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 3 | After round 4 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 48 of 95 | 36 of 102 | 43.8% |
+| Z2 | Functions over 80 lines | 30 | 28 | 26 | 13.3% |
+| Z3 | Source files over 600 LOC | 4 | 2 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 59.7% (50.3% after round 3); no metric got worse.
+
+Notes on the numbers:
+
+- Z6: `make quality-metrics` now leaves `docs/` out of the reference scan, so it prints the honest
+  7 (round 3's table already used 7; the script printed 0).
+- Z1: 21 files joined `tsconfig.json` (two were already checked through the modules that require
+  them, so 19 newly count): the six new cjk-ruby fragments (with
+  `cjk-ruby-runtime.d.ts` for the names they share with the runtime), `sense-redundancy.js`, the
+  three dictionary builders and their two order layers, the release, publish and site scripts,
+  `lint-userscripts.js`, `nom-inspect.js`, `watch-local-userscripts.js`, `extract-mdx-nom-data.js`,
+  `build-cjk-ruby-userscript.js` and `eslint.config.js`. Seven of them are new files from the
+  splits, so the total grew to 102.
+- Z2: `groupEntries` (its per-sense folding is now `addSense` / `pickRicherSense`; grouping the
+  83085 real rows gives byte-identical output) and `release-userscripts.js` `main` (asset
+  collection moved out).
+- Z3: `cjk-ruby.runtime.js` (1488 -> 502) is split into six fragments the builder inlines at
+  `__ZOOPDOG_*__` placeholders, pinned by characterization tests written first; both variants
+  minify to byte-identical output before and after. `dictionary-identity.js` (804 -> 335) moved its
+  sense-folding rules to `scripts/lib/sense-redundancy.js`.
+- Z7: one new defect found and fixed with a test that failed first: `extract-mdx-nom-data.js` cut
+  the raw key's length off the definition after matching the whitespace-collapsed key, losing the
+  first CJK character. Two more `map(cleanText)` index-as-options calls became arrows (harmless).
+
+Realistic ceilings, and why the rest stays:
+
+- Z1 (about 20 left, ~69%): the rest are DOM-heavy runtimes and popup fragments that share one
+  IIFE scope and need a declaration file each, plus dev-only tools (`browser-smoke.js`,
+  `browser-perf.js`, `bench-nom.js`, `check-openspec-lifecycle.js`).
+- Z2 (about 20 left, ~33%): 13 of the 26 are the IIFE wrappers and factories whose closures hold
+  shared state (`zdCreateNomMatcher`, the runtimes, `zd-pron-core.js`); splitting them would only
+  thread that state through parameters. The rest are DOM builders with few real seams.
+- Z4 (~7-15%): every remaining empty catch is a deliberate best-effort path (blocked storage, no
+  menu in the userscript manager, cross-origin frames, one odd search result) and says so.
+- Z5 (50%): `VARIANTS` / `buildUserscript` are per-builder conventions with different bodies,
+  `isCjkDefinition` / `addStyle` differ between builder and runtime, and merging `parseCsv` would
+  apply the shard parser's strict three-column check to book-translator's loanword CSV.
+- Z6 (63%): the seven exports are shared schema and shard constants mirrored by book-translator.
+
+Realistic repo ceiling without cosmetic changes: about 65-68%. 80% would need either counting
+tricks on Z4/Z6 or rewriting the runtimes' IIFE structure.
