@@ -830,6 +830,24 @@ test('the search icon asks the server to open the tabs (CDP, same profile) and o
   assert.doesNotMatch(body, /google\.com\/search/);
 });
 
+test('the search fallback opens only http(s) links from the reader server', async () => {
+  const {context} = createHarness((options) => {
+    options.onload({status: 200, responseText: JSON.stringify({opened: 0, urls: [
+      {url: 'https://www.google.com/search?q=ba'},
+      {url: 'javascript:alert(document.cookie)'},
+      {url: 'JavaScript:alert(1)'},
+      {url: 'data:text/html,<script>alert(1)</script>'},
+      {url: 'http://127.0.0.1:8770/control'},
+      {url: 'not a url'},
+      {}
+    ]})});
+  });
+  const opened = [];
+  context.window = {location: {href: 'https://example.com/page'}, open: (url) => { opened.push(url); }};
+  await context.zooOpenGoogleSearch('ba');
+  assert.deepEqual(opened, ['https://www.google.com/search?q=ba', 'http://127.0.0.1:8770/control']);
+});
+
 function onEngine(context, hostname, pathname) {
   context.ZOO_ENGINE = context.zooSearchEngineFor({hostname, pathname});
   assert.ok(context.ZOO_ENGINE, hostname);
