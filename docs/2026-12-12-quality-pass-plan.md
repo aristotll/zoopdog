@@ -139,6 +139,52 @@ Recorded, not fixed (owner's call or out of scope):
 `--dry-run` stamping `dist/` and writing the manifest was checked and is documented behaviour
 (`docs/build.md`), not a defect.
 
+### Round 6: the parts round 5 did not read (review 2026-12-12)
+
+Round 5 read the Makefile inspect targets, the OpenSpec archive, the release and minify writes, the
+pronunciation tokenizer, the `-local` modals, AI search hand-off and search fallback, the popup
+frame's `MessageChannel` protocol, the shift relay, every userscript HTML sink, and scanned for
+`child_process` / `eval` / secrets. This round read what that left:
+
+- Dictionary data builders: `build-extension-dictionary.js`, `build-extension-vnedict-json.js`,
+  `lib/nom-merge.js`, `lib/sources.js`, `extract-mdx-nom-data.js`, `merge-mdx-nom-into-vnedict2.js`,
+  `import-chunom-standard.js` with `lib/chunom-standard.js`, `build-realwords-lexicon.js`,
+  `user-nom-entries.js`, `user-nom-order.js`, and the shard store (`lib/nom-entries-store.js`,
+  `lib/nom-entries-csv.js`, `lib/shard-path.js`).
+- Website scripts: `js/popupdict.js`, `js/zd-pron.js`, `zd-extension/js/zd-pronguide.js`, `frame.js`,
+  `showframe.js`, `zd-dictionary-runtime.js`, and the shared `zd-words.js`. There is no extension
+  background or content script any more (round 5), so nothing else receives messages.
+- Userscript runtimes other than cjk-ruby: `nom-ruby-scan.js`, `nom-ruby-lifecycle.js`, the popup's
+  `popup-nom-review.js`, and the `-local` transport and notes stream (`local-server.js`,
+  `local-requests.js`).
+- Dev tooling: `watch-local-userscripts.js`, `build-site.js`.
+
+Checked and fine: no global regex is used with `.test` / `.exec`; the NOM_MAP and popup dictionary
+lookups go through `hasOwnProperty`; the runtime metadata `payload` is pinned to
+`vnedict.<revision>.json` before it becomes a path; the NDJSON stream from book-translator always
+ends its lines; the watcher's builders read their inputs inside `main`, so a cached `require` never
+serves stale data.
+
+Found, ranked by severity (fixed ones each get a test that fails first):
+
+| Sev. | Finding | Plan |
+|---|---|---|
+| Low-Medium | Website demo: the phrase length to look up comes from the matching headword with the most *characters*, not the most words, so a longer phrase is never tried: for 68 first words of the real dictionary ("do sức ép từ thị trường" loses to "do Trung Quốc kiểm soát"). | Fix: take the most words (`zdMostWords` in `zd-words.js`). |
+| Low-Medium | `getWordAndContext` ends the clause at a no-break space or newline inside one text node, while the walk into the following nodes treats any whitespace as a space. Pages that put `&nbsp;` between words (common CMS output) never get a multi-word lookup; affects the website, the popup userscript and the `-local` server lookup. | Fix: one whitespace rule for both walks. |
+| Low | Shard store: `upsertEntries` indexes a shard's rows by normalized key, so when a hand edit left two rows with the same key (`Hà Nội` / `hà nội`), any upsert into that shard silently drops one of them. The readers merge both, so the loss shows only after the write. | Fix: fold such rows (in the order the readers already show them) instead of dropping one. |
+| Low | `user_nom_order.jsonc` / a shard row listing the same variant twice: the hoist synthesizes the missing variant twice (a duplicated candidate) and ranks by the variant's *last* mention. | Fix: first mention ranks, one row per variant. |
+| Low (privacy) | The public popup build renders the offline Nom-review queue (flagged words with their sentence from the page) into the DOM of any page at path `/control` on localhost, a private IP or a `.local` host, and its Export button POSTs the queue to that origin. Any LAN device's or local dev server's `/control` page can read it. | Recorded: owner's call between checking the reader's port (8770 is book-translator's default, but `--port` can change it) and a closed shadow root for the panel; either changes how the panel is found. |
+| Info | `build-nom-userscript.js` sorts NOM_MAP keys with `localeCompare('vi-VN')`, which depends on the Node build's ICU data (the reason the shard writer uses code-point order); two machines can embed the same map in different key order and bump the version for nothing. | Recorded: switching to code-point order changes every released userscript's bytes once; the owner decides when. |
+| Info | The pronunciation core passes a non-Vietnamese token through as raw HTML; it is safe only because the tokenizer always spaces out `<` and `&` (no tag or entity can form). Inputs are the user's own text and dictionary headwords. | Test added that pins this. |
+
+Metrics: `zd-words.js` (the shared word walk, 590 lines) joins the type check (Z1); the dictionary
+coordinator's single refresh run moves out of `createCoordinator`, with its four identical
+"fall back to the installed dictionary" tails made one helper (Z2). The long DOM builders and IIFE
+wrappers stay, for the reasons under round 4.
+
+Left alone on purpose: round 5's open design items (page scripts driving the shard-store forms, the
+`#zoopdog_search` nonce, the shift relay origin).
+
 ## Cross-repo rule
 
 Local mode is a two-repo feature. None of these items change an endpoint,
