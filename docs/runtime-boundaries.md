@@ -52,6 +52,8 @@ dictionary builders `build-extension-vnedict-json.js`, `build-nom-userscript.js`
 `eslint.config.js` (the entry shapes of `dictionary-identity.js`, `nom-entries-store.js` and `release-manifest.js` are
 `@typedef`s in those files). It checks the existing
 JavaScript without transpiling or adding a runtime dependency; `make verify` runs the same check.
-The DOM-heavy runtimes (and `overlay-labels.js` / `zd-words.js`, ~40 untyped DOM parameters each)
+`zd-extension/js/zd-words.js` is listed too (its DOM parameters typed with JSDoc `@typedef`s), and
+the popup's Shift relay moved out of it into `scripts/userscript/popup-shift-relay.js`, a typed
+fragment only the popup userscript inlines. The other DOM-heavy runtimes (and `overlay-labels.js`)
 are not listed yet; add a module to the `files` array once it passes
 without `@ts-nocheck`.

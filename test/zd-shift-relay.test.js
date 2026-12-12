@@ -3,7 +3,14 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const {zdCreateShiftRelay} = require('../zd-extension/js/zd-words');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+// A fragment of the popup userscript's IIFE (plain top-level declarations), loaded the way the
+// build inlines it.
+const context = vm.createContext({Math, Date, Set});
+vm.runInContext(fs.readFileSync(require.resolve('../scripts/userscript/popup-shift-relay.js'), 'utf8'), context);
+const {zdCreateShiftRelay} = context;
 
 // A window tree whose postMessage delivers synchronously, like the message events of one page.
 function fakeWindow(parent) {

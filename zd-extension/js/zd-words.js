@@ -15,6 +15,19 @@
 // getWordAndContext mid-syllable and the lookup sees "vu".
 const ZD_WORD_CHAR_RE = /[-ÐA-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụúủứừửữựỳýỵỷỹ\u0300-\u036f]/u;
 
+/**
+ * A pointer position: client coordinates, and page coordinates where the caller has them.
+ * @typedef {{x: number, y: number, pageX?: number, pageY?: number}} ZdPoint
+ */
+/** @typedef {{left: number, right: number, top: number, bottom: number}} ZdRect */
+/** Where the caret APIs put the point; `atPoint` when the text node was found by containment. @typedef {{node: Text, offset: number, atPoint?: boolean}} ZdCaret */
+/** The two computed values the boundary climb reads. @typedef {{display: string, flexDirection: string}} ZdBoundaryStyle */
+/**
+ * One scan job's boundary cache (zdCreateBoundaryCache).
+ * @typedef {{style: Map<Element, ZdBoundaryStyle | null>, boundary: Map<Element, Node | null>, pendingRoots: Node[] | null}} ZdBoundaryCache
+ */
+
+/** @param {string | undefined} ch */
 function zdIsWordChar(ch) {
   return !!ch && ZD_WORD_CHAR_RE.test(ch);
 }
@@ -35,34 +48,39 @@ const ZD_TEXT_SEARCH_MAX_LEVELS = 4;
 //
 // Subtrees whose own box misses the point are skipped, so this costs a walk
 // down one branch rather than over the whole container.
+/** @param {Node | null} root @param {number} x @param {number} y @returns {Text | null} */
 function zdTextNodeAtPoint(root, x, y) {
   if (!root || typeof document === 'undefined' || !document.createRange) {
     return null;
   }
+  /** @type {Text | null} */
   let found = null;
 
+  /** @param {Node} node */
   function visit(node) {
     if (found) {
       return;
     }
     if (node.nodeType === 3) {
-      if (!node.data || !node.data.trim()) {
+      const text = /** @type {Text} */ (node);
+      if (!text.data || !text.data.trim()) {
         return;
       }
       const range = document.createRange();
-      range.selectNodeContents(node);
+      range.selectNodeContents(text);
       const rects = range.getClientRects();
       for (let i = 0; i < rects.length; i++) {
         const rect = rects[i];
         if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
-          found = node;
+          found = text;
           return;
         }
       }
       return;
     }
-    if (node.nodeType === 1 && typeof node.getBoundingClientRect === 'function') {
-      const box = node.getBoundingClientRect();
+    const element = /** @type {Element} */ (node);
+    if (node.nodeType === 1 && typeof element.getBoundingClientRect === 'function') {
+      const box = element.getBoundingClientRect();
       if (box.width && box.height &&
           (x < box.left || x > box.right || y < box.top || y > box.bottom)) {
         return;
@@ -71,8 +89,8 @@ function zdTextNodeAtPoint(root, x, y) {
     // A caption or translation overlay widget (Eudict, Immersive Translate) renders its actual
     // text inside its own open shadow root to keep the host page's CSS out -- real, painted
     // content that childNodes never includes, so a plain tree walk finds nothing there at all.
-    if (node.shadowRoot) {
-      visit(node.shadowRoot);
+    if (element.shadowRoot) {
+      visit(element.shadowRoot);
       if (found) {
         return;
       }
@@ -105,6 +123,7 @@ function zdTextNodeAtPoint(root, x, y) {
 // overlay finds the card's title, or nothing, never the line being hovered.
 // So the search widens outward from the named element until it reaches an
 // ancestor that holds the text actually under the pointer.
+/** @param {Node | null} container @param {number} x @param {number} y @returns {Text | null} */
 function zdRecoverTextNode(container, x, y) {
   let node = container;
   for (let level = 0; node && level <= ZD_TEXT_SEARCH_MAX_LEVELS; level++) {
@@ -126,6 +145,7 @@ function zdRecoverTextNode(container, x, y) {
 // the real text regardless of which subtree the overlay lives in; zdTextNodeAtPoint's own
 // bounding-box pruning (skip a subtree whose box excludes the point) keeps this a bounded walk
 // of the handful of elements actually painted at that pixel, not the whole DOM.
+/** @param {number} x @param {number} y */
 function zdRecoverTextNodeFromWholePage(x, y) {
   if (typeof document === 'undefined' || !document.body) {
     return null;
@@ -133,64 +153,9 @@ function zdRecoverTextNodeFromWholePage(x, y) {
   return zdTextNodeAtPoint(document.body, x, y);
 }
 
-// Shift pins the popup, but the key press goes to whichever window has keyboard focus while the
-// popup on screen belongs to the script instance running in the frame under the pointer (115.com
-// renders its whole file list in an iframe and keeps focus in the parent page). Every window of a
-// frame tree runs its own instance, so a press is relayed to the other instances by postMessage.
-// A nonce per press keeps a message that comes back around the tree from toggling twice.
-function zdCreateShiftRelay(win, onShift) {
-  const TYPE = 'zoopdog-shift-relay';
-  const seen = new Set();
-
-  function post(target, nonce) {
-    try {
-      target.postMessage({type: TYPE, nonce: nonce}, '*');
-    } catch (error) {
-      // A frame that is being torn down: nothing to relay to.
-    }
-  }
-
-  function relay(nonce) {
-    if (win.parent && win.parent !== win) {
-      post(win.parent, nonce);
-    }
-    for (let i = 0; i < win.frames.length; i++) {
-      post(win.frames[i], nonce);
-    }
-  }
-
-  function accept(nonce) {
-    if (seen.has(nonce)) {
-      return false;
-    }
-    seen.add(nonce);
-    if (seen.size > 64) {
-      seen.delete(seen.values().next().value);
-    }
-    return true;
-  }
-
-  win.addEventListener('message', function(event) {
-    const data = event.data;
-    if (!data || data.type !== TYPE || typeof data.nonce !== 'string' || !accept(data.nonce)) {
-      return;
-    }
-    onShift();
-    relay(data.nonce);
-  });
-
-  return {
-    press: function() {
-      const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
-      accept(nonce);
-      onShift();
-      relay(nonce);
-    }
-  };
-}
-
 // Global isFinite, not Number.isFinite: some pages (115.com) delete the ES2015 statics of
 // Number from their own realm, which is the one a userscript runs in.
+/** @param {unknown} value @returns {value is number} */
 function zdIsFiniteNumber(value) {
   return typeof value === 'number' && isFinite(value);
 }
@@ -199,7 +164,9 @@ function zdIsFiniteNumber(value) {
 // only; the website page also has page coordinates, and there are documents where the client
 // pair resolves to nothing while the page pair resolves correctly. Trying the page pair second
 // gives every consumer the fallback that previously existed on the website alone.
+/** @param {ZdPoint} mouse @returns {ZdCaret | null} */
 function zdCaretFromPoint(mouse) {
+  /** @type {[number, number][]} */
   const points = [[mouse.x, mouse.y]];
   if (zdIsFiniteNumber(mouse.pageX) && zdIsFiniteNumber(mouse.pageY) &&
       (mouse.pageX !== mouse.x || mouse.pageY !== mouse.y)) {
@@ -211,7 +178,7 @@ function zdCaretFromPoint(mouse) {
       const position = document.caretPositionFromPoint(x, y);
       if (position) {
         if (position.offsetNode && position.offsetNode.nodeType === 3) {
-          return {node: position.offsetNode, offset: position.offset};
+          return {node: /** @type {Text} */ (position.offsetNode), offset: position.offset};
         }
         const near = zdRecoverTextNode(position.offsetNode, x, y);
         if (near) {
@@ -222,7 +189,7 @@ function zdCaretFromPoint(mouse) {
       const range = document.caretRangeFromPoint(x, y);
       if (range) {
         if (range.startContainer && range.startContainer.nodeType === 3) {
-          return {node: range.startContainer, offset: range.startOffset};
+          return {node: /** @type {Text} */ (range.startContainer), offset: range.startOffset};
         }
         const near = zdRecoverTextNode(range.startContainer, x, y);
         if (near) {
@@ -247,20 +214,29 @@ function zdCaretFromPoint(mouse) {
 const ZD_CONTEXT_MAX_CHARS = 400;
 const ZD_CONTEXT_MAX_NODES = 60;
 
+/** @param {Node} node */
+function zdIsRt(node) {
+  return node.nodeType === 1 && /** @type {Element} */ (node).tagName === 'RT';
+}
+
+/** @param {Node} node @param {Node | null} boundary @returns {Node | null} */
 function zdNextNode(node, boundary) {
   if (node.firstChild) {
+    /** @type {Node | null} */
     let child = node.firstChild;
-    while (child && child.nodeType === 1 && child.tagName === 'RT') {
+    while (child && zdIsRt(child)) {
       child = child.nextSibling;
     }
     if (child) {
       return child;
     }
   }
+  /** @type {Node | null} */
   let cur = node;
   while (cur && cur !== boundary) {
+    /** @type {Node | null} */
     let sib = cur.nextSibling;
-    while (sib && sib.nodeType === 1 && sib.tagName === 'RT') {
+    while (sib && zdIsRt(sib)) {
       sib = sib.nextSibling;
     }
     if (sib) {
@@ -273,14 +249,15 @@ function zdNextNode(node, boundary) {
 
 // The next Text node after `node` in document order, bounded by `boundary` (never ascended
 // past) and blind to <rt> subtrees.
+/** @param {Node} node @param {Node | null} boundary @returns {Text | null} */
 function zdNextTextNode(node, boundary) {
   let cur = zdNextNode(node, boundary);
   // An empty text node (frameworks such as Angular leave them behind bindings) carries no
   // characters, so it is skipped rather than mistaken for the end of the word run.
-  while (cur && (cur.nodeType !== 3 || cur.data.length === 0)) {
+  while (cur && (cur.nodeType !== 3 || /** @type {Text} */ (cur).data.length === 0)) {
     cur = zdNextNode(cur, boundary);
   }
-  return cur;
+  return /** @type {Text | null} */ (cur);
 }
 
 // Computed `display` values that keep an element's content in the surrounding inline flow --
@@ -304,6 +281,7 @@ const ZD_CONTAINER_SEARCH_MAX_LEVELS = 8;
 // row is the line. Returns that row when `el` is an item of a row-direction flex container, so
 // the walk can read on into the next word's wrapper; a column container stacks its items as
 // separate lines and keeps `el` as the boundary.
+/** @param {Element} el @param {ZdBoundaryCache | undefined} cache @returns {Element | null} */
 function zdFlexRowContainer(el, cache) {
   const parent = el.parentElement;
   if (!parent || typeof getComputedStyle !== 'function') {
@@ -319,6 +297,7 @@ function zdFlexRowContainer(el, cache) {
 // Reading computed style forces a style recalculation if the page changed since the last read, and a
 // scan that inserts <ruby> between reads changes it constantly (measured on vi.wikipedia "Việt Nam":
 // 2.3 s of a 12.4 s scan, 2816 recalculations against 327 without the script).
+/** @param {Element} el @param {ZdBoundaryCache} [cache] @returns {ZdBoundaryStyle | null} */
 function zdBoundaryStyle(el, cache) {
   if (!cache) {
     return typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
@@ -342,6 +321,7 @@ function zdBoundaryStyle(el, cache) {
 // A cache lives as long as one scan job: `style` holds the values above per element, `boundary` the
 // finished answer per starting element. `roots` (optional) are prefilled at the first style read, not
 // before: most text never needs a boundary at all (the matcher only asks when a word can continue).
+/** @param {Node[]} [roots] @returns {ZdBoundaryCache} */
 function zdCreateBoundaryCache(roots) {
   return {style: new Map(), boundary: new Map(), pendingRoots: roots && roots.length ? roots : null};
 }
@@ -349,12 +329,14 @@ function zdCreateBoundaryCache(roots) {
 // Reads every element under `root` (and `root`) in one go, while the page is still unchanged, so the
 // scan that follows finds all of them cached and never forces a recalculation of its own: 55k elements
 // took 55 ms in one pass, against about 3 s of recalculations read one at a time between insertions.
+/** @param {ZdBoundaryCache} cache @param {Node} root */
 function zdPrefillBoundaryCache(cache, root) {
-  if (!cache || !root || root.nodeType !== 1 || typeof root.querySelectorAll !== 'function') {
+  const element = /** @type {Element} */ (root);
+  if (!cache || !root || root.nodeType !== 1 || typeof element.querySelectorAll !== 'function') {
     return;
   }
-  zdBoundaryStyle(root, cache);
-  const elements = root.querySelectorAll('*');
+  zdBoundaryStyle(element, cache);
+  const elements = element.querySelectorAll('*');
   for (let i = 0; i < elements.length; i++) {
     zdBoundaryStyle(elements[i], cache);
   }
@@ -367,10 +349,11 @@ function zdPrefillBoundaryCache(cache, root) {
 //
 // `cache` (zdCreateBoundaryCache) is optional: a scan passes one so a paragraph's text nodes share one
 // climb and no style is read twice; callers that omit it, such as the popup, read fresh every time.
+/** @param {Node} node @param {ZdBoundaryCache} [cache] @returns {Node | null} */
 function zdContainerBoundary(node, cache) {
-  const start = node.nodeType === 1 ? node : node.parentElement;
+  const start = node.nodeType === 1 ? /** @type {Element} */ (node) : node.parentElement;
   if (cache && start && cache.boundary.has(start)) {
-    return cache.boundary.get(start);
+    return /** @type {Node | null} */ (cache.boundary.get(start));
   }
   const boundary = zdContainerBoundaryUncached(start, cache);
   if (cache && start) {
@@ -379,6 +362,7 @@ function zdContainerBoundary(node, cache) {
   return boundary;
 }
 
+/** @param {Element | null} start @param {ZdBoundaryCache} [cache] @returns {Node | null} */
 function zdContainerBoundaryUncached(start, cache) {
   let el = start;
   let level = 0;
@@ -391,7 +375,7 @@ function zdContainerBoundaryUncached(start, cache) {
     el = el.parentElement;
     level++;
   }
-  return el || (typeof document !== 'undefined' && document.body);
+  return el || (typeof document !== 'undefined' ? document.body : null);
 }
 
 // A connecting text node between two <ruby>/<span> word wrappers is often just whitespace, and
@@ -404,6 +388,7 @@ const ZD_INTER_WORD_SPACE_RE = /\s/;
 // Continues the word/space run that ends exactly at the end of `fromNode`'s data into whatever
 // text nodes follow in reading order, stopping at the first real non-word, non-space character
 // (or the container boundary, or the safety caps above).
+/** @param {Text} fromNode */
 function zdGatherFollowingContext(fromNode) {
   const boundary = zdContainerBoundary(fromNode);
   let text = '';
@@ -437,8 +422,10 @@ function zdGatherFollowingContext(fromNode) {
 // (zdContainerBoundary), the node boundary standing in for the space between words. Both
 // highlighters (zd-extension/js/highlighter.js, scripts/userscript/popup-highlighter.js) turn these
 // spans into Ranges.
+/** @param {Text} node @param {number} begin @param {number} howManyWords */
 function zdWordSpans(node, begin, howManyWords) {
   const boundary = zdContainerBoundary(node);
+  /** @type {{node: Text, start: number, end: number}[]} */
   const spans = [];
   let words = 0;
   let prevChar = '';
@@ -488,6 +475,7 @@ function zdWordSpans(node, begin, howManyWords) {
 }
 
 // adapted from https://stackoverflow.com/a/30606508
+/** @param {ZdPoint} mouse */
 function getWordAndContext(mouse) {
   const caret = zdCaretFromPoint(mouse);
   if (!caret) {
@@ -554,8 +542,10 @@ function getWordAndContext(mouse) {
   };
 }
 
+/** @param {string} context @param {number} howManyWords */
 function generateCandidates(context, howManyWords) {
   const split = String(context || '').split(/\s+/);
+  /** @type {string[]} */
   const candidates = [];
   for (let i = 0; i < howManyWords && candidates.length < split.length; i++) {
     candidates.push(split.slice(0, i + 1).join(' ').replace(/[ĐÐ]/ug, 'đ'));
@@ -566,6 +556,7 @@ function generateCandidates(context, howManyWords) {
 // How many words the longest of `keys` (headwords, words split by single spaces) has, and at least
 // 1: how far a caller has to try `generateCandidates`. Counted in words, not characters: "do sức ép
 // từ thị trường" has more words than "do Trung Quốc kiểm soát" but fewer characters.
+/** @param {string[]} keys */
 function zdMostWords(keys) {
   let most = 1;
   for (const key of keys) {
@@ -574,6 +565,7 @@ function zdMostWords(keys) {
   return most;
 }
 
+/** @param {{x: number, y: number}} mouse @param {Iterable<ZdRect>} rects */
 function mouseInRects(mouse, rects) {
   for (const rect of rects) {
     if (rect.left <= mouse.x && mouse.x <= rect.right &&
@@ -591,7 +583,6 @@ if (typeof module !== 'undefined' && module.exports) {
     ZD_WORD_CHAR_RE,
     zdIsWordChar,
     zdCaretFromPoint,
-    zdCreateShiftRelay,
     zdNextTextNode,
     zdContainerBoundary,
     zdCreateBoundaryCache,

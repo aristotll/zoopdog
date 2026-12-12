@@ -35,6 +35,7 @@ const PUBLIC_RUNTIME_SOURCES = [
   // Shared word primitives, inlined ahead of the runtime that calls them. The popup shows no
   // auto-generated pronunciation, so the pron/chroma code is deliberately not embedded.
   'zd-extension/js/zd-words.js',
+  'scripts/userscript/popup-shift-relay.js',
   'scripts/userscript/nom-review-store.js',
   'scripts/userscript/safe-html.js',
   // Moved out of popupdict.runtime.js (docs/runtime-boundaries.md). They only declare functions

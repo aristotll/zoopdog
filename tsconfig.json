@@ -2,7 +2,7 @@
   // Type-checks the modules that need no heavy DOM typing, from their JSDoc annotations. Grow this
   // list one module at a time: a module joins only once it passes without `@ts-nocheck`.
   // Not yet covered: every runtime that is mostly DOM code (popupdict*.runtime.js, nom-ruby.runtime.js,
-  // cjk-ruby.runtime.js (its cjk-ruby-*.js fragments are covered), overlay-labels.js, zd-words.js, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
+  // cjk-ruby.runtime.js (its cjk-ruby-*.js fragments are covered), overlay-labels.js, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -27,6 +27,7 @@
     "scripts/userscript/local-ai-search.js",
     "scripts/userscript/local-explored-engines.js",
     "scripts/userscript/popup-targets.js",
+    "scripts/userscript/popup-shift-relay.js",
     // The cjk-ruby fragments share one IIFE; the .d.ts declares the runtime and userscript-manager names they read.
     "scripts/userscript/cjk-ruby-runtime.d.ts",
     "scripts/userscript/cjk-ruby-transport.js",
@@ -39,6 +40,7 @@
     "zd-extension/js/zd-popup-protocol.js",
     "zd-extension/js/zd-browser-runtime.js",
     "zd-extension/js/zd-nom-match.js",
+    "zd-extension/js/zd-words.js",
     "zd-extension/js/realwords.js",
     "zd-extension/js/zd-pron-data.js",
     "scripts/lib/chunom-standard.js",
