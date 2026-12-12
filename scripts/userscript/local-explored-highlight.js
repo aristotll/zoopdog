@@ -171,12 +171,27 @@
   var ZOO_EXPLORED_RETRY_MS = [1500, 3000, 6000, 12000, 24000];
   var ZOO_EXPLORED_REPAINT_MS = 2500;
 
+  // The cache says which result sites the reader has explored, so it lives in the manager's storage: the page's own
+  // localStorage belongs to the search engine, whose scripts can read it. The page is only the fallback without GM_*.
   function zooExploredCacheRead() {
+    if (typeof GM_getValue === 'function') {
+      zooExploredDropPageCopy();
+      try { return JSON.parse(GM_getValue(ZOO_EXPLORED_CACHE_KEY, '') || 'null'); } catch (error) { return null; }
+    }
     try { return JSON.parse(localStorage.getItem(ZOO_EXPLORED_CACHE_KEY)) || null; } catch (error) { return null; }
   }
 
+  // An older build kept the cache in the page's storage; remove that copy.
+  function zooExploredDropPageCopy() {
+    try { localStorage.removeItem(ZOO_EXPLORED_CACHE_KEY); return true; } catch (error) { return false; }
+  }
+
   function zooExploredCacheWrite(state) {
-    try { localStorage.setItem(ZOO_EXPLORED_CACHE_KEY, JSON.stringify({version: state.version, matches: state.matches})); } catch (error) { /* quota/private mode */ }
+    var raw = JSON.stringify({version: state.version, matches: state.matches});
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(ZOO_EXPLORED_CACHE_KEY, raw);
+      else localStorage.setItem(ZOO_EXPLORED_CACHE_KEY, raw);
+    } catch (error) { /* quota/private mode */ }
   }
 
   function zooStartExploredHighlight(doc, loc) {

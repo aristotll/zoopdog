@@ -619,6 +619,27 @@ test('explored highlight paints the cached answers at once, retries a failed fir
   assert.equal(JSON.parse(storage.zooExploredMatches).version, 'v2');
 });
 
+test('explored highlight keeps its cache in the manager storage, not the search engine\'s localStorage', async () => {
+  const page = {zooExploredMatches: JSON.stringify({version: 'v1', matches: {'vdict.com': {color: '#eadcff', label: 'x'}}})};
+  const manager = {};
+  const harness = createHarness((options) => {
+    const keys = JSON.parse(new URL(options.url).searchParams.get('keys'));
+    options.onload({status: 200, responseText: JSON.stringify({version: 'v1',
+      matches: keys.includes('lifestyle.zingnews.vn') ? {'lifestyle.zingnews.vn': {color: '#c8f7c5', label: 'y'}} : {}})});
+  });
+  harness.context.localStorage = {getItem: (k) => (k in page ? page[k] : null), setItem: (k, v) => { page[k] = v; },
+    removeItem: (k) => { delete page[k]; }};
+  harness.context.GM_getValue = (k, fallback) => (k in manager ? manager[k] : fallback);
+  harness.context.GM_setValue = (k, v) => { manager[k] = v; };
+  const hit = googleResult('https://lifestyle.zingnews.vn/a.html');
+  const doc = {body: null, querySelectorAll: () => [hit.anchor]};
+  assert.equal(await harness.context.zooStartExploredHighlight(doc, {hostname: 'www.google.com', pathname: '/search'}), true);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(hit.block.style.background, '#c8f7c5');
+  assert.equal('zooExploredMatches' in page, false); // the copy an older build left on the page is gone
+  assert.deepEqual(JSON.parse(manager.zooExploredMatches).matches, {'lifestyle.zingnews.vn': {color: '#c8f7c5', label: 'y'}});
+});
+
 test('local transport can run with an injected request adapter and preserves error payloads', async () => {
   const transportPath = path.join(__dirname, '..', 'scripts/userscript/local-transport.js');
   const code = fs.readFileSync(transportPath, 'utf8');
