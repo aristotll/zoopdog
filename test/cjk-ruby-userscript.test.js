@@ -440,3 +440,126 @@ test('the embedded katakana list is only katakana -> English: the src column nev
     assert.doesNotMatch(embedded, /wikipedia\.org|jisho\.org|wiktionary\.org|\bsrc\b/);
   }
 });
+
+// Characterization of the label pipeline (quality pass round 4): these pin what the built script does
+// with romaji, Google's answers, kanji readings, Jyutping and the label cache, so moving that code
+// between runtime files cannot change it unnoticed. They read the built script, not the sources.
+
+/** Evaluates the built script's code between two markers and returns `names` from it. */
+function builtSlice(from, to, names, prelude = '') {
+  const source = buildUserscript(VARIANTS[0], {});
+  const start = source.indexOf(from);
+  const end = source.indexOf(to, start);
+  assert.ok(start > 0 && end > start, `${from} ... ${to} found in order`);
+  return new Function(`${prelude}\n${source.slice(start, end)}\nreturn {${names.join(', ')}};`)();
+}
+
+test('romaji readings become katakana, and katakana falls back to romaji', () => {
+  const {romajiToKatakana, katakanaToRomaji} = builtSlice('    var KANA_ROWS', '    var GTX_HOSTS',
+    ['romajiToKatakana', 'katakanaToRomaji']);
+  const katakana = {
+    'Tōkyō': 'トーキョー', konnichiwa: 'コンニチワ', 'kan\'i': 'カンイ', kitte: 'キッテ', matcha: 'マッチャ',
+    shinbun: 'シンブン', 'Ryū-ō': 'リューオー', fyu: '', 'nǐ hǎo': '', '': '', 'Kyōto  shi': 'キョートシ', vu: 'ヴ'
+  };
+  for (const [romaji, expected] of Object.entries(katakana)) assert.equal(romajiToKatakana(romaji), expected, romaji);
+  const romaji = {
+    アップル: 'Appuru', コーヒー: 'Kōhī', チェック: 'Chekku', マッチ: 'Matchi', ジュース: 'Jūsu',
+    'ニュー・ヨーク': 'Nyū yōku', ヲタク: 'Otaku', ｱｯﾌﾟﾙ: '', abc: ''
+  };
+  for (const [word, expected] of Object.entries(romaji)) assert.equal(katakanaToRomaji(word), expected, word);
+});
+
+test('Google answers are aligned with the phrases asked, or the batch is refused', () => {
+  const separator = /var SEPARATOR = ('[^']*')/.exec(buildUserscript(VARIANTS[0], {}))[1];
+  const {ENDPOINTS} = builtSlice('    function buildQueryString', '    var endpointDownUntil', ['ENDPOINTS'],
+    `var SEPARATOR = ${separator};`);
+  assert.deepEqual(ENDPOINTS.english.map((endpoint) => endpoint.id), [
+    'gtx-en@translate.googleapis.com', 'gtx-en@translate.google.com', 'gtx-en@translate.google.cn',
+    'dict-chrome-ex@translate.google.cn'
+  ]);
+  const [gtx] = ENDPOINTS.english;
+  const url = new URL(gtx.url(['アップル', 'ゲーム ']));
+  assert.equal(url.host, 'translate.googleapis.com');
+  assert.deepEqual(Object.fromEntries(url.searchParams), {sl: 'ja', tl: 'en', dt: 't', client: 'gtx', q: 'アップル\nゲーム'});
+  assert.deepEqual(gtx.parse(['アップル', 'ゲーム'], [[['game\n', 'ゲーム\n'], ['apple ', 'アップル '], null]]), ['apple', 'game'],
+    'matched by original text');
+  assert.deepEqual(gtx.parse(['ア', 'イ'], [[['one', 'x'], ['two', 'y']]]), ['one', 'two'], 'by position when the originals were normalized');
+  assert.throws(() => gtx.parse(['ア', 'イ'], [[['one', 'x']]]), /cannot align/);
+
+  const dict = ENDPOINTS.english[3];
+  assert.equal(new URL(dict.url(['ア'])).searchParams.get('client'), 'dict-chrome-ex');
+  assert.deepEqual(dict.parse(['ア', 'イ'], ['one\n two ']), ['one', 'two']);
+  assert.deepEqual(dict.parse(['ア'], {sentences: [{orig: 'ア ', trans: ' a'}]}), ['a']);
+  assert.throws(() => dict.parse(['ア', 'イ'], ['one']), /cannot align/);
+  assert.throws(() => dict.parse(['ア'], {sentences: [{orig: 'イ', trans: 'i'}]}), /cannot align/);
+
+  const reading = ENDPOINTS.reading[0];
+  assert.equal(reading.id, 'gtx-rm@translate.googleapis.com');
+  assert.equal(new URL(reading.url(['東京', '大阪'])).searchParams.get('q'), `東京${separator.slice(1, -1)}大阪`);
+  assert.deepEqual(reading.parse(['東京', '大阪', '你好'], [[['x'], [null, null, null, 'Tōkyō | Ōsaka | nǐ hǎo']]]),
+    ['トーキョー', 'オーサカ', ''], 'a reading that is not romaji gets no label');
+  assert.deepEqual(reading.parse(['東京'], [[[null, null, 'Tokyo']]]), ['トキョ']);
+  assert.throws(() => reading.parse(['東京'], [[['x']]]), /no transliteration/);
+  assert.throws(() => reading.parse(['東京', '大阪'], [[[null, null, null, 'Tōkyō']]]), /cannot align readings/);
+});
+
+// A Japanese page whose kanji get Google's reading above and the converter's Jyutping under.
+async function japanesePage(t, {html, readings = {}, cache}, check) {
+  await withCjkPage(t, `<html lang="ja"><body>${html}</body></html>`, 'https://example.test/', async (w, start) => {
+    const asked = [];
+    w.ToJyutping = {getJyutpingList: (text) => [...text].map((c) => [c, /\p{Unified_Ideograph}/u.test(c) ? 'j' + c.codePointAt(0) % 7 : null])};
+    w.GM_xmlhttpRequest = (details) => {
+      asked.push(details.url);
+      const q = new URL(details.url).searchParams.get('q').split(' | ');
+      if (q.every((phrase) => readings[phrase])) {
+        details.onload({status: 200, responseText: JSON.stringify([[[null, null, null, q.map((phrase) => readings[phrase]).join(' | ')]]])});
+      } else details.onerror();
+    };
+    w.fetch = () => Promise.reject(new Error('offline'));
+    if (cache) w.localStorage.setItem('zoopdogCjkLabels:v1', JSON.stringify(cache));
+    start();
+    await sleep(1500);
+    await check(w, asked);
+  });
+}
+
+const stackedLabels = (w) => [...w.document.querySelectorAll('ruby.zd-cjk-stacked')].map((ruby) => ({
+  word: ruby.querySelector('.zd-cjk-inner').firstChild.textContent,
+  reading: ruby.querySelector('.zd-cjk-kana').dataset.rt,
+  jyutping: ruby.querySelector('.zd-cjk-under').dataset.rt
+}));
+
+test('Japanese kanji get the reading in katakana over the word and Jyutping under it, okurigana skipped', async (t) => {
+  await japanesePage(t, {html: '<p>東京へ行く</p>', readings: {東京: 'Tōkyō', 行く: 'iku'}}, (w, asked) => {
+    assert.deepEqual(stackedLabels(w), [
+      {word: '東京', reading: 'トーキョー', jyutping: `j${'東'.codePointAt(0) % 7} j${'京'.codePointAt(0) % 7}`},
+      {word: '行く', reading: 'イク', jyutping: `j${'行'.codePointAt(0) % 7}`}
+    ]);
+    assert.equal(asked.length, 1, 'both readings came in one request');
+    w.dispatchEvent(new w.Event('pagehide'));
+    assert.deepEqual(JSON.parse(w.localStorage.getItem('zoopdogCjkLabels:v1')),
+      [['reading:東京', 'トーキョー'], ['reading:行く', 'イク']], 'readings are kept for the next page; Jyutping is not');
+  });
+});
+
+test('a cached reading is shown without asking Google again', async (t) => {
+  await japanesePage(t, {html: '<p>東京</p>', cache: [['reading:東京', 'トーキョー'], ['jyutping:東京', 'stale'], ['reading:x', '']]}, (w, asked) => {
+    assert.equal(stackedLabels(w)[0].reading, 'トーキョー');
+    assert.notEqual(stackedLabels(w)[0].jyutping, 'stale', 'only network labels are read from the cache');
+    assert.equal(asked.length, 0);
+  });
+});
+
+test('Chinese text gets Jyutping only, and a reading request that fails leaves the error readable', async (t) => {
+  await withCjkPage(t, '<body><p id="zh">你好</p><p lang="ja" id="ja">漢字</p></body>', 'https://example.test/', async (w, start) => {
+    w.GM_xmlhttpRequest = (details) => details.onload({status: 503, responseText: ''});
+    w.fetch = () => Promise.reject(new Error('offline'));
+    start();
+    await sleep(1500);
+    const zh = w.document.querySelector('#zh ruby.zd-cjk-ruby');
+    assert.ok(!zh.classList.contains('zd-cjk-stacked'));
+    assert.equal(zh.querySelector('rt').dataset.rt, 'zik6 zik6');
+    assert.equal(w.document.querySelector('#ja .zd-cjk-kana').dataset.rt, undefined, 'no reading yet');
+    assert.match(w.document.documentElement.dataset.zoopdogCjkError, /^reading: HTTP 503; fetch: offline \(1\)$/);
+  });
+});
