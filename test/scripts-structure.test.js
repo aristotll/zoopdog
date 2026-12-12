@@ -148,7 +148,9 @@ test('builders assemble the runtime instead of inlining it', () => {
     'local-form-helpers.js', 'local-modal.js', 'local-selection-bar.js', 'local-nom-form.js',
     'local-nom-order-form.js', 'local-modal-build.js',
     // Split out of nom-ruby.runtime.js and inlined by build-nom-userscript.js at placeholders.
-    'nom-ruby-scan.js', 'nom-ruby-annotate.js', 'nom-ruby-lifecycle.js'
+    'nom-ruby-scan.js', 'nom-ruby-annotate.js', 'nom-ruby-lifecycle.js',
+    // Split out of cjk-ruby.runtime.js and inlined by build-cjk-ruby-userscript.js at placeholders.
+    ...Object.values(require('../scripts/build-cjk-ruby-userscript').FRAGMENTS)
   ]) {
     const fragment = fs.readFileSync(path.join(scriptsDir, 'userscript', name), 'utf8');
     assert.doesNotMatch(fragment, /==UserScript==/, `${name} is a fragment, not a standalone userscript`);
@@ -180,6 +182,19 @@ test('every nom-ruby fragment is inlined by the nom builder at exactly one place
     assert.equal(builder.split(`readRuntime('${name}')`).length - 1, 1, `${name} is read once by the nom builder`);
     assert.equal(runtime.split(`scripts/userscript/${name} =====`).length - 1, 1, `${name} has one slot in the runtime`);
   }
+});
+
+test('every cjk-ruby fragment is inlined by the cjk builder at exactly one placeholder', () => {
+  const {FRAGMENTS} = require('../scripts/build-cjk-ruby-userscript');
+  const runtime = fs.readFileSync(path.join(scriptsDir, 'userscript', 'cjk-ruby.runtime.js'), 'utf8');
+  const onDisk = fs.readdirSync(path.join(scriptsDir, 'userscript')).filter((name) => /^cjk-ruby-.*\.js$/.test(name));
+  assert.deepEqual(Object.values(FRAGMENTS).sort(), onDisk.sort(), 'every cjk-ruby-*.js file is a listed fragment');
+  for (const [placeholder, name] of Object.entries(FRAGMENTS)) {
+    assert.equal(runtime.split(`// ===== scripts/userscript/${name} =====\n${placeholder}\n`).length - 1, 1,
+      `${name} has one slot in the runtime, under its marker`);
+  }
+  // Placeholders the builder fills per variant stay in the runtime, where a reader of the build looks for them.
+  assert.match(runtime, /var LOCAL_SITE_RULES = __ZOOPDOG_LOCAL_SITE_RULES__;/);
 });
 
 test('runtime placeholders must be replaced exactly once', () => {

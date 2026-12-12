@@ -302,7 +302,8 @@ Userscript changes:
 
 ## CJK Ruby userscript (Jyutping + katakana)
 
-`scripts/userscript/cjk-ruby.runtime.js` is the source; `make rebuild-cjk-ruby-userscript` writes
+`scripts/userscript/cjk-ruby.runtime.js` is the source, with the `cjk-ruby-*.js` fragments it inlines
+(`docs/runtime-boundaries.md`); `make rebuild-cjk-ruby-userscript` writes
 `zoopdog-cjk-ruby.user.js` (release, minified into `dist/`) and the gitignored
 `zoopdog-cjk-ruby-local.user.js` (`… (Local)`, `file://` update URL). It replaces the separate Inject
 Jyutping and Katakana Terminator scripts, which fought over the same text: one DOM pass, one `<ruby>`

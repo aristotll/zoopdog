@@ -32,7 +32,7 @@ const GREASEMONKEY_GLOBALS = {
 // Names that exist only in some builds or only in a worker, declared explicitly instead of turning
 // no-undef off. `module` is read in the shared sources only behind a `typeof module` guard.
 const SHARED_SOURCE_GLOBALS = {module: 'readonly'};
-// cjk-ruby.runtime.js stringifies a function that runs in a Worker (importScripts, ToJyutping from
+// cjk-ruby-jyutping.js stringifies a function that runs in a Worker (importScripts, ToJyutping from
 // the library it loads), and reads the ToJyutping library global behind a `typeof` guard.
 const CJK_RUBY_GLOBALS = {importScripts: 'readonly', ToJyutping: 'readonly'};
 
