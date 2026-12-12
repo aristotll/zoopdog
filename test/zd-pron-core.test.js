@@ -222,3 +222,27 @@ test('pronunciation keeps astral characters and combining marks whole', () => {
   // Vietnamese words still split and convert as before.
   assert.deepEqual(tokens('😀 ba'), ['😀', 'ʔɓaː˧']);
 });
+
+// The `zd` output is HTML (the website and the popup frame set it as innerHTML), and a token the
+// core does not recognize as Vietnamese passes through as it was. That is safe only because the
+// tokenizer always puts a space after `<` and `&` and around other punctuation, so no tag or
+// character reference can form from the input. The pages feed it the user's own text and
+// dictionary headwords; this pins the property so a tokenizer change cannot quietly drop it.
+test('pronunciation HTML never carries markup or character references from its input', () => {
+  const hostile = [
+    '<img src=x onerror=alert(1)>', '<svg/onload=alert(1)>', 'x<b>y</b>', 'ba<script>alert(1)</script>',
+    '"><img src=x>', "'><img src=x>", 'a</div><img src=x onerror=1>', '&lt;b&gt;', '&#60;img&#62;', '&amp;ba',
+    'ba <!-- c -->', 'một<a href=javascript:1>hai</a>'
+  ];
+  for (const input of hostile) {
+    const guide = core.pronunciationGuide(input);
+    for (const dialect of DIALECTS) {
+      const html = guide[dialect].zd;
+      for (const tag of html.match(/<\S[^>]*>?/g) || []) {
+        assert.match(tag, /^<\/?(?:div|span)(?:\s+class='[\w -]*'|\s+class="[\w -]*"|\s+tone='[^'<>&]*')*>$/,
+          `${JSON.stringify(input)} ${dialect}: ${tag}`);
+      }
+      assert.doesNotMatch(html, /&\S/, `${JSON.stringify(input)} ${dialect}: no character reference`);
+    }
+  }
+});
