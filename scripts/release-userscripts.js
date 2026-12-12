@@ -15,6 +15,7 @@ const repoPaths = require('./lib/paths');
 const {METADATA_SCHEMA_VERSION} = require('./build-extension-vnedict-json');
 const {createReleaseManifest, verifyReleaseManifest, releaseManifestOptions, assertReleaseInputsUnchanged} = require('./lib/release-manifest');
 const {atomicWrite} = require('./lib/fsutil');
+const {pad2} = require('./lib/text');
 const {readUserscriptVersion, setUserscriptVersion, compareVersions, nextUserscriptVersion, versionDatestamp} = require('./lib/userscript');
 
 const KEYS = ['nomUserscript', 'popupUserscript', 'cjkRubyUserscript'];
@@ -26,9 +27,8 @@ const DICTIONARY_KEYS = ['runtimeDictionary', 'runtimeDictionaryMetadata'];
 const OPTIONAL_DATA_KEYS = ['chunomStandard'];
 
 function releaseTag(now = new Date()) {
-  const pad = (value) => String(value).padStart(2, '0');
-  return `userscripts-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
-    `-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  return `userscripts-${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}` +
+    `-${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
 }
 
 function assertVersion(version) {

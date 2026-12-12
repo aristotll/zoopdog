@@ -42,6 +42,7 @@
     "scripts/lib/nom-entries-csv.js",
     "scripts/lib/nom-merge.js",
     "scripts/lib/paths.js",
+    "scripts/lib/playwright.js",
     "scripts/lib/release-manifest.js",
     "scripts/lib/shard-path.js",
     "scripts/lib/sources.js",

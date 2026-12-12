@@ -9,16 +9,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {stripJsonComments} = require('./lib/jsonc-strip');
-const {cleanText, normalizeTerm, stableUnique} = require('./lib/text');
+const {cleanText, normalizeTerm, stableUnique, asTextArray} = require('./lib/text');
 const {allShardPaths, shardPathFor} = require('./lib/shard-path');
 const {serializeShardCsv, parseShardCsv} = require('./lib/nom-entries-csv');
 const {atomicWrite} = require('./lib/fsutil');
 const repoPaths = require('./lib/paths');
-
-function asTextArray(value) {
-  const values = Array.isArray(value) ? value : [value];
-  return values.map((item) => cleanText(item)).filter(Boolean);
-}
 
 function readOldEntries(sourcePath) {
   const payload = JSON.parse(stripJsonComments(fs.readFileSync(sourcePath, 'utf8')));

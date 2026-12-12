@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {parseArgs} = require('node:util');
 const repoPaths = require('./lib/paths');
+const {pad2} = require('./lib/text');
 
 const REQUIRED_FILES = ['proposal.md', 'design.md', 'tasks.md'];
 
@@ -68,8 +69,7 @@ function walkDirectories(dir) {
 }
 
 function todayStamp(now = new Date()) {
-  const pad = (value) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
 }
 
 // --- parsing ---------------------------------------------------------------

@@ -24,7 +24,12 @@ test('shared primitives are defined in exactly one place', () => {
     {name: 'normalizeTerm', pattern: /function\s+normalizeTerm\s*\(|const\s+normalizeTerm\s*=\s*function/},
     {name: 'stableUnique', pattern: /function\s+stableUnique\s*\(/},
     {name: 'foldAccents', pattern: /function\s+foldAccents\s*\(/},
-    {name: 'isEmbeddableTerm', pattern: /function\s+isEmbeddableTerm\s*\(/}
+    {name: 'isEmbeddableTerm', pattern: /function\s+isEmbeddableTerm\s*\(/},
+    {name: 'asTextArray', pattern: /function\s+asTextArray\s*\(/},
+    {name: 'splitCandidateText', pattern: /function\s+splitCandidateText\s*\(/},
+    {name: 'loadPlaywright', pattern: /function\s+loadPlaywright\s*\(/},
+    {name: 'GM_SHIM', pattern: /\bGM_SHIM\s*=/},
+    {name: 'date pad', pattern: /\bpad\s*=\s*\(?[^)=]*\)?\s*=>\s*String\([^)]*\)\.padStart\(2/}
   ];
 
   const offenders = [];

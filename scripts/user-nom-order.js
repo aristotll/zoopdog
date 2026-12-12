@@ -34,23 +34,11 @@
 // does not reach them either.
 
 const fs = require('fs');
-const {cleanText, normalizeTerm, exactKey} = require('./lib/text');
+const {cleanText, normalizeTerm, exactKey, asTextArray, splitCandidateText} = require('./lib/text');
 const {extractNomCandidates} = require('./lib/cjk');
 const {stripJsonComments} = require('./lib/jsonc-strip');
 
 const CANDIDATE_SEPARATOR = ' / ';
-
-function asTextArray(value) {
-  const values = Array.isArray(value) ? value : [value];
-  return values.map((item) => cleanText(item)).filter(Boolean);
-}
-
-function splitCandidateText(value) {
-  return String(value || '')
-    .split(/\s+\/\s+/)
-    .map((item) => cleanText(item))
-    .filter(Boolean);
-}
 
 function parseUserNomOrder(source, sourcePath) {
   const payload = JSON.parse(stripJsonComments(source));
@@ -250,6 +238,5 @@ module.exports = {
   orderPreferredFirst,
   hoistPreferredRows,
   applyUserNomOrderToNomMap,
-  applyUserNomOrderToDefinitions,
-  splitCandidateText
+  applyUserNomOrderToDefinitions
 };

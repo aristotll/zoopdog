@@ -43,11 +43,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const {loadPlaywright, GM_SHIM} = require('./lib/playwright');
 
 const root = path.resolve(__dirname, '..');
 const ORIGIN = 'http://perf.test';
-const GM_SHIM = 'window.GM_addStyle=function(c){var s=document.createElement("style");' +
-  's.textContent=c;document.head.appendChild(s)};';
 
 const DEFAULTS = {
   popup: path.join(root, 'zoopdog-popupdict.user.js'),
@@ -113,14 +112,6 @@ function format(value) {
 function formatSummary(summary) {
   return Object.entries(summary).map(([name, stat]) =>
     (stat ? `${name} ${format(stat.median)} (${format(stat.min)}-${format(stat.max)})` : `${name} n/a`));
-}
-
-function loadPlaywright() {
-  try {
-    return require('playwright');
-  } catch (error) {
-    return null;
-  }
 }
 
 /** Returns the userscript text, building it at its default path first when the default is missing. */

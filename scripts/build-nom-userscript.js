@@ -11,7 +11,7 @@ const {
   pinCaseSensitiveVariantsIntoNomMap,
   buildCaseSensitiveNomMap
 } = require('./user-nom-order');
-const {cleanText, normalizeTerm} = require('./lib/text');
+const {cleanText, normalizeTerm, splitCandidateText} = require('./lib/text');
 const {extractNomCandidates, isEmbeddableTerm} = require('./lib/cjk');
 const {mdxEntries, readJson} = require('./lib/sources');
 const {loadChunomLayer} = require('./chunom-standard-layer');
@@ -86,13 +86,6 @@ function buildNomLines(entries) {
     }
   }
   return lines;
-}
-
-function splitCandidateText(value) {
-  return String(value || '')
-    .split(/\s+\/\s+/)
-    .map(cleanText)
-    .filter(Boolean);
 }
 
 function mergeExtractedNomMap(nomMap, extractedPayload) {

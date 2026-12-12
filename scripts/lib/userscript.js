@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const {pad2} = require('./text');
 
 const runtimeDir = path.resolve(__dirname, '../userscript');
 
@@ -191,8 +192,7 @@ function compareVersions(left, right) {
 }
 
 function versionDatestamp(now = new Date()) {
-  const pad = (/** @type {unknown} */ value) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
+  return `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())}`;
 }
 
 // The build date is the readable stamp; a trailing counter only appears when a date is already

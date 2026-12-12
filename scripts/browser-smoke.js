@@ -17,6 +17,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const {loadPlaywright, GM_SHIM} = require('./lib/playwright');
 
 const root = path.resolve(__dirname, '..');
 const requireBrowser = process.argv.includes('--require');
@@ -30,14 +31,6 @@ const MIME = {
 // The site is served from a random local port; fonts requested by the sandboxed popup frame fail
 // CORS there (the frame has an opaque origin), which is a property of serving locally.
 const IGNORED_CONSOLE = /font|CORS|Access-Control-Allow-Origin|net::ERR_FAILED/i;
-
-function loadPlaywright() {
-  try {
-    return require('playwright');
-  } catch (error) {
-    return null;
-  }
-}
 
 function serveRepo() {
   const server = http.createServer((request, response) => {
@@ -78,10 +71,6 @@ function renderUserscripts() {
     nom: nom.buildUserscript({'xin chào': '𠸦 / 𠳒', 'bạn': '伴'}, {}, nomVariant)
   };
 }
-
-// Same shim the userscript managers provide; the scripts are otherwise loaded as plain scripts.
-const GM_SHIM = 'window.GM_addStyle=function(c){var s=document.createElement("style");' +
-  's.textContent=c;document.head.appendChild(s)};';
 
 async function main() {
   const playwright = loadPlaywright();
