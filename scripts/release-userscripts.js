@@ -108,12 +108,9 @@ function validateDictionaryPair(bytes, metadataBytes) {
   return metadata;
 }
 
-function main(argv = process.argv.slice(2)) {
-  const dryRun = argv.includes('--dry-run');
-  const gh = (/** @type {string[]} */ args) => execFileSync('gh', ['release', ...args], {
-    encoding: 'utf8', cwd: repoPaths.rootDir, maxBuffer: 50 * 1024 * 1024
-  });
-  const assets = KEYS.map((key) => {
+// The built userscripts in dist/, each with the @version it was built with.
+function collectUserscriptAssets() {
+  return KEYS.map((key) => {
     const file = repoPaths.distPath(key);
     if (!fs.existsSync(file)) {
       throw new Error(`Missing ${file}: run \`make rebuild-userscripts\` first`);
@@ -121,7 +118,12 @@ function main(argv = process.argv.slice(2)) {
     const version = readUserscriptVersion(fs.readFileSync(file, 'utf8'));
     return {file, version, bytes: fs.statSync(file).size};
   });
+}
 
+// The runtime dictionary pair, its revision-addressed payload when the metadata names one, and
+// the optional data files present in this checkout. The pair must agree before anything ships.
+/** @returns {{file: string, bytes: number}[]} */
+function collectDictionaryAssets() {
   const dictionaryAssets = DICTIONARY_KEYS.map((key) => {
     const file = repoPaths.absolute[key];
     if (!fs.existsSync(file)) {
@@ -148,6 +150,16 @@ function main(argv = process.argv.slice(2)) {
       console.warn(`Warning: ${file} is missing: this release ships no chunom.org data (run import-chunom-standard.js first if the userscripts should carry it)`);
     }
   });
+  return dictionaryAssets;
+}
+
+function main(argv = process.argv.slice(2)) {
+  const dryRun = argv.includes('--dry-run');
+  const gh = (/** @type {string[]} */ args) => execFileSync('gh', ['release', ...args], {
+    encoding: 'utf8', cwd: repoPaths.rootDir, maxBuffer: 50 * 1024 * 1024
+  });
+  const assets = collectUserscriptAssets();
+  const dictionaryAssets = collectDictionaryAssets();
 
   // The latest published files, rather than ignored local builds, are the version authority.
   // Pin a tag for both downloads and check it again immediately before publication.
