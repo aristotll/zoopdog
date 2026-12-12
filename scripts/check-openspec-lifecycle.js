@@ -10,7 +10,7 @@ const path = require('node:path');
 const {parseArgs} = require('node:util');
 const repoPaths = require('./lib/paths');
 const {pad2} = require('./lib/text');
-const {isFile, isDirectory, walkFiles, walkDirectories} = require('./lib/fsutil');
+const {atomicWrite, isFile, isDirectory, walkFiles, walkDirectories} = require('./lib/fsutil');
 
 const REQUIRED_FILES = ['proposal.md', 'design.md', 'tasks.md'];
 
@@ -425,12 +425,11 @@ function runArchive(root, plans, {dryRun}) {
   try {
     for (const {change, destination, promotions} of plans) {
       for (const {capability, delta, destination: specPath} of promotions) {
-        fs.mkdirSync(path.dirname(specPath), {recursive: true});
-        fs.writeFileSync(specPath, promoteDeltaText(
-          fs.readFileSync(delta, 'utf8'),
-          {capability, changeName: change.name}
-        ));
+        const text = promoteDeltaText(fs.readFileSync(delta, 'utf8'), {capability, changeName: change.name});
+        // Recorded before the write: the destination did not exist (batchDestinationConflicts), so
+        // a write that fails partway is undone like a finished one, directory included.
         completed.push({kind: 'promotion', specPath});
+        atomicWrite(specPath, text);
         console.log(`Promoted spec delta to ${rel(root, specPath)}`);
       }
       moveDirectory(change.dir, destination);
