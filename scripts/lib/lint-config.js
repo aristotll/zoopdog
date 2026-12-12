@@ -2,7 +2,7 @@
 
 // The bug-catching ESLint rules shared by eslint.config.js (source files) and
 // scripts/lint-userscripts.js (built userscripts). Deliberately no formatting or style rules.
-const bugRules = Object.freeze({
+const bugRules = Object.freeze(/** @type {import('eslint').Linter.RulesRecord} */ ({
   'no-undef': 'error',
   'no-redeclare': 'error',
   'no-dupe-keys': 'error',
@@ -14,6 +14,6 @@ const bugRules = Object.freeze({
   'valid-typeof': 'error',
   'no-fallthrough': 'error',
   'no-unused-vars': ['error', {args: 'none', caughtErrors: 'none'}]
-});
+}));
 
 module.exports = {bugRules};

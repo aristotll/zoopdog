@@ -1,8 +1,7 @@
 {
   // Type-checks the modules that need no heavy DOM typing, from their JSDoc annotations. Grow this
   // list one module at a time: a module joins only once it passes without `@ts-nocheck`.
-  // Not yet covered: scripts/lint-userscripts.js (it pulls in the untyped builders) and every
-  // runtime that is mostly DOM code (popupdict*.runtime.js, nom-ruby.runtime.js,
+  // Not yet covered: every runtime that is mostly DOM code (popupdict*.runtime.js, nom-ruby.runtime.js,
   // cjk-ruby.runtime.js (its cjk-ruby-*.js fragments are covered), overlay-labels.js, zd-words.js, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
   "compilerOptions": {
     "allowJs": true,
@@ -61,6 +60,14 @@
     "scripts/lib/text.js",
     "scripts/lib/userscript.js",
     "scripts/build-extension-dictionary.js",
+    "scripts/build-extension-vnedict-json.js",
+    "scripts/build-nom-userscript.js",
+    "scripts/build-popupdict-userscript.js",
+    "scripts/chunom-standard-layer.js",
+    "scripts/lint-userscripts.js",
+    "scripts/nom-inspect.js",
+    "scripts/user-nom-order.js",
+    "scripts/watch-local-userscripts.js",
     "scripts/build-realwords-lexicon.js",
     "scripts/import-chunom-standard.js",
     "scripts/merge-mdx-nom-into-vnedict2.js",

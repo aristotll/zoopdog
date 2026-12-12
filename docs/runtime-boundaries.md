@@ -43,7 +43,11 @@ files, the MetaSo source bridge, the AI-search hand-off, the search-engine table
 runtimes' shared helpers, every `scripts/lib/` module, and the small build scripts
 `build-extension-dictionary.js`, `build-realwords-lexicon.js`, `import-chunom-standard.js`,
 `merge-mdx-nom-into-vnedict2.js`, `migrate-user-nom-entries-to-shards.js`, `minify-userscripts.js`,
-`release-inputs.js`, `test-fast.js`, `test-isolated.js` and `user-nom-entries.js` (the entry shapes of `dictionary-identity.js`, `nom-entries-store.js` and `release-manifest.js` are
+`release-inputs.js`, `test-fast.js`, `test-isolated.js` and `user-nom-entries.js`, the
+dictionary builders `build-extension-vnedict-json.js`, `build-nom-userscript.js` and
+`build-popupdict-userscript.js` with their order layers `user-nom-order.js` and
+`chunom-standard-layer.js`, and `lint-userscripts.js`, `nom-inspect.js` and
+`watch-local-userscripts.js` (the entry shapes of `dictionary-identity.js`, `nom-entries-store.js` and `release-manifest.js` are
 `@typedef`s in those files). It checks the existing
 JavaScript without transpiling or adding a runtime dependency; `make verify` runs the same check.
 The DOM-heavy runtimes (and `overlay-labels.js` / `zd-words.js`, ~40 untyped DOM parameters each)

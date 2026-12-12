@@ -24,6 +24,12 @@ const {
 // per-headword rows always get a full replace rather than a mix of old and new row shapes.
 const METADATA_SCHEMA_VERSION = 2;
 
+/** @typedef {import('./lib/nom-merge').NomEntry} NomEntry */
+/** @typedef {import('./user-nom-entries').UserNomEntry} UserNomEntry */
+/** @typedef {import('./user-nom-order').NomOrderEntry} NomOrderEntry */
+/** @typedef {(target: string, content: string | NodeJS.ArrayBufferView) => void} WriteFile */
+
+/** @param {any} entry @param {number} index */
 function validateEntry(entry, index) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
     throw new TypeError(`Dictionary entry ${index} must be an object`);
@@ -50,6 +56,7 @@ function validateEntry(entry, index) {
 // chose is applied here, to `en`, rather than to a candidate list the extension never
 // builds. Every entry sharing a normalized headword is reordered; a headword with no
 // entry at all is skipped, since adding terms is the `user_nom_entries/` shard store's job.
+/** @param {NomEntry[]} entries @param {NomOrderEntry[]} orderEntries @returns {number} entries reordered */
 function applyUserNomOrderToEntries(entries, orderEntries) {
   const index = buildNomOrderIndex(orderEntries);
   if (!index.size) {
@@ -81,6 +88,7 @@ function applyUserNomOrderToEntries(entries, orderEntries) {
 // Renderings lead the entry, the way every other Chu Nom row in this dictionary does, and the
 // explanations follow the glosses vnedict2.json already carried; the order file runs after
 // this, so it still has the final say over which rendering comes first.
+/** @param {NomEntry[]} entries @param {UserNomEntry[]} userEntries @returns {number} entries added or changed */
 function mergeUserNomEntriesIntoEntries(entries, userEntries) {
   if (!userEntries.length) {
     return 0;
@@ -110,7 +118,7 @@ function mergeUserNomEntriesIntoEntries(entries, userEntries) {
       existing.en = existing.en || [];
       const before = JSON.stringify(existing.en);
       const seen = new Set(existing.en.map((item) => definitionKey(item.def, item.pos)));
-      const unseen = (values) => values
+      const unseen = (/** @type {string[]} */ values) => values
         .map((value) => ({def: value, pos: ''}))
         .filter((row) => {
           const key = definitionKey(row.def, row.pos);
@@ -141,11 +149,13 @@ function mergeUserNomEntriesIntoEntries(entries, userEntries) {
 // `entries` here are already grouped rows ({key, headwords, en}), produced by
 // `scripts/lib/dictionary-identity.js`. Kept as a separate step from grouping so callers that
 // already have grouped rows (tests, other tooling) can serialize them directly.
+/** @param {import('./lib/dictionary-identity').GroupedEntry[]} entries */
 function serializeRuntimeDictionary(entries) {
   validateGroupedEntries(entries);
   return JSON.stringify(entries);
 }
 
+/** @param {string} dictionaryBytes */
 function buildMetadata(dictionaryBytes) {
   const entries = JSON.parse(dictionaryBytes);
   if (!Array.isArray(entries)) {
@@ -163,6 +173,10 @@ function buildMetadata(dictionaryBytes) {
 // Write immutable revision-addressed bytes before switching metadata. New readers follow that
 // pointer; the legacy mutable dictionary remains for old clients, with rollback on metadata
 // write failure. Old clients can still observe the mutable file between the two renames.
+/**
+ * @param {string} dictionaryPath @param {string} dictionaryBytes @param {string} metadataPath @param {string} metadataBytes
+ * @param {{write?: WriteFile}} [options]
+ */
 function publishDictionaryAndMetadata(dictionaryPath, dictionaryBytes, metadataPath, metadataBytes, {write = atomicWrite} = {}) {
   const metadata = JSON.parse(metadataBytes);
   if (metadata.payload !== undefined) {
@@ -191,6 +205,10 @@ function publishDictionaryAndMetadata(dictionaryPath, dictionaryBytes, metadataP
   }
 }
 
+/**
+ * @param {{sourcePath?: string, dictionaryPath?: string, metadataPath?: string, collisionsPath?: string,
+ *   orderPath?: string, userNomPath?: string, chunomPath?: string, write?: WriteFile}} [options]
+ */
 function buildRuntimeDictionary({
   sourcePath = absolute.dictionary,
   dictionaryPath = absolute.runtimeDictionary,

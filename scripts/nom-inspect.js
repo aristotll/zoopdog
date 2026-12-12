@@ -20,9 +20,13 @@ const {normalizeTerm} = require('./lib/text');
 // would annotate unless the caller deliberately asks about a different mode.
 const DEFAULT_ANNOTATE_ASCII_TERMS = 'safe';
 
+/** @typedef {{index: number, length: number, text: string, nom: string, candidates: string[]}} AnnotateSpan */
+/** @typedef {{key: string, vn: string, headwords: string[], definitions: Array<{def: string, pos: string, headword?: string}>}} PopupLookup */
+
 // What the nom-ruby userscript would turn `text` into: every matched span, left to right,
 // each carrying every known Chu Nom candidate in the order the userscript would render them
 // (candidate 0 is the ruby text; the rest only ever show in its title attribute).
+/** @param {string} text @param {{annotateAsciiTerms?: string}} [options] @returns {{text: string, spans: AnnotateSpan[]}} */
 function annotate(text, options = {}) {
   const {nomMap, caseSensitiveNomMap} = buildFullNomMap();
   const annotateAsciiTerms = 'annotateAsciiTerms' in options
@@ -31,6 +35,7 @@ function annotate(text, options = {}) {
   const matcher = zdCreateNomMatcher(nomMap, {annotateAsciiTerms}, caseSensitiveNomMap);
   const normalized = String(text).normalize('NFC');
 
+  /** @type {AnnotateSpan[]} */
   const spans = [];
   let offset = 0;
   let match;
@@ -50,6 +55,7 @@ function annotate(text, options = {}) {
 
 // What the popup dictionary would show for `term`: its headword form plus every definition,
 // Chu Nom renderings first -- the same grouping/order build-popupdict-userscript.js applies.
+/** @param {string} term @returns {PopupLookup | null} */
 function popupLookup(term) {
   const {dictionary} = buildFullDictionary();
   const key = normalizeTerm(term);
@@ -70,6 +76,7 @@ function popupLookup(term) {
   };
 }
 
+/** @param {{text: string, spans: AnnotateSpan[]}} result */
 function formatAnnotate(result) {
   const lines = [`Text: ${result.text}`];
 
@@ -88,6 +95,7 @@ function formatAnnotate(result) {
   return lines.join('\n');
 }
 
+/** @param {string} term @param {PopupLookup | null} entry */
 function formatPopup(term, entry) {
   if (!entry) {
     return `No popup dictionary entry for "${term}" (normalized key: "${normalizeTerm(term)}")`;
@@ -102,6 +110,7 @@ function formatPopup(term, entry) {
   return lines.join('\n');
 }
 
+/** @param {{write(text: string): unknown}} stream */
 function printUsage(stream) {
   stream.write([
     'Usage:',
@@ -113,6 +122,7 @@ function printUsage(stream) {
   ].join('\n'));
 }
 
+/** @param {string[]} argv @param {{stdout: {write(text: string): unknown}, stderr: {write(text: string): unknown}}} [io] */
 function main(argv, io = {stdout: process.stdout, stderr: process.stderr}) {
   const [command, ...rest] = argv;
   const arg = rest.join(' ');

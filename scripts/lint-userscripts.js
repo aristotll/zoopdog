@@ -40,6 +40,7 @@ function renderAll() {
   // A developer's private local site rules must not change what is linted.
   process.env.ZOOPDOG_LOCAL_SITE_RULES = path.join(__dirname, 'does-not-exist.json');
   const nomMap = {'xin chào': '𠸦 / 𠳒'};
+  /** @type {import('./build-popupdict-userscript').PopupDictionary} */
   const popupDictionary = {'bạn': [[['bạn'], [['friend', '']]]]};
   const rendered = [];
   for (const variant of nomBuilder.VARIANTS) {

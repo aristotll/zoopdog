@@ -40,6 +40,18 @@ const {stripJsonComments} = require('./lib/jsonc-strip');
 
 const CANDIDATE_SEPARATOR = ' / ';
 
+/**
+ * One row of user_nom_order.jsonc, normalized.
+ * @typedef {{vi: string, key: string, exact: string, nom: string[], caseSensitive: boolean}} NomOrderEntry
+ */
+/**
+ * What the casefolded order index reads from a row: a user_nom_order.jsonc row, or a hand-maintained entry
+ * (user_nom_entries), whose renderings are an implicit preference.
+ * @typedef {{key: string, nom: string[], caseSensitive?: boolean}} NomOrderSource
+ */
+/** term -> its candidates joined by CANDIDATE_SEPARATOR (the nom-ruby NOM_MAP). @typedef {Record<string, string>} NomMap */
+
+/** @param {string} source @param {string} sourcePath @returns {NomOrderEntry[]} */
 function parseUserNomOrder(source, sourcePath) {
   const payload = JSON.parse(stripJsonComments(source));
   const rawEntries = Array.isArray(payload) ? payload : payload.entries;
@@ -48,7 +60,7 @@ function parseUserNomOrder(source, sourcePath) {
     throw new Error(`${sourcePath} must contain an array, or an object with an entries array`);
   }
 
-  return rawEntries.map((entry, index) => {
+  return rawEntries.map((/** @type {any} */ entry, /** @type {number} */ index) => {
     const vi = cleanText(entry.vi || entry.vn || entry.word);
     const nom = asTextArray(entry.nom || entry.chuNom || entry.chunom || entry.order);
 
@@ -64,6 +76,7 @@ function parseUserNomOrder(source, sourcePath) {
   });
 }
 
+/** @param {string | undefined} sourcePath @returns {NomOrderEntry[]} */
 function readUserNomOrder(sourcePath) {
   if (!sourcePath || !fs.existsSync(sourcePath)) {
     return [];
@@ -75,6 +88,7 @@ function readUserNomOrder(sourcePath) {
 // Last row wins, matching the reader's own upsert writer: re-ordering a term twice must
 // leave one opinion on file, not two that disagree. Excludes `caseSensitive` rows -- see the
 // module docstring for why those must never reach the casefolded consumers this feeds.
+/** @param {NomOrderSource[]} entries @returns {Map<string, string[]>} */
 function buildNomOrderIndex(entries) {
   const index = new Map();
   for (const entry of entries) {
@@ -88,6 +102,7 @@ function buildNomOrderIndex(entries) {
 
 // The `caseSensitive` counterpart: exact spelling -> preferred variants, last row wins for
 // the same exact spelling. Never merged with `buildNomOrderIndex`'s table.
+/** @param {NomOrderEntry[]} entries @returns {Map<string, string[]>} */
 function buildCaseSensitiveNomOrderIndex(entries) {
   const index = new Map();
   for (const entry of entries) {
@@ -103,6 +118,7 @@ function buildCaseSensitiveNomOrderIndex(entries) {
 // for the word -- the "pin, don't ignore" half of the rule, kept separate from hoisting so a
 // surname's preference can never reorder the shared entry that every other case of the word
 // also renders from. Call before `buildCaseSensitiveNomMap`, which hoists against the result.
+/** @param {NomMap} nomMap @param {NomOrderEntry[]} entries */
 function pinCaseSensitiveVariantsIntoNomMap(nomMap, entries) {
   for (const [exact, preferred] of buildCaseSensitiveNomOrderIndex(entries)) {
     const key = normalizeTerm(exact);
@@ -119,11 +135,13 @@ function pinCaseSensitiveVariantsIntoNomMap(nomMap, entries) {
 // after a match is already found (see zd-nom-match.js). Reads `nomMap` rather than mutating
 // it: call `pinCaseSensitiveVariantsIntoNomMap` first so a variant no dictionary ever listed
 // is still in the group this hoists.
+/** @param {NomMap} nomMap @param {NomOrderEntry[]} entries @returns {NomMap} */
 function buildCaseSensitiveNomMap(nomMap, entries) {
+  /** @type {NomMap} */
   const result = {};
   for (const [exact, preferred] of buildCaseSensitiveNomOrderIndex(entries)) {
     const key = normalizeTerm(exact);
-    const hoisted = orderPreferredFirst(splitCandidateText(nomMap[key]), preferred, (value) => value);
+    const hoisted = orderPreferredFirst(splitCandidateText(nomMap[key]), preferred, (/** @type {string} */ value) => value);
     if (hoisted.length) {
       result[exact] = hoisted.join(CANDIDATE_SEPARATOR);
     }
@@ -138,6 +156,11 @@ function buildCaseSensitiveNomMap(nomMap, entries) {
 // additionally synthesizes an exact row in front of such a group, because popup/extension
 // consumers display the start of the row and therefore cannot express a local override that
 // is trapped in the middle of "巴|芭|𠀧|爸". The grouped source row itself stays untouched.
+/**
+ * @template R
+ * @param {R[]} rows @param {string[] | undefined} preferred @param {(row: R) => string} getText
+ * @returns {R[]}
+ */
 function orderPreferredFirst(rows, preferred, getText) {
   if (!preferred || !preferred.length) {
     return rows.slice();
@@ -171,6 +194,12 @@ function orderPreferredFirst(rows, preferred, getText) {
 // variant no row carries is synthesized by `makeRow` and hoisted with the rest, so a
 // preference is never a silent no-op. Adding a whole *term* is still
 // `user_nom_entries.jsonc`'s job -- callers skip terms they have no row group for.
+/**
+ * @template R
+ * @param {R[]} rows @param {string[] | undefined} preferred @param {(row: R) => string} getText
+ * @param {(value: string) => R} makeRow
+ * @returns {R[]}
+ */
 function hoistPreferredRows(rows, preferred, getText, makeRow) {
   if (!preferred || !preferred.length) {
     return rows.slice();
@@ -185,7 +214,9 @@ function hoistPreferredRows(rows, preferred, getText, makeRow) {
 
 // `lines` (term -> the dictionary's own definition lines, e.g. [['乎','狐'], ['湖','蝴','糊','醐']]) lets a preferred variant bring the
 // rest of its line right behind the preferred ones: `hồ` prefers 湖, so the second candidate is 蝴 (its line), not 乎 (the first line).
+/** @param {string[]} preferred @param {string[][]} lines */
 function withLineMates(preferred, lines) {
+  /** @type {string[]} */
   const mates = [];
   for (const variant of preferred) {
     for (const line of lines) {
@@ -197,13 +228,14 @@ function withLineMates(preferred, lines) {
   return [...preferred, ...new Set(mates.filter((form) => !preferred.includes(form)))];
 }
 
+/** @param {NomMap} nomMap @param {NomOrderEntry[]} entries @param {Map<string, string[][]>} [lines] */
 function applyUserNomOrderToNomMap(nomMap, entries, lines = new Map()) {
   for (const [key, preferred] of buildNomOrderIndex(entries)) {
     const hoisted = hoistPreferredRows(
       splitCandidateText(nomMap[key]),
       withLineMates(preferred, lines.get(key) || []),
-      (value) => value,
-      (value) => value
+      (/** @type {string} */ value) => value,
+      (/** @type {string} */ value) => value
     );
 
     if (hoisted.length) {
@@ -217,6 +249,12 @@ function applyUserNomOrderToNomMap(nomMap, entries, lines = new Map()) {
 // takes accessors rather than a container -- `rowsFor` returning undefined means the term
 // isn't in that dictionary at all, which is skipped rather than invented (adding a term is
 // `user_nom_entries.jsonc`'s job).
+/**
+ * @template R
+ * @param {NomOrderSource[]} entries
+ * @param {{rowsFor: (key: string) => R[] | undefined, setRows: (key: string, rows: R[]) => void,
+ *   getText: (row: R) => string, makeRow: (value: string) => R}} accessors
+ */
 function applyUserNomOrderToDefinitions(entries, {rowsFor, setRows, getText, makeRow}) {
   for (const [key, preferred] of buildNomOrderIndex(entries)) {
     const rows = rowsFor(key);

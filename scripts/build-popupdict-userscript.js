@@ -80,11 +80,20 @@ const LOCAL_RUNTIME_SOURCES = [
 // concatenating its runtime + stylesheet into the same build; the github-hosted variant never
 // inlines that code, so it never asks for the GM_xmlhttpRequest / 127.0.0.1 grants either. It
 // is never committed -- see .gitignore -- and updates from its own file on this machine.
+/** @typedef {[def: string, pos: string, headword?: string]} PopupSense */
+/** key -> [[headwords, senses]], the userscript's compact encoding. @typedef {Record<string, [[string[], PopupSense[]]]>} PopupDictionary */
+/**
+ * @typedef {{targetKey: 'popupUserscript' | 'popupLocalUserscript', nameSuffix: string, localMode: boolean,
+ *   serverLookup?: boolean}} PopupVariant
+ */
+
+/** @type {PopupVariant[]} */
 const VARIANTS = [
   {targetKey: 'popupUserscript', nameSuffix: '', localMode: false},
   {targetKey: 'popupLocalUserscript', nameSuffix: ' (Local)', localMode: true}
 ];
 
+/** @param {[string, ...unknown[]]} definition */
 function isCjkDefinition(definition) {
   return cjkPattern.test(definition[0]) && !/[A-Za-z]/.test(definition[0]);
 }
@@ -96,16 +105,20 @@ function isCjkDefinition(definition) {
 // (Chu Nom) definitions ahead of glosses, and the userscript's compact array encoding --
 // `dictionary[key] = [[headwords, senses]]`, where each sense is `[def, pos]` or
 // `[def, pos, headword]` (headword present only when it differs from `headwords[0]`).
+/** @param {import('./lib/dictionary-identity').SourceEntry[]} entries */
 function buildDictionary(entries) {
+  /** @type {PopupDictionary} */
   const dictionary = {};
   let maxWords = 1;
 
   for (const group of groupEntries(entries)) {
     maxWords = Math.max(maxWords, group.key.split(/\s+/).length);
 
+    /** @param {import('./lib/dictionary-identity').GroupedSense} sense @returns {PopupSense} */
     const asTuple = (sense) => (sense.headword
       ? [sense.def, sense.pos, sense.headword]
       : [sense.def, sense.pos]);
+    /** @param {import('./lib/dictionary-identity').GroupedSense} sense */
     const isCjk = (sense) => isCjkDefinition([sense.def, sense.pos]);
 
     const senses = group.en.filter(isCjk).map(asTuple)
@@ -121,6 +134,7 @@ function buildDictionary(entries) {
 // the popup leads with a term's Chu Nom renderings. Which of *those* comes first is still
 // whatever vnedict2.json happened to list first, and this is where that is corrected --
 // stably, so the CJK-before-gloss grouping above survives untouched.
+/** @param {PopupDictionary} dictionary @param {import('./user-nom-order').NomOrderSource[]} orderEntries */
 function applyUserNomOrderToDictionary(dictionary, orderEntries) {
   applyUserNomOrderToDefinitions(orderEntries, {
     rowsFor: (key) => (dictionary[key] ? dictionary[key][0][1] : undefined),
@@ -128,10 +142,11 @@ function applyUserNomOrderToDictionary(dictionary, orderEntries) {
       dictionary[key][0][1] = rows;
     },
     getText: (definition) => definition[0],
-    makeRow: (value) => [value, '']
+    makeRow: (value) => /** @type {PopupSense} */ ([value, ''])
   });
 }
 
+/** @param {boolean} localMode */
 function readRuntimeSources(localMode) {
   const names = localMode
     ? PUBLIC_RUNTIME_SOURCES.concat(LOCAL_RUNTIME_SOURCES)
@@ -156,10 +171,12 @@ const LOCAL_GRANT_LINES = '\n' + [
 // The -local build embeds no dictionary: its popup asks the book-translator server
 // (GET /v1/zoopdog/lookup, docs/local-mode.md), which reads this file. The public build still embeds
 // the whole dictionary. The file is the finished `{maxWords, dictionary}` the server matches against.
+/** @param {PopupDictionary} dictionary @param {number} maxWords */
 function writeLocalDictionary(dictionary, maxWords) {
   atomicWrite(repoPaths.absolute.popupLocalDictionary, JSON.stringify({maxWords, dictionary}));
 }
 
+/** @param {PopupDictionary} dictionary @param {number} maxWords @param {string} runtimeSources @param {PopupVariant} variant */
 function buildUserscript(dictionary, maxWords, runtimeSources, variant) {
   // Only the -local build asks the server; `variant.serverLookup === false` embeds the dictionary anyway (tests).
   const serverLookup = variant.localMode && variant.serverLookup !== false;

@@ -18,12 +18,13 @@ const orderPath = repoPaths.absolute.userNomOrder;
 const chunomPath = repoPaths.absolute.chunomStandard;
 
 // Sorted so the hash never depends on directory-listing order, which varies by filesystem.
+/** @param {string} dir @returns {string[]} */
 function collectFiles(dir) {
   if (!fs.existsSync(dir)) {
     return [];
   }
 
-  return fs.readdirSync(dir, {recursive: true})
+  return fs.readdirSync(dir, {recursive: true, encoding: 'utf8'})
     .map((entry) => path.join(dir, entry))
     .filter((entryPath) => fs.statSync(entryPath).isFile())
     .sort();
@@ -34,6 +35,7 @@ function collectFiles(dir) {
 // generated `chunom_standard.json` is an input too (content, or an absent marker, so deleting the
 // file -- the documented way back to the old order -- also rebuilds). The paths default to the
 // repository's; tests pass their own.
+/** @param {{shardRoot?: string, orderPath?: string, chunomPath?: string}} [paths] */
 function computeInputsHash({shardRoot: shards = shardRoot, orderPath: order = orderPath, chunomPath: chunom = chunomPath} = {}) {
   const hash = crypto.createHash('sha256');
 
@@ -62,6 +64,7 @@ function computeInputsHash({shardRoot: shards = shardRoot, orderPath: order = or
 // Each builder is isolated: a failure in one (e.g. a malformed shard) must not stop the other
 // from rebuilding, and must not be swallowed -- it's logged so the next cycle's retry is visible.
 function rebuildLocalUserscripts() {
+  /** @type {Array<[string, {main: (argv: string[]) => void}]>} */
   const builders = [
     ['build-nom-userscript', require('./build-nom-userscript')],
     ['build-popupdict-userscript', require('./build-popupdict-userscript')]
@@ -74,7 +77,7 @@ function rebuildLocalUserscripts() {
       builder.main(['--local-only']);
     } catch (error) {
       allSucceeded = false;
-      console.error(`[watch-local-userscripts] ${name} failed: ${error.message}`);
+      console.error(`[watch-local-userscripts] ${name} failed: ${/** @type {Error} */ (error).message}`);
     }
   }
 
@@ -87,12 +90,17 @@ function rebuildLocalUserscripts() {
 // silently going stale. An error while hashing (an input removed or renamed mid-scan by a
 // concurrent edit) or rebuilding skips the cycle the same way instead of ending the watcher.
 // `hashInputs` and `rebuild` default to the real ones; tests pass their own.
+/**
+ * @param {string} previousHash
+ * @param {{hashInputs?: () => string, rebuild?: () => boolean}} [options]
+ * @returns {string}
+ */
 function checkAndRebuild(previousHash, {hashInputs = computeInputsHash, rebuild = rebuildLocalUserscripts} = {}) {
   let currentHash;
   try {
     currentHash = hashInputs();
   } catch (error) {
-    console.error(`[watch-local-userscripts] could not read the inputs, retrying next cycle: ${error.message}`);
+    console.error(`[watch-local-userscripts] could not read the inputs, retrying next cycle: ${/** @type {Error} */ (error).message}`);
     return previousHash;
   }
 
@@ -105,7 +113,7 @@ function checkAndRebuild(previousHash, {hashInputs = computeInputsHash, rebuild 
   try {
     succeeded = rebuild();
   } catch (error) {
-    console.error(`[watch-local-userscripts] rebuild failed, retrying next cycle: ${error.message}`);
+    console.error(`[watch-local-userscripts] rebuild failed, retrying next cycle: ${/** @type {Error} */ (error).message}`);
     succeeded = false;
   }
 
@@ -118,9 +126,13 @@ function checkAndRebuild(previousHash, {hashInputs = computeInputsHash, rebuild 
 }
 
 // Resolves after `ms`, or as soon as `wakeUp` is called, so a stop signal ends the wait at once.
+/** @param {number} ms @returns {{promise: Promise<void>, wakeUp: () => void}} */
 function interruptibleSleep(ms) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer;
-  let wakeUp;
+  /** @type {() => void} */
+  let wakeUp = () => {};
+  /** @type {Promise<void>} */
   const promise = new Promise((resolve) => {
     wakeUp = resolve;
     timer = setTimeout(resolve, ms);
@@ -139,6 +151,7 @@ function interruptibleSleep(ms) {
 // match the current entries.
 async function main() {
   let running = true;
+  /** @type {{promise: Promise<void>, wakeUp: () => void} | null} */
   let currentSleep = null;
   const stop = () => {
     running = false;
