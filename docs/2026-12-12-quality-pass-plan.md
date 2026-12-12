@@ -151,4 +151,41 @@ Notes on the numbers:
 - Z7: items 6, 7, 8, 10 and 11 are fixed, each with a test that failed first; item 9
   (`nom-ruby.runtime.js` first-match-wins site fixes) is still open.
 
-Done: Round 1 items 1-5, Round 2 items 6, 7, 8, 10, 11. Open: item 9 and Round 3.
+Done: Round 1 items 1-5, Round 2 items 6, 7, 8, 10, 11. Open after round 2: item 9 and Round 3.
+
+### Round 3 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 2 | After round 3 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 56 of 94 | 48 of 95 | 25.0% |
+| Z2 | Functions over 80 lines | 30 | 30 | 28 | 6.7% |
+| Z3 | Source files over 600 LOC | 4 | 4 | 2 | 50.0% |
+| Z4 | Empty catch blocks | 40 | 40 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 1 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 50.3% (38.6% after round 2); no metric got worse.
+
+Notes on the numbers:
+
+- Z1: eight files joined `tsconfig.json` with JSDoc (six small scripts, `local-ai-search.js`,
+  `local-explored-engines.js`), and the one new file, `popup-targets.js`, is type-checked too.
+- Z2: the popup `Highlighter.prototype.on` (item 12) and `check-openspec-lifecycle.js`'s `run()`
+  dropped below 80 lines.
+- Z3: `check-openspec-lifecycle.js` (now 587; its file helpers moved to `scripts/lib/fsutil.js`)
+  and `popupdict.runtime.js` (558; the pointer-target helpers moved to `popup-targets.js`).
+- Z4: the three empty catches of the duplicated mode choice and mode menu (item 13).
+- Z6: `make quality-metrics` now prints 0, because this file names the seven kept exports; the
+  count with this file left out is still 7, the same seven as after round 2.
+- Z7: item 9 is fixed with a runtime test that failed first. Two small defects found in this
+  round were fixed too: `check-openspec-lifecycle.js --archive --root <dir>` named a conflicting
+  delta relative to this checkout (`../../tmp/...`; test failed first), and `user-nom-entries.js`
+  passed `map`'s index to `cleanText` as its options (harmless today, found by the type check, no
+  test).
+- Item 13 also dropped cjk-ruby's `mobileOnly` mode-rule check: no built-in or `-local` rule set it.
+
+Done: Round 1 items 1-5, Round 2 items 6-11, Round 3 items 12-14 and the round 3 list above.
+Left, and why, is under "Round 3: chosen after a fresh review": the IIFE-wrapper "functions",
+`cjk-ruby.runtime.js` and `dictionary-identity.js`, and the deliberate empty catches.
