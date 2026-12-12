@@ -501,7 +501,7 @@ function getWordAndContext(mouse) {
   }
 
   const data = textNode.data;
-  if (data === undefined || offset >= data.length || data[offset] === ' ') {
+  if (data === undefined || offset >= data.length || ZD_INTER_WORD_SPACE_RE.test(data[offset])) {
     return false;
   }
 
@@ -519,9 +519,11 @@ function getWordAndContext(mouse) {
   }
   const end = i;
 
-  // Walk forward to the end of the clause: letters and spaces, nothing else.
+  // Walk forward to the end of the clause: letters and spaces, nothing else. Any whitespace counts
+  // as the space between words (a no-break space, a newline), the same rule zdGatherFollowingContext
+  // applies to the nodes after this one.
   i = offset;
-  while (i < data.length && (zdIsWordChar(data[i]) || data[i] === ' ')) {
+  while (i < data.length && (zdIsWordChar(data[i]) || ZD_INTER_WORD_SPACE_RE.test(data[i]))) {
     ++i;
   }
   const contextEnd = i;

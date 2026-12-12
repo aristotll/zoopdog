@@ -361,6 +361,25 @@ test('a caret on whitespace or past the end reports no word', () => {
   assert.equal(at(node.data.length), false, 'an offset past the last character yields nothing');
 });
 
+// Many sites (CMS output, contenteditable) put a no-break space between words, and server-rendered
+// text carries newlines. The walk into the following text nodes already treats any whitespace as
+// the space between words; the walk inside the hovered node stopped at them as if at punctuation,
+// so no multi-word entry was ever looked up there.
+test('a no-break space or newline inside the hovered node does not end the clause', () => {
+  for (const gap of [' ', '\n  ']) {
+    const node = textNode(`ăn${gap}uống thôi. Xong`);
+    const at = (offset) => withDocument({
+      caretRangeFromPoint: () => ({startContainer: node, startOffset: offset})
+    }, () => words.getWordAndContext({x: 1, y: 1}));
+
+    const result = at(0);
+    assert.equal(result.word, 'ăn');
+    assert.deepEqual(result.context.split(/\s+/), ['ăn', 'uống', 'thôi'], JSON.stringify(gap));
+    assert.deepEqual(words.generateCandidates(result.context, 3), ['ăn', 'ăn uống', 'ăn uống thôi']);
+    assert.equal(at(2), false, `a caret on ${JSON.stringify(gap)} is between words, like one on a space`);
+  }
+});
+
 test('candidate generation caps at the requested word count and folds Đ', () => {
   assert.deepEqual(words.generateCandidates('Đường phố Hà Nội', 3), [
     'đường',
