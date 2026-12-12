@@ -185,6 +185,48 @@ wrappers stay, for the reasons under round 4.
 Left alone on purpose: round 5's open design items (page scripts driving the shard-store forms, the
 `#zoopdog_search` nonce, the shift relay origin).
 
+### Round 7: last sweep of what rounds 5 and 6 did not read (review 2026-12-12)
+
+Rounds 5 and 6 read the files listed under their headings. This round read what was left:
+
+- cjk-ruby runtime fragments: `cjk-ruby-transport.js` (GM request with fetch fallback),
+  `cjk-ruby-endpoints.js` (romaji/katakana tables, Google endpoints), `cjk-ruby-jyutping.js` (library
+  loading), `cjk-ruby-label-store.js` (label cache), `cjk-ruby-translate.js` (the `-local` loanword
+  lookup and learn queue).
+- nom-ruby: the site rules and mode choice in `nom-ruby.runtime.js`, `readAhead` and the text-node
+  annotation in `nom-ruby-annotate.js`, and the shared matcher `zd-nom-match.js` (term index, run
+  splitting, segmentation DP).
+- `-local` popup fragments round 5 did not open: `local-explored-highlight.js`,
+  `local-explored-tools.js`, `local-entry-diff.js`, `local-transport.js`, `local-metaso-sources.js`,
+  `local-selection.js`, `local-form-helpers.js`; the public popup's `popup-result.js` pin storage and
+  `nom-review-store.js`.
+- Build and release tooling: `lib/userscript.js` (placeholder rendering, version stamping, local site
+  rules), `lib/release-manifest.js`, `release-inputs.js`, `publish-runtime-dictionary.js`,
+  `chunom-standard-layer.js`, `migrate-user-nom-entries-to-shards.js`, `lib/jsonc-strip.js`,
+  `lib/text.js`, `lib/cjk.js`, `lib/fsutil.js`, `test-isolated.js`, `test-fast.js`, and every
+  `rmSync` / `renameSync` in `scripts/` (all on temporary directories or rollbacks of their own writes).
+
+Not read line by line: the canvas and overlay drawing (`zd-pron-drawtones.js`, `overlay-labels.js`,
+`cjk-ruby-dom.js`), `local-selection-bar.js`, and the dev-only tools (`browser-perf.js`,
+`browser-smoke.js`, `bench-nom.js`, `quality-metrics.js`).
+
+Checked and fine: placeholders are substituted with `split` / `join` (no `$&` patterns) and a
+leftover or repeated one fails the build; the version stamp only moves when the bytes do and stays
+monotonic on a same-day or clock-skewed rebuild; the publish step refuses a payload whose hash or
+name does not match its metadata; both test runners delete only the temporary directory they made;
+the learn queue drops only the words the server acknowledged, rereading storage first; the local
+transport settles once and keeps the server's error payload; server-built action buttons only call
+the reader server.
+
+Found, ranked by severity (the fixed one gets a test that fails first):
+
+| Sev. | Finding | Plan |
+|---|---|---|
+| Low (privacy) | `-local` popup: the explored-site answers (which result sites the user has explored, with the reader's labels) are cached in the search engine's own `localStorage` (`zooExploredMatches`), where Google's, Bing's or Baidu's page scripts can read them, and they accumulate over every search. | Fix: keep the cache in the userscript manager's storage (`GM_getValue` / `GM_setValue`, already granted to both builds), and remove the copy an older build left in the page's storage. |
+| Low (supply chain) | cjk-ruby loads to-jyutping 3.1.1 from three CDNs with no integrity check: `@require` has no `#sha256=`, the Worker `importScripts` it, and the main-thread fallback runs the downloaded text with an indirect `eval` in the userscript's scope. The version is pinned, so the risk is a compromised CDN. Round 5's "no `eval`" line missed this call. | Recorded: pinning needs the published file's hash (a network fetch, outside this pass) and a hash check before the Worker or `eval` path; the owner decides whether to keep the network fallbacks at all once `@require` is pinned. |
+| Info | `stripJsonComments` drops trailing commas with a regex over the whole text, string contents included, so a value holding `, ]` or `, }` would lose its comma. `user_nom_order.jsonc` holds Vietnamese terms and Nom forms, none of which can contain that, and book-translator writes the file. | Recorded, not fixed: no real input reaches it. |
+| Info | cjk-ruby's label cache: each tab writes its whole in-memory map, so two tabs open at once overwrite each other's new labels. | Recorded: the cache only saves requests; a lost label is fetched again. |
+
 ## Cross-repo rule
 
 Local mode is a two-repo feature. None of these items change an endpoint,
