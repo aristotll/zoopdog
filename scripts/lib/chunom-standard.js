@@ -89,7 +89,6 @@ function buildPayload(rows, {source = STANDARD_LIST_URL} = {}) {
 
 module.exports = {
   STANDARD_LIST_URL,
-  parseStandardRow,
   parseStandardList,
   buildPayload
 };

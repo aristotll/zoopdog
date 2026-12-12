@@ -798,7 +798,6 @@ module.exports = {
   GROUPED_SCHEMA_VERSION,
   groupEntries,
   verifyLossless,
-  validateGroupedEntry,
   validateGroupedEntries,
   buildCollisionReport,
   formatCollisionDiagnostics

@@ -250,7 +250,6 @@ function readLocalSiteRules(script, local, env = process.env) {
 }
 
 module.exports = {
-  runtimeDir,
   readLocalSiteRules,
   readRuntime,
   renderRuntime,

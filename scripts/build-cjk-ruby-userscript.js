@@ -15,6 +15,7 @@ const {
   renderRuntime,
   readLocalSiteRules,
   PENDING_VERSION,
+  VERSION_PLACEHOLDER,
   writeVersionedUserscript,
   jsonStringLiteral
 } = require('./lib/userscript');
@@ -90,7 +91,7 @@ function buildUserscript(variant, loanwords) {
     '__ZOOPDOG_LOCAL_SITE_RULES__': JSON.stringify(readLocalSiteRules('cjk-ruby', variant.localMode)),
     '__ZOOPDOG_UPDATE_URL__': updateUrl,
     '__ZOOPDOG_DOWNLOAD_URL__': updateUrl,
-    '__ZOOPDOG_VERSION__': PENDING_VERSION
+    [VERSION_PLACEHOLDER]: PENDING_VERSION
   });
 }
 

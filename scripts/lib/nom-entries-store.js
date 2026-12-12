@@ -41,18 +41,6 @@ class MissingShardError extends Error {
   }
 }
 
-// Ensures the store's 128-file invariant (design.md Decision 2): every shard is expected to
-// exist, even empty. Used both by readers (fail loudly instead of treating "missing" as "empty")
-// and by the migration script (to know what to create).
-/** @param {string} rootDir */
-function assertAllShardsExist(rootDir) {
-  for (const relativeShardPath of allShardPaths()) {
-    if (!fs.existsSync(path.join(rootDir, relativeShardPath))) {
-      throw new MissingShardError(rootDir, relativeShardPath);
-    }
-  }
-}
-
 /** @param {string} rootDir @param {string} relativeShardPath @returns {NomShardEntry[]} */
 function readShard(rootDir, relativeShardPath) {
   const target = path.join(rootDir, relativeShardPath);
@@ -120,13 +108,6 @@ function mergeEntry(existing, incoming) {
     nom: stableUnique([...existing.nom, ...incoming.nom]),
     explain: stableUnique([...existing.explain, ...incoming.explain])
   };
-}
-
-/** @param {{vi: string, nom: string[], explain: string[]}} a @param {{vi: string, nom: string[], explain: string[]}} b */
-function isSameEntry(a, b) {
-  return cleanText(a.vi) === cleanText(b.vi) &&
-    JSON.stringify(a.nom) === JSON.stringify(b.nom) &&
-    JSON.stringify(a.explain) === JSON.stringify(b.explain);
 }
 
 // Groups incoming entries by normalized key, folding duplicates within the same call together
@@ -201,12 +182,6 @@ function upsertEntries(rootDir, incomingEntries) {
 
 module.exports = {
   MissingShardError,
-  assertAllShardsExist,
-  readShard,
   readAllEntries,
-  writeShardIfChanged,
-  mergeEntry,
-  isSameEntry,
-  groupIncoming,
   upsertEntries
 };

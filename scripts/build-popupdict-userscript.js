@@ -18,6 +18,7 @@ const {
   renderRuntime,
   jsonStringLiteral,
   PENDING_VERSION,
+  VERSION_PLACEHOLDER,
   writeVersionedUserscript
 } = require('./lib/userscript');
 
@@ -180,7 +181,7 @@ function buildUserscript(dictionary, maxWords, runtimeSources, variant) {
     '__ZOOPDOG_UPDATE_URL__': updateUrl,
     '__ZOOPDOG_DOWNLOAD_URL__': updateUrl,
     // The real stamp is decided on write, by comparing this draft with the committed file.
-    '__ZOOPDOG_VERSION__': PENDING_VERSION
+    [VERSION_PLACEHOLDER]: PENDING_VERSION
   });
 }
 

@@ -22,6 +22,7 @@ const {
   readLocalSiteRules,
   jsonStringLiteral,
   PENDING_VERSION,
+  VERSION_PLACEHOLDER,
   writeVersionedUserscript
 } = require('./lib/userscript');
 
@@ -149,7 +150,7 @@ function buildUserscript(nomMap, caseSensitiveNomMap, variant) {
     '__ZOOPDOG_DOWNLOAD_URL__': updateUrl,
     '__ZOOPDOG_NOM_FONT_SRC__': nomFontSrcFor(variant),
     // The real stamp is decided on write, by comparing this draft with the committed file.
-    '__ZOOPDOG_VERSION__': PENDING_VERSION
+    [VERSION_PLACEHOLDER]: PENDING_VERSION
   });
 }
 
