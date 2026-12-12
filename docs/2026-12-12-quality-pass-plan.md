@@ -227,6 +227,24 @@ Found, ranked by severity (the fixed one gets a test that fails first):
 | Info | `stripJsonComments` drops trailing commas with a regex over the whole text, string contents included, so a value holding `, ]` or `, }` would lose its comma. `user_nom_order.jsonc` holds Vietnamese terms and Nom forms, none of which can contain that, and book-translator writes the file. | Recorded, not fixed: no real input reaches it. |
 | Info | cjk-ruby's label cache: each tab writes its whole in-memory map, so two tabs open at once overwrite each other's new labels. | Recorded: the cache only saves requests; a lost label is fetched again. |
 
+### Round 8: closing the open findings of rounds 5-7 (2026-12-12)
+
+Each open item from the round 5, 6 and 7 tables, with the default taken: the safest one that keeps
+what legitimate use sees. Every fix has a test that failed on the code before it. No endpoint,
+payload, lock or the `#zoopdog_search` marker shared with book-translator or online-dict changed.
+
+| From | Finding | Outcome and choice | Test |
+|---|---|---|---|
+| R5 Medium | `-local`: a page script can fill the Chu Nom, order and blacklist modals and press Preview / Confirm or `requestSubmit()` the form. | Fixed with a gesture check rather than a closed shadow root (which would change how the modals are found, styled and driven). Confirm acts only on a trusted click (`zooUserOnly`). A form submit counts only within 1 s of a trusted click on one of its submit buttons or a trusted Enter in it, once (`zooUserSubmitOnly`), because `requestSubmit()` and a scripted `button.click()` both fire a trusted submit; a rejected submit is cancelled so the page does not navigate. Residual: the fields are still page DOM, so a page can change a value just before the user presses Save (Preview and the diff show what is written). Playwright's clicks and keys are trusted, so browser tests are unaffected. | `test/popup-local-runtime.test.js` "a page script cannot submit or confirm the shard-store forms without the user"; the order-preview and blacklist tests now submit the way a user does |
+| R5 Medium | `-local`: any page can link to chat.qwen.ai / yuanbao.tencent.com with `#zoopdog_search=` and have the prompt typed and sent. | Mitigated locally; the full fix stays open. The search button now notes its term in the userscript manager's storage (`zooNoteAiSearchRequest`, which no page can write) before asking the reader to open the tabs. The hand-off still types the term into an empty editor and removes the marker for any marked tab, but presses Send only for a matching note under 2 minutes old. A search started from the reader's own page is filled for the user to send (one key press more than before). Sending those too needs a nonce from book-translator, a shared-protocol change not made here. book-translator's `docs/research/search_engines_explored/README.md` still says the hand-off always sends: update it when that repo is next touched. | `test/ai-search-handoff.test.js` "a marked link this userscript did not ask for is typed in but not sent"; `test/popup-local-runtime.test.js` "the search button notes its term before the reader opens the AI search tabs" |
+| R5 Low | `zdCreateShiftRelay` accepts a relay message from any window. | Fixed: a message counts only when `event.source` is the parent or one of this window's own frames, the only windows a relayed press comes from. No origin check: the frames are routinely cross-origin (115.com). A hostile child frame can still toggle the pin; nothing in a message tells it from the script instance in that frame. | `test/zd-shift-relay.test.js` "a relay message from a window that is not a direct neighbour does not toggle"; `test/popup-frames.test.js` now gives its messages a source |
+| R5 Low | Website demo: the paste handler cleans before the browser inserts the paste. | Fixed: clean on the `input` event whose `inputType` is `insertFromPaste` or `insertFromDrop`, saving the caret first; typing is still cleaned on key-up as before. | `test/popup-runtime.test.js` "website demo cleans a paste once the browser has inserted it, not before" |
+| R6 Low (privacy) | The public popup shows the Nom-review queue on any local/LAN `/control` page and Export posts it to that origin. | Fixed by port, not by shadow root: the panel needs plain `http:` on port 8770, the reader's port that the `-local` build already hard-codes (`ZOO_LOCAL_BASE`) and that book-translator documents for the phone remote. A reader started with another `--port` no longer gets the panel. Residual: a LAN device serving `/control` on :8770 still passes; nothing a page shows can prove it is the reader. | `test/popup-runtime.test.js` "the Nôm export panel recognises the reader /control page ..." (new port and protocol cases) |
+| R6 Info | `build-nom-userscript.js` sorts NOM_MAP keys with `localeCompare('vi-VN')` (ICU-dependent). | Fixed: plain code-unit order, as the shard writer uses. Nothing reads the keys in order (`zdNomBuildIndex` looks up by key). The built userscripts are not tracked, so nothing was regenerated; the next release's bytes change once (keys that start with an accented letter or `đ` move after `z`). | `test/scripts-lib.test.js` "the Nom map embeds its keys in code-unit order, whatever the locale data" |
+| R7 Info | `stripJsonComments` drops trailing commas with a regex over string contents too. | Fixed in the scanner: the last comma outside a string is dropped only when the next token past whitespace and comments closes an object or array. `user_nom_order.jsonc` parses to the same value as before. | `test/scripts-lib.test.js` "JSONC trailing commas are dropped only outside strings" |
+| R7 Info | cjk-ruby's label cache: two open tabs overwrite each other's new labels. | Fixed by merge on write: `saveCache` re-reads the stored cache, keeps its entries, and puts this tab's labels remembered since the last save last (newest), then trims to 5000. An unreadable stored value is reported (`cache-merge`) and replaced by this tab's copy, as before. | `test/cjk-ruby-userscript.test.js` "saving the label cache keeps what another tab saved since this one loaded" |
+| R7 Low (supply chain) | to-jyutping 3.1.1 is loaded from CDNs with no integrity check (`@require`, Worker `importScripts`, indirect `eval`). | Left open. Pinning needs the published file's SHA-256, which needs a network fetch that this pass may not make, plus a hash check before the Worker and `eval` paths. Recommendation unchanged: add `#sha256=` to the `@require`, check the same hash before running a fallback download, or drop the fallbacks. | none |
+
 ## Cross-repo rule
 
 Local mode is a two-repo feature. None of these items change an endpoint,
@@ -475,3 +493,29 @@ fragments and tooling and found one low-severity privacy fix, one supply-chain i
 network fetch, and two notes with no real input behind them. What is left is the owner's decisions
 (the five open design items from rounds 5-7 plus the to-jyutping pin) and the metric ceilings
 described under round 4, which only a rewrite of the runtimes' IIFE structure would move.
+
+### Round 8 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 7 | After round 8 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 35 of 103 | 35 of 103 | 45.3% |
+| Z2 | Functions over 80 lines | 30 | 24 | 24 | 20.0% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 60.7%, unchanged; no metric got worse. The two new best-effort storage paths
+report their failure (`noteError('cache-merge')`, `console.warn`) instead of adding empty catches.
+Z8: `node scripts/test-fast.js` in a `git archive HEAD` copy with no sibling: 562 pass, 0 fail.
+
+Fixed this round (each test failed first; `make verify` 665 pass, 0 fail, 3 skipped, up from 657):
+seven of the nine open items from rounds 5-7, and the `#zoopdog_search` hand-off mitigated; see
+"Round 8" under "Work items" for each choice and its test. The Shift relay commit (`54f071b`) left
+`test/popup-frames.test.js` failing until its follow-up (`0f3a419`) gave the harness's messages a
+source; every other commit passes on its own.
+
+Still open: the `#zoopdog_search` nonce for searches started from the reader's own page
+(cross-repo protocol) and the to-jyutping integrity pin (needs a network fetch for the hash).
