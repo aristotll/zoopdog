@@ -37,8 +37,10 @@ userscript-manager, Trusted Types or browser layout compatibility by itself.
 
 `make check-types` runs strict TypeScript (`tsc -p tsconfig.json`) over the JSDoc contract of the
 modules listed in `tsconfig.json`: the offline review store, the pure local-mode helpers, the shared
-dictionary/popup-protocol/nom-match modules and every `scripts/lib/` module except `lint-config.js`
-(the entry shapes of `dictionary-identity.js`, `nom-entries-store.js` and `release-manifest.js` are
+dictionary/popup-protocol/nom-match modules, the generated `realwords.js` / `zd-pron-data.js` data
+files, the MetaSo source bridge, every `scripts/lib/` module, and the small build scripts
+`build-realwords-lexicon.js`, `merge-mdx-nom-into-vnedict2.js`, `minify-userscripts.js` and
+`release-inputs.js` (the entry shapes of `dictionary-identity.js`, `nom-entries-store.js` and `release-manifest.js` are
 `@typedef`s in those files). It checks the existing
 JavaScript without transpiling or adding a runtime dependency; `make verify` runs the same check.
 The DOM-heavy runtimes (and `overlay-labels.js` / `zd-words.js`, ~40 untyped DOM parameters each)

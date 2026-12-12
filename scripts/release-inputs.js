@@ -16,5 +16,5 @@ function captureReleaseInputs(root = rootDir) {
 module.exports = {captureReleaseInputs};
 if (require.main === module) {
   try { console.log(`Captured release inputs: ${captureReleaseInputs()}`); }
-  catch (error) { console.error(error.message); process.exitCode = 1; }
+  catch (error) { console.error(/** @type {Error} */ (error).message); process.exitCode = 1; }
 }

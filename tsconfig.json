@@ -1,9 +1,9 @@
 {
   // Type-checks the modules that need no heavy DOM typing, from their JSDoc annotations. Grow this
   // list one module at a time: a module joins only once it passes without `@ts-nocheck`.
-  // Not yet covered: scripts/lib/lint-config.js and every runtime that is mostly DOM code
-  // (popupdict*.runtime.js, nom-ruby.runtime.js, cjk-ruby.runtime.js, overlay-labels.js,
-  // zd-words.js, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
+  // Not yet covered: scripts/lint-userscripts.js (it pulls in the untyped builders) and every
+  // runtime that is mostly DOM code (popupdict*.runtime.js, nom-ruby.runtime.js,
+  // cjk-ruby.runtime.js, overlay-labels.js, zd-words.js, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -24,15 +24,19 @@
     "scripts/userscript/local-selection.js",
     "scripts/userscript/safe-html.js",
     "scripts/userscript/zd-userscript-common.js",
+    "scripts/userscript/local-metaso-sources.js",
     "zd-extension/js/zd-dictionary-runtime.js",
     "zd-extension/js/zd-popup-protocol.js",
     "zd-extension/js/zd-browser-runtime.js",
     "zd-extension/js/zd-nom-match.js",
+    "zd-extension/js/realwords.js",
+    "zd-extension/js/zd-pron-data.js",
     "scripts/lib/chunom-standard.js",
     "scripts/lib/cjk.js",
     "scripts/lib/dictionary-identity.js",
     "scripts/lib/fsutil.js",
     "scripts/lib/jsonc-strip.js",
+    "scripts/lib/lint-config.js",
     "scripts/lib/minify.js",
     "scripts/lib/nom-entries-store.js",
     "scripts/lib/nom-entries-csv.js",
@@ -42,6 +46,10 @@
     "scripts/lib/shard-path.js",
     "scripts/lib/sources.js",
     "scripts/lib/text.js",
-    "scripts/lib/userscript.js"
+    "scripts/lib/userscript.js",
+    "scripts/build-realwords-lexicon.js",
+    "scripts/merge-mdx-nom-into-vnedict2.js",
+    "scripts/minify-userscripts.js",
+    "scripts/release-inputs.js"
   ]
 }

@@ -20,6 +20,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const SOURCE_PATH = path.join(repoRoot, 'zd-extension/db_src/realwords-source.txt');
 const OUTPUT_PATH = path.join(repoRoot, 'zd-extension/js/realwords.js');
 
+/** @param {string} sourcePath @returns {string[]} */
 function readWordList(sourcePath) {
   const raw = fs.readFileSync(sourcePath, 'utf8');
   const words = raw
@@ -41,6 +42,7 @@ function readWordList(sourcePath) {
   return deduped;
 }
 
+/** @param {string[]} words @returns {string} */
 function renderLexicon(words) {
   const arrayLiteral = JSON.stringify(words);
   const digest = crypto.createHash('sha256').update(arrayLiteral).digest('hex');

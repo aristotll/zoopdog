@@ -7,7 +7,7 @@ function zooMetaSoPageBridge() {
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       var key = Object.keys(card).filter(function(name) { return name.indexOf('__reactFiber$') === 0; })[0];
-      var fiber = key && card[key];
+      var fiber = key && /** @type {any} */ (card)[key];
       for (var depth = 0; fiber && depth < 16; depth++, fiber = fiber.return) {
         var props = fiber.memoizedProps;
         var url = props && props.item && props.item.titleLinkUrl;
