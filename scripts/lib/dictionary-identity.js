@@ -86,6 +86,95 @@ function assertSourceEntries(entries) {
   });
 }
 
+// Across the candidate and every matched existing sense, keep whichever text carries
+// more bundled synonyms (see `synonymTokens`) -- e.g. "other, different person, people"
+// (3) beats "others" (1) even though it isn't the longer string by some other measure,
+// so a single matching token never lets a shorter bundle evict a richer one. Ties (most
+// commonly two single-token defs, e.g. "rumor"/"Rumors") fall back to raw text length.
+// Whichever pos tag is non-empty wins, since an empty tag carries no information to keep.
+/**
+ * @param {KeptSense[]} senses @param {number[]} matchIndices @param {string} def @param {string} pos
+ * @returns {{def: string, pos: string}}
+ */
+function pickRicherSense(senses, matchIndices, def, pos) {
+  let winnerDef = def;
+  let winnerPos = pos;
+  for (const index of matchIndices) {
+    const existing = senses[index];
+    const richnessWinner = synonymTokens(winnerDef).length;
+    const richnessExisting = synonymTokens(existing.def).length;
+    const winnerWins = richnessWinner !== richnessExisting
+      ? richnessWinner > richnessExisting
+      : winnerDef.length > existing.def.length;
+    if (!winnerWins) {
+      winnerDef = existing.def;
+    }
+    if (winnerPos === '' && existing.pos !== '') {
+      winnerPos = existing.pos;
+    }
+  }
+  return {def: winnerDef, pos: winnerPos};
+}
+
+// Adds one cleaned source sense to its group: skipped when already seen, folded into the
+// kept sense(s) it is a plural/case variant of, or appended.
+/** @param {SenseGroupState} group @param {string} headword @param {string} def @param {string} pos */
+function addSense(group, headword, def, pos) {
+  const senseKey = `${headword}\0${definitionKey(def, pos)}`;
+  if (group.senseSeen.has(senseKey)) {
+    return;
+  }
+  group.senseSeen.add(senseKey);
+
+  // Fold plural/case variants of every already-kept, pos-compatible sense this candidate is
+  // redundant with -- not just the first one found. A candidate can independently match two
+  // separate existing senses (e.g. "to furnish, supply, provide" matches both the earlier,
+  // unrelated-looking "supply (in a market)" via "supply" and the earlier, exact "provide"
+  // sense via "provide"); folding only into the first match would silently leave the second
+  // one behind as an orphaned duplicate.
+  /** @type {number[]} */
+  const matchIndices = [];
+  group.senseOrder.forEach((sense, index) => {
+    if (sense.headword === headword && posCompatible(sense.pos, pos) && isRedundantVariant(sense.def, def)) {
+      matchIndices.push(index);
+    }
+  });
+  if (!matchIndices.length) {
+    group.senseOrder.push({def, pos, headword});
+    return;
+  }
+  const {def: winnerDef, pos: winnerPos} = pickRicherSense(group.senseOrder, matchIndices, def, pos);
+  if (!coversDefinition(winnerDef, def)) {
+    group.senseOrder.push({def, pos, headword});
+    return;
+  }
+
+  // The winner is only guaranteed redundant with whichever sense(s) it came from -- two
+  // existing senses can each independently match the CANDIDATE (e.g. "không phải"'s "not"
+  // matches both "there is not, there are not" and, separately, "not correct") without
+  // being redundant with EACH OTHER. Collapsing every matched index into one slot
+  // regardless would silently merge two genuinely distinct senses just because a bridging
+  // candidate happened to touch both. Only an index the final winner still covers is safe
+  // to remove; the rest are left exactly as they were, and only the candidate is dropped.
+  const removableIndices = matchIndices.filter((index) => {
+    const existing = group.senseOrder[index];
+    // An untagged candidate can independently match two tagged senses. It cannot
+    // bridge and erase distinct parts of speech when only one tag fits the winner.
+    return posCompatible(winnerPos, existing.pos) && coversDefinition(winnerDef, existing.def);
+  });
+  if (!removableIndices.length) {
+    group.senseOrder.push({def, pos, headword});
+    return;
+  }
+  const firstIndex = removableIndices[0];
+  const keptHeadword = group.senseOrder[firstIndex].headword;
+  group.senseOrder[firstIndex] = {def: winnerDef, pos: winnerPos, headword: keptHeadword};
+  // Remove every OTHER removable sense (descending order so earlier indices stay valid).
+  for (let i = removableIndices.length - 1; i >= 1; i--) {
+    group.senseOrder.splice(removableIndices[i], 1);
+  }
+}
+
 // Pure grouping transform. Never mutates its input, never touches the filesystem.
 /** @param {SourceEntry[]} sourceEntries @returns {GroupedEntry[]} */
 function groupEntries(sourceEntries) {
@@ -122,83 +211,7 @@ function groupEntries(sourceEntries) {
     }
 
     for (const definition of entry.en) {
-      const def = cleanText(definition.def);
-      const pos = cleanText(definition.pos);
-      const senseKey = `${headword}\0${definitionKey(def, pos)}`;
-      if (group.senseSeen.has(senseKey)) {
-        continue;
-      }
-
-      // Fold plural/case variants of every already-kept, pos-compatible sense this candidate is
-      // redundant with -- not just the first one found. A candidate can independently match two
-      // separate existing senses (e.g. "to furnish, supply, provide" matches both the earlier,
-      // unrelated-looking "supply (in a market)" via "supply" and the earlier, exact "provide"
-      // sense via "provide"); folding only into the first match would silently leave the second
-      // one behind as an orphaned duplicate.
-      /** @type {number[]} */
-      const matchIndices = [];
-      group.senseOrder.forEach((sense, index) => {
-        if (sense.headword === headword && posCompatible(sense.pos, pos) && isRedundantVariant(sense.def, def)) {
-          matchIndices.push(index);
-        }
-      });
-      if (matchIndices.length > 0) {
-        group.senseSeen.add(senseKey);
-        // Across the candidate and every matched existing sense, keep whichever text carries
-        // more bundled synonyms (see `synonymTokens`) -- e.g. "other, different person, people"
-        // (3) beats "others" (1) even though it isn't the longer string by some other measure,
-        // so a single matching token never lets a shorter bundle evict a richer one. Ties (most
-        // commonly two single-token defs, e.g. "rumor"/"Rumors") fall back to raw text length.
-        // Whichever pos tag is non-empty wins, since an empty tag carries no information to keep.
-        let winnerDef = def;
-        let winnerPos = pos;
-        for (const index of matchIndices) {
-          const existing = group.senseOrder[index];
-          const richnessWinner = synonymTokens(winnerDef).length;
-          const richnessExisting = synonymTokens(existing.def).length;
-          const winnerWins = richnessWinner !== richnessExisting
-            ? richnessWinner > richnessExisting
-            : winnerDef.length > existing.def.length;
-          if (!winnerWins) {
-            winnerDef = existing.def;
-          }
-          if (winnerPos === '' && existing.pos !== '') {
-            winnerPos = existing.pos;
-          }
-        }
-        if (!coversDefinition(winnerDef, def)) {
-          group.senseOrder.push({def, pos, headword});
-          continue;
-        }
-        // The winner is only guaranteed redundant with whichever sense(s) it came from -- two
-        // existing senses can each independently match the CANDIDATE (e.g. "không phải"'s "not"
-        // matches both "there is not, there are not" and, separately, "not correct") without
-        // being redundant with EACH OTHER. Collapsing every matched index into one slot
-        // regardless would silently merge two genuinely distinct senses just because a bridging
-        // candidate happened to touch both. Only an index the final winner still covers is safe
-        // to remove; the rest are left exactly as they were, and only the candidate is dropped.
-        const removableIndices = matchIndices.filter((index) => {
-          const existing = group.senseOrder[index];
-          // An untagged candidate can independently match two tagged senses. It cannot
-          // bridge and erase distinct parts of speech when only one tag fits the winner.
-          return posCompatible(winnerPos, existing.pos) && coversDefinition(winnerDef, existing.def);
-        });
-        if (!removableIndices.length) {
-          group.senseOrder.push({def, pos, headword});
-          continue;
-        }
-        const firstIndex = removableIndices[0];
-        const keptHeadword = group.senseOrder[firstIndex].headword;
-        group.senseOrder[firstIndex] = {def: winnerDef, pos: winnerPos, headword: keptHeadword};
-        // Remove every OTHER removable sense (descending order so earlier indices stay valid).
-        for (let i = removableIndices.length - 1; i >= 1; i--) {
-          group.senseOrder.splice(removableIndices[i], 1);
-        }
-        continue;
-      }
-
-      group.senseSeen.add(senseKey);
-      group.senseOrder.push({def, pos, headword});
+      addSense(group, headword, cleanText(definition.def), cleanText(definition.pos));
     }
   }
 
