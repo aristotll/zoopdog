@@ -140,19 +140,15 @@
   });
   var MODE_KEY = 'zoopdogNomMode';
 
-  function chooseMode() {
-    try {
-      var saved = window.localStorage.getItem(MODE_KEY + ':' + window.location.hostname);
-      if (saved === 'ruby' || saved === 'overlay') return saved;
-    } catch (error) { /* storage blocked: use the table */ }
-    for (var i = 0; i < MODE_RULES.length; i++) {
-      if (MODE_RULES[i].host.test(window.location.hostname)) return MODE_RULES[i].mode;
-    }
-    return 'ruby';
-  }
-
+  var MODE_OPTIONS = {
+    storageKey: MODE_KEY,
+    hostname: window.location.hostname,
+    rules: MODE_RULES,
+    label: 'Nom Ruby',
+    registerMenuCommand: typeof GM_registerMenuCommand === 'function' ? GM_registerMenuCommand : null
+  };
   var siteFix = zdPickSiteFix(SITE_FIXES, window.location.hostname);
-  var mode = chooseMode();
+  var mode = zdChooseMode(MODE_OPTIONS);
   var overlay = null;
 
   var rubyCss = [
@@ -301,17 +297,6 @@ __ZOOPDOG_NOM_ANNOTATE__
     root.appendChild(style);
   }
 
-  function registerModeMenu() {
-    if (typeof GM_registerMenuCommand !== 'function') return;
-    try {
-      var next = mode === 'ruby' ? 'overlay' : 'ruby';
-      GM_registerMenuCommand('Nom Ruby on ' + window.location.hostname + ': ' + mode + ' -> ' + next + ' (reloads)', function() {
-        try { window.localStorage.setItem(MODE_KEY + ':' + window.location.hostname, next); } catch (error) { /* ignore */ }
-        location.reload();
-      });
-    } catch (error) { /* no menu */ }
-  }
-
   function main() {
     if (!doc.body) {
       window.setTimeout(main, 50);
@@ -340,7 +325,7 @@ __ZOOPDOG_NOM_ANNOTATE__
       try { addStyle(rubyCss); } catch (error) { doc.documentElement.dataset.zoopdogNomError = String(error); }
     }
     try { doc.documentElement.dataset.zoopdogNomMode = mode; } catch (error) { /* beacon only */ }
-    registerModeMenu();
+    zdRegisterModeMenu(MODE_OPTIONS, mode);
 
     newNodes.add(doc.body);
 

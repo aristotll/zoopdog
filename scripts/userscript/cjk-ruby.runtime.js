@@ -1256,36 +1256,15 @@ __ZOOPDOG_USERSCRIPT_COMMON__
     });
     var MODE_KEY = 'zoopdogCjkRubyMode';
 
-    function isMobile() {
-        return /Mobi|iPhone|iPad|Android/i.test(navigator.userAgent || '') ||
-            (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    }
-
-    function chooseMode() {
-        try {
-            var saved = window.localStorage.getItem(MODE_KEY + ':' + location.hostname);
-            if (saved === 'ruby' || saved === 'overlay') return saved;
-        } catch (error) { /* storage blocked: use the table */ }
-        for (var i = 0; i < MODE_RULES.length; i++) {
-            var rule = MODE_RULES[i];
-            if (rule.host.test(location.hostname) && (!rule.mobileOnly || isMobile())) return rule.mode;
-        }
-        return 'ruby';
-    }
-
-    var mode = chooseMode();
+    var MODE_OPTIONS = {
+        storageKey: MODE_KEY,
+        hostname: location.hostname,
+        rules: MODE_RULES,
+        label: 'CJK Ruby',
+        registerMenuCommand: typeof GM_registerMenuCommand === 'function' ? GM_registerMenuCommand : null
+    };
+    var mode = zdChooseMode(MODE_OPTIONS);
     root.dataset.zoopdogCjkRubyMode = mode;
-
-    function registerModeMenu() {
-        if (typeof GM_registerMenuCommand !== 'function') return;
-        try {
-            var next = mode === 'ruby' ? 'overlay' : 'ruby';
-            GM_registerMenuCommand('CJK Ruby on ' + location.hostname + ': ' + mode + ' -> ' + next + ' (reloads)', function () {
-                try { window.localStorage.setItem(MODE_KEY + ':' + location.hostname, next); } catch (error) { /* ignore */ }
-                location.reload();
-            });
-        } catch (error) { /* no menu */ }
-    }
 
     function scanTextNodes(node) {
         try {
@@ -1476,7 +1455,7 @@ __ZOOPDOG_USERSCRIPT_COMMON__
             window.addEventListener('scroll', overlay.schedule, { capture: true, passive: true });
             window.addEventListener('resize', overlay.schedule, { passive: true });
         }
-        registerModeMenu();
+        zdRegisterModeMenu(MODE_OPTIONS, mode);
         observer = new MutationObserver(function (mutations) {
             record(mutations);
             poll.wake();

@@ -84,3 +84,48 @@ function zdPickSiteFix(fixes, hostname) {
   });
   return fix;
 }
+
+/**
+ * @typedef {object} ZdModeRule
+ * @property {RegExp} host The hosts the rule applies to.
+ * @property {string} mode `ruby` or `overlay`.
+ */
+
+/**
+ * @typedef {object} ZdModeOptions
+ * @property {string} storageKey Per-host `localStorage` key prefix (`<storageKey>:<hostname>`).
+ * @property {string} hostname The page's host.
+ * @property {ZdModeRule[]} [rules] Built-in and -local mode rules, first match wins.
+ * @property {string} [label] Menu label prefix (`Nom Ruby`, `CJK Ruby`).
+ * @property {((caption: string, onClick: () => void) => unknown) | null} [registerMenuCommand]
+ *   The manager's `GM_registerMenuCommand`, or null when it has none.
+ */
+
+// The renderer for this page: the choice stored for the host from the userscript menu, else the
+// first rule naming the host, else `ruby`.
+/** @param {ZdModeOptions} options @returns {string} */
+function zdChooseMode(options) {
+  try {
+    var saved = window.localStorage.getItem(options.storageKey + ':' + options.hostname);
+    if (saved === 'ruby' || saved === 'overlay') return saved;
+  } catch (error) { /* storage blocked: use the rules */ }
+  var rules = options.rules || [];
+  for (var i = 0; i < rules.length; i++) {
+    if (rules[i].host.test(options.hostname)) return rules[i].mode;
+  }
+  return 'ruby';
+}
+
+// A userscript menu entry that switches this host to the other renderer and reloads the page.
+/** @param {ZdModeOptions} options @param {string} mode the current renderer */
+function zdRegisterModeMenu(options, mode) {
+  var register = options.registerMenuCommand;
+  if (typeof register !== 'function') return;
+  var next = mode === 'ruby' ? 'overlay' : 'ruby';
+  try {
+    register(options.label + ' on ' + options.hostname + ': ' + mode + ' -> ' + next + ' (reloads)', function() {
+      try { window.localStorage.setItem(options.storageKey + ':' + options.hostname, next); } catch (error) { /* storage blocked: the switch is not kept */ }
+      location.reload();
+    });
+  } catch (error) { /* the manager has no menu */ }
+}

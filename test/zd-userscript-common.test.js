@@ -200,3 +200,47 @@ test('a later site fix without a field keeps the earlier entry\'s value', () => 
   ];
   assert.deepEqual({...pick(fixes, 'example.com')}, {maxRun: 3, perWord: true, css: 'c {}'});
 });
+
+// The mode helpers against a page whose storage is `stored` (a Map), or blocked when `stored` is null.
+function loadModeHelpers(stored) {
+  const reloads = [];
+  const localStorage = {
+    getItem: (key) => (stored.has(key) ? stored.get(key) : null),
+    setItem: (key, value) => { stored.set(key, value); }
+  };
+  const context = vm.createContext({
+    window: stored ? {localStorage} : {get localStorage() { throw new Error('blocked'); }},
+    location: {reload: () => reloads.push(true)}
+  });
+  vm.runInContext(source, context);
+  return {choose: context.zdChooseMode, register: context.zdRegisterModeMenu, reloads};
+}
+
+const MODE_OPTIONS = {storageKey: 'zdTestMode', hostname: 'www.zhihu.com', label: 'Test Ruby',
+  rules: [{host: /(^|\.)zhihu\.com$/, mode: 'overlay'}, {host: /zhihu/, mode: 'ruby'}]};
+
+test('the stored per-host mode wins, then the first rule naming the host, then ruby', () => {
+  const stored = new Map();
+  const {choose} = loadModeHelpers(stored);
+  assert.equal(choose(MODE_OPTIONS), 'overlay');
+  assert.equal(choose({...MODE_OPTIONS, hostname: 'example.com'}), 'ruby');
+  stored.set('zdTestMode:www.zhihu.com', 'ruby');
+  assert.equal(choose(MODE_OPTIONS), 'ruby');
+  stored.set('zdTestMode:www.zhihu.com', 'bogus');
+  assert.equal(choose(MODE_OPTIONS), 'overlay', 'an unknown stored value is ignored');
+  assert.equal(loadModeHelpers(null).choose(MODE_OPTIONS), 'overlay', 'blocked storage falls back to the rules');
+});
+
+test('the mode menu stores the other renderer for the host and reloads', () => {
+  const stored = new Map();
+  const {register, reloads} = loadModeHelpers(stored);
+  const menu = [];
+  register({...MODE_OPTIONS, registerMenuCommand: (caption, onClick) => menu.push({caption, onClick})}, 'overlay');
+  assert.equal(menu.length, 1);
+  assert.equal(menu[0].caption, 'Test Ruby on www.zhihu.com: overlay -> ruby (reloads)');
+  menu[0].onClick();
+  assert.equal(stored.get('zdTestMode:www.zhihu.com'), 'ruby');
+  assert.equal(reloads.length, 1);
+  assert.doesNotThrow(() => register({...MODE_OPTIONS, registerMenuCommand: null}, 'ruby'));
+  assert.doesNotThrow(() => register({...MODE_OPTIONS, registerMenuCommand: () => { throw new Error('no menu'); }}, 'ruby'));
+});
