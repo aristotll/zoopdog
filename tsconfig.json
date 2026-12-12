@@ -3,7 +3,7 @@
   // list one module at a time: a module joins only once it passes without `@ts-nocheck`.
   // Not yet covered: scripts/lint-userscripts.js (it pulls in the untyped builders) and every
   // runtime that is mostly DOM code (popupdict*.runtime.js, nom-ruby.runtime.js,
-  // cjk-ruby.runtime.js, overlay-labels.js, zd-words.js, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
+  // cjk-ruby.runtime.js (its cjk-ruby-*.js fragments are covered), overlay-labels.js, zd-words.js, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -28,6 +28,14 @@
     "scripts/userscript/local-ai-search.js",
     "scripts/userscript/local-explored-engines.js",
     "scripts/userscript/popup-targets.js",
+    // The cjk-ruby fragments share one IIFE; the .d.ts declares the runtime and userscript-manager names they read.
+    "scripts/userscript/cjk-ruby-runtime.d.ts",
+    "scripts/userscript/cjk-ruby-transport.js",
+    "scripts/userscript/cjk-ruby-endpoints.js",
+    "scripts/userscript/cjk-ruby-jyutping.js",
+    "scripts/userscript/cjk-ruby-label-store.js",
+    "scripts/userscript/cjk-ruby-translate.js",
+    "scripts/userscript/cjk-ruby-dom.js",
     "zd-extension/js/zd-dictionary-runtime.js",
     "zd-extension/js/zd-popup-protocol.js",
     "zd-extension/js/zd-browser-runtime.js",

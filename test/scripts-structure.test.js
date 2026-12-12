@@ -195,6 +195,16 @@ test('every cjk-ruby fragment is inlined by the cjk builder at exactly one place
   }
   // Placeholders the builder fills per variant stay in the runtime, where a reader of the build looks for them.
   assert.match(runtime, /var LOCAL_SITE_RULES = __ZOOPDOG_LOCAL_SITE_RULES__;/);
+
+  // The type check declares what the fragments read from the runtime (cjk-ruby-runtime.d.ts): each such
+  // name must still be declared at the top of the runtime's IIFE, or the check vouches for a name that is gone.
+  const declarations = fs.readFileSync(path.join(scriptsDir, 'userscript', 'cjk-ruby-runtime.d.ts'), 'utf8');
+  const fromRuntime = [...declarations.matchAll(/^declare (?:var|function) ([\w$]+)/gm)].map((match) => match[1])
+    .filter((name) => !/^(?:GM_?\w*|ToJyutping|importScripts|__ZOOPDOG_\w+__)$/.test(name));
+  assert.ok(fromRuntime.length >= 10, 'the runtime names are declared');
+  for (const name of fromRuntime) {
+    assert.match(runtime, new RegExp(`^    (?:var ${name} =|function ${name}\\()`, 'm'), `${name} is declared in cjk-ruby.runtime.js`);
+  }
 });
 
 test('runtime placeholders must be replaced exactly once', () => {

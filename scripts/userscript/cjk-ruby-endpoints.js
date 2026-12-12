@@ -1,4 +1,4 @@
-    // A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames, no body changes).
+    // A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames, no body changes; JSDoc added since).
     // scripts/build-cjk-ruby-userscript.js inlines it where it used to sit, inside the one IIFE of
     // cjk-ruby.runtime.js, so it shares that scope; nothing is exported.
     // Holds: romaji -> katakana (the reading endpoint's answers) and katakana -> romaji (the offline
@@ -11,12 +11,14 @@
 
     // ----- romaji -> katakana --------------------------------------------------------------------
 
+    /** @type {Record<string, string>} */
     var KANA_ROWS = {
         '': 'アイウエオ', k: 'カキクケコ', g: 'ガギグゲゴ', s: 'サシスセソ', z: 'ザジズゼゾ',
         t: 'タチツテト', d: 'ダヂヅデド', n: 'ナニヌネノ', h: 'ハヒフヘホ', b: 'バビブベボ',
         p: 'パピプペポ', m: 'マミムメモ', y: 'ヤ イユ エヨ', r: 'ラリルレロ', w: 'ワヰ ヱヲ'
     };
     var VOWELS = 'aiueo';
+    /** @type {Record<string, string>} */
     var KANA_TABLE = {};
 
     (function buildKanaTable() {
@@ -29,6 +31,7 @@
             }
         });
         // Hepburn spellings that differ from the plain table.
+        /** @type {Record<string, string>} */
         var special = {
             shi: 'シ', chi: 'チ', tsu: 'ツ', fu: 'フ', ji: 'ジ', n: 'ン',
             sha: 'シャ', shu: 'シュ', sho: 'ショ', she: 'シェ',
@@ -39,6 +42,7 @@
         };
         Object.keys(special).forEach(function (key) { KANA_TABLE[key] = special[key]; });
         // Palatalized rows: kya, gya, nya, hya, bya, pya, mya, rya.
+        /** @type {Record<string, string>} */
         var small = { a: 'ャ', u: 'ュ', o: 'ョ' };
         ['k', 'g', 'n', 'h', 'b', 'p', 'm', 'r'].forEach(function (consonant) {
             var base = KANA_TABLE[consonant + 'i'];
@@ -46,10 +50,12 @@
         });
     })();
 
+    /** @type {Record<string, string>} */
     var LONG_VOWELS = { 'ā': 'a', 'ī': 'i', 'ū': 'u', 'ē': 'e', 'ō': 'o' };
 
     // Returns '' when `text` is not plain Hepburn romaji. Long vowels (ō, ū …) become the katakana
     // long-vowel mark, the usual way to write a reading in katakana (トーキョー).
+    /** @param {string} text */
     function romajiToKatakana(text) {
         var input = String(text).toLowerCase().replace(/[āīūēō]/g, function (c) { return LONG_VOWELS[c] + 'ー'; });
         input = input.replace(/[\s·・\-]+/g, '');
@@ -80,6 +86,7 @@
 
     // ----- katakana -> romaji (local, offline: the label shown while English is unavailable) ------------
 
+    /** @type {Record<string, string>} */
     var ROMAJI_OF = {};
     (function buildRomajiTable() {
         // Later keys win, so the Hepburn spellings (shi, chi, tsu, fu, ji) replace si, ti, tu, hu, zi.
@@ -87,9 +94,11 @@
         ROMAJI_OF['ヲ'] = 'o';
     })();
     var SMALL_KANA = 'ャュョァィゥェォ';
+    /** @type {Record<string, string>} */
     var MACRON = { a: 'ā', i: 'ī', u: 'ū', e: 'ē', o: 'ō' };
 
     // Returns '' when nothing could be spelled. Half-width katakana is not handled (no label).
+    /** @param {string} text */
     function katakanaToRomaji(text) {
         var chars = Array.from(String(text));
         var out = '';
@@ -126,6 +135,7 @@
 
     var GTX_HOSTS = ['translate.googleapis.com', 'translate.google.com', 'translate.google.cn'];
 
+    /** @param {string} host @returns {CjkEndpoint} */
     function gtxEnglish(host) {
         return {
             id: 'gtx-en@' + host,
@@ -135,9 +145,11 @@
                 });
             },
             parse: function (phrases, resp) {
+                /** @type {Record<string, string>} */
                 var byOriginal = {};
+                /** @type {string[]} */
                 var ordered = [];
-                resp[0].forEach(function (item) {
+                resp[0].forEach(function (/** @type {unknown[] | null} */ item) {
                     if (!item || typeof item[0] !== 'string' || typeof item[1] !== 'string') return;
                     byOriginal[trimEnd(item[1])] = trimEnd(item[0]);
                     ordered.push(trimEnd(item[0]));
@@ -150,6 +162,7 @@
         };
     }
 
+    /** @type {CjkEndpoint} */
     var DICT_ENGLISH = {
         // https://github.com/ssut/py-googletrans/issues/268
         id: 'dict-chrome-ex@translate.google.cn',
@@ -160,12 +173,14 @@
         },
         parse: function (phrases, resp) {
             if (!resp.sentences) {
+                /** @type {string[]} */
                 var translated = resp[0].split('\n');
                 if (translated.length !== phrases.length) throw new Error('cannot align translations');
                 return translated.map(function (value) { return value.trim(); });
             }
+            /** @type {Record<string, string>} */
             var byOriginal = {};
-            resp.sentences.forEach(function (s) {
+            resp.sentences.forEach(function (/** @type {{orig?: string, trans: string}} */ s) {
                 if (s.orig) byOriginal[s.orig.trim()] = s.trans.trim();
             });
             var matched = phrases.map(function (phrase) { return byOriginal[phrase]; });
@@ -176,6 +191,7 @@
         }
     };
 
+    /** @param {string} host @returns {CjkEndpoint} */
     function gtxReading(host) {
         return {
             id: 'gtx-rm@' + host,
@@ -185,13 +201,15 @@
                 });
             },
             parse: function (phrases, resp) {
+                /** @type {string | null} */
                 var block = null;
-                resp[0].forEach(function (item) {
+                resp[0].forEach(function (/** @type {unknown[] | null} */ item) {
                     if (item && item[0] === null && typeof item[3] === 'string') block = item[3];
                     else if (item && item[0] === null && typeof item[2] === 'string') block = item[2];
                 });
                 if (block === null) throw new Error('no transliteration in response');
-                var readings = block.split(/\s*\|\s*/).map(function (value) { return value.trim(); });
+                // (TypeScript cannot see the assignments in the callback above.)
+                var readings = /** @type {string} */ (block).split(/\s*\|\s*/).map(function (value) { return value.trim(); });
                 if (readings.length !== phrases.length) throw new Error('cannot align readings');
                 // Google answers in romaji; the label is the same reading written in katakana.
                 // Anything that is not Hepburn romaji (e.g. a Chinese pinyin guess) gets no label.
@@ -204,4 +222,5 @@
         english: GTX_HOSTS.map(gtxEnglish).concat([DICT_ENGLISH]),
         reading: GTX_HOSTS.map(gtxReading)
     };
+    /** @type {Record<string, number>} */
     var endpointDownUntil = {}; // endpoint id -> time

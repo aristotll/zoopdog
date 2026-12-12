@@ -1,4 +1,4 @@
-    // A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames, no body changes).
+    // A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames, no body changes; JSDoc added since).
     // scripts/build-cjk-ruby-userscript.js inlines it where it used to sit, inside the one IIFE of
     // cjk-ruby.runtime.js, so it shares that scope; nothing is exported.
     // Holds: the to-jyutping converter (the @require'd library, else a Worker, else the library on the
@@ -18,6 +18,7 @@
 
     // Pages that enforce Trusted Types (Gemini) refuse strings reaching Worker(url) and eval/Function. A policy of
     // our own turns them into trusted values; if the page forbids creating one, the plain string is used as before.
+    /** @type {CjkTrustedTypePolicy | null | undefined} undefined until first asked, null when none can be made */
     var ttPolicy;
     function trustedPolicy() {
         if (ttPolicy !== undefined) return ttPolicy;
@@ -34,11 +35,16 @@
         }
         return ttPolicy;
     }
+    /** @param {string} url */
     function trustedScriptUrl(url) {
         var policy = trustedPolicy();
         return policy ? policy.createScriptURL(url) : url;
     }
     // Runs library source that defines `exports` / `module` / a global, returns the function wrapper's result.
+    /**
+     * @param {string} code @param {object} exported @param {{exports: object}} holder
+     * @returns {unknown}
+     */
     function runLibrary(code, exported, holder) {
         var body = '(function (exports, module) {' + code + '\n;return typeof ToJyutping !== "undefined" ? ToJyutping : undefined;})';
         var policy = trustedPolicy();
@@ -47,7 +53,7 @@
     }
 
     function workerSource() {
-      return '(' + function (urls) {
+      return '(' + function (/** @type {string[]} */ urls) {
         var ready = false;
         var lastError = '';
         for (var i = 0; i < urls.length && !ready; i++) {
@@ -70,17 +76,24 @@
       } + ')(' + JSON.stringify(LIB_URLS) + ')';
     }
 
+    /**
+     * @template T
+     * @param {Promise<T>} promise @param {number} ms @param {string} what
+     * @returns {Promise<T>}
+     */
     function withDeadline(promise, ms, what) {
       return new Promise(function (resolve, reject) {
         var timer = setTimeout(function () { reject(new Error(what + ' timed out')); }, ms);
         promise.then(function (value) { clearTimeout(timer); resolve(value); },
-          function (error) { clearTimeout(timer); reject(error); });
+          function (/** @type {unknown} */ error) { clearTimeout(timer); reject(error); });
       });
     }
 
     // Resolves to a function (text) => Promise<[char, jyutping|null][]>, or rejects.
+    /** @returns {Promise<CjkConvert>} */
     function startWorkerConverter() {
       return new Promise(function (resolve, reject) {
+        /** @type {Worker} */
         var worker;
         try {
           worker = new Worker(trustedScriptUrl(URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }))));
@@ -89,14 +102,17 @@
           return;
         }
         var nextId = 0;
+        /** @type {Map<number, {resolve: (result: Array<[string, string | null]>) => void, reject: (error: Error) => void}>} */
         var pending = new Map();
         var settled = false;
         var readyTimer = setTimeout(function () { fail(new Error('worker not ready')); }, WORKER_READY_TIMEOUT_MS);
 
+        /** @param {Error} error */
         function failAll(error) {
           pending.forEach(function (entry) { entry.reject(error); });
           pending.clear();
         }
+        /** @param {Error} error */
         function fail(error) {
           clearTimeout(readyTimer);
           try { worker.terminate(); } catch (ignored) { /* already gone */ }
@@ -120,7 +136,7 @@
               return;
             }
             settled = true;
-            resolve(function (text) {
+            resolve(function (/** @type {string} */ text) {
               // A per-request deadline: a request the worker never answers must not hang forever.
               return withDeadline(new Promise(function (res, rej) {
                 var id = ++nextId;
@@ -142,20 +158,22 @@
       });
     }
 
+    /** @returns {Promise<CjkConvert>} */
     function startMainThreadConverter() {
       var index = 0;
+      /** @returns {Promise<CjkConvert>} */
       function attempt() {
         if (index >= LIB_URLS.length) return Promise.reject(new Error('library unavailable'));
         return request(LIB_URLS[index++]).then(function (code) {
           var exported = {};
           var holder = { exports: exported };
           var global = runLibrary(code, exported, holder);
-          var lib = [holder.exports, exported, global].filter(function (candidate) {
+          var lib = /** @type {CjkJyutpingLibrary | undefined} */ ([holder.exports, exported, global].filter(function (/** @type {any} */ candidate) {
             return candidate && typeof candidate.getJyutpingList === 'function';
-          })[0];
+          })[0]);
           if (!lib) throw new Error('unexpected library shape');
-          return function (text) {
-            return Promise.resolve(lib.getJyutpingList(text));
+          return function (/** @type {string} */ text) {
+            return Promise.resolve(/** @type {CjkJyutpingLibrary} */ (lib).getJyutpingList(text));
           };
         }).catch(function (error) {
           noteError('library ' + LIB_URLS[index - 1].split('/')[2], error);
@@ -166,6 +184,7 @@
     }
 
     var converterStage = 'idle'; // idle | worker | library | ready | failed (beacon only)
+    /** @type {Promise<CjkConvert> | null} */
     var converter = null;        // Promise<function> while usable
     var converterFailures = 0;
     var retryNotBefore = 0;
@@ -184,7 +203,9 @@
       var required = requiredLibrary();
       if (required) {
         converterStage = 'ready';
-        converter = Promise.resolve(function (text) { return Promise.resolve(required.getJyutpingList(text)); });
+        converter = Promise.resolve(function (/** @type {string} */ text) {
+            return Promise.resolve(/** @type {CjkJyutpingLibrary} */ (required).getJyutpingList(text));
+        });
         return converter;
       }
       if (Date.now() < retryNotBefore) return null;
@@ -211,6 +232,7 @@
       return converter;
     }
 
+    /** @param {string} text */
     function convertText(text) {
       var ready = getConverter();
       if (!ready) return Promise.reject(new Error('converter backing off'));

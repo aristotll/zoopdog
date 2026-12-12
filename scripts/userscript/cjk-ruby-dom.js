@@ -1,4 +1,4 @@
-    // A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames, no body changes).
+    // A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames, no body changes; JSDoc added since).
     // scripts/build-cjk-ruby-userscript.js inlines it where it used to sit, inside the one IIFE of
     // cjk-ruby.runtime.js, so it shares that scope; nothing is exported.
     // Holds: building the <ruby>/<rt> for a word (makeRt, buildRuby, wrapMatch), whether a text node is
@@ -9,28 +9,31 @@
 
     // ----- DOM -----------------------------------------------------------------------------------
 
+    /** @param {Text} node */
     function inJapaneseContext(node) {
         // Kanji alone are also Chinese: annotate them only where the page says it is Japanese,
         // or the very text node already carries kana.
         if (KANA.test(node.nodeValue || '')) return true;
         var parent = node.parentElement;
-        var holder = parent && parent.closest ? parent.closest('[lang]') : null;
+        var holder = /** @type {HTMLElement | null} */ (parent && parent.closest ? parent.closest('[lang]') : null);
         var lang = (holder ? holder.lang : doc.documentElement.lang) || '';
         return /^ja\b/i.test(lang);
     }
 
+    /** @param {CjkLabelKind} kind @param {string} phrase @param {string} cls @param {string} [tag] */
     function makeRt(kind, phrase, cls, tag) {
         var rt = doc.createElement(tag || 'rt');
         rt.classList.add('zd-cjk-rt', cls);
         var key = keyOf(kind, phrase);
         if (!queue.has(key)) queue.set(key, { kind: kind, phrase: phrase, rts: new Set() });
-        queue.get(key).rts.add(rt);
+        /** @type {CjkQueueEntry} */ (queue.get(key)).rts.add(rt);
         return rt;
     }
 
     // katakana word:  <ruby>カナ<rt>Kana</rt></ruby>
     // kanji (other):  <ruby>漢字<rt>jyutping</rt></ruby>
     // kanji (ja):     <ruby><ruby>漢字<rt>カンジ</rt></ruby><rt>jyutping, under</rt></ruby>
+    /** @param {string} text @param {CjkLabelKind[]} kinds */
     function buildRuby(text, kinds) {
         var ruby = doc.createElement('ruby');
         ruby.classList.add('zd-cjk-ruby');
@@ -56,7 +59,9 @@
     // splitText leaves the framework's node in place holding only the head, and the framework writes the
     // whole text back into it on every render. Without this record each render wrapped the same text
     // once more (the badge grew 直播直播直播...). node -> { left: value we left, made: nodes we added }.
+    /** @type {WeakMap<Text, {left: string | null, full: string, made: Node[]}>} */
     var built = new WeakMap();
+    /** @type {Node[] | null} nodes the wrap in progress adds, while one is recorded */
     var madeNow = null;
 
     // A framework that rewrites the same text again and again (a chat page re-rendering a message
@@ -70,8 +75,10 @@
     // per text node, so new text added beside a frozen node is still annotated.
     var MAX_REWRAPS = 3;
     var REWRAP_WINDOW_MS = 2000;
+    /** @type {WeakMap<Text, {count: number, last: number, retried: boolean, recheck: ReturnType<typeof setTimeout> | null}>} */
     var rewraps = new WeakMap(); // text node -> { count, last, retried, recheck }
 
+    /** @param {Text} node */
     function isFrozen(node) {
         var state = rewraps.get(node);
         if (!state || state.count < MAX_REWRAPS) return false;
@@ -83,7 +90,7 @@
         }
         if (!state.retried && !state.recheck) {
             state.recheck = setTimeout(function () {
-                state.recheck = null;
+                /** @type {NonNullable<typeof state>} */ (state).recheck = null;
                 newNodes.push(node);
                 poll.wake();
             }, REWRAP_WINDOW_MS + 50);
@@ -91,6 +98,7 @@
         return true;
     }
 
+    /** @param {Text} node */
     function dropStale(node) {
         var rec = built.get(node);
         if (!rec || node.nodeValue === rec.left) return;
@@ -106,16 +114,20 @@
         rewraps.set(node, state);
     }
 
+    /**
+     * @param {Text} node @param {string} text @param {number} index @param {CjkLabelKind[]} kinds
+     * @returns {Text} the rest of the text, after the word
+     */
     function wrapMatch(node, text, index, kinds) {
         var ruby = buildRuby(text, kinds);
         var after = node.splitText(index);
         if (madeNow) madeNow.push(ruby);
-        node.parentNode.insertBefore(ruby, after);
+        /** @type {Node} */ (node.parentNode).insertBefore(ruby, after);
         // A ruby is one unbreakable box in WebKit; a line made of many of them must still be able to
         // wrap after each (a zero-width break opportunity), or it runs past the container edge.
         var wbr = doc.createElement('wbr');
         if (madeNow) madeNow.push(wbr, after);
-        node.parentNode.insertBefore(wbr, after);
-        after.nodeValue = after.nodeValue.substring(text.length);
+        /** @type {Node} */ (node.parentNode).insertBefore(wbr, after);
+        after.nodeValue = /** @type {string} */ (after.nodeValue).substring(text.length);
         return after;
     }
