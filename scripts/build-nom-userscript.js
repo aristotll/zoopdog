@@ -74,9 +74,12 @@ function buildNomMap(entries) {
     map.set(term, Array.from(new Set([...previous, ...candidates])));
   }
 
+  // Plain code-unit order, like the shard writer (scripts/lib/nom-entries-csv.js): `localeCompare`
+  // depends on the Node build's ICU data, so two machines could embed the same map in a different
+  // key order and restamp the userscript for nothing. Nothing reads the keys in order.
   return Object.fromEntries(
     Array.from(map.entries())
-      .sort(([a], [b]) => a.localeCompare(b, 'vi-VN'))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([term, candidates]) => [term, candidates.join(' / ')])
   );
 }

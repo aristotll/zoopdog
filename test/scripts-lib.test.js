@@ -127,6 +127,14 @@ test('isEmbeddableTerm keeps the Nom builder rule in one place', () => {
   }
 });
 
+test('the Nom map embeds its keys in code-unit order, whatever the locale data', () => {
+  const {buildNomMap} = require('../scripts/build-nom-userscript');
+  const entry = (vn) => ({vn, en: [{def: '巴'}]});
+  // vi-VN collation puts đ between d and e; code-unit order puts it after every plain letter.
+  const map = buildNomMap(['êm', 'đi', 'em', 'đa', 'da', 'bà', 'ba', 'an'].map(entry));
+  assert.deepEqual(Object.keys(map), ['an', 'ba', 'bà', 'da', 'em', 'êm', 'đa', 'đi']);
+});
+
 test('repository paths resolve to the real files', () => {
   assert.equal(paths.rootDir, repoRoot);
   for (const key of Object.keys(paths.relative)) {
