@@ -40,6 +40,7 @@ const PUBLIC_RUNTIME_SOURCES = [
   // Moved out of popupdict.runtime.js (docs/runtime-boundaries.md). They only declare functions
   // and a few `var`s that nothing reads before main() runs at the end of popupdict.runtime.js,
   // so their order among themselves is free; they stay ahead of it like every other source.
+  'scripts/userscript/popup-targets.js',
   'scripts/userscript/popup-render.js',
   'scripts/userscript/popup-highlighter.js',
   'scripts/userscript/popup-result.js',

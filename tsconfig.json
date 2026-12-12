@@ -27,6 +27,7 @@
     "scripts/userscript/local-metaso-sources.js",
     "scripts/userscript/local-ai-search.js",
     "scripts/userscript/local-explored-engines.js",
+    "scripts/userscript/popup-targets.js",
     "zd-extension/js/zd-dictionary-runtime.js",
     "zd-extension/js/zd-popup-protocol.js",
     "zd-extension/js/zd-browser-runtime.js",

@@ -143,7 +143,7 @@ test('builders assemble the runtime instead of inlining it', () => {
   // local-*.js files listed here were split out of popupdict-local.runtime.js
   // (docs/runtime-boundaries.md): no userscript header, valid code once wrapped.
   for (const name of [
-    'popup-render.js', 'popup-highlighter.js', 'popup-result.js', 'popup-nom-review.js',
+    'popup-targets.js', 'popup-render.js', 'popup-highlighter.js', 'popup-result.js', 'popup-nom-review.js',
     'local-server.js', 'local-explored-engines.js', 'local-explored-highlight.js', 'local-requests.js',
     'local-form-helpers.js', 'local-modal.js', 'local-selection-bar.js', 'local-nom-form.js',
     'local-nom-order-form.js', 'local-modal-build.js',

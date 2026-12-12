@@ -135,58 +135,6 @@ __ZOOPDOG_RUNTIME_SOURCES__
     return null;
   }
 
-  // Element.contains() never crosses an open shadow boundary -- a video-caption or
-  // translation-overlay widget (Eudict/欧路翻译, Immersive Translate) renders its actual text
-  // inside one (see docs/build.md), so a plain contains() call from outside always answers
-  // false for it even when the node is genuinely part of that widget's rendered tree. Walking
-  // through `.host` wherever `.parentNode` runs out is the same climb Node.isConnected does
-  // internally to cross that boundary.
-  function zdContains(ancestor, node) {
-    for (var current = node; current; current = current.parentNode || current.host) {
-      if (current === ancestor) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function elementContainsTextNode(element, textNode) {
-    if (!element || !textNode || !textNode.parentNode) {
-      return false;
-    }
-    return zdContains(element, textNode.parentNode);
-  }
-
-  function isExcludedTarget(target) {
-    if (!target || target.nodeType !== Node.ELEMENT_NODE) {
-      return false;
-    }
-
-    return !!target.closest(
-      '#zoopdog-userscript-popup, #zoopdog-userscript-canvas, #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar, #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export, input, textarea, select, option, button, script, style, [contenteditable="true"]'
-    );
-  }
-
-  function getEventPoint(event) {
-    var touch = null;
-
-    if (event.changedTouches && event.changedTouches.length) {
-      touch = event.changedTouches[0];
-    } else if (event.touches && event.touches.length) {
-      touch = event.touches[0];
-    }
-
-    if (touch) {
-      return {x: touch.clientX, y: touch.clientY};
-    }
-
-    if (typeof event.clientX === 'number' && typeof event.clientY === 'number') {
-      return {x: event.clientX, y: event.clientY};
-    }
-
-    return null;
-  }
-
   // Set by startPopup once the popup exists, so a Shift press relayed to this frame can pin it.
   var zooPinPopup = null;
   var zooPopupStarted = false;

@@ -5,7 +5,7 @@
 // the popup userscript's single IIFE (PUBLIC_RUNTIME_SOURCES), so it shares that scope. It relies
 // on these names declared elsewhere in the build: createZooNomReviewStore (nom-review-store.js),
 // zdContainerBoundary (zd-words.js), escapeHtml (popup-render.js), isExcludedTarget
-// (popupdict.runtime.js), zooLocal (popupdict.runtime.js: the local runtime's extension object,
+// (popup-targets.js), zooLocal (popupdict.runtime.js: the local runtime's extension object,
 // null in the public build), and the GM_getValue/GM_setValue grants. Moved out of
 // popupdict.runtime.js; see docs/runtime-boundaries.md.
 
