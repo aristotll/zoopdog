@@ -46,7 +46,10 @@ reader app later. It also does not touch the `-local` build's existing Add/Set-o
   - `location.pathname === '/control'`, and
   - hostname is `127.0.0.1`, `localhost`, a Bonjour `*.local` name (e.g. `MacBook-Air-cua-cheng.local`), or a private LAN range (`192.168.*`, `10.*`,
     `172.16.x-172.31.x`) — this is the reader's own phone-remote page, reachable both on the
-    machine itself and from another device on the LAN.
+    machine itself and from another device on the LAN, and
+  - the page is plain `http:` on the reader's port `8770` (added 2026-12-12, quality pass round 8:
+    without it any local dev server's or LAN device's `/control` page was shown the queue and
+    received the export).
 - No separate reachability probe is needed — being on that exact page already proves the
   server answered.
 - If the GM queue is non-empty, inject a small `<section>` into `document.body` (styled inline,

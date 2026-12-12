@@ -146,8 +146,13 @@
   // book-translator), reachable either on the machine running it or from another device on the
   // same LAN, by IP or by its Bonjour name (MacBook-Air-cua-cheng.local). Being on that exact page
   // already proves the server answered -- no separate reachability probe is needed the way zooProbeLocalMode needs one for arbitrary pages.
+  // The panel shows the queued words with their sentences and Export posts them to this origin,
+  // so it also needs the reader's plain-http port (ZOO_READER_PORT, as the -local build's
+  // ZOO_LOCAL_BASE): another local dev server's or LAN device's /control page gets nothing.
+  var ZOO_READER_PORT = '8770';
   function zooOnReaderControlPage() {
     if (!window.location || window.location.pathname !== '/control') return false;
+    if (window.location.protocol !== 'http:' || window.location.port !== ZOO_READER_PORT) return false;
     var host = window.location.hostname || '';
     return host === '127.0.0.1' || host === 'localhost' ||
       /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.local$/.test(host) ||

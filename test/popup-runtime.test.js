@@ -874,9 +874,9 @@ test('make verify syntax-checks first-party browser modules', () => {
 
 test('the Nôm export panel recognises the reader /control page by IP, localhost and Bonjour name', () => {
   const source = fs.readFileSync(path.join(repoRoot, 'scripts/userscript/popup-nom-review.js'), 'utf8');
-  const body = source.match(/function zooOnReaderControlPage\(\) \{[\s\S]*?\n  \}\n/)[0];
-  const onPage = (hostname, pathname = '/control') =>
-    new Function('window', `${body}; return zooOnReaderControlPage();`)({location: {hostname, pathname}});
+  const body = source.match(/(?:var ZOO_READER_PORT = [^\n]*\n  )?function zooOnReaderControlPage\(\) \{[\s\S]*?\n  \}\n/)[0];
+  const onPage = (hostname, pathname = '/control', port = '8770', protocol = 'http:') =>
+    new Function('window', `${body}; return zooOnReaderControlPage();`)({location: {hostname, pathname, port, protocol}});
 
   for (const host of ['127.0.0.1', 'localhost', '192.168.100.5', '10.0.0.2', '172.20.1.1', 'MacBook-Air-cua-cheng.local']) {
     assert.equal(onPage(host), true, host);
@@ -884,6 +884,12 @@ test('the Nôm export panel recognises the reader /control page by IP, localhost
   assert.equal(onPage('MacBook-Air-cua-cheng.local', '/other'), false);
   for (const host of ['example.com', 'local', 'evil.local.example.com', '8.8.8.8']) {
     assert.equal(onPage(host), false, host);
+  }
+  // Another local server's or LAN device's /control page never sees the queue.
+  for (const host of ['127.0.0.1', 'localhost', '192.168.100.5']) {
+    assert.equal(onPage(host, '/control', '3000'), false, `${host}:3000`);
+    assert.equal(onPage(host, '/control', ''), false, `${host} on port 80`);
+    assert.equal(onPage(host, '/control', '8770', 'https:'), false, `https://${host}:8770`);
   }
 });
 
