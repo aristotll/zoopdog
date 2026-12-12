@@ -136,6 +136,26 @@ function groupIncoming(incomingEntries) {
   return grouped;
 }
 
+// A shard's rows by normalized key. Two rows for one key never reach a commit (a structure test
+// rejects them), but a live hand edit can leave them; they are folded the way the builders already
+// read them (scripts/user-nom-entries.js: the later row's renderings lead), not reduced to the
+// later row, which dropped the earlier one's renderings on the next write.
+/** @param {NomShardEntry[]} rows @returns {Map<string, NomShardEntry>} */
+function indexShardRows(rows) {
+  /** @type {Map<string, NomShardEntry>} */
+  const byKey = new Map();
+  for (const row of rows) {
+    const key = normalizeTerm(row.vi);
+    const earlier = byKey.get(key);
+    byKey.set(key, earlier ? {
+      vi: row.vi,
+      nom: stableUnique([...row.nom, ...earlier.nom]),
+      explain: stableUnique([...earlier.explain, ...row.explain])
+    } : row);
+  }
+  return byKey;
+}
+
 // Upserts `incomingEntries` into the store, touching only the shards those entries hash to.
 // Returns which shard paths were actually written (content changed) versus left alone -- the
 // property the "no need to update the large file" goal (and the reader server's mtime-based
@@ -162,8 +182,7 @@ function upsertEntries(rootDir, incomingEntries) {
   /** @type {[string, NomShardEntry[]][]} */
   const prepared = [];
   for (const [relativeShardPath, incomingForShard] of byShardPath) {
-    const shardEntries = readShard(rootDir, relativeShardPath);
-    const byKey = new Map(shardEntries.map((entry) => [normalizeTerm(entry.vi), entry]));
+    const byKey = indexShardRows(readShard(rootDir, relativeShardPath));
     for (const incoming of incomingForShard) {
       const key = normalizeTerm(incoming.vi);
       const merged = mergeEntry(byKey.get(key), incoming);
