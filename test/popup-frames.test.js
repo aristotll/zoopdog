@@ -61,11 +61,14 @@ for (const localMode of [false, true]) {
     const child = {messages: [], postMessage(message) { this.messages.push(message); }};
     harness.context.frames = [child];
 
-    harness.dispatch('message', {data: RELAY});
+    harness.dispatch('message', {data: RELAY, source: harness.context});
+    assert.equal(child.messages.length, 0, 'the page posting to its own window relays nothing');
+
+    harness.dispatch('message', {data: RELAY, source: harness.context.parent});
     assert.deepEqual(nonces(child.messages), ['press-1'], 'forwarded down to the nested frame');
     assert.deepEqual(nonces(harness.parentMessages), ['press-1'], 'and up to the parent');
 
-    harness.dispatch('message', {data: RELAY});
+    harness.dispatch('message', {data: RELAY, source: child});
     assert.equal(child.messages.length, 1, 'a message coming around again is not relayed twice');
 
     harness.dispatch('keydown', {which: 16, repeat: false});
