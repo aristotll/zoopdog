@@ -47,7 +47,7 @@ function extractCandidates(definition, key) {
   const normalizedKey = normalizeMdxTerm(key);
 
   if (text.toLocaleLowerCase('vi-VN').startsWith(normalizedKey)) {
-    text = text.slice(key.length).trim();
+    text = text.slice(normalizedKey.length).trim();
   }
 
   return Array.from(new Set(text.match(cjkSequencePattern) || []));
