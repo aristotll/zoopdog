@@ -1,8 +1,10 @@
-    // A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames, no body changes; JSDoc added since).
+    // A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames, no body changes; JSDoc and
+    // the two-tab cache merge in saveCache added since).
     // scripts/build-cjk-ruby-userscript.js inlines it where it used to sit, inside the one IIFE of
     // cjk-ruby.runtime.js, so it shares that scope; nothing is exported.
     // Holds: the label state (queue, labels, retryState, inflight, solo, textMode), the persistent
-    // label cache (storageRead/Write, loadCache, saveCache, remember) and applying a label to its rts.
+    // label cache (storageRead/Write, readStoredCache, loadCache, saveCache, remember) and applying a
+    // label to its rts.
     // Relies on shared-IIFE names declared elsewhere: scheduleVerify (cjk-ruby.runtime.js) and
     // noteError (cjk-ruby-transport.js).
 
@@ -32,6 +34,8 @@
     /** @type {Map<string, string>} */
     var persisted = new Map(); // key -> label, oldest first
     var cacheDirty = false;
+    /** @type {Set<string>} */
+    var fresh = new Set();     // keys remembered since the last save: the newest on the next write
     /** @type {ReturnType<typeof setTimeout> | 0} */
     var cacheTimer = 0;
 
@@ -61,27 +65,56 @@
         return key.indexOf('english:') === 0 || key.indexOf('reading:') === 0;
     }
 
+    // The stored cache as a key -> label map, oldest first; null when it cannot be read.
+    /** @returns {Map<string, string> | null} */
+    function readStoredCache() {
+        var entries = JSON.parse(storageRead() || '[]');
+        if (!Array.isArray(entries)) return null;
+        /** @type {Map<string, string>} */
+        var stored = new Map();
+        entries.forEach(function (entry) {
+            if (Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string' &&
+                entry[1] && cacheable(entry[0])) {
+                stored.set(entry[0], entry[1]);
+            }
+        });
+        return stored;
+    }
+
     function loadCache() {
         try {
-            var entries = JSON.parse(storageRead() || '[]');
-            if (!Array.isArray(entries)) return;
-            entries.forEach(function (entry) {
-                if (Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string' &&
-                    entry[1] && cacheable(entry[0])) {
-                    persisted.set(entry[0], entry[1]);
-                    labels.set(entry[0], entry[1]);
-                }
+            var stored = readStoredCache();
+            if (!stored) return;
+            stored.forEach(function (label, key) {
+                persisted.set(key, label);
+                labels.set(key, label);
             });
         } catch (error) {
             noteError('cache-load', error);
         }
     }
 
+    // Every open tab keeps its own copy, so the write starts from what is stored now: labels another
+    // tab saved since this one loaded are kept, and this tab's new labels go last (newest).
     function saveCache() {
         cacheTimer = 0;
         if (!cacheDirty) return;
         cacheDirty = false;
         try {
+            /** @type {Map<string, string> | null} */
+            var stored = null;
+            try { stored = readStoredCache(); } catch (ignored) { /* unreadable: write this tab's copy */ }
+            if (stored) {
+                var merged = stored;
+                persisted.forEach(function (label, key) {
+                    if (fresh.has(key) || !merged.has(key)) {
+                        merged.delete(key);
+                        merged.set(key, label);
+                    }
+                });
+                persisted = merged;
+            }
+            fresh.clear();
             while (persisted.size > CACHE_MAX) persisted.delete(/** @type {string} */ (persisted.keys().next().value));
             storageWrite(JSON.stringify(Array.from(persisted)));
         } catch (error) {
@@ -94,6 +127,7 @@
         if (!label || !cacheable(key)) return;
         persisted.delete(key);
         persisted.set(key, label);
+        fresh.add(key);
         cacheDirty = true;
         if (!cacheTimer) cacheTimer = setTimeout(saveCache, CACHE_SAVE_DELAY_MS);
     }

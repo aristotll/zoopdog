@@ -550,6 +550,17 @@ test('a cached reading is shown without asking Google again', async (t) => {
   });
 });
 
+test('saving the label cache keeps what another tab saved since this one loaded', async (t) => {
+  await japanesePage(t, {html: '<p>東京</p>', readings: {東京: 'Tōkyō'}, cache: [['reading:京都', 'キョート']]}, (w) => {
+    // Another tab, open at the same time, saved its own new label after this page read the cache.
+    w.localStorage.setItem('zoopdogCjkLabels:v1', JSON.stringify([['reading:京都', 'キョート'], ['reading:大阪', 'オーサカ']]));
+    w.dispatchEvent(new w.Event('pagehide'));
+    assert.deepEqual(JSON.parse(w.localStorage.getItem('zoopdogCjkLabels:v1')),
+      [['reading:京都', 'キョート'], ['reading:大阪', 'オーサカ'], ['reading:東京', 'トーキョー']],
+      'the other tab\'s label stays and this tab\'s new one is newest');
+  });
+});
+
 test('Chinese text gets Jyutping only, and a reading request that fails leaves the error readable', async (t) => {
   await withCjkPage(t, '<body><p id="zh">你好</p><p lang="ja" id="ja">漢字</p></body>', 'https://example.test/', async (w, start) => {
     w.GM_xmlhttpRequest = (details) => details.onload({status: 503, responseText: ''});
