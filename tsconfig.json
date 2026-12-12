@@ -45,6 +45,7 @@
     "scripts/lib/chunom-standard.js",
     "scripts/lib/cjk.js",
     "scripts/lib/dictionary-identity.js",
+    "scripts/lib/sense-redundancy.js",
     "scripts/lib/fsutil.js",
     "scripts/lib/jsonc-strip.js",
     "scripts/lib/lint-config.js",

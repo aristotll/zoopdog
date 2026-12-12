@@ -66,7 +66,8 @@ as described in [build.md](build.md#rebuilding-the-browser-runtime-dictionary).
 ### Entry identity and normalized-key collisions
 
 `zd-extension/js/vnedict.json` stores one grouped row per normalized lookup key, not one row per
-source headword. Grouping is centralized in `scripts/lib/dictionary-identity.js` and shared
+source headword. Grouping is centralized in `scripts/lib/dictionary-identity.js` (its sense-folding
+rules in `scripts/lib/sense-redundancy.js`) and shared
 between this builder and `scripts/build-popupdict-userscript.js`, so both consumers resolve a
 collision like `Ba Lê` (Paris) / `ba lê` (ballet) exactly the same way. A row looks like:
 

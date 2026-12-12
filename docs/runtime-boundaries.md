@@ -7,7 +7,7 @@ commands are in [build.md](build.md), and the cross-repository reader contract i
 
 | Boundary | Input and output | Owner |
 | --- | --- | --- |
-| Dictionary identity | Source rows `{vn, en: [{def, pos}]}` become ordered grouped entries `{key, headwords, en}`; an optional sense `headword` associates a sense with a non-primary spelling. | `scripts/lib/dictionary-identity.js` |
+| Dictionary identity | Source rows `{vn, en: [{def, pos}]}` become ordered grouped entries `{key, headwords, en}`; an optional sense `headword` associates a sense with a non-primary spelling. The rules for when two glosses of one headword are the same sense (synonym bundles, case/plural/-ly/-ing/-ed variants, edge-word containment) live in `sense-redundancy.js`, used by both `groupEntries` and `verifyLossless`. | `scripts/lib/dictionary-identity.js`, `scripts/lib/sense-redundancy.js` |
 | Popup dictionary | Each key maps to `[[headwords, senses]]`; each sense is `[def, pos]` or `[def, pos, headword]`. | `scripts/build-popupdict-userscript.js` |
 | Rendering preference | Ordered rows contain `vi`, `nom[]`, and optional `caseSensitive`; exact-case rows and casefolded rows are distinct. | `scripts/user-nom-order.js` and reader `nom_order.py` |
 | Browser dictionary | Metadata `{schemaVersion, revision, entryCount, payload?}` identifies grouped JSON. The coordinator returns `ready-current`, `ready-refreshed`, `ready-stale`, or `unavailable`, with an error and remedy for failures. | `zd-extension/js/zd-dictionary-runtime.js` |
