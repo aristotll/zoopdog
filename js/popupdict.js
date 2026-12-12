@@ -160,7 +160,7 @@ textField.addEventListener('keyup', function(e) {
 
 })
 
-// getWordAndContext, generateCandidates and mouseInRects come from
+// getWordAndContext, generateCandidates, zdMostWords and mouseInRects come from
 // zd-extension/js/zd-words.js, loaded by popupdict.html before this file.
 
 const dunzo = () => {
@@ -384,9 +384,7 @@ function initializePopupDictionary() {
     try {
       const keysArray = await db.entries.where('headwords').startsWithIgnoreCase(`${searchTerm} `).uniqueKeys()
       if (!lookupTasks.isCurrent(task)) return false
-      keysArray.sort((a, b) => b.length - a.length)
-      const range = keysArray.length ? keysArray[0].split(' ').length : 1
-      const candidates = generateCandidates(origin.context, range)
+      const candidates = generateCandidates(origin.context, zdMostWords(keysArray))
       const results = await db.entries.where('headwords').anyOfIgnoreCase(candidates).distinct().toArray()
       if (!lookupTasks.isCurrent(task)) return false
       if (!results.length) {

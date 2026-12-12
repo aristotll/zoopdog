@@ -38,7 +38,7 @@ module.exports = [
     'js/popupdict.js': [
       'Dexie', 'Pace', 'Highlighter', 'ResultFrame', 'zdBrowserRuntime', 'zdDictionaryRuntime',
       // zd-words.js
-      'mouseInRects', 'generateCandidates', 'getWordAndContext'
+      'mouseInRects', 'generateCandidates', 'getWordAndContext', 'zdMostWords'
     ],
     'js/zd-pron.js': [
       'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'zdBrowserRuntime'

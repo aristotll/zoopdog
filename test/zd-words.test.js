@@ -372,6 +372,19 @@ test('candidate generation caps at the requested word count and folds Đ', () =>
   assert.deepEqual(words.generateCandidates('', 3), ['']);
 });
 
+// The website demo asks the database which headwords start with the hovered word, then tries
+// candidates up to the longest of them. Two of the real keys for "do": the one with more
+// characters has fewer words, and taking it never tried the six-word phrase.
+test('the phrase length to try is the matching headword with the most words', () => {
+  assert.equal(words.zdMostWords(['do Trung Quốc kiểm soát', 'do sức ép từ thị trường']), 6);
+  assert.equal(words.zdMostWords(['đi', 'a b c']), 3);
+  assert.equal(words.zdMostWords([]), 1, 'no multi-word key still tries the word itself');
+
+  const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/popupdict.js'), 'utf8');
+  assert.match(page, /zdMostWords\(keysArray\)/, 'js/popupdict.js sizes its candidates with zdMostWords');
+  assert.doesNotMatch(page, /keysArray\.sort/, 'no ranking of the keys by string length');
+});
+
 test('rectangle hit testing covers edges and misses', () => {
   const rects = [{left: 0, right: 10, top: 0, bottom: 10}];
 

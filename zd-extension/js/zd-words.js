@@ -561,6 +561,17 @@ function generateCandidates(context, howManyWords) {
   return candidates;
 }
 
+// How many words the longest of `keys` (headwords, words split by single spaces) has, and at least
+// 1: how far a caller has to try `generateCandidates`. Counted in words, not characters: "do sức ép
+// từ thị trường" has more words than "do Trung Quốc kiểm soát" but fewer characters.
+function zdMostWords(keys) {
+  let most = 1;
+  for (const key of keys) {
+    most = Math.max(most, String(key).split(' ').length);
+  }
+  return most;
+}
+
 function mouseInRects(mouse, rects) {
   for (const rect of rects) {
     if (rect.left <= mouse.x && mouse.x <= rect.right &&
@@ -587,6 +598,7 @@ if (typeof module !== 'undefined' && module.exports) {
     zdWordSpans,
     getWordAndContext,
     generateCandidates,
+    zdMostWords,
     mouseInRects
   };
 }
