@@ -2,27 +2,26 @@
 
 const PIN_POSITION_KEY = 'zoopdogPopupPinPosition';
 
+// Where a pinned popup is remembered: the page's localStorage. A caller (or a test) can pass any
+// object with the same get(callback)/set(position) shape instead.
 function createPinPositionStorage() {
-  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-    return {
-      get(callback) { chrome.storage.local.get(PIN_POSITION_KEY, items => callback(items && items[PIN_POSITION_KEY])); },
-      set(position) { chrome.storage.local.set({[PIN_POSITION_KEY]: position}); }
-    };
-  }
   return {
     get(callback) { callback(JSON.parse(window.localStorage.getItem(PIN_POSITION_KEY) || 'null')); },
     set(position) { window.localStorage.setItem(PIN_POSITION_KEY, JSON.stringify(position)); }
   };
 }
 
+// The popup's sandboxed iframe. `srcUrl` is the frame page (the website passes
+// 'zd-extension/frame.html').
 class ResultFrame {
   constructor(srcUrl, pinStorage = createPinPositionStorage()) {
+    if (!srcUrl) throw new Error('ResultFrame needs the URL of its frame page');
     this.container = document.createElement('iframe');
     this.container.id = 'zoopdog-popup';
     this.container.addEventListener('mousedown', (event) => event.stopPropagation());
     this.container.addEventListener('scroll', (event) => event.stopPropagation());
     this.container.setAttribute('sandbox', 'allow-scripts');
-    this.container.setAttribute('src', srcUrl || chrome.runtime.getURL('../frame.html'));
+    this.container.setAttribute('src', srcUrl);
     this.container.style.width = '0px';
     this.container.style.height = '0px';
     this.injected = null;

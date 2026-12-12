@@ -45,7 +45,7 @@ module.exports = [
     ],
     'zd-extension/js/frame.js': ['Handlebars', 'zdPopupProtocol', 'pronunciationGuide', 'drawTonesAndGradients'],
     'zd-extension/js/highlighter.js': ['zdWordSpans'], // zd-words.js
-    'zd-extension/js/showframe.js': ['chrome', 'zdPopupProtocol'],
+    'zd-extension/js/showframe.js': ['zdPopupProtocol'],
     'zd-extension/js/zd-pron-core.js': [
       'dialects', 'vowelTable', 'toneTable', 'toneCodes', 'tones', 'rimesToIPA', 'initialsToIPA', 'numbers',
       'TENS_WORD', 'zoopdogSymbols', 'wordUnitsRegex', 'allPossibleRealWords'

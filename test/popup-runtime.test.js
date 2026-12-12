@@ -1003,6 +1003,8 @@ test('popup pin adapter tolerates unavailable storage and supports injected lega
     getBoundingClientRect: () => ({left: 10, top: 20})})}, window: {get localStorage() {throw new Error('denied');}}});
   vm.runInContext(source + '\nglobalThis.ResultFrame = ResultFrame;', context);
   assert.doesNotThrow(() => new context.ResultFrame('frame.html').savePinPosition());
+  assert.throws(() => new context.ResultFrame(), /URL of its frame page/, 'no extension URL to fall back on');
+  assert.doesNotMatch(source, /\bchrome\./, 'the removed extension APIs are not consulted');
   let saved;
   const adapter = {get(callback) {callback({left: 3, top: 4});}, set(value) {saved = value;}};
   const frame = new context.ResultFrame('frame.html', adapter);
