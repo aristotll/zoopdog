@@ -106,6 +106,39 @@ Not chosen, and why:
 - Z5 left: the three builders' `VARIANTS` / `buildUserscript` differ in body; `addStyle` differs in
   behaviour between the runtimes.
 
+### Round 5: what the metrics miss (review 2026-12-12)
+
+A fresh read for bugs, security, missing tests and structure, ranked by severity. There is no
+browser extension any more (no `manifest.json`, no `chrome.runtime` message handlers), so the
+message-passing review covered the website popup frame's `MessageChannel` protocol
+(`zd-popup-protocol.js`, already validated both ways and sender-checked on init) and the shift
+relay in `zd-words.js`. `child_process` is only ever called as `execFileSync` / `spawnSync` with
+argument arrays; no `eval` / `new Function`; no secrets in the tree; the shard path is a hash, so
+no input reaches a file path. Every HTML sink in the userscripts goes through `zooSetHTML` with
+`escapeHtml`ed values, and the popup frame's template uses escaping `{{ }}` only.
+
+Fixed, each with a test that failed first:
+
+| Sev. | Finding | Fix |
+|---|---|---|
+| Medium | `make nom-annotate TEXT=...` / `make nom-popup TERM=...` pasted the value into a double-quoted shell word: a `"` broke the command and `` `...` `` / `$(...)` ran as shell. `make nom-popup` with no `TERM=` silently looked up the terminal type (`xterm-256color`), because `TERM` always comes from the environment. | Pass the raw value (`$(value ...)`) through an exported variable; `nom-popup` requires `TERM` on the command line. |
+| Low | `check-openspec-lifecycle.js --archive`: a promotion write that failed partway (disk full) left a partial canonical spec that the rollback skipped, since the step was recorded only after the write. | Record the step before writing and write through `atomicWrite`. |
+| Low | `minify-userscripts` and the release's version stamp wrote `dist/*.user.js` with a plain `writeFileSync`; an interrupted write left a truncated script whose header still validates, ready to publish. | `atomicWrite`; a structure test now rejects a raw `fs.writeFileSync` in `scripts/` outside `fsutil.js` and the test fixtures. |
+| Low | The pronunciation core tokenized with a regex without the `u` flag, so an astral character (an emoji, CJK Extension B, which Chu Nom uses) became two lone surrogates joined by a space, and a combining mark with no precomposed form (`x̃`) split off its base. Both showed as garbage on the pronunciation and homophone pages and in the popup frame. | `u` flag, combining marks kept with their base. |
+| Low | The local popup's search fallback `window.open`ed whatever URLs the reader server returned; a `javascript:` URL would run in a tab inheriting the page's origin. The server is the user's own, so this is defence in depth. | Only `http:` / `https:` URLs are opened. |
+
+Recorded, not fixed (owner's call or out of scope):
+
+| Sev. | Finding | Why not fixed / recommendation |
+|---|---|---|
+| Medium | `-local` build: the Chu Nom, order and blacklist modals live in the page's own DOM, so a page script can fill them and press Preview / Confirm (or `requestSubmit()` the blacklist form) and write to the shard store through the reader server. | Needs a design choice: move the modals into a closed shadow root, or require `event.isTrusted` on the Confirm clicks (does not cover form submits, which `requestSubmit()` fires as trusted). Either changes how the Playwright smoke tests drive them. |
+| Medium | `-local` build: `local-ai-search.js` types and sends any `#zoopdog_search=` text on chat.qwen.ai / yuanbao.tencent.com, so any page can link there and send a prompt from the user's signed-in account. | Proving the tab came from the reader needs a nonce issued by book-translator: a cross-repo contract change, out of this pass's limits. |
+| Low | `zdCreateShiftRelay` accepts a relay message from any window. | A `event.source` check would only stop the page itself and openers; a hostile child frame still passes, and the effect is toggling the pin. |
+| Low | The website demo's paste handler cleans the field before the browser inserts the paste; the pasted markup is cleaned on the next key-up instead. | Old demo behaviour with no reported problem; the field is the user's own text. |
+
+`--dry-run` stamping `dist/` and writing the manifest was checked and is documented behaviour
+(`docs/build.md`), not a defect.
+
 ## Cross-repo rule
 
 Local mode is a two-repo feature. None of these items change an endpoint,
