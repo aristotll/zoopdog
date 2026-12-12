@@ -357,3 +357,48 @@ Fixed this round, none of it visible in Z1-Z8 (each with a test that failed firs
 - The local popup's search fallback opens only `http:` / `https:` links.
 - The two rollback tests in `test/openspec-lifecycle.test.js` now pick the failing move by path, not
   by call count, so they keep testing what they say when a write starts renaming too.
+
+### Round 6 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 5 | After round 6 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 36 of 102 | 35 of 103 | 45.3% |
+| Z2 | Functions over 80 lines | 30 | 26 | 24 | 20.0% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 60.7% (59.7% after round 5); no metric got worse.
+
+Notes on the numbers:
+
+- Z1: `zd-extension/js/zd-words.js` joined `tsconfig.json` with JSDoc `@typedef`s for its DOM
+  parameters (the check found no defect). Its Shift relay, which only the popup userscript uses,
+  moved unchanged into the new, type-checked `scripts/userscript/popup-shift-relay.js`; that keeps
+  `zd-words.js` at 597 lines (Z3) and the total grew to 103.
+- Z2: `createCoordinator` (124 lines) and its inner `run` (86) in `zd-dictionary-runtime.js`: one
+  refresh is now `refreshDictionary`, its digest check `verifiedEntries`, and the four identical
+  "keep the installed dictionary if whole" tails one `fallbackResult`. The 18 coordinator tests in
+  `test/popup-runtime.test.js` pass unchanged.
+- Z8: `node scripts/test-fast.js` in a `git archive HEAD` copy with no sibling: 556 pass, 0 fail.
+
+Fixed this round, none of it visible in Z1-Z8 (each with a test that failed first; `make verify`
+656 pass, 0 fail, up from 651):
+
+- Website demo: the phrase length to try is the matching headword with the most words, not the
+  most characters (`zdMostWords`); 68 first words of the dictionary never had their longest phrase
+  looked up.
+- `getWordAndContext` treats a no-break space or newline inside the hovered node as a word gap,
+  like the walk into the following nodes already did; `&nbsp;`-separated pages get multi-word
+  lookups again (website, popup userscript, `-local` server lookup).
+- The shard store folds two rows for one term on upsert instead of keeping only the later one.
+- An order row (or a shard row) that names a variant twice ranks it at its first mention and
+  inserts it once; candidate 0 now agrees with book-translator's hoist.
+- A test pins that the pronunciation HTML never forms a tag or character reference from its input.
+
+Recorded, not fixed: the Nom-review export panel on any local/LAN `/control` page (privacy, owner's
+call) and the ICU-dependent NOM_MAP key order (changes release bytes once); see the round 6 table
+under "Work items". Round 5's three open design items stay open.
