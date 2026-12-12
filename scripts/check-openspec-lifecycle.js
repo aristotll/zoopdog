@@ -10,6 +10,7 @@ const path = require('node:path');
 const {parseArgs} = require('node:util');
 const repoPaths = require('./lib/paths');
 const {pad2} = require('./lib/text');
+const {isFile, isDirectory, walkFiles, walkDirectories} = require('./lib/fsutil');
 
 const REQUIRED_FILES = ['proposal.md', 'design.md', 'tasks.md'];
 
@@ -42,30 +43,6 @@ function toPosix(value) {
 
 function rel(root, target) {
   return toPosix(path.relative(root, target));
-}
-
-function isFile(target) {
-  return fs.existsSync(target) && fs.statSync(target).isFile();
-}
-
-function isDirectory(target) {
-  return fs.existsSync(target) && fs.statSync(target).isDirectory();
-}
-
-function walk(dir) {
-  if (!isDirectory(dir)) {
-    return [];
-  }
-  return fs.readdirSync(dir, {recursive: true, withFileTypes: true})
-    .map((entry) => ({entry, full: path.join(entry.parentPath, entry.name)}));
-}
-
-function walkFiles(dir) {
-  return walk(dir).filter(({entry}) => entry.isFile()).map(({full}) => full);
-}
-
-function walkDirectories(dir) {
-  return walk(dir).filter(({entry}) => entry.isDirectory()).map(({full}) => full).sort();
 }
 
 function todayStamp(now = new Date()) {
@@ -372,7 +349,8 @@ function archivePlan(root, changes, stamp) {
 // every other plan in the same batch -- two eligible changes proposing the same absent
 // capability would otherwise both pass the filesystem check (neither destination exists yet
 // when it runs) and the second write would silently clobber the first during execution.
-function batchDestinationConflicts(plans) {
+// Paths in the reasons are relative to `root`.
+function batchDestinationConflicts(plans, root = repoPaths.rootDir) {
   const seenBy = new Map();
   const conflicts = [];
   const record = (destination, source, kind) => {
@@ -382,7 +360,7 @@ function batchDestinationConflicts(plans) {
     }
     const prior = seenBy.get(destination);
     if (prior) {
-      conflicts.push({source, destination, kind, reason: `also targeted by ${rel(repoPaths.rootDir, prior)}`});
+      conflicts.push({source, destination, kind, reason: `also targeted by ${rel(root, prior)}`});
       return;
     }
     seenBy.set(destination, source);
@@ -480,6 +458,54 @@ const USAGE = [
   '  --root <dir>        Repository root to inspect. Defaults to this repository.'
 ].join('\n');
 
+// Archives `eligible` as one batch: 0 when done (or rehearsed), 1 when refused or rolled back.
+function archiveEligible(base, eligible, dryRun) {
+  const plans = archivePlan(base, eligible, todayStamp());
+  const conflicts = batchDestinationConflicts(plans, base);
+  if (conflicts.length > 0) {
+    console.error('Refusing to archive: destination conflicts found across the batch.');
+    for (const {source, destination, reason} of conflicts) {
+      console.error(`  ${rel(base, source)} -> ${rel(base, destination)} (${reason})`);
+    }
+    console.error('  Merge the delta into the canonical spec by hand, or resolve the batch, then re-run.');
+    return 1;
+  }
+  try {
+    runArchive(base, plans, {dryRun});
+  } catch (_error) {
+    return 1;
+  }
+  return 0;
+}
+
+function printTasks(tasks) {
+  for (const task of tasks) {
+    console.log(`  - ${task.text.replace(/\s+/g, ' ').slice(0, 200)}`);
+  }
+}
+
+// Why each change that is not archived stays where it is.
+function printBlockedChanges(report, {archive}) {
+  for (const change of report.changes) {
+    if (archive && !change.eligible && change.openTasks.length > 0) {
+      console.log(`Not archived: ${change.name} has ${change.openTasks.length} outstanding task(s):`);
+      printTasks(change.openTasks.slice(0, 10));
+    }
+  }
+  for (const change of report.changes) {
+    if (change.deferralCandidate) {
+      console.log(`Deferral candidate: ${change.name} (only operator-only tasks remain)`);
+      printTasks(change.openTasks);
+      console.log("  Convert to '- [x] ... (deferred: <accurate reason>)' to make it archive-eligible.");
+    }
+  }
+  for (const change of report.changes) {
+    if (change.complete && change.issues.length > 0) {
+      console.log(`Not archived: ${change.name} has structural issues (listed below).`);
+    }
+  }
+}
+
 function run(argv, root = repoPaths.rootDir) {
   let values;
   try {
@@ -514,22 +540,8 @@ function run(argv, root = repoPaths.rootDir) {
 
   const report = lifecycleReport(base);
   const eligible = report.changes.filter((change) => change.eligible);
-
   if (values.archive) {
-    const plans = archivePlan(base, eligible, todayStamp());
-    const conflicts = batchDestinationConflicts(plans);
-
-    if (conflicts.length > 0) {
-      console.error('Refusing to archive: destination conflicts found across the batch.');
-      for (const {source, destination, reason} of conflicts) {
-        console.error(`  ${rel(base, source)} -> ${rel(base, destination)} (${reason})`);
-      }
-      console.error('  Merge the delta into the canonical spec by hand, or resolve the batch, then re-run.');
-      return 1;
-    }
-    try {
-      runArchive(base, plans, {dryRun: values['dry-run']});
-    } catch (_error) {
+    if (archiveEligible(base, eligible, values['dry-run']) !== 0) {
       return 1;
     }
   } else {
@@ -538,35 +550,7 @@ function run(argv, root = repoPaths.rootDir) {
       console.log('  Run `make check-openspec ARCHIVE=1` to archive it and promote its spec deltas.');
     }
   }
-
-  if (values.archive) {
-    for (const change of report.changes) {
-      if (change.eligible || change.openTasks.length === 0) {
-        continue;
-      }
-      console.log(`Not archived: ${change.name} has ${change.openTasks.length} outstanding task(s):`);
-      for (const task of change.openTasks.slice(0, 10)) {
-        console.log(`  - ${task.text.replace(/\s+/g, ' ').slice(0, 200)}`);
-      }
-    }
-  }
-
-  for (const change of report.changes) {
-    if (!change.deferralCandidate) {
-      continue;
-    }
-    console.log(`Deferral candidate: ${change.name} (only operator-only tasks remain)`);
-    for (const task of change.openTasks) {
-      console.log(`  - ${task.text.replace(/\s+/g, ' ').slice(0, 200)}`);
-    }
-    console.log("  Convert to '- [x] ... (deferred: <accurate reason>)' to make it archive-eligible.");
-  }
-
-  for (const change of report.changes) {
-    if (change.complete && change.issues.length > 0) {
-      console.log(`Not archived: ${change.name} has structural issues (listed below).`);
-    }
-  }
+  printBlockedChanges(report, {archive: values.archive});
 
   if (report.issues.length > 0) {
     console.log('OpenSpec lifecycle issues found:');

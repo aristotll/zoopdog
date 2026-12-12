@@ -279,6 +279,8 @@ test('two eligible changes targeting the same absent capability fail whole-batch
   assert.equal(status, 1);
   assert.match(output, /Refusing to archive: destination conflicts found across the batch/);
   assert.match(output, /openspec\/specs\/shared-capability\/spec\.md \(also targeted by/);
+  assert.match(output, /\(also targeted by openspec\/changes\/first-change\/specs\/shared-capability\/spec\.md\)/,
+    'the earlier delta is named relative to --root, not to this checkout');
   assert.deepEqual(snapshot(root), before,
     'neither active change directory nor any canonical spec is touched when the batch is refused');
 });
