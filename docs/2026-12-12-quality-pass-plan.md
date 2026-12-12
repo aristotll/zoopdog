@@ -277,3 +277,37 @@ Realistic ceilings, and why the rest stays:
 
 Realistic repo ceiling without cosmetic changes: about 65-68%. 80% would need either counting
 tricks on Z4/Z6 or rewriting the runtimes' IIFE structure.
+
+### Round 5 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 4 | After round 5 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 36 of 102 | 36 of 102 | 43.8% |
+| Z2 | Functions over 80 lines | 30 | 26 | 26 | 13.3% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 59.7%, unchanged; no metric got worse. This round went to what the metrics do
+not count. Z7 stays the baseline review's list; the round 5 findings are tracked in the
+"Round 5: what the metrics miss" tables above, with the two medium `-local` findings left open for
+the owner.
+
+Fixed this round, none of it visible in Z1-Z8 (each with a test that failed first; `make verify`
+651 pass, 0 fail, up from 642):
+
+- `make nom-annotate` / `make nom-popup` no longer let the shell read `TEXT` / `TERM` (quotes,
+  backticks, `$(...)`), and `make nom-popup` without `TERM=` no longer looks up the terminal type
+  (`test/makefile-inspect-args.test.js`).
+- The OpenSpec archive rolls back a canonical spec whose write failed partway, and writes it
+  atomically.
+- `dist/*.user.js` (minified build and release version stamp) are written atomically; a structure
+  test keeps bare `fs.writeFileSync` out of `scripts/`.
+- The pronunciation guide keeps astral characters (emoji, CJK Extension B) and combining marks
+  whole instead of printing lone surrogates.
+- The local popup's search fallback opens only `http:` / `https:` links.
+- The two rollback tests in `test/openspec-lifecycle.test.js` now pick the failing move by path, not
+  by call count, so they keep testing what they say when a write starts renaming too.
