@@ -60,9 +60,22 @@ function readJaLoanwords() {
   if (!fs.existsSync(file)) {
     throw new Error(`${file} not found: check out book-translator beside this repository or set BOOK_TRANSLATOR_DIR`);
   }
+  const [header = [], ...rows] = parseCsv(fs.readFileSync(file, 'utf8'));
+  // Columns are read by header name: book-translator owns the file and may add or reorder columns.
+  const names = header.map((name, index) => (index === 0 ? name.replace(/^\uFEFF/, '') : name).trim());
+  /** @param {string} name */
+  const column = (name) => {
+    const index = names.indexOf(name);
+    if (index < 0) throw new Error(`${file}: no "${name}" column in the header (found: ${names.join(', ') || 'none'})`);
+    return index;
+  };
+  const katakanaColumn = column('katakana');
+  const englishColumn = column('english');
   /** @type {Record<string, string>} */
   const words = {};
-  for (const [katakana, english] of parseCsv(fs.readFileSync(file, 'utf8')).slice(1)) {
+  for (const row of rows) {
+    const katakana = row[katakanaColumn];
+    const english = row[englishColumn];
     if (katakana && english) words[katakana] = english;
   }
   return words;
