@@ -1,4 +1,39 @@
 // Handles only search tabs explicitly opened by the local reader/Zoopdog search action.
+//
+// Any page can link to chat.qwen.ai/#zoopdog_search=..., so the marker alone does not prove that
+// the user asked for this search. The term is always typed into the empty editor, but Send is
+// pressed only when this userscript's own search button asked the reader for that same term a
+// moment ago (zooNoteAiSearchRequest, kept in the userscript manager's storage, which no page can
+// write). A search started from the reader's own page, or a link from anywhere else, leaves the
+// prompt filled for the user to send. Proving the reader's own searches too needs a nonce from
+// book-translator: a change to the shared protocol.
+var ZOO_AI_SEARCH_PENDING_KEY = 'zooAiSearchPending';
+var ZOO_AI_SEARCH_PENDING_MS = 2 * 60 * 1000;
+
+// Called by zooOpenGoogleSearch (local-requests.js) before it asks the reader to open the tabs.
+/** @param {string} term */
+function zooNoteAiSearchRequest(term) {
+  try {
+    if (typeof GM_setValue === 'function') {
+      GM_setValue(ZOO_AI_SEARCH_PENDING_KEY, JSON.stringify({text: String(term).trim(), at: Date.now()}));
+    }
+  } catch (error) {
+    // No storage: the prompt is filled but not sent.
+  }
+}
+
+/** @param {string} text */
+function zooAiSearchWasRequested(text) {
+  try {
+    if (typeof GM_getValue !== 'function') return false;
+    var note = JSON.parse(String(GM_getValue(ZOO_AI_SEARCH_PENDING_KEY, '') || 'null'));
+    var age = note ? Date.now() - Number(note.at) : NaN;
+    return Boolean(note) && note.text === text.trim() && age >= 0 && age <= ZOO_AI_SEARCH_PENDING_MS;
+  } catch (error) {
+    return false;
+  }
+}
+
 function zooStartAiSearchHandoff() {
   var host = window.location.hostname;
   var isQwen = host === 'chat.qwen.ai';
@@ -21,6 +56,7 @@ function zooStartAiSearchHandoff() {
     params.delete('zoopdog_search');
     var rest = params.toString();
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + (rest ? '#' + rest : ''));
+    if (!zooAiSearchWasRequested(/** @type {string} */ (text))) return;
     var sendAttempts = 0;
     function send() {
       var button = /** @type {(HTMLElement & {disabled?: boolean}) | null} */ (document.querySelector(isQwen ? '.chat-prompt-send-button button.send-button' : '[data-new-input-control="send"] [aria-label="Send"], [data-new-input-control="send"] [aria-label="发送"]'));

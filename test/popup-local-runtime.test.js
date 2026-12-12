@@ -24,6 +24,7 @@ const modalGeometry = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'use
 const entryDiff = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-entry-diff.js'), 'utf8');
 const modalGuard = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-modal-guard.js'), 'utf8');
 const exploredTools = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-explored-tools.js'), 'utf8');
+const aiSearch = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-ai-search.js'), 'utf8');
 
 function element() {
   const listeners = {};
@@ -80,7 +81,7 @@ function createHarness(request) {
     GM_xmlhttpRequest: request,
     escapeHtml(value) { return String(value); }
   });
-  vm.runInContext(transport + '\n' + selectionTools + '\n' + modalGeometry + '\n' + entryDiff + '\n' + modalGuard + '\n' + exploredTools + '\n' + runtime, context, {filename: runtimePath});
+  vm.runInContext(transport + '\n' + selectionTools + '\n' + modalGeometry + '\n' + entryDiff + '\n' + modalGuard + '\n' + exploredTools + '\n' + aiSearch + '\n' + runtime, context, {filename: runtimePath});
   return {context, elements, add(id) { const node = element(); elements.set(id, node); return node; }};
 }
 
@@ -921,6 +922,19 @@ test('the search fallback opens only http(s) links from the reader server', asyn
   context.window = {location: {href: 'https://example.com/page'}, open: (url) => { opened.push(url); }};
   await context.zooOpenGoogleSearch('ba');
   assert.deepEqual(opened, ['https://www.google.com/search?q=ba', 'http://127.0.0.1:8770/control']);
+});
+
+test('the search button notes its term before the reader opens the AI search tabs', async () => {
+  const store = new Map();
+  let notedBeforeRequest;
+  const {context} = createHarness((options) => {
+    notedBeforeRequest = store.get('zooAiSearchPending');
+    options.onload({status: 200, responseText: JSON.stringify({opened: 2, urls: []})});
+  });
+  context.GM_setValue = (key, value) => store.set(key, value);
+  context.window = {location: {href: 'https://example.com/page'}, open() {}};
+  await context.zooOpenGoogleSearch(' bánh mì ');
+  assert.equal(JSON.parse(notedBeforeRequest).text, 'bánh mì');
 });
 
 function onEngine(context, hostname, pathname) {

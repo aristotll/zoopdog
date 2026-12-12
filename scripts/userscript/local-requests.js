@@ -4,7 +4,8 @@
 // Holds: debounce and race-guard helpers, the suggestion / form / notes-refresh fetchers, the Google
 // search opener and the "Refresh all" notes streaming requests.
 // Relies on shared-IIFE globals declared elsewhere:
-// ZOO_LOCAL_BASE, ZOO_NOTES_ALL_TIMEOUT, zooGetJSON and zooPost (local-server.js).
+// ZOO_LOCAL_BASE, ZOO_NOTES_ALL_TIMEOUT, zooGetJSON and zooPost (local-server.js), zooNoteAiSearchRequest
+// (local-ai-search.js).
 
   // -- suggestion / debounce / edit-tracking plumbing (mirrors shared/suggest.js) --
 
@@ -83,6 +84,7 @@
     var key = term + '\n' + window.location.href;
     if (zooSearchInFlight[key]) return zooSearchInFlight[key];
     var release = function() { delete zooSearchInFlight[key]; };
+    zooNoteAiSearchRequest(term);
     var run = zooPost('/v1/web-search/open', { q: term, from: window.location.href }).then(function(data) {
       return data && data.opened ? [] : ((data && data.urls) || []);
     }, function() { return []; }).then(function(urls) {
