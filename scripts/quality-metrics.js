@@ -199,11 +199,16 @@ function typeCheckedFiles(root, files) {
   return files.filter((file) => covered.has(file));
 }
 
-/** scripts/lib exports that no other file (code, tests, Makefile, docs) names. @param {string} root */
+/**
+ * scripts/lib exports that no other file (code, tests, Makefile, specs) names. docs/ is left out of
+ * the scan: a note that lists an export (the quality-pass plan names the ones kept on purpose) is
+ * not a use of it.
+ * @param {string} root
+ */
 function unusedLibExports(root) {
   const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {cwd: root, encoding: 'utf8'});
   const files = listed.split('\n').filter((file) => /\.(?:js|md|json|jsonc)$|(?:^|\/)Makefile$/.test(file) &&
-    !/^(?:js|zd-extension\/js)\/lib\//.test(file) && fs.existsSync(path.join(root, file)));
+    !/^(?:js|zd-extension\/js)\/lib\//.test(file) && !file.startsWith('docs/') && fs.existsSync(path.join(root, file)));
   const texts = new Map(files.map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
   const unused = [];
   const libDir = path.join(root, 'scripts/lib');
@@ -250,7 +255,7 @@ function measure(root) {
   };
 }
 
-module.exports = {measure, blankLiterals, functionSpans, emptyCatchCount, topLevelHelperNames};
+module.exports = {measure, blankLiterals, functionSpans, emptyCatchCount, topLevelHelperNames, unusedLibExports};
 
 if (require.main === module) {
   const args = process.argv.slice(2);
