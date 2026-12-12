@@ -67,6 +67,45 @@ Leave `js/lib/`, `zd-extension/js/lib/` and the Chu Nom shard store alone.
 13. Shared `chooseMode` / `registerModeMenu` for the two ruby runtimes.
 14. Remove the dead `chrome.*` extension branches in `showframe.js`.
 
+### Round 3: chosen after a fresh review (2026-12-12)
+
+What was left after round 2: item 9 (the one open defect), items 12-14, Z1 56 files outside the
+type check, Z2 30 long functions, Z3 4 large files, Z4 40 empty catches. Ranked by value:
+
+1. **Item 9, the open defect.** A `-local` site rule for a host with a built-in fix (reddit.com)
+   is hidden behind it in nom-ruby, because `pickSiteFix` returns the first match. Move the
+   merging picker cjk-ruby already has into `zd-userscript-common.js` (inlined into both ruby
+   runtimes) and use it in both; a runtime test that fails first. Z7 1 -> 0.
+2. **Item 13.** `chooseMode` and `registerModeMenu` are the same code in both ruby runtimes except
+   the storage key, the menu label and cjk-ruby's `mobileOnly` rules; share them in
+   `zd-userscript-common.js` with those as parameters. Removes a duplicated storage/menu path and
+   three of its empty catches (Z4).
+3. **Item 12.** Both highlighters carry the same 50-line word-range walk. Make it one pure
+   function in `zd-words.js` (`zdWordRanges`, returning `{node, start, end}` spans) with unit
+   tests; each highlighter only turns spans into `Range`s and paints. Shortens the popup
+   `Highlighter.prototype.on` below 80 lines (Z2).
+4. **Item 14.** `showframe.js` still has `chrome.storage` / `chrome.runtime.getURL` branches from
+   the removed extension; the website always passes a frame URL. Drop them and the `chrome`
+   ESLint global.
+5. **Z1, cheap files.** Type-check the small Node scripts and pure browser files that need only a
+   few JSDoc annotations (each under ten `tsc` errors when probed alone).
+6. **Z3.** `popupdict.runtime.js` (610 lines) and `check-openspec-lifecycle.js` (603) are just over
+   the limit; move a self-contained group out of each if one exists without renames.
+
+Not chosen, and why:
+
+- Z2: 12 of the 30 "functions" are whole-file IIFE wrappers or factories (`cjk-ruby.runtime.js`
+  1478 lines, `zd-pron-core.js` 529, `popupdict.runtime.js` 595, the `local-*` fragments); they are
+  long because the file is, and splitting them is a broad rewrite of browser-facing code.
+- Z3: `cjk-ruby.runtime.js` (1521) and `dictionary-identity.js` (804) need a real module split; too
+  large for this round's risk budget.
+- Z4: the other empty catches were read one by one. They are deliberate and commented: best-effort
+  `localStorage` reads and writes (blocked or full storage), `GM_registerMenuCommand` and beacon
+  writes, `worker.terminate()` on a dead worker, a per-result `try` so one odd search result does
+  not stop the rest, and request failures whose retry is the next repaint or a manual refresh.
+- Z5 left: the three builders' `VARIANTS` / `buildUserscript` differ in body; `addStyle` differs in
+  behaviour between the runtimes.
+
 ## Cross-repo rule
 
 Local mode is a two-repo feature. None of these items change an endpoint,
