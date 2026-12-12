@@ -30,7 +30,22 @@ function createLatestTask() {
   };
 }
 
-const zdBrowserRuntime = {createLatestTask, runWhenReady};
+const PASTE_LINEBREAK = 'ZOOPDOG-LINEBREAK';
+
+// The popup demo's text field takes rich text; a paste keeps its words and line breaks but drops
+// the formatting wrappers a browser copies along (font/span/p/div), so lookups see plain text.
+/** @param {string} html @returns {string} */
+function cleanPastedHtml(html) {
+  // `[^>]*` keeps each tag match inside its own tag, and `\b` stops `p` matching <pre>/<picture>.
+  return html.replace(/<\/p>\s*<p\b[^>]*>/igu, PASTE_LINEBREAK + PASTE_LINEBREAK)
+    .replace(/<div>(.*?)<\/div>/igu, PASTE_LINEBREAK + '$1')
+    .replace(/<\/?(?:font|span|p|div)\b[^>]*>/igu, '')
+    .replace(new RegExp(PASTE_LINEBREAK, 'gu'), '<br>')
+    .normalize()
+    .trim();
+}
+
+const zdBrowserRuntime = {cleanPastedHtml, createLatestTask, runWhenReady};
 
 if (typeof globalThis !== 'undefined') {
   /** @type {any} */ (globalThis).zdBrowserRuntime = zdBrowserRuntime;

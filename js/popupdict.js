@@ -97,12 +97,7 @@ textField.addEventListener('blur', function(){
 })
 
 var stripHTML = (el) => {
-  el.innerHTML = el.innerHTML.replace(/<\/p>\s*<p.*>/igu, "ZOOPDOG-LINEBREAKZOOPDOG-LINEBREAK")
-                             .replace(/<div>(.*?)<\/div>/, "ZOOPDOG-LINEBREAK$1")
-                             .replace(/<\/?(font|span|p|div).*?>/igu, "")
-                             .replace(/ZOOPDOG-LINEBREAK/igu, "<br>")
-                             .normalize()
-                             .trim()
+  el.innerHTML = zdBrowserRuntime.cleanPastedHtml(el.innerHTML)
   restoreSelection(el, mySel)
 }
 
