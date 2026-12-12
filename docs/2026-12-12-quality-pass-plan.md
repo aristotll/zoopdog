@@ -75,4 +75,41 @@ changes in the same piece of work.
 
 ## Progress log
 
-Filled in per round with before/after numbers.
+Filled in per round with before/after numbers. Z1-Z6 come from `make quality-metrics`
+(`scripts/quality-metrics.js`; for the baseline, run on an export of `4fe4f7a`), Z7 and Z8 are
+counted by hand (Z8: `node scripts/test-fast.js` with `BOOK_TRANSLATOR_DIR` unset, in a copy of
+the tracked files with no `../book-translator` beside it).
+
+### Rounds 1 and 2 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After | Improvement |
+|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 56 of 94 | 12.5% |
+| Z2 | Functions over 80 lines | 30 | 30 | 0% |
+| Z3 | Source files over 600 LOC | 4 | 4 | 0% |
+| Z4 | Empty catch blocks | 40 | 40 | 0% |
+| Z5 | Duplicate helper groups | 10 | 5 | 50% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 63% |
+| Z7 | Known defects open | 6 | 1 | 83% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 100% |
+
+zoopdog score: mean 38.6%; no metric got worse.
+
+Notes on the numbers:
+
+- Z1 counts files, not the share: the two new source files (`scripts/lib/playwright.js`,
+  `scripts/quality-metrics.js`) are both type-checked. Eight existing files joined `tsconfig.json`;
+  `scripts/lint-userscripts.js` stays out because it pulls in the untyped builders (about 100
+  errors).
+- Z4 and Z8 differ from the table above: the script's scan gives 40, not 42 (the earlier count
+  matched the two `.catch(function () {})` callbacks twice), and the baseline `test-fast` run
+  failed 20 tests, all in `test/cjk-ruby-userscript.test.js`, not 10.
+- Z5 left: `parseCsv`, `VARIANTS`, `buildUserscript` (different bodies per builder),
+  `isCjkDefinition` and `addStyle` (userscript runtime vs builder; out of this round's scope).
+- Z6 left on purpose: the shard CSV schema (`HEADER`, `LIST_SEPARATOR`), the shard algorithm
+  mirrored by book-translator (`FOLDERS_PER_ROOT`, `FILES_PER_FOLDER`, `shardIndexFor`),
+  `GROUPED_SCHEMA_VERSION` and `MissingShardError` (callers can test with `instanceof`).
+- Z7: items 6, 7, 8, 10 and 11 are fixed, each with a test that failed first; item 9
+  (`nom-ruby.runtime.js` first-match-wins site fixes) is still open.
+
+Done: Round 1 items 1-5, Round 2 items 6, 7, 8, 10, 11. Open: item 9 and Round 3.
