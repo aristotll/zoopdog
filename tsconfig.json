@@ -25,6 +25,8 @@
     "scripts/userscript/safe-html.js",
     "scripts/userscript/zd-userscript-common.js",
     "scripts/userscript/local-metaso-sources.js",
+    "scripts/userscript/local-ai-search.js",
+    "scripts/userscript/local-explored-engines.js",
     "zd-extension/js/zd-dictionary-runtime.js",
     "zd-extension/js/zd-popup-protocol.js",
     "zd-extension/js/zd-browser-runtime.js",
@@ -48,10 +50,16 @@
     "scripts/lib/sources.js",
     "scripts/lib/text.js",
     "scripts/lib/userscript.js",
+    "scripts/build-extension-dictionary.js",
     "scripts/build-realwords-lexicon.js",
+    "scripts/import-chunom-standard.js",
     "scripts/merge-mdx-nom-into-vnedict2.js",
     "scripts/minify-userscripts.js",
     "scripts/quality-metrics.js",
-    "scripts/release-inputs.js"
+    "scripts/migrate-user-nom-entries-to-shards.js",
+    "scripts/release-inputs.js",
+    "scripts/test-fast.js",
+    "scripts/test-isolated.js",
+    "scripts/user-nom-entries.js"
   ]
 }

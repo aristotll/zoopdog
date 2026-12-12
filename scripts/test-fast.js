@@ -22,9 +22,12 @@ const {writeBookTranslatorFixture} = require('./test-isolated');
 
 const NEEDS_BUILD = /ensure-built|real-build-copy|\b(?:nom|popup)(?:Local)?Userscript\b|\bruntimeDictionary\b/;
 
+/** @param {string} testDir @returns {{fast: string[], skipped: string[]}} */
 function selectFastTests(testDir) {
   const all = fs.readdirSync(testDir).filter((name) => name.endsWith('.test.js')).sort();
+  /** @type {string[]} */
   const fast = [];
+  /** @type {string[]} */
   const skipped = [];
   for (const name of all) {
     (NEEDS_BUILD.test(fs.readFileSync(path.join(testDir, name), 'utf8')) ? skipped : fast).push(name);

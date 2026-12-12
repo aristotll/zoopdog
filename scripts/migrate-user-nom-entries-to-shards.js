@@ -15,13 +15,14 @@ const {serializeShardCsv, parseShardCsv} = require('./lib/nom-entries-csv');
 const {atomicWrite} = require('./lib/fsutil');
 const repoPaths = require('./lib/paths');
 
+/** @param {string} sourcePath @returns {Array<{vi: string, nom: string[], explain: string[]}>} */
 function readOldEntries(sourcePath) {
   const payload = JSON.parse(stripJsonComments(fs.readFileSync(sourcePath, 'utf8')));
   const rawEntries = Array.isArray(payload) ? payload : payload.entries;
   if (!Array.isArray(rawEntries)) {
     throw new Error(`${sourcePath} must contain an array, or an object with an entries array`);
   }
-  return rawEntries.map((entry, index) => {
+  return rawEntries.map((/** @type {any} */ entry, /** @type {number} */ index) => {
     const vi = cleanText(entry.vi || entry.vn || entry.word);
     const nom = asTextArray(entry.nom || entry.chuNom || entry.chunom);
     const explain = asTextArray(entry.explain || entry.explains || entry.explanation || entry.definitions);
@@ -39,6 +40,7 @@ function readOldEntries(sourcePath) {
 // does -- additive union, never dropping a variant either row carried -- rather than writing
 // duplicate rows into the same shard (every duplicate-keyed row hashes to the same shard by
 // construction, since the shard key *is* the normalized term).
+/** @param {Array<{vi: string, nom: string[], explain: string[]}>} entries */
 function mergeDuplicates(entries) {
   const byKey = new Map();
   for (const entry of entries) {
@@ -54,6 +56,7 @@ function mergeDuplicates(entries) {
   return [...byKey.values()];
 }
 
+/** @param {{vi: string, nom: string[], explain: string[]}} entry */
 function entrySetKey(entry) {
   return JSON.stringify([normalizeTerm(entry.vi), [...entry.nom].sort(), [...entry.explain].sort()]);
 }

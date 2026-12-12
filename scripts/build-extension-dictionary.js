@@ -13,6 +13,7 @@ const TRAILING_WHITESPACE = /\p{White_Space}+$/u;
 // `vnedict.txt` has a handful of lines carrying a stray leading BOM, and `make_dict.py` passed
 // those through untouched -- matching that here keeps this port's output byte-identical to the
 // original except for the intended colon-split fix.
+/** @param {string} value */
 function pythonStrip(value) {
   return value.replace(LEADING_WHITESPACE, '').replace(TRAILING_WHITESPACE, '');
 }
@@ -24,6 +25,7 @@ function pythonStrip(value) {
 // whitespace trimming (including a source line's own leading `﻿`, which the original
 // also passed through unstripped), `(N)` sense-marker removal, and a `pos` of `"verb"` for
 // any definition starting with `"to "`.
+/** @param {string} line @returns {{en: Array<{def: string, pos: string}>, vn: string} | null} */
 function parseDictionaryLine(line) {
   if (line.startsWith('#')) {
     return null;
@@ -36,7 +38,7 @@ function parseDictionaryLine(line) {
   const vn = pythonStrip(line.slice(0, colonIndex));
   const definitionsText = pythonStrip(line.slice(colonIndex + 1));
 
-  const en = definitionsText.split(';').map((definition) => {
+  const en = definitionsText.split(';').map((/** @type {string} */ definition) => {
     const trimmedDef = pythonStrip(definition.replace(SENSE_MARKER_PATTERN, ''));
     return {
       def: trimmedDef,
@@ -47,12 +49,14 @@ function parseDictionaryLine(line) {
   return {en, vn};
 }
 
+/** @param {string} text */
 function parseDictionarySource(text) {
   return text.split('\n')
     .map(parseDictionaryLine)
-    .filter(Boolean);
+    .filter((entry) => entry !== null);
 }
 
+/** @param {unknown[]} entries */
 function serializeBaseDictionary(entries) {
   return JSON.stringify(entries, null, 4);
 }
