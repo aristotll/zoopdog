@@ -39,7 +39,11 @@ function element() {
     disabled: false,
     checked: false,
     addEventListener(type, listener) { (listeners[type] || (listeners[type] = [])).push(listener); },
-    dispatch(type) { (listeners[type] || []).forEach((listener) => listener({preventDefault() {}, stopPropagation() {}})); },
+    dispatch(type, init = {}) {
+      const event = {type, preventDefault() { event.defaultPrevented = true; }, stopPropagation() {}, ...init};
+      (listeners[type] || []).forEach((listener) => listener(event));
+      return event;
+    },
     appendChild(child) { this.children.push(child); },
     querySelector() { return null; },
     get childElementCount() { return this.children.length; }
@@ -49,6 +53,12 @@ function element() {
     set(value) { textContent = String(value); node.children.length = 0; }
   });
   return node;
+}
+
+// What the browser fires when the user presses Enter in a form: a trusted keydown, then the submit.
+function userSubmit(form) {
+  form.dispatch('keydown', {isTrusted: true, key: 'Enter'});
+  return form.dispatch('submit');
 }
 
 function createHarness(request) {
@@ -664,18 +674,62 @@ test('order preview uses the same case-sensitive row as the confirmed save', asy
   harness.elements.get(ids.vi).value = 'Đỗ';
   harness.elements.get(ids.nom).value = '杜';
   harness.elements.get(ids.caseSensitive).checked = true;
-  harness.elements.get(ids.form).dispatch('submit');
+  userSubmit(harness.elements.get(ids.form));
   assert.equal(requests.length, 1);
   assert.match(requests[0].url, /(?:\?|&)preview=1(?:&|$)/);
   assert.match(requests[0].url, /(?:\?|&)caseSensitive=1(?:&|$)/);
   harness.context.zooRenderEntryDiff = () => 1;
   requests[0].onload({status: 200, responseText: '{"diff":{"changed":1,"rows":[]}}'});
   await new Promise(resolve => setImmediate(resolve));
-  harness.elements.get(ids.confirmBtn).dispatch('click');
+  harness.elements.get(ids.confirmBtn).dispatch('click', {isTrusted: true});
   assert.equal(requests.length, 2);
   assert.match(requests[1].url, /(?:\?|&)caseSensitive=1(?:&|$)/);
   assert.doesNotMatch(requests[1].url, /(?:\?|&)preview=/);
   requests[1].onerror();
+});
+
+test('a page script cannot submit or confirm the shard-store forms without the user', async () => {
+  const requests = [];
+  const harness = createHarness(options => requests.push(options));
+  const order = harness.context.ZOO_MODAL_IDS.order;
+  const blacklist = harness.context.ZOO_MODAL_IDS.blacklist;
+  const nom = harness.context.ZOO_MODAL_IDS.nom;
+  [order, blacklist, nom].forEach(ids => Object.keys(ids).forEach(key => harness.add(ids[key])));
+  harness.add('zoopdog-toast');
+  harness.context.zooBuildModals = () => {};
+  harness.context.zooWireNomOrderForm();
+  harness.context.zooWireBlacklistForm();
+  harness.context.zooWireNomForm();
+  harness.elements.get(order.vi).value = 'Đỗ';
+  harness.elements.get(order.nom).value = '杜';
+  harness.elements.get(blacklist.host).value = 'x.com';
+  harness.elements.get(nom.vi).value = 'ba';
+  harness.elements.get(nom.nom).value = '巴';
+  requests.length = 0;                                    // the Nôm form's own suggestion lookups
+
+  for (const ids of [order, blacklist, nom]) {
+    const form = harness.elements.get(ids.form);
+    const event = form.dispatch('submit');                // form.requestSubmit() from the page
+    assert.equal(event.defaultPrevented, true, 'the page does not navigate either');
+    form.dispatch('click', {isTrusted: false, target: {closest: () => ({type: 'submit'})}});
+    form.dispatch('submit');                              // a scripted click on Save
+    form.dispatch('keydown', {isTrusted: false, key: 'Enter'});
+    form.dispatch('submit');
+    if (!ids.confirmBtn) continue;                        // the blacklist form writes on submit alone
+    harness.elements.get(ids.confirmBtn).dispatch('click');                    // confirmBtn.click()
+    harness.elements.get(ids.confirmBtn).dispatch('click', {isTrusted: false});
+  }
+  assert.equal(requests.length, 0);
+
+  const form = harness.elements.get(blacklist.form);
+  form.dispatch('click', {isTrusted: true, target: {closest: () => ({type: 'submit'})}});
+  form.dispatch('submit');                                // the user's own click on the submit button
+  form.dispatch('submit');                                // ... does not let the page submit again
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].url, /\/v1\/explored-sites\/blacklist/);
+  harness.elements.get(order.confirmBtn).dispatch('click', {isTrusted: true});
+  assert.equal(requests.length, 2, 'a trusted click on Confirm still writes');
+  requests.forEach(request => request.onerror());
 });
 
 test('local suggestions accept legacy and current response fixtures', async () => {
@@ -732,19 +786,19 @@ test('the blacklist modal starts with the link host and the default reason, and 
   assert.equal(nodes.backdrop.hidden, false);
 
   nodes.host.value = '';
-  nodes.form.dispatch('submit');
+  userSubmit(nodes.form);
   assert.match(nodes.status.textContent, /required/);
   assert.equal(requests.length, 0);
 
   nodes.host.value = 'localhost';
-  nodes.form.dispatch('submit');
+  userSubmit(nodes.form);
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal(nodes.status.textContent, 'host is not a site');   // the server's own refusal, shown in the modal
   assert.equal(nodes.backdrop.hidden, false);
 
   nodes.host.value = 'https://www.x.com/y';
   nodes.reason.value = 'cloudflare';
-  nodes.form.dispatch('submit');
+  userSubmit(nodes.form);
   await new Promise((resolve) => setTimeout(resolve, 10));
   const post = requests[requests.length - 1];
   assert.equal(post.method, 'POST');

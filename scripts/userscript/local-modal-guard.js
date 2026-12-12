@@ -42,3 +42,50 @@
     };
   }
 
+
+  // The modals live in the page's own DOM, so a page script can fill them and press their buttons.
+  // A write therefore needs the user's own gesture. A button's click handler runs only for a
+  // trusted click (a real click, or Enter/Space on the focused button); `button.click()` from the
+  // page is not trusted.
+  /**
+   * @param {(this: any, event?: any) => any} handler
+   * @returns {(this: any, event?: any) => any}
+   */
+  function zooUserOnly(handler) {
+    return function(event) {
+      if (!event || event.isTrusted !== true) return undefined;
+      return handler.call(this, event);
+    };
+  }
+
+  // A submit event cannot be checked that way: `form.requestSubmit()` and a scripted click on a
+  // submit button both fire a trusted submit. So the form remembers the user's last trusted
+  // submit gesture -- a click on one of its submit buttons, or Enter in it -- and a submit counts
+  // only within ZOO_USER_SUBMIT_MS of one, once. Anything else is cancelled so the page does not
+  // navigate.
+  var ZOO_USER_SUBMIT_MS = 1000;
+  /**
+   * @param {{addEventListener: (type: string, listener: (event: any) => void, capture?: boolean) => void}} form
+   * @param {(this: any, event?: any) => any} handler
+   * @returns {(this: any, event?: any) => any}
+   */
+  function zooUserSubmitOnly(form, handler) {
+    var gestureAt = -Infinity;
+    form.addEventListener('click', function(event) {
+      var target = event && event.target;
+      var button = target && target.closest ? target.closest('button, input[type="submit"]') : null;
+      if (event.isTrusted === true && button && button.type === 'submit') gestureAt = Date.now();
+    }, true);
+    form.addEventListener('keydown', function(event) {
+      if (event && event.isTrusted === true && event.key === 'Enter') gestureAt = Date.now();
+    }, true);
+    return function(event) {
+      var fresh = Date.now() - gestureAt <= ZOO_USER_SUBMIT_MS;
+      gestureAt = -Infinity;
+      if (!fresh) {
+        if (event && event.preventDefault) event.preventDefault();
+        return undefined;
+      }
+      return handler.call(this, event);
+    };
+  }

@@ -73,6 +73,14 @@ Save, Preview and Confirm handlers of both modals run through `zooGuard`: while 
 pending every action button of that modal is disabled (Cancel is not) and a second submit is
 ignored, so one press cannot send the same write twice. Mirror of `ReaderShared.modal.guard`.
 
+The modals sit in the page's own DOM, so a page script could fill them and press their buttons.
+A write therefore needs the user's own gesture: Confirm acts only on a trusted click
+(`zooUserOnly`), and a form's submit counts only within a second of a trusted click on one of its
+submit buttons or a trusted Enter in it (`zooUserSubmitOnly`; `form.requestSubmit()` and a
+scripted `button.click()` fire a trusted submit, so the submit event's own `isTrusted` proves
+nothing). A page can still change a field's value just before the user presses Save; Preview
+and the diff show what will be written.
+
 There is deliberately no automatic retry. A retry from the same invalidated userscript context
 can send duplicate server work without producing a usable callback, and it cannot safely reload
 or discard a user's unsaved edits. Reloading creates a fresh context under the user's control.

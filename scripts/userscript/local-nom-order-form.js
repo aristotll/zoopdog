@@ -5,7 +5,7 @@
 // Relies on shared-IIFE globals declared elsewhere:
 // modal mechanics, ZOO_MODAL_IDS and the form state (local-modal.js), zooDebounce (local-requests.js),
 // zooWirePickerAutoClear (local-form-helpers.js), zooGetJSON / zooPost (local-server.js), zooBuildModals
-// (local-modal-build.js) and zooGuard (local-modal-guard.js).
+// (local-modal-build.js) and zooGuard, zooUserOnly, zooUserSubmitOnly (local-modal-guard.js).
 
   function zooWireNomOrderForm() {
     var ids = ZOO_MODAL_IDS.order;
@@ -129,7 +129,8 @@
       return q;
     }
 
-    document.getElementById(ids.form).addEventListener('submit', zooGuard(function(event) {
+    var formNode = document.getElementById(ids.form);
+    formNode.addEventListener('submit', zooUserSubmitOnly(formNode, zooGuard(function(event) {
       event.preventDefault();
       var q = query();
       if (!q.vi || !q.nom) return;
@@ -147,9 +148,9 @@
       }, function(error) {
         zooSetModalStatus(ids.status, error.message, true);
       });
-    }));
+    })));
 
-    document.getElementById(ids.confirmBtn).addEventListener('click', zooGuard(function() {
+    document.getElementById(ids.confirmBtn).addEventListener('click', zooUserOnly(zooGuard(function() {
       var q = query();
       if (!q.vi || !q.nom) return;
       return zooPost('/v1/nom/order', q).then(function(payload) {
@@ -158,7 +159,7 @@
       }, function(error) {
         zooSetModalStatus(ids.status, error.message, true);
       });
-    }));
+    })));
 
     zooOrderState = {
       setWords: function(words) { order.words = words; },

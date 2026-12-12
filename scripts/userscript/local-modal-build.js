@@ -5,7 +5,7 @@
 // creates the three modals and the toast once and wires their forms.
 // Relies on shared-IIFE globals declared elsewhere:
 // modal mechanics and ZOO_MODAL_IDS (local-modal.js), zooPost (local-server.js), zooWireNomForm,
-// zooWireNomOrderForm (local-nom-form.js, local-nom-order-form.js), zooGuard (local-modal-guard.js)
+// zooWireNomOrderForm (local-nom-form.js, local-nom-order-form.js), zooGuard, zooUserSubmitOnly (local-modal-guard.js)
 // and zooSetHTML (core runtime).
 
   // The "blacklist" button next to an uncoloured Google link: the modal asks for the site (pre-filled with the link's
@@ -27,7 +27,8 @@
 
   function zooWireBlacklistForm() {
     var ids = ZOO_MODAL_IDS.blacklist;
-    document.getElementById(ids.form).addEventListener('submit', zooGuard(function(event) {
+    var formNode = document.getElementById(ids.form);
+    formNode.addEventListener('submit', zooUserSubmitOnly(formNode, zooGuard(function(event) {
       event.preventDefault();
       var host = document.getElementById(ids.host).value.trim();
       if (!host) {
@@ -46,7 +47,7 @@
         var payload = error.payload || {};
         zooSetModalStatus(ids.status, payload.error || error.message || 'Could not reach the reader server', true);
       });
-    }));
+    })));
   }
 
   function zooBuildModals() {
