@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const pug = require('pug');
 const stylus = require('stylus');
+const {atomicWrite} = require('./lib/fsutil');
 
 const pages = ['index', 'popupdict', 'pronunciation', 'homophones', 'pronguide']
   .map(name => ({source: `${name}.pug`, output: `${name}.html`, type: 'pug'}));
@@ -29,8 +30,7 @@ async function buildSite({root = path.resolve(__dirname, '..'), inputs = [...pag
     if (check) {
       if (!fs.existsSync(destination) || fs.readFileSync(destination, 'utf8') !== output) differences.push(input.output);
     } else {
-      fs.mkdirSync(path.dirname(destination), {recursive: true});
-      fs.writeFileSync(destination, output);
+      atomicWrite(destination, output);
     }
   }
   return differences;

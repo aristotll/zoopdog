@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-const fs = require('fs');
 const path = require('path');
+const {atomicWrite} = require('./lib/fsutil');
 
 // js-mdict is an optional, out-of-repo dependency used only when actually extracting.
 // Loading it lazily keeps this module importable (and testable) without it installed.
@@ -119,8 +119,7 @@ function main() {
     entries
   };
 
-  fs.mkdirSync(path.dirname(outputPath), {recursive: true});
-  fs.writeFileSync(outputPath, JSON.stringify(payload, null, 2), 'utf8');
+  atomicWrite(outputPath, JSON.stringify(payload, null, 2));
 
   console.log(`Wrote ${outputPath}`);
   console.log(`Extracted ${payload.entryCount} Vietnamese keys with CJK/Nom candidates`);

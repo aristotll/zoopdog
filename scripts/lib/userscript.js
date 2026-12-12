@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {pad2} = require('./text');
+const {atomicWrite} = require('./fsutil');
 
 const runtimeDir = path.resolve(__dirname, '../userscript');
 
@@ -223,7 +224,8 @@ function writeVersionedUserscript(targetPath, draft, now = new Date()) {
     : previousVersion;
 
   // `version` is non-null: either freshly stamped, or the previous file's own version when unchanged.
-  fs.writeFileSync(targetPath, setUserscriptVersion(draft, /** @type {string} */ (version)), 'utf8');
+  // Atomic, so a userscript manager watching the file never reads a half-written script.
+  atomicWrite(targetPath, setUserscriptVersion(draft, /** @type {string} */ (version)));
   return {version, changed};
 }
 
