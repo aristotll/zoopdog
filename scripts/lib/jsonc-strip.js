@@ -1,7 +1,8 @@
 'use strict';
 
 // Strips `//` and `/* */` comments (and trailing commas) from a JSONC document so it can be
-// handed to `JSON.parse`. Split out of `user-nom-entries.js` when that file stopped being
+// handed to `JSON.parse`. A comma is dropped only outside strings, when the next thing after it
+// (past whitespace and comments) closes an object or array; a string holding `, ]` keeps it. Split out of `user-nom-entries.js` when that file stopped being
 // JSONC-backed (see openspec/changes/shard-user-nom-entries-csv) -- `user_nom_order.jsonc` is
 // still a single hand-maintained JSONC file and is this function's only remaining caller.
 /** @param {string} source */
@@ -10,6 +11,9 @@ function stripJsonComments(source) {
   let inString = false;
   let quote = '';
   let escaped = false;
+  // Where the last comma outside a string sits in `result`, until something other than
+  // whitespace or a comment follows it.
+  let pendingComma = -1;
 
   for (let i = 0; i < source.length; i++) {
     const ch = source[i];
@@ -28,6 +32,7 @@ function stripJsonComments(source) {
     }
 
     if (ch === '"' || ch === "'") {
+      pendingComma = -1;
       inString = true;
       quote = ch;
       result += ch;
@@ -54,10 +59,16 @@ function stripJsonComments(source) {
       continue;
     }
 
+    if (!/\s/.test(ch)) {
+      if ((ch === '}' || ch === ']') && pendingComma >= 0) {
+        result = result.slice(0, pendingComma) + result.slice(pendingComma + 1);
+      }
+      pendingComma = ch === ',' ? result.length : -1;
+    }
     result += ch;
   }
 
-  return result.replace(/,\s*([}\]])/g, '$1');
+  return result;
 }
 
 module.exports = {stripJsonComments};

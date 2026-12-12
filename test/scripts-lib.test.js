@@ -135,6 +135,16 @@ test('the Nom map embeds its keys in code-unit order, whatever the locale data',
   assert.deepEqual(Object.keys(map), ['an', 'ba', 'bà', 'da', 'em', 'êm', 'đa', 'đi']);
 });
 
+test('JSONC trailing commas are dropped only outside strings', () => {
+  const {stripJsonComments} = require('../scripts/lib/jsonc-strip');
+  const parse = (text) => JSON.parse(stripJsonComments(text));
+  assert.deepEqual(parse('{"a": [1, 2, ], "b": {"c": 1, },}'), {a: [1, 2], b: {c: 1}});
+  assert.deepEqual(parse('[1, // last\n /* block */ ]'), [1], 'a comment between the comma and the bracket');
+  // JSON text: {"note": "a, ]", "other": "b,}", "esc": "q\" , ]", }
+  assert.deepEqual(parse('{"note": "a, ]", "other": "b,}", "esc": "q\\" , ]", }'),
+    {note: 'a, ]', other: 'b,}', esc: 'q" , ]'}, 'string contents keep their commas');
+});
+
 test('repository paths resolve to the real files', () => {
   assert.equal(paths.rootDir, repoRoot);
   for (const key of Object.keys(paths.relative)) {
