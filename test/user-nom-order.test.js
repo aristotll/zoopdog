@@ -110,6 +110,23 @@ test('hoists several preferred variants in the order given', () => {
   assert.equal(nomMap.ba, '芭 / 𠀧 / 巴');
 });
 
+// A row that names a variant twice (a hand-typed order row, or a shard row whose renderings
+// repeat one) used to rank it by its last mention and, when no dictionary listed it, to insert it
+// twice: a duplicated candidate in the nom map and in the popup's definitions.
+test('a variant named twice in one row counts once, at its first place', () => {
+  const nomMap = {ba: '巴 / 𠀧 / 芭'};
+  order.applyUserNomOrderToNomMap(nomMap, [{vi: 'ba', key: 'ba', nom: ['芭', '𠀧', '芭']}]);
+  assert.equal(nomMap.ba, '芭 / 𠀧 / 巴');
+
+  const pinned = {ba: '巴'};
+  order.applyUserNomOrderToNomMap(pinned, [{vi: 'ba', key: 'ba', nom: ['𠀧', '𠀧']}]);
+  assert.equal(pinned.ba, '𠀧 / 巴');
+
+  const rows = order.hoistPreferredRows([{def: '巴', pos: ''}], ['𠀧', '巴', '𠀧'], (row) => row.def,
+    (value) => ({def: value, pos: ''}));
+  assert.deepEqual(rows.map((row) => row.def), ['𠀧', '巴']);
+});
+
 test('a preferred variant the dictionary never listed is inserted at the front', () => {
   const nomMap = {ba: '巴'};
   order.applyUserNomOrderToNomMap(nomMap, [{vi: 'ba', key: 'ba', nom: ['𠀧']}]);

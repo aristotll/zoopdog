@@ -166,7 +166,12 @@ function orderPreferredFirst(rows, preferred, getText) {
     return rows.slice();
   }
 
-  const rank = new Map(preferred.map((value, position) => [value, position]));
+  // A variant named twice ranks at its first mention.
+  /** @type {Map<string, number>} */
+  const rank = new Map();
+  preferred.forEach((value, position) => {
+    if (!rank.has(value)) rank.set(value, position);
+  });
   const scored = rows.map((row, arrival) => {
     const text = cleanText(getText(row));
     const exact = rank.get(text);
@@ -208,7 +213,7 @@ function hoistPreferredRows(rows, preferred, getText, makeRow) {
   // Only an exact row satisfies a preference. A candidate merely contained in a grouped
   // row needs its own leading row so every surface displays the requested value first.
   const present = new Set(rows.map((row) => cleanText(getText(row))));
-  const missing = preferred.filter((value) => !present.has(value)).map(makeRow);
+  const missing = [...new Set(preferred)].filter((value) => !present.has(value)).map(makeRow);
   return orderPreferredFirst([...missing, ...rows], preferred, getText);
 }
 
