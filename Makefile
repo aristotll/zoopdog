@@ -89,13 +89,18 @@ rebuild-realwords-lexicon:
 # Reads the same dictionary sources the userscript builders do (see scripts/nom-inspect.js),
 # so the answer here never drifts from what a rebuilt userscript would actually show -- no
 # rebuild or browser install needed to check one word or sentence.
+# The value is the user's text: it reaches the recipe as an environment variable, raw
+# ($(value ...), so make does not expand a `$` in it), and the shell only ever quotes it.
+# TERM must come from the command line: the environment always has one (the terminal type).
+nom-annotate: export ZD_INSPECT_ARG = $(value TEXT)
 nom-annotate:
-	@test -n "$(TEXT)" || { echo "TEXT is required: make nom-annotate TEXT='...'" >&2; exit 1; }
-	$(NODE) scripts/nom-inspect.js annotate "$(TEXT)"
+	@test -n "$$ZD_INSPECT_ARG" || { echo "TEXT is required: make nom-annotate TEXT='...'" >&2; exit 1; }
+	$(NODE) scripts/nom-inspect.js annotate "$$ZD_INSPECT_ARG"
 
+nom-popup: export ZD_INSPECT_ARG = $(value TERM)
 nom-popup:
-	@test -n "$(TERM)" || { echo "TERM is required: make nom-popup TERM='...'" >&2; exit 1; }
-	$(NODE) scripts/nom-inspect.js popup "$(TERM)"
+	@test "$(origin TERM)" = "command line" && test -n "$$ZD_INSPECT_ARG" || { echo "TERM is required: make nom-popup TERM='...'" >&2; exit 1; }
+	$(NODE) scripts/nom-inspect.js popup "$$ZD_INSPECT_ARG"
 
 # Reporting is the default because a bare run of a check must never leave a dirty worktree.
 # Archiving moves change directories and writes canonical specs, so it is opt-in, and
