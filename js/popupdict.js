@@ -101,9 +101,12 @@ var stripHTML = (el) => {
   restoreSelection(el, mySel)
 }
 
-textField.addEventListener('paste', function(e) {
+// `paste` fires before the browser inserts the pasted markup, so the field is cleaned once the
+// insertion is done: the `input` event that follows a paste or a drop.
+textField.addEventListener('input', function(e) {
+  if (e.inputType !== 'insertFromPaste' && e.inputType !== 'insertFromDrop') return
+  mySel = saveSelection(this)
   stripHTML(this)
-  restoreSelection(this, mySel)
 })
 
 textField.addEventListener('keyup', function(e) {

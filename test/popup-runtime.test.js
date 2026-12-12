@@ -1014,6 +1014,35 @@ test('popup pin adapter tolerates unavailable storage and supports injected lega
   assert.equal(saved.top, 20);
 });
 
+test('website demo cleans a paste once the browser has inserted it, not before', () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(repoRoot, 'js/popupdict.js'), 'utf8');
+  const start = source.indexOf('var stripHTML =');
+  const end = source.indexOf("textField.addEventListener('keyup'", start);
+  assert.ok(start > 0 && end > start);
+  const listeners = {};
+  const textField = {innerHTML: 'Hôm nay', addEventListener(type, fn) { (listeners[type] || (listeners[type] = [])).push(fn); }};
+  const fire = (type, event) => (listeners[type] || []).forEach((fn) => fn.call(textField, {type, ...event}));
+  const restored = [];
+  const context = vm.createContext({
+    textField, mySel: {start: 0, end: 0},
+    zdBrowserRuntime: require('../zd-extension/js/zd-browser-runtime.js'),
+    saveSelection: () => ({start: 7, end: 7}),
+    restoreSelection: (el, sel) => restored.push(sel)
+  });
+  vm.runInContext(source.slice(start, end), context);
+
+  fire('paste', {});                                       // before the browser inserts anything
+  textField.innerHTML = 'Hôm nay <span style="color:red">trời</span><div>đẹp</div>';
+  fire('input', {inputType: 'insertFromPaste'});
+  assert.equal(textField.innerHTML, 'Hôm nay trời<br>đẹp');
+  assert.deepEqual(restored.at(-1), {start: 7, end: 7}, 'the caret stays where the paste left it');
+
+  textField.innerHTML = '<span>typed</span>';
+  fire('input', {inputType: 'insertText'});
+  assert.equal(textField.innerHTML, '<span>typed</span>', 'typing is left to the key-up handler');
+});
+
 test('website dictionary status renders success and stale states without assuming an error', () => {
   const vm = require('node:vm');
   const source = fs.readFileSync(path.join(repoRoot, 'js/popupdict.js'), 'utf8');
