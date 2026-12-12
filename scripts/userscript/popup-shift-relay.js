@@ -9,6 +9,10 @@
 // renders its whole file list in an iframe and keeps focus in the parent page). Every window of a
 // frame tree runs its own instance, so a press is relayed to the other instances by postMessage.
 // A nonce per press keeps a message that comes back around the tree from toggling twice.
+// A relayed press only ever arrives from a direct neighbour (the parent or one of this window's
+// own frames), so a message from anywhere else -- the page posting to its own window, an opener,
+// a popup -- is ignored. A cross-origin child frame can still toggle the pin; nothing in a message
+// tells it apart from the script instance running in that frame.
 /** @param {Window} win @param {() => void} onShift */
 function zdCreateShiftRelay(win, onShift) {
   const TYPE = 'zoopdog-shift-relay';
@@ -46,9 +50,26 @@ function zdCreateShiftRelay(win, onShift) {
     return true;
   }
 
+  /** @param {MessageEventSource | null} source */
+  function fromNeighbour(source) {
+    if (!source) {
+      return false;
+    }
+    if (win.parent && win.parent !== win && source === win.parent) {
+      return true;
+    }
+    for (let i = 0; i < win.frames.length; i++) {
+      if (source === win.frames[i]) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   win.addEventListener('message', function(/** @type {MessageEvent} */ event) {
     const data = event.data;
-    if (!data || data.type !== TYPE || typeof data.nonce !== 'string' || !accept(data.nonce)) {
+    if (!data || data.type !== TYPE || typeof data.nonce !== 'string' || !fromNeighbour(event.source) ||
+        !accept(data.nonce)) {
       return;
     }
     onShift();
