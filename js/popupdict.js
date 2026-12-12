@@ -307,7 +307,7 @@ function initializePopupDictionary() {
     invalidateLookup()
     self.highlighter.off()
     self.popup.hide()
-    self.highlighter = new Highlighter()
+    self.highlighter.resize()
   })
 
   textField.addEventListener('scroll', function(e){

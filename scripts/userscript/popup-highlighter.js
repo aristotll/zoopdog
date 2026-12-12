@@ -122,10 +122,11 @@
         hl.width + (this.padding * 2),
         hl.height + (this.padding * 2)
       );
-      this.context.globalAlpha = 0.25;
-      this.context.fillStyle = '#B6638F';
-      this.context.fill();
     }
+    // One path, filled once: a fill per rect would repaint the earlier rects darker.
+    this.context.globalAlpha = 0.25;
+    this.context.fillStyle = '#B6638F';
+    this.context.fill();
   };
 
   Highlighter.prototype.off = function() {

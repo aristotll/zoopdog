@@ -2,6 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
 const words = require('../zd-extension/js/zd-words');
 const {textNode, elementNode, linkChildren, rubyWord, rubyPageStyle} = require('./support/ruby-dom');
@@ -36,13 +39,15 @@ global.Range = FakeRange;
 function fakeCanvasContext() {
   return {
     rects: [],
+    calls: [],
     rect(...args) {
       this.rects.push(args);
+      this.calls.push('rect');
     },
-    beginPath() {},
+    beginPath() { this.calls.push('beginPath'); },
     setTransform() {},
     clearRect() {},
-    fill() {}
+    fill() { this.calls.push('fill'); }
   };
 }
 
@@ -157,4 +162,66 @@ test('a match still spans two words split by an empty text node and a no-break s
     {left: 0, top: 0, width: 30, height: 20},
     {left: 40, top: 0, width: 28, height: 20}
   ]);
+});
+
+// Three rects of one match: a fill per rect repainted the whole path each time, so the first rect
+// came out three layers deep at alpha 0.25 and the last one layer. One path, one fill.
+function threeWordMatch() {
+  const mot = rubyWord('một');
+  const cau = rubyWord('câu');
+  const noi = rubyWord('nói');
+  linkChildren(elementNode('P'), [mot.ruby, textNode(' '), cau.ruby, textNode(' '), noi.ruby]);
+  rectsByNode = new Map([
+    [mot.wordText, [{left: 0, top: 0, width: 30, height: 20}]],
+    [cau.wordText, [{left: 34, top: 0, width: 28, height: 20}]],
+    [noi.wordText, [{left: 66, top: 0, width: 28, height: 20}]]
+  ]);
+  return mot.wordText;
+}
+
+function assertOnePathOneFill(context) {
+  assert.equal(context.rects.length, 3);
+  assert.deepEqual(context.calls, ['beginPath', 'rect', 'rect', 'rect', 'fill'],
+    'a fresh path gets every rect, then is filled once');
+}
+
+test('the website highlighter fills all rects of a match once, on a fresh path', () => {
+  const start = threeWordMatch();
+  const highlighter = withComputedStyle(rubyPageStyle, () => newHighlighter());
+  withComputedStyle(rubyPageStyle, () => highlighter.on(start, 0, 3));
+  assertOnePathOneFill(highlighter.context);
+});
+
+test('the userscript highlighter fills all rects of a match once', () => {
+  // A fragment of the popup userscript's IIFE, so it is run as a script with its globals supplied.
+  const source = fs.readFileSync(path.join(__dirname, '../scripts/userscript/popup-highlighter.js'), 'utf8');
+  const sandbox = {
+    document: fakeDocument(), window: {innerWidth: 800, innerHeight: 600}, Range: FakeRange,
+    zdIsWordChar: words.zdIsWordChar, zdContainerBoundary: words.zdContainerBoundary,
+    zdNextTextNode: words.zdNextTextNode
+  };
+  vm.runInNewContext(`${source}\nthis.Highlighter = Highlighter;`, sandbox);
+  const start = threeWordMatch();
+  const highlighter = withComputedStyle(rubyPageStyle, () => new sandbox.Highlighter());
+  withComputedStyle(rubyPageStyle, () => highlighter.on(start, 0, 3));
+  assertOnePathOneFill(highlighter.context);
+});
+
+test('the website highlighter resizes its one canvas instead of being rebuilt', () => {
+  const highlighter = newHighlighter();
+  const canvas = highlighter.canvas;
+  global.window = {innerWidth: 1024, innerHeight: 700};
+  try {
+    highlighter.resize();
+  } finally {
+    global.window = {innerWidth: 800, innerHeight: 600};
+  }
+  assert.equal(highlighter.canvas, canvas);
+  assert.equal(canvas.width, 1024);
+  assert.equal(canvas.height, 700);
+
+  // The demo page builds its Highlighter once: a resize used to append a new canvas every time.
+  const page = fs.readFileSync(path.join(__dirname, '../js/popupdict.js'), 'utf8');
+  assert.equal(page.split('new Highlighter(').length - 1, 1, 'js/popupdict.js creates one Highlighter');
+  assert.match(page, /highlighter\.resize\(\)/u);
 });

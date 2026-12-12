@@ -9,8 +9,6 @@ class Highlighter {
     this.canvas.id = 'zoopdog-canvas'
     this.canvas.style.width = '100%'
     this.canvas.style.height = '100%'
-    this.canvas.width = window.innerWidth
-    this.canvas.height = window.innerHeight
     this.canvas.style.position = 'fixed'
     this.canvas.style.left = 0;
     this.canvas.style.top = '1px' // slight offset required for precise positioning
@@ -20,6 +18,14 @@ class Highlighter {
     this.rangeRect = null
     document.body.appendChild(this.canvas); //Append canvas to body element
     this.context = this.canvas.getContext("2d")
+    this.resize()
+  }
+
+  // Matches the canvas's drawing buffer to the viewport; the page calls it on window resize
+  // rather than building a new Highlighter (and a new canvas) each time.
+  resize() {
+    this.canvas.width = window.innerWidth
+    this.canvas.height = window.innerHeight
   }
 
   on(node, begin, howManyWords) { // adapted from https://stackoverflow.com/a/31369978
@@ -79,15 +85,17 @@ class Highlighter {
     if (!ranges.length) return true
 
     this.highlights = ranges.reduce((rects, range) => rects.concat(Array.from(range.getClientRects())), [])
+    // One path, filled once: a fill per rect would repaint the earlier rects darker.
+    this.context.beginPath()
     for (var hl of this.highlights) {
       this.context.rect(hl.left - this.padding,
                         hl.top - this.padding,
                         hl.width + (this.padding * 2),
                         hl.height + (this.padding * 2))
-      this.context.globalAlpha = 0.25
-      this.context.fillStyle = '#B6638F'
-      this.context.fill()
     }
+    this.context.globalAlpha = 0.25
+    this.context.fillStyle = '#B6638F'
+    this.context.fill()
   }
 
   off() {
