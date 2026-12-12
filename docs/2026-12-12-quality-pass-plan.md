@@ -444,3 +444,34 @@ Fixed this round, none of it visible in Z1-Z8 (each with a test that failed firs
 Recorded, not fixed: the Nom-review export panel on any local/LAN `/control` page (privacy, owner's
 call) and the ICU-dependent NOM_MAP key order (changes release bytes once); see the round 6 table
 under "Work items". Round 5's three open design items stay open.
+
+### Round 7 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 6 | After round 7 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 35 of 103 | 35 of 103 | 45.3% |
+| Z2 | Functions over 80 lines | 30 | 24 | 24 | 20.0% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 60.7%, unchanged; no metric got worse. Z8: `node scripts/test-fast.js` in a
+`git archive HEAD` copy with no sibling: 557 pass, 0 fail.
+
+Fixed this round (test failed first; `make verify` 657 pass, 0 fail, up from 656): the `-local`
+popup keeps its explored-site cache in the userscript manager's storage instead of the search
+engine's `localStorage`, and removes the copy an older build left there.
+
+Recorded, not fixed: the unpinned to-jyutping download that cjk-ruby runs through a Worker or an
+indirect `eval` (needs the published file's hash), and two info notes (the JSONC trailing-comma
+regex over string contents, concurrent tabs overwriting each other's label cache); see the round 7
+table under "Work items". Rounds 5 and 6's open design items stay open.
+
+Verdict: further review rounds are not worth it. This sweep covered the last unread runtime
+fragments and tooling and found one low-severity privacy fix, one supply-chain item that needs a
+network fetch, and two notes with no real input behind them. What is left is the owner's decisions
+(the five open design items from rounds 5-7 plus the to-jyutping pin) and the metric ceilings
+described under round 4, which only a rewrite of the runtimes' IIFE structure would move.
