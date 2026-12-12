@@ -18,7 +18,8 @@ function zooNoteAiSearchRequest(term) {
       GM_setValue(ZOO_AI_SEARCH_PENDING_KEY, JSON.stringify({text: String(term).trim(), at: Date.now()}));
     }
   } catch (error) {
-    // No storage: the prompt is filled but not sent.
+    // The search still runs; its AI tabs get the prompt filled but not sent.
+    console.warn('zoopdog: could not note the AI search request', error);
   }
 }
 

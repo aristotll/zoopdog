@@ -103,7 +103,11 @@
         try {
             /** @type {Map<string, string> | null} */
             var stored = null;
-            try { stored = readStoredCache(); } catch (ignored) { /* unreadable: write this tab's copy */ }
+            try {
+                stored = readStoredCache();
+            } catch (error) {
+                noteError('cache-merge', error); // unreadable: this tab's copy replaces it
+            }
             if (stored) {
                 var merged = stored;
                 persisted.forEach(function (label, key) {
