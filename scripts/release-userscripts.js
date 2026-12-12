@@ -167,7 +167,7 @@ function main(argv = process.argv.slice(2)) {
   const version = chooseReleaseVersion(published.versions, versionDatestamp(), process.env.RELEASE_VERSION);
   const stamped = stampReleaseAssets(assets.map(asset => ({...asset, source: fs.readFileSync(asset.file, 'utf8')})), version);
   stamped.forEach(asset => {
-    fs.writeFileSync(asset.file, asset.source);
+    atomicWrite(asset.file, asset.source);
     asset.version = version;
     asset.bytes = Buffer.byteLength(asset.source);
   });

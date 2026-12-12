@@ -284,6 +284,40 @@ test('nom-entries-csv rejects a literal list separator instead of silently mergi
   );
 });
 
+test('an interrupted minified write leaves the previous dist build whole', (t) => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const {writeMinifiedUserscript} = require('../scripts/lib/minify');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-minify-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const source = path.join(dir, 'probe.user.js');
+  const dist = path.join(dir, 'dist', 'probe.user.js');
+  fs.writeFileSync(source, '// ==UserScript==\n// @version 2.0\n// ==/UserScript==\nconsole.log(2);\n');
+  fs.mkdirSync(path.dirname(dist));
+  const previous = '// ==UserScript==\n// @version 1.0\n// ==/UserScript==\nconsole.log(1);\n';
+  fs.writeFileSync(dist, previous);
+
+  // A full disk: the dist write gets its header and nothing more, then throws. The header still
+  // validates, so a truncated file in dist/ would be released as it is.
+  const realWrite = fs.writeFileSync;
+  fs.writeFileSync = (file, data, ...rest) => {
+    if (String(file).startsWith(path.join(dir, 'dist'))) {
+      realWrite(file, String(data).slice(0, 40), ...rest);
+      throw Object.assign(new Error('injected ENOSPC'), {code: 'ENOSPC'});
+    }
+    return realWrite(file, data, ...rest);
+  };
+  try {
+    assert.throws(() => writeMinifiedUserscript(source, dist), /injected ENOSPC/);
+  } finally {
+    fs.writeFileSync = realWrite;
+  }
+
+  assert.equal(fs.readFileSync(dist, 'utf8'), previous);
+  assert.deepEqual(fs.readdirSync(path.dirname(dist)), ['probe.user.js'], 'no temporary file is left in dist/');
+});
+
 test('minified release builds keep the metadata block and stay valid JavaScript', () => {
   const {minifyUserscript} = require('../scripts/lib/minify');
   const source = [

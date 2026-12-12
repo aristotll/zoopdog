@@ -60,6 +60,20 @@ test('the CJK code-point range literal appears only in scripts/lib/cjk.js', () =
   assert.deepEqual(offenders, []);
 });
 
+// A build or release output read by another step (dist/, the dictionary, the shards, canonical specs)
+// must never be seen half-written, so scripts write through atomicWrite (scripts/lib/fsutil.js).
+// Only fixtures of the test runners, which nothing else reads, may write in place.
+test('scripts write files through atomicWrite, never a bare writeFileSync', () => {
+  const allowed = new Set([`lib${path.sep}fsutil.js`, 'test-isolated.js']);
+  const offenders = scriptFiles()
+    .filter((relative) => !allowed.has(relative))
+    .filter((relative) => /\bfs\.writeFileSync\(|\bfs\.writeFile\(|\bfs\.promises\.writeFile\(/
+      .test(fs.readFileSync(path.join(scriptsDir, relative), 'utf8')))
+    .map((relative) => `scripts/${relative}`);
+
+  assert.deepEqual(offenders, []);
+});
+
 test('every executable script guards its command-line behaviour', () => {
   // A shebang is what marks a file as runnable; pure library modules have none and need no
   // guard. The import probe below is what proves neither kind acts on require().

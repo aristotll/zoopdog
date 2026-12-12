@@ -1,7 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
-const path = require('node:path');
+const {atomicWrite} = require('./fsutil');
 
 const HEADER_END = '// ==/UserScript==';
 
@@ -37,8 +37,8 @@ function minifyUserscript(source) {
 function writeMinifiedUserscript(sourcePath, distFile) {
   const source = fs.readFileSync(sourcePath, 'utf8');
   const minified = minifyUserscript(source);
-  fs.mkdirSync(path.dirname(distFile), {recursive: true});
-  fs.writeFileSync(distFile, minified, 'utf8');
+  // dist/ is what the release publishes: never leave a truncated script there.
+  atomicWrite(distFile, minified);
   return {before: Buffer.byteLength(source), after: Buffer.byteLength(minified)};
 }
 
