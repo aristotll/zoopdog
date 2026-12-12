@@ -84,16 +84,30 @@ function rebuildLocalUserscripts() {
 // Compares `previousHash` against the current input state and rebuilds on a difference.
 // Returns the hash to remember for the next cycle: the new hash once every builder has
 // succeeded, or `previousHash` unchanged so a failed rebuild is retried next cycle instead of
-// silently going stale.
-function checkAndRebuild(previousHash) {
-  const currentHash = computeInputsHash();
+// silently going stale. An error while hashing (an input removed or renamed mid-scan by a
+// concurrent edit) or rebuilding skips the cycle the same way instead of ending the watcher.
+// `hashInputs` and `rebuild` default to the real ones; tests pass their own.
+function checkAndRebuild(previousHash, {hashInputs = computeInputsHash, rebuild = rebuildLocalUserscripts} = {}) {
+  let currentHash;
+  try {
+    currentHash = hashInputs();
+  } catch (error) {
+    console.error(`[watch-local-userscripts] could not read the inputs, retrying next cycle: ${error.message}`);
+    return previousHash;
+  }
 
   if (currentHash === previousHash) {
     return previousHash;
   }
 
   console.log('[watch-local-userscripts] change detected, rebuilding local userscripts');
-  const succeeded = rebuildLocalUserscripts();
+  let succeeded;
+  try {
+    succeeded = rebuild();
+  } catch (error) {
+    console.error(`[watch-local-userscripts] rebuild failed, retrying next cycle: ${error.message}`);
+    succeeded = false;
+  }
 
   if (!succeeded) {
     return previousHash;
@@ -158,5 +172,8 @@ module.exports = {
 };
 
 if (require.main === module) {
-  main();
+  main().catch((error) => {
+    console.error(`[watch-local-userscripts] stopped on an error: ${error.stack || error.message}`);
+    process.exitCode = 1;
+  });
 }
