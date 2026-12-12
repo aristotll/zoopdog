@@ -6,6 +6,15 @@ const os = require('node:os');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 
+// The smallest book-translator checkout the builds read: one katakana loanword. Used when
+// BOOK_TRANSLATOR_DIR is unset, so a run never depends on a sibling checkout. Returns `root`.
+function writeBookTranslatorFixture(root) {
+  const memory = path.join(root, 'memory');
+  fs.mkdirSync(memory, {recursive: true});
+  fs.writeFileSync(path.join(memory, 'japanese_loanword_learned.csv'), 'katakana,english\nテスト,test\n');
+  return root;
+}
+
 // A verification run owns its snapshot and all generated output. Always prepare from sources;
 // never seed ignored artifacts from the caller's checkout, so cold and warm runs are equivalent.
 function runIsolatedTests({root = path.resolve(__dirname, '..'), tempRoot = os.tmpdir(), run = execFileSync} = {}) {
@@ -27,10 +36,7 @@ function runIsolatedTests({root = path.resolve(__dirname, '..'), tempRoot = os.t
     }
     const modules = path.join(root, 'node_modules');
     if (fs.existsSync(modules)) fs.symlinkSync(modules, path.join(dir, 'node_modules'), 'dir');
-    const fixtureRoot = path.join(dir, '.verification-book-translator');
-    const memory = path.join(fixtureRoot, 'memory');
-    fs.mkdirSync(memory, {recursive: true});
-    fs.writeFileSync(path.join(memory, 'japanese_loanword_learned.csv'), 'katakana,english\nテスト,test\n');
+    const fixtureRoot = writeBookTranslatorFixture(path.join(dir, '.verification-book-translator'));
     const options = {cwd: dir, stdio: 'inherit', env: {
       ...process.env, BOOK_TRANSLATOR_DIR: process.env.BOOK_TRANSLATOR_DIR || fixtureRoot
     }};
@@ -48,7 +54,7 @@ function runIsolatedTests({root = path.resolve(__dirname, '..'), tempRoot = os.t
   }
 }
 
-module.exports = {runIsolatedTests};
+module.exports = {runIsolatedTests, writeBookTranslatorFixture};
 if (require.main === module) {
   try { runIsolatedTests(); } catch (error) { console.error(error.message); process.exitCode = error.status || 1; }
 }

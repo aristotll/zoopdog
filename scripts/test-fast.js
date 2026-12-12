@@ -10,10 +10,15 @@
 // ...) or the built runtime dictionary (`runtimeDictionary`) from scripts/lib/paths.js. Everything
 // else runs against the tracked sources only. Run in a checkout with no build output, as CI does,
 // to confirm the selection (docs/build.md).
+//
+// Like `make verify`, a run with BOOK_TRANSLATOR_DIR unset uses a temporary book-translator
+// fixture (scripts/test-isolated.js), so it passes without a sibling `../book-translator` checkout.
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
+const {writeBookTranslatorFixture} = require('./test-isolated');
 
 const NEEDS_BUILD = /ensure-built|real-build-copy|\b(?:nom|popup)(?:Local)?Userscript\b|\bruntimeDictionary\b/;
 
@@ -31,8 +36,15 @@ function main() {
   const root = path.resolve(__dirname, '..');
   const {fast, skipped} = selectFastTests(path.join(root, 'test'));
   const started = Date.now();
-  const result = spawnSync(process.execPath, ['--test', ...fast.map((name) => path.join('test', name))],
-    {cwd: root, stdio: 'inherit'});
+  const fixture = process.env.BOOK_TRANSLATOR_DIR ? null
+    : writeBookTranslatorFixture(fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-test-fast-book-translator-')));
+  let result;
+  try {
+    result = spawnSync(process.execPath, ['--test', ...fast.map((name) => path.join('test', name))],
+      {cwd: root, stdio: 'inherit', env: fixture ? {...process.env, BOOK_TRANSLATOR_DIR: fixture} : process.env});
+  } finally {
+    if (fixture) fs.rmSync(fixture, {recursive: true, force: true});
+  }
   console.log(`test-fast: ran ${fast.length} test files in ${((Date.now() - started) / 1000).toFixed(1)} s; ` +
     `skipped ${skipped.length} that need built artifacts (${skipped.join(', ')})`);
   return result.status === null ? 1 : result.status;

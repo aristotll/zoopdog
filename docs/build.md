@@ -49,7 +49,9 @@ A file is left out when it uses the `ensure-built` / `real-build-copy` helpers o
 userscript or the built runtime dictionary from `scripts/lib/paths.js`; the skipped files are
 listed when it finishes. It is a development shortcut and does not replace `make verify`, which
 still builds from a clean snapshot and also minifies and checks the generated pages. It was
-checked against a checkout with no build output at all (a copy of the tracked files).
+checked against a checkout with no build output at all (a copy of the tracked files). Like `make verify`, it
+uses a temporary book-translator loanword fixture when `BOOK_TRANSLATOR_DIR` is unset, so it passes
+without a sibling `../book-translator` checkout.
 
 `make browser-smoke` (`scripts/browser-smoke.js`) serves the repository on a throwaway local port
 and drives Chromium through Playwright: the website pages load without uncaught errors,
