@@ -86,6 +86,7 @@
     "scripts/build-nom-userscript.js",
     "scripts/build-popupdict-userscript.js",
     "scripts/chunom-standard-layer.js",
+    "scripts/check-openspec-lifecycle.js",
     "scripts/lint-userscripts.js",
     "scripts/nom-inspect.js",
     "scripts/user-nom-order.js",
