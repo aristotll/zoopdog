@@ -42,11 +42,12 @@ Array.from(document.querySelectorAll("span[audio]")).forEach(phoneme => {
 
 function initializePronunciationGuide() {
   // An invalid or stale URL fragment (bookmarked, hand-typed, or left over from a page
-  // restructure) has no matching anchor; querySelector then returns null, and calling
-  // .classList.add on it used to throw before the guide finished loading. Fall back to the
-  // default "consonants" anchor instead of crashing initialization.
-  var activeAnchor = (location.hash) ? document.querySelector(`a[href='${location.hash}']`) : null
-  if (!activeAnchor) activeAnchor = document.querySelector(`a[href='#consonants']`)
+  // restructure) has no matching anchor: fall back to the default "consonants" anchor instead of
+  // crashing initialization. The anchor is found by comparing hrefs, not by a selector built from
+  // the fragment, which keeps a raw ' or ] and then made querySelector throw.
+  var anchors = Array.from(document.querySelectorAll("a[href^='#']"))
+  var activeAnchor = (location.hash) ? anchors.find(a => a.getAttribute("href") === location.hash) : null
+  if (!activeAnchor) activeAnchor = anchors.find(a => a.getAttribute("href") === "#consonants")
   if (activeAnchor) activeAnchor.classList.add("active")
 
   Array.from(document.querySelectorAll("dt.zd")).forEach(example => {
