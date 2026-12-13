@@ -14,7 +14,7 @@ interface GmRequestDetails {
 declare function GM_xmlhttpRequest(details: GmRequestDetails): void;
 declare var GM: {xmlHttpRequest?: (details: GmRequestDetails) => void, addStyle?: (css: string) => unknown} | undefined;
 declare function GM_addStyle(css: string): unknown;
-declare function GM_getValue(key: string, fallback: string): unknown;
+declare function GM_getValue(key: string, fallback: string | null): unknown;
 declare function GM_setValue(key: string, value: string): void;
 declare var GM_info: {script: {name: string}};
 
