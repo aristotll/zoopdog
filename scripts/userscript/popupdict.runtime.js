@@ -85,28 +85,6 @@ __ZOOPDOG_RUNTIME_SOURCES__
   // stays null, so this file (and popup-render.js / popup-nom-review.js) is fully functional
   // without it.
 
-  function addStyle(css) {
-    if (typeof GM_addStyle === 'function') {
-      GM_addStyle(css);
-      return;
-    }
-
-    if (typeof GM !== 'undefined' && GM && typeof GM.addStyle === 'function') {
-      GM.addStyle(css);
-      return;
-    }
-
-    var head = document.getElementsByTagName('head')[0];
-    if (!head) {
-      return;
-    }
-
-    var style = document.createElement('style');
-    style.type = 'text/css';
-    style.textContent = css;
-    head.appendChild(style);
-  }
-
   function normalizeLookup(value) {
     return String(value || '')
       .replace(/[Đ\u00D0]/gu, 'đ')
@@ -189,7 +167,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
     if (zooPopupStarted) return;
     zooPopupStarted = true;
 
-    addStyle("__ZOOPDOG_CSS__");
+    zdAddStyle("__ZOOPDOG_CSS__");
     if (zooLocal) {
       zooLocal.probe();
       zooLocal.wireSelectionBar();

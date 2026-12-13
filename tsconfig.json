@@ -25,6 +25,7 @@
     "scripts/userscript/local-selection.js",
     "scripts/userscript/safe-html.js",
     "scripts/userscript/zd-userscript-common.js",
+    "scripts/userscript/zd-add-style.js",
     "scripts/userscript/local-metaso-sources.js",
     "scripts/userscript/local-ai-search.js",
     "scripts/userscript/local-explored-engines.js",
