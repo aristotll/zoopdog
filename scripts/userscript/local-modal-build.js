@@ -1,8 +1,9 @@
 // A fragment of the -local popup build, moved out of popupdict-local.runtime.js verbatim.
 // scripts/build-popupdict-userscript.js concatenates it (LOCAL_RUNTIME_SOURCES) inside the one IIFE of
 // popupdict.runtime.js, so it shares that scope; nothing here is exported or imported.
-// Holds: the blacklist modal (zooOpenBlacklistModal, zooWireBlacklistForm) and zooBuildModals, which
-// creates the three modals and the toast once and wires their forms.
+// Holds: the blacklist modal (zooOpenBlacklistModal, zooWireBlacklistForm), the three modals' markup
+// (zooNomModalHtml, zooOrderModalHtml, zooBlacklistModalHtml) and zooBuildModals, which creates them
+// and the toast once and wires their forms.
 // Relies on shared-IIFE globals declared elsewhere:
 // modal mechanics and ZOO_MODAL_IDS (local-modal.js), zooPost (local-server.js), zooWireNomForm,
 // zooWireNomOrderForm (local-nom-form.js, local-nom-order-form.js), zooGuard, zooUserSubmitOnly (local-modal-guard.js)
@@ -50,11 +51,10 @@
     })));
   }
 
-  function zooBuildModals() {
-    if (document.getElementById(ZOO_MODAL_IDS.nom.backdrop)) return;
-
+  // The "Add Chữ Nôm entry" form (wired by zooWireNomForm).
+  function zooNomModalHtml() {
     var nomIds = ZOO_MODAL_IDS.nom;
-    var nomHtml = [
+    return [
       '<div id="', nomIds.backdrop, '" class="zd-modal-backdrop" hidden>',
       '<form id="', nomIds.form, '" class="zd-modal">',
       '<h2 id="', nomIds.title, '">Add Ch\u1EEF N\u00F4m entry</h2>',
@@ -96,9 +96,12 @@
       '</form>',
       '</div>'
     ].join('');
+  }
 
+  // The "Set Chữ Nôm order" form (wired by zooWireNomOrderForm).
+  function zooOrderModalHtml() {
     var orderIds = ZOO_MODAL_IDS.order;
-    var orderHtml = [
+    return [
       '<div id="', orderIds.backdrop, '" class="zd-modal-backdrop" hidden>',
       '<form id="', orderIds.form, '" class="zd-modal">',
       '<h2 id="', orderIds.title, '">Set Ch\u1EEF N\u00F4m order</h2>',
@@ -125,9 +128,12 @@
       '</form>',
       '</div>'
     ].join('');
+  }
 
+  // The explored-sites blacklist form (wired by zooWireBlacklistForm).
+  function zooBlacklistModalHtml() {
     var blIds = ZOO_MODAL_IDS.blacklist;
-    var blacklistHtml = [
+    return [
       '<div id="', blIds.backdrop, '" class="zd-modal-backdrop" hidden>',
       '<form id="', blIds.form, '" class="zd-modal">',
       '<h2 id="', blIds.title, '">Blacklist a site: no need to explore</h2>',
@@ -146,12 +152,16 @@
       '</form>',
       '</div>'
     ].join('');
+  }
+
+  function zooBuildModals() {
+    if (document.getElementById(ZOO_MODAL_IDS.nom.backdrop)) return;
 
     var toastHtml = '<div id="zoopdog-toast" class="zd-toast" hidden></div>';
 
     var container = document.createElement('div');
     container.id = 'zoopdog-userscript-modals';
-    zooSetHTML(container, nomHtml + orderHtml + blacklistHtml + toastHtml);
+    zooSetHTML(container, zooNomModalHtml() + zooOrderModalHtml() + zooBlacklistModalHtml() + toastHtml);
     document.body.appendChild(container);
     container.addEventListener('mousedown', function(event) { event.stopPropagation(); });
 
