@@ -12,10 +12,12 @@ const path = require('node:path');
 const repoPaths = require('./lib/paths');
 const {zdCreateNomMatcher} = require('../zd-extension/js/zd-nom-match');
 
+/** @param {bigint} start a `process.hrtime.bigint()` reading */
 function ms(start) {
   return (Number(process.hrtime.bigint() - start) / 1e6).toFixed(1);
 }
 
+/** @template T @param {() => T} fn */
 function timeIt(fn) {
   const start = process.hrtime.bigint();
   const result = fn();
@@ -23,6 +25,7 @@ function timeIt(fn) {
 }
 
 // The value of `var NAME_JSON = <string literal>;` in a generated userscript, as source text.
+/** @param {string} source @param {string} name */
 function assignedExpression(source, name) {
   const marker = `var ${name}_JSON = `;
   const start = source.indexOf(marker);
@@ -33,6 +36,7 @@ function assignedExpression(source, name) {
   return source.slice(start + marker.length, end);
 }
 
+/** @param {string} file @param {string} name @returns {{result: Record<string, unknown>, ms: string}} */
 function evalMap(file, name) {
   const expression = assignedExpression(fs.readFileSync(file, 'utf8'), name);
   // Evaluating the string literal and parsing its JSON is what the runtime now does on first use.
@@ -41,7 +45,12 @@ function evalMap(file, name) {
 
 function main(argv = process.argv.slice(2)) {
   const asJson = argv.includes('--json');
-  const log = asJson ? () => {} : (...parts) => console.log(...parts);
+  const log = asJson ? () => {} : (/** @type {unknown[]} */ ...parts) => console.log(...parts);
+  /**
+   * @type {{scans: {label: string, chars: number, matches: number, ms: number}[],
+   *   parseNomMap?: {terms: number, ms: number}, parseDictionary?: {keys: number, ms: number},
+   *   buildMatcherMs?: number, userscript?: string}}
+   */
   const result = {scans: []};
   const nom = evalMap(repoPaths.absolute.nomUserscript, 'NOM_MAP');
   const popup = evalMap(repoPaths.absolute.popupUserscript, 'ZOO_DICTIONARY');
