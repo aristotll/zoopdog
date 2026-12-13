@@ -13,24 +13,26 @@
 // plain bare identifiers here, exactly as the pre-refactor monolith relied on. Under Node,
 // callers (tests, scripts) `require` the data explicitly and pass it in; see zd-pron-data.js
 // and realwords.js for their own CommonJS exports.
+/** @typedef {import('./zd-pron-data').Dialect} Dialect @typedef {import('./zd-pron-data').PronData} PronData */
+/** One dialect's transcriptions: narrow IPA, and the layperson's HTML (`.zoopdog-word` blocks). @typedef {{ipa: string, zd: string}} DialectPronunciation */
+/** @typedef {Record<Dialect, DialectPronunciation>} DialectPronunciations */
+/** @typedef {DialectPronunciations & {status: 'ok' | 'empty', input: string}} PronunciationGuide */
+/** A dissected word: its initial, whether it has an on-glide, its rime and its tone key. @typedef {[string, boolean, string, string]} WordParts */
+
+/**
+ * @param {PronData} pronData
+ * @param {readonly string[] | null} allPossibleRealWords the real-word lexicon (realwords.js), needed only for homophones
+ */
 function createPronunciationCore(pronData, allPossibleRealWords) {
-  var dialects      = pronData.dialects
-    , vowelTable     = pronData.vowelTable
-    , toneTable      = pronData.toneTable
-    , toneCodes      = pronData.toneCodes
-    , tones          = pronData.tones
-    , rimesToIPA     = pronData.rimesToIPA
-    , initialsToIPA  = pronData.initialsToIPA
-    , numbers        = pronData.numbers
-    , TENS_WORD      = pronData.TENS_WORD
-    , zoopdogSymbols = pronData.zoopdogSymbols
-    , wordUnitsRegex = pronData.wordUnitsRegex
+  var {dialects, vowelTable, toneTable, toneCodes, tones, rimesToIPA, initialsToIPA, numbers, TENS_WORD,
+    zoopdogSymbols, wordUnitsRegex} = pronData
 
   // The real-word lexicon is only required by getHomophones/getMultiWordHomophones, and not
   // every page that loads this core needs homophones (pronunciation.pug and pronguide.pug
   // never call them). Building the Set lazily, on first actual use, means a page that omits
   // realwords.js still loads cleanly -- exactly like the pre-refactor code, which only ever
   // dereferenced the bare `allPossibleRealWords` global inside getHomophones's body.
+  /** @type {Set<string> | null} */
   var realWordsSetCache = null
   function getRealWordsSet() {
     if (!realWordsSetCache) {
@@ -42,16 +44,19 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return realWordsSetCache
   }
 
+  /** @param {unknown} str */
   const cleanUpNumbers = (str) => {
     return String(str).replace(/[,\.](?=\d{3})/gi, "")
                        .replace(/\,(?=\d{1,2}\b)/gi, ".")
   }
 
   // https://stackoverflow.com/a/29622653/4210855
+  /** @param {object} o */
   const longestKeyFirst = (o) => {
     return Object.keys(o).sort((a, b) => b.length - a.length)
   }
 
+  /** @param {string} word @returns {WordParts} */
   const dissect = (word) => {
     /* ======================================================== //
     // Break a word down into the following components:         //
@@ -93,6 +98,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
 
   }
 
+  /** @param {string} word @param {string} tone */
   const addTone = (word, tone) => {
     /* ======================================================== //
     // Place a given tone mark on the correct letter in a word, //
@@ -110,6 +116,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return result.normalize()
   }
 
+  /** @param {string} i @param {boolean} glide @param {string} r @param {string} tone @returns {string | null} */
   const construct = (i, glide, r, tone) => {
     /* ======================================================== //
     // Construct a word from the same components in `dissect`,  //
@@ -141,6 +148,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
 
   }
 
+  /** @param {number} number @param {Dialect} dialect @returns {string[]} */
   const loopThroughNumbers = (number, dialect) => {
     /* ======================================================== //
     // Internal function to convert a positive integer into a   //
@@ -148,9 +156,10 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     // rules. Callers handle zero explicitly (see numbersToWords)//
     // -- this function is never invoked with number === 0.      //
     // ========================================================= */
+    /** @type {string[]} */
     var result = []
     while (number > 0) {
-      var unit         = (number > 9) ? parseInt(longestKeyFirst(numbers).find(x => x.length <= number.toString().length)) : 1
+      var unit         = (number > 9) ? parseInt(/** @type {string} */ (longestKeyFirst(numbers).find(x => x.length <= number.toString().length))) : 1
         , howManyUnits = (unit > 9) ? Math.floor(number / unit) : number
         , remainder    = number % unit
         , difference   = unit - remainder
@@ -182,6 +191,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return result
   }
 
+  /** @param {number | string} number @param {Dialect} [dialect] */
   const numbersToWords = (number, dialect) => {
     //* ======================================================== //
     // "Spell out" a given number (can be string or number) in   //
@@ -220,6 +230,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
   // một"). In loopThroughNumbers' output only the units digit can follow a tens word directly,
   // so a "năm" anywhere else -- the hundreds digit (150), after "linh" (105), a group multiplier
   // (1 500 000) -- keeps its plain form.
+  /** @param {string[]} words @param {Dialect} dialect */
   const unitsAfterTens = (words, dialect) => {
     return words.map((word, index) => {
       var before = words[index - 1]
@@ -230,12 +241,13 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
   }
 
   const emptyDialectResults = () => {
-    var result = {}
+    var result = /** @type {DialectPronunciations} */ ({})
     dialects.forEach(dialect => { result[dialect] = {ipa: "", zd: ""} })
     return result
   }
 
   // The narrow IPA transcription of a dissected Vietnamese word in one dialect.
+  /** @param {string} initial @param {boolean} glide @param {string} rime @param {string} tone @param {Dialect} dialect */
   const dialectIpa = (initial, glide, rime, tone, dialect) => {
     var g = (glide) ? "ʷ" : ""
     var i = (initial) ? initialsToIPA[initial][dialect].replace(/ʷ/, "") : ""
@@ -262,6 +274,10 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
 
   // The layperson's transcription of a dissected Vietnamese word in one dialect: one
   // `.zoopdog-word` with a span per phonemic unit, the source word and its IPA.
+  /**
+   * @param {string} word @param {string} ipa @param {string} initial @param {boolean} glide
+   * @param {string} rime @param {string} tone @param {Dialect} dialect
+   */
   const dialectZoopdogHtml = (word, ipa, initial, glide, rime, tone, dialect) => {
     var g = (glide) ? "ʷ" : ""
     var i2 = (initial) ? initialsToIPA[initial][dialect].replace(/ʰ/, "’")
@@ -280,7 +296,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
       , codaMatch   = r2.match(/(ŋ͡m|k͡p|[mnŋptkUI])/)
       , nucleus     = (codaMatch) ? r2.substring(0, codaMatch.index) : r2
       , coda        = (codaMatch !== null) ? zoopdogSymbols[codaMatch[0]] || codaMatch[0] : ""
-      , vowels      = nucleus.match(/(.̈?̟?̯?ː?)|[jwʷ]/gi)
+      , vowels      = /** @type {RegExpMatchArray} */ (nucleus.match(/(.̈?̟?̯?ː?)|[jwʷ]/gi)) // every rime has a vowel
       , qualities   = vowels.map(v => {
                         if (/[̯̈ʷ]/.test(v)) return "glide"
                         else if (/ː/.test(v)) return "long-vowel"
@@ -332,6 +348,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
                             </div>`
   }
 
+  /** @param {string} word @returns {DialectPronunciations} */
   const wordPronunciation = (word) => {
     /* ======================================================== //
     // For each dialect, produce a pronunciation guide for the  //
@@ -341,7 +358,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     // laypeople on the web.                                    //
     // ======================================================== */
     var [initial, glide, rime, tone] = dissect(word)
-      , result                       = {}
+      , result                       = /** @type {DialectPronunciations} */ ({})
 
     dialects.forEach(dialect => {
 
@@ -362,6 +379,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return result
   }
 
+  /** @param {unknown} str @returns {PronunciationGuide} */
   const pronunciationGuide = (str) => {
     /* ======================================================== //
     // Given a string of words, produce IPA and HTML            //
@@ -377,32 +395,28 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
       , trimmed     = normalized.trim()
 
     if (trimmed === "") {
-      var empty = emptyDialectResults()
-      empty.status = "empty"
-      empty.input = normalized
-      return empty
+      return Object.assign(emptyDialectResults(), {status: /** @type {'empty'} */ ("empty"), input: normalized})
     }
 
     var sourceArray = cleanUpNumbers(normalized).match(wordUnitsRegex)
       , outputArray = (sourceArray === null) ? [] : sourceArray.map(word => wordPronunciation(word))
       , reduced      = outputArray.reduce(function(res, item){
-          for (var dialect in item) {
+          for (var dialect of /** @type {Dialect[]} */ (Object.keys(item))) {
             res[dialect] = res[dialect] || {}
-            for (var style in item[dialect]) {
+            for (var style of /** @type {Array<keyof DialectPronunciation>} */ (Object.keys(item[dialect]))) {
               res[dialect][style] = [res[dialect][style], item[dialect][style]].join(" ")
             }
           }
           return res
-        }, {})
+        }, /** @type {DialectPronunciations} */ ({}))
 
     dialects.forEach(dialect => {
       reduced[dialect] = reduced[dialect] || {ipa: "", zd: ""}
     })
-    reduced.status = "ok"
-    reduced.input = normalized
-    return reduced
+    return Object.assign(reduced, {status: /** @type {'ok'} */ ("ok"), input: normalized})
   }
 
+  /** @param {string} word @param {boolean} [includeSelf] @returns {Record<Dialect, string[]>} */
   const getHomophones = (word, includeSelf) => {
     /* ======================================================== //
     // For each dialect, return all possible words that are     //
@@ -410,7 +424,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     // ======================================================== */
 
     var [initial, glide, rime, tone] = dissect(word)
-      , homophones = {}
+      , homophones = /** @type {Record<Dialect, string[]>} */ ({})
       , realWords  = getRealWordsSet()
     includeSelf = includeSelf || false
 
@@ -458,6 +472,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return homophones
   }
 
+  /** @param {string} word */
   const getShortLongPairs = (word) => {
     /* ======================================================== //
     // For each dialect, return all possible words that form a  //
@@ -467,8 +482,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     // ======================================================== */
 
     var [initial, glide, rime, tone] = dissect(word)
-      , results = []
-      , generated = []
+      , results = /** @type {Record<Dialect, {shorter: string[], longer: string[]}>} */ ({})
 
     dialects.forEach(dialect => {
       results[dialect] = {shorter: [], longer: []}
@@ -487,7 +501,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
       for (var r of homRimes) {
         var newWord = construct(initial, glide, r, tone)
         if (!newWord) continue
-        if ([word, "qui"].indexOf(newWord) > -1 || generated.indexOf(newWord) > -1) continue
+        if ([word, "qui"].indexOf(newWord) > -1) continue
         if (isLong) results[dialect]["shorter"].push(newWord)
         else results[dialect]["longer"].push(newWord)
       }
@@ -496,6 +510,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
   }
 
   // Stolen and adapted from https://stackoverflow.com/a/33385401/4210855
+  /** @param {string[][]} array @param {string} [prefix] @returns {string | string[]} */
   const getPermutations = (array, prefix) => {
     /* ======================================================== //
     // Given an array of arrays                                 //
@@ -519,6 +534,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     }
   }
 
+  /** @param {unknown[][]} array */
   const howManyPossibilities = (array) => {
     if (!array.length) return 0
     return array.reduce((cur, next) => {
@@ -526,6 +542,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     }, 1)
   }
 
+  /** @param {unknown} str @param {number} limit @returns {Record<Dialect, string[] | number>} */
   const getMultiWordHomophones = (str, limit) => {
     /* ======================================================== //
     // Given a string of words, return all possible strings of  //
@@ -535,13 +552,15 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     var normalized  = (str === null || str === undefined) ? "" : String(str).normalize().toLowerCase()
       , sourceArray  = normalized.trim() ? normalized.match(wordUnitsRegex) : null
       , outputArray  = (sourceArray !== null) ? sourceArray.map(word => getHomophones(word, true)) : []
-      , result       = {}
+      , source       = (sourceArray !== null) ? sourceArray.join(" ") : ""
+      , result       = /** @type {Record<Dialect, string[] | number>} */ ({})
     dialects.forEach((dialect) => {
       var sequence = outputArray.map(homophones => homophones[dialect])
         , total    = howManyPossibilities(sequence)
       if (!sourceArray) result[dialect] = []
       else if (total >= limit) result[dialect] = total // return a number if the total exceeds the limit
-      else result[dialect] = getPermutations(sequence).filter(hp => hp !== sourceArray.join(" "))
+      // `sequence` has one entry per source word, so the permutations are a list, never the bare prefix
+      else result[dialect] = /** @type {string[]} */ (getPermutations(sequence)).filter(hp => hp !== source)
     })
     return result
   }

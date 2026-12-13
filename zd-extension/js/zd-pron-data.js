@@ -298,6 +298,24 @@ const zoopdogSymbols = {
   "ɜ": "ə" // minor ɤ also gets simplified to ə
 }
 
+/** @typedef {'hanoi' | 'quangnam' | 'saigon'} Dialect */
+/**
+ * This file's tables, as zd-pron-core.js reads them: per spelling (an initial, a rime, a tone
+ * mark, a numeral), the value in each dialect.
+ * @typedef {object} PronData
+ * @property {Dialect[]} dialects
+ * @property {Record<string, RegExp>} vowelTable toned vowels per base vowel
+ * @property {Record<string, RegExp>} toneTable
+ * @property {Record<string, string>} toneCodes combining tone mark per tone
+ * @property {Record<string, Record<Dialect, string>>} tones
+ * @property {Record<string, Record<Dialect, string>>} rimesToIPA
+ * @property {Record<string, Record<Dialect, string>>} initialsToIPA
+ * @property {Record<string, Record<Dialect, string>>} numbers
+ * @property {Record<Dialect, string>} TENS_WORD
+ * @property {Record<string, string>} zoopdogSymbols
+ * @property {RegExp} wordUnitsRegex
+ */
+
 // Present only under Node, matching zd-words.js: a classic <script> has no `module`, and
 // `typeof` on an undeclared name is safe.
 if (typeof module !== 'undefined' && module.exports) {

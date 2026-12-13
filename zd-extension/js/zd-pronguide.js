@@ -1,8 +1,10 @@
 // https://stackoverflow.com/a/39494245/4210855
+/** @param {number} elementY @param {number} duration in milliseconds */
 const doScrolling = (elementY, duration) => {
   var startingY = window.pageYOffset
     , diff      = elementY - startingY
-    , start
+  /** @type {number | undefined} */
+  var start
   // Bootstrap our animation - it will get called right before next frame shall be rendered.
   window.requestAnimationFrame(function step(timestamp) {
     if (!start) start = timestamp
@@ -20,8 +22,9 @@ Array.from(document.querySelectorAll("a[href^='#']")).forEach(anchor => {
       a.classList.remove("active")
     })
     e.preventDefault()
-    var heading = this.getAttribute("href").slice(1)
-      , target  = (heading === "consonants") ? 0 : document.getElementById(heading).offsetTop - 30
+    var heading = String(anchor.getAttribute("href")).slice(1)
+      // every in-page link of the guide names one of its section headings
+      , target  = (heading === "consonants") ? 0 : /** @type {HTMLElement} */ (document.getElementById(heading)).offsetTop - 30
     doScrolling(target, 100)
     location.hash = `#${heading}`
     anchor.classList.add("active")
@@ -29,7 +32,7 @@ Array.from(document.querySelectorAll("a[href^='#']")).forEach(anchor => {
 })
 
 Array.from(document.querySelectorAll("span[audio]")).forEach(phoneme => {
-  var url   = phoneme.getAttribute("audio")
+  var url   = String(phoneme.getAttribute("audio"))
     , audio = document.createElement("audio")
   audio.setAttribute("src", url)
   document.body.appendChild(audio)

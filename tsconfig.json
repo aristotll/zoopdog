@@ -43,6 +43,14 @@
     "zd-extension/js/zd-words.js",
     "zd-extension/js/realwords.js",
     "zd-extension/js/zd-pron-data.js",
+    // The website's pronunciation pages load these as plain scripts after zd-pron-data.js; the
+    // .d.ts declares the page globals they read.
+    "zd-extension/js/zd-site-globals.d.ts",
+    "zd-extension/js/zd-pron-core.js",
+    "zd-extension/js/zd-pron-functions.js",
+    "zd-extension/js/zd-pron-drawtones.js",
+    "zd-extension/js/zd-pronguide.js",
+    "js/zd-pron.js",
     "scripts/lib/chunom-standard.js",
     "scripts/lib/cjk.js",
     "scripts/lib/csv.js",
