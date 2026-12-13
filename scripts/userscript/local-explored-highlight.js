@@ -194,55 +194,38 @@
     } catch (error) { /* quota/private mode */ }
   }
 
-  function zooStartExploredHighlight(doc, loc) {
-    doc = doc || document;
-    loc = loc || (typeof location === 'undefined' ? null : location);
-    var engine = loc ? zooSearchEngineFor({hostname: loc.hostname, pathname: loc.pathname || '/search', search: loc.search || ''}) || (/(^|\.)google\.[a-z.]+$/.test(loc.hostname) ? ZOO_SEARCH_ENGINES[0] : null) : null;
-    if (!engine) return Promise.resolve(false);
-    ZOO_ENGINE = engine;
-    var cached = zooExploredCacheRead();
-    var state = {version: cached && cached.version || '', matches: cached && cached.matches ? cached.matches : {}, asked: {}, loaded: false};
-    Object.keys(state.matches).forEach(function(key) { state.asked[key] = true; });
-    var ask = function() {
-      // Nothing is asked before the server has answered once: then the version is known and failures need no retry here.
-      var keys = state.loaded ? zooPendingKeys(doc, state.asked) : [];
-      if (!keys.length) return;
+  // The page's match state: {version, matches, asked, loaded} -- the server's answers, the keys
+  // already asked, and whether the server has answered once (zooStartExploredHighlight keeps it).
+
+  // Asks the server about the page's keys not asked yet, and paints the answers.
+  function zooExploredAskPending(doc, state) {
+    // Nothing is asked before the server has answered once: then the version is known and failures need no retry here.
+    var keys = state.loaded ? zooPendingKeys(doc, state.asked) : [];
+    if (!keys.length) return;
+    keys.forEach(function(key) { state.asked[key] = true; });
+    zooGetJSON('/v1/explored-sites/match', {keys: JSON.stringify(keys)}).then(function(data) {
+      Object.keys(data.matches || {}).forEach(function(key) { state.matches[key] = data.matches[key]; });
+      zooExploredCacheWrite(state);
+      zooPaintExplored(doc, state.matches);
+    }, function() {});
+  }
+
+  // Asks again for these keys only, ignoring what was asked or answered before (the refresh button, and after a
+  // blacklist); resolves to how many of them are now coloured.
+  function zooExploredRequery(doc, state, keys) {
+    keys.forEach(function(key) { delete state.asked[key]; delete state.matches[key]; });
+    return zooGetJSON('/v1/explored-sites/match', {keys: JSON.stringify(keys)}).then(function(data) {
       keys.forEach(function(key) { state.asked[key] = true; });
-      zooGetJSON('/v1/explored-sites/match', {keys: JSON.stringify(keys)}).then(function(data) {
-        Object.keys(data.matches || {}).forEach(function(key) { state.matches[key] = data.matches[key]; });
-        zooExploredCacheWrite(state);
-        zooPaintExplored(doc, state.matches);
-      }, function() {});
-    };
-    var lastPaintError = '';
-    var paintNow = function() {
-      if (doc.hidden) return; // a background tab repaints when it is shown again (visibilitychange)
-      zooKeysPass = typeof WeakMap === 'function' ? new WeakMap() : null;
-      try {
-        if (!zooIsSearchPage(loc)) return;
-        zooPaintExplored(doc, state.matches);
-        decorateAll();
-        ask();
-      } catch (error) {
-        // Retried by the next repaint; reported once per distinct failure, so a page the painter cannot
-        // handle is diagnosable without a console entry every few seconds.
-        var message = String(error);
-        if (message !== lastPaintError && typeof console !== 'undefined') console.error('[Zoopdog explored]', error);
-        lastPaintError = message;
-      } finally { zooKeysPass = null; }
-    };
-    var paint = zooDebounce(paintNow, 150);
-    // Ask again for these keys only, ignoring what was asked or answered before (the refresh button, and after a blacklist).
-    var requery = function(keys) {
-      keys.forEach(function(key) { delete state.asked[key]; delete state.matches[key]; });
-      return zooGetJSON('/v1/explored-sites/match', {keys: JSON.stringify(keys)}).then(function(data) {
-        keys.forEach(function(key) { state.asked[key] = true; });
-        Object.keys(data.matches || {}).forEach(function(key) { state.matches[key] = data.matches[key]; });
-        zooExploredCacheWrite(state);
-        zooPaintExplored(doc, state.matches);
-        return keys.filter(function(key) { return state.matches[key]; }).length;
-      });
-    };
+      Object.keys(data.matches || {}).forEach(function(key) { state.matches[key] = data.matches[key]; });
+      zooExploredCacheWrite(state);
+      zooPaintExplored(doc, state.matches);
+      return keys.filter(function(key) { return state.matches[key]; }).length;
+    });
+  }
+
+  // The refresh / blacklist tools of a search page's links. `requery(keys)` asks the server again
+  // for those keys and resolves to how many of them are now coloured.
+  function zooExploredLinkTools(doc, loc, requery) {
     var tools = zooExploredToolsCreate({
       doc: doc,
       headingOf: function(anchor) {
@@ -275,6 +258,38 @@
         zooOpenBlacklistModal(host, function() { requery(keys).catch(function() {}); });
       }
     });
+    return tools;
+  }
+
+  function zooStartExploredHighlight(doc, loc) {
+    doc = doc || document;
+    loc = loc || (typeof location === 'undefined' ? null : location);
+    var engine = loc ? zooSearchEngineFor({hostname: loc.hostname, pathname: loc.pathname || '/search', search: loc.search || ''}) || (/(^|\.)google\.[a-z.]+$/.test(loc.hostname) ? ZOO_SEARCH_ENGINES[0] : null) : null;
+    if (!engine) return Promise.resolve(false);
+    ZOO_ENGINE = engine;
+    var cached = zooExploredCacheRead();
+    var state = {version: cached && cached.version || '', matches: cached && cached.matches ? cached.matches : {}, asked: {}, loaded: false};
+    Object.keys(state.matches).forEach(function(key) { state.asked[key] = true; });
+    var lastPaintError = '';
+    var paintNow = function() {
+      if (doc.hidden) return; // a background tab repaints when it is shown again (visibilitychange)
+      zooKeysPass = typeof WeakMap === 'function' ? new WeakMap() : null;
+      try {
+        if (!zooIsSearchPage(loc)) return;
+        zooPaintExplored(doc, state.matches);
+        decorateAll();
+        zooExploredAskPending(doc, state);
+      } catch (error) {
+        // Retried by the next repaint; reported once per distinct failure, so a page the painter cannot
+        // handle is diagnosable without a console entry every few seconds.
+        var message = String(error);
+        if (message !== lastPaintError && typeof console !== 'undefined') console.error('[Zoopdog explored]', error);
+        lastPaintError = message;
+      } finally { zooKeysPass = null; }
+    };
+    var paint = zooDebounce(paintNow, 150);
+    var requery = function(keys) { return zooExploredRequery(doc, state, keys); };
+    var tools = zooExploredLinkTools(doc, loc, requery);
     // The inline buttons of every organic result that has keys (the hover pill covers the other links); idempotent, so it runs with every repaint.
     var decorateAll = function() {
       var anchors = doc.querySelectorAll(ZOO_ENGINE.scope);
