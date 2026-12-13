@@ -67,9 +67,6 @@ const drawGradients = (word) => {
       , endColor      = (phoneme.nextSibling) ? window.getComputedStyle(phoneme.nextSibling).backgroundColor : colors.neutral.light
       , gradient      = chroma.scale([startColor, endColor]).mode('lab').colors(5)
       , res           = "linear-gradient(to right, "
-    if (startColor === "rgba(0, 0, 0, 0)") {
-      console.log(phoneme.previousSibling)
-    }
     gradient.forEach((color, i) => {
       var rgb = chroma(color).rgb()
       res += `rgb(${rgb[0]},${rgb[1]},${rgb[2]}) ${i * 20}%, `
@@ -80,91 +77,97 @@ const drawGradients = (word) => {
 }
 
 
+// Gives the canvas a backing store at the screen's pixel ratio, so the line is not blurry.
+// https://stackoverflow.com/a/27878480/4210855
+// http://community.openfl.org/t/html5-canvas-and-blurry-rendering-devicepixelratio-is-needed/7135/6
+const scaleToDevicePixels = (toneCanvas, w, h) => {
+  var ctx               = toneCanvas.context
+    , devicePixelRatio  = window.devicePixelRatio || 1
+    , backingStoreRatio = ctx.webkitBackingStorePixelRatio ||
+                          ctx.mozBackingStorePixelRatio ||
+                          ctx.msBackingStorePixelRatio ||
+                          ctx.oBackingStorePixelRatio ||
+                          ctx.backingStorePixelRatio || 1
+    , ratio = devicePixelRatio / backingStoreRatio
+  if (ratio > 1) {
+    toneCanvas.canvas.height = h * ratio
+    toneCanvas.canvas.width = w * ratio
+    ctx.scale(ratio, ratio)
+  }
+}
+
+// The tone contour of one word (its `tone` attribute, e.g. "˨˩ʔ_") on a fresh canvas over it.
+const drawTone = (word, tone) => {
+  word.canvas = word.querySelector("canvas")
+  if (word.canvas) {
+    word.removeChild(word.canvas)
+    word.removeChild(word.querySelector(".blank-bg"))
+  }
+
+  word.canvas = new ToneCanvas(word)
+
+  var glottalStop = (/ʔ/.test(tone)) ? true : false
+    , short       = (/_/.test(tone)) ? true : false
+    , h           = word.canvas.canvas.height
+    , w           = word.canvas.canvas.width
+    , startX      = 5
+    , middleX     = w / 2
+    , endX        = (short) ? middleX : w - 5
+    , middleY     = h / 2
+    , levels      = tone.replace(/[^˩˨˧˦˥]/gi, "").split("").map(x => ((x.charCodeAt(0) - 740) * -1) + 5)
+    , yCoords     = [h - 5, middleY + (h / 4), middleY, middleY - (h / 4), 5]
+    , ctx         = word.canvas.context
+
+  if (!ctx.setLineDash) ctx.setLineDash = function () {} // https://www.rgraph.net/blog/html5-canvas-dashed-lines.html
+
+  scaleToDevicePixels(word.canvas, w, h)
+
+  // ========================================================
+  // TONE LINE
+  // ========================================================
+
+  ctx.beginPath()
+  ctx.lineWidth = 2
+
+  if (/\u0330/.test(tone)) ctx.setLineDash([1, 4]) // "harsh voice" phonation
+  if (/\u0324/.test(tone)) ctx.lineWidth = 5 // "breathy voice" phonation
+
+  // special case - hanoi nga tone - add midpoint for readability
+  if (glottalStop && !short && levels.length === 2) levels.splice(1, 0, (levels[0] + levels[1]) / 2)
+
+  ctx.moveTo(startX, yCoords[levels[0]])
+  var yCoordAtMidpoint
+  if (levels.length === 3) {
+    ctx.quadraticCurveTo(middleX - (middleX / 2), yCoords[levels[0]], middleX, yCoords[levels[1]])
+    ctx.quadraticCurveTo(middleX + (middleX / 2), yCoords[levels[2]], endX, yCoords[levels[2]])
+    yCoordAtMidpoint = yCoords[levels[1]]
+  } else {
+    var s = (short) ? middleX / 2 : middleX
+    ctx.quadraticCurveTo(s, yCoords[levels[0]], endX, yCoords[levels[levels.length-1]])
+    // https://stackoverflow.com/questions/5634460/quadratic-b%C3%A9zier-curve-calculate-points
+    yCoordAtMidpoint = (short) ? yCoords[levels[1]] : (.5 * .5 * yCoords[levels[0]]) + (2 * .5 * .5 * yCoords[levels[0]]) + (.5 * .5 * yCoords[levels[levels.length-1]])
+  }
+  ctx.lineCap = "round"
+  ctx.strokeStyle = colors.red.light
+  ctx.stroke()
+
+  // ========================================================
+  // POINTS
+  // ========================================================
+
+  // start point
+  if (word.classList.contains("preglottalized")) drawCircleX({x: startX, y: yCoords[levels[0]]}, ctx)
+  else drawDot({x: startX, y: yCoords[levels[0]]}, ctx)
+  // midpoint for glottal stop words (hanoi nga / nang)
+  if (glottalStop) drawCircleX({x: middleX, y: yCoordAtMidpoint}, ctx)
+  // endpoint (for all tones except Hanoi nang, because it ends on a stop)
+  if (!(glottalStop && short)) drawDot({x: endX, y: yCoords[levels[levels.length-1]]}, ctx)
+}
+
 const drawTonesAndGradients = () => {
   Array.from(document.querySelectorAll(".block.on .pron .zoopdog-word, dt.zd .zoopdog-word, .zd-pronunciation .zoopdog-word")).forEach(word => {
-
     drawGradients(word)
-
     var tone = word.getAttribute("tone")
-    if (!tone) return true
-
-    word.canvas = word.querySelector("canvas")
-    if (word.canvas) {
-      word.removeChild(word.canvas)
-      word.removeChild(word.querySelector(".blank-bg"))
-    }
-
-    word.canvas = new ToneCanvas(word)
-
-    var glottalStop = (/ʔ/.test(tone)) ? true : false
-      , short       = (/_/.test(tone)) ? true : false
-      , h           = word.canvas.canvas.height
-      , w           = word.canvas.canvas.width
-      , startX      = 5
-      , middleX     = w / 2
-      , endX        = (short) ? middleX : w - 5
-      , middleY     = h / 2
-      , levels      = tone.replace(/[^˩˨˧˦˥]/gi, "").split("").map(x => ((x.charCodeAt(0) - 740) * -1) + 5)
-      , yCoords     = [h - 5, middleY + (h / 4), middleY, middleY - (h / 4), 5]
-      , ctx         = word.canvas.context
-
-    if (!ctx.setLineDash) ctx.setLineDash = function () {} // https://www.rgraph.net/blog/html5-canvas-dashed-lines.html
-
-    // https://stackoverflow.com/a/27878480/4210855
-    // http://community.openfl.org/t/html5-canvas-and-blurry-rendering-devicepixelratio-is-needed/7135/6
-    var devicePixelRatio  = window.devicePixelRatio || 1
-      , backingStoreRatio = ctx.webkitBackingStorePixelRatio ||
-                            ctx.mozBackingStorePixelRatio ||
-                            ctx.msBackingStorePixelRatio ||
-                            ctx.oBackingStorePixelRatio ||
-                            ctx.backingStorePixelRatio || 1
-    , ratio = devicePixelRatio / backingStoreRatio
-    if (ratio > 1) {
-      word.canvas.canvas.height = h * ratio
-      word.canvas.canvas.width = w * ratio
-      ctx.scale(ratio, ratio)
-    }
-
-    // ========================================================
-    // TONE LINE
-    // ========================================================
-
-    ctx.beginPath()
-    ctx.lineWidth = 2
-
-    if (/\u0330/.test(tone)) ctx.setLineDash([1, 4]) // "harsh voice" phonation
-    if (/\u0324/.test(tone)) ctx.lineWidth = 5 // "breathy voice" phonation
-
-    // special case - hanoi nga tone - add midpoint for readability
-    if (glottalStop && !short && levels.length === 2) levels.splice(1, 0, (levels[0] + levels[1]) / 2)
-
-    ctx.moveTo(startX, yCoords[levels[0]])
-    var yCoordAtMidpoint
-    if (levels.length === 3) {
-      ctx.quadraticCurveTo(middleX - (middleX / 2), yCoords[levels[0]], middleX, yCoords[levels[1]])
-      ctx.quadraticCurveTo(middleX + (middleX / 2), yCoords[levels[2]], endX, yCoords[levels[2]])
-      yCoordAtMidpoint = yCoords[levels[1]]
-    } else {
-      var s = (short) ? middleX / 2 : middleX
-      ctx.quadraticCurveTo(s, yCoords[levels[0]], endX, yCoords[levels[levels.length-1]])
-      // https://stackoverflow.com/questions/5634460/quadratic-b%C3%A9zier-curve-calculate-points
-      yCoordAtMidpoint = (short) ? yCoords[levels[1]] : (.5 * .5 * yCoords[levels[0]]) + (2 * .5 * .5 * yCoords[levels[0]]) + (.5 * .5 * yCoords[levels[levels.length-1]])
-    }
-    ctx.lineCap = "round"
-    ctx.strokeStyle = colors.red.light
-    ctx.stroke()
-
-    // ========================================================
-    // POINTS
-    // ========================================================
-
-    // start point
-    if (word.classList.contains("preglottalized")) drawCircleX({x: startX, y: yCoords[levels[0]]}, ctx)
-    else drawDot({x: startX, y: yCoords[levels[0]]}, ctx)
-    // midpoint for glottal stop words (hanoi nga / nang)
-    if (glottalStop) drawCircleX({x: middleX, y: yCoordAtMidpoint}, ctx)
-    // endpoint (for all tones except Hanoi nang, because it ends on a stop)
-    if (!(glottalStop && short)) drawDot({x: endX, y: yCoords[levels[levels.length-1]]}, ctx)
-
+    if (tone) drawTone(word, tone)
   })
 }
