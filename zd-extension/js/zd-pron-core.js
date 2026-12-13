@@ -235,7 +235,103 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return result
   }
 
-  // todo prononciation
+  // The narrow IPA transcription of a dissected Vietnamese word in one dialect.
+  const dialectIpa = (initial, glide, rime, tone, dialect) => {
+    var g = (glide) ? "ʷ" : ""
+    var i = (initial) ? initialsToIPA[initial][dialect].replace(/ʷ/, "") : ""
+      , r = rimesToIPA[rime][dialect]
+
+    // Add glottal stops to Hanoi output depending on the tone
+    if (dialect === "hanoi" && tone === ".") {
+      r += "ʔ"
+    } else if (dialect === "hanoi" && tone === "~") {
+      if (/ʷ/.test(r)) r = r.replace(/ʷ/, "ʷʔ")
+      else if (/(.)ː/.test(r)) r = r.replace(/(.)ː/, "$1ʔ$1")
+      else if (/(ŋ͡m|k͡p)$/.test(r)) r = r.replace(/(ŋ͡m|k͡p)$/, "ʔ$1")
+      else r = r.slice(0, 1) + "ʔ" + r.slice(1)
+    }
+
+    var ipa = i + g + r
+
+    if (dialect === "saigon") ipa = ipa.replace(/^[ŋhk]ʷ/, "w") // saigon merger of velar + onglide
+    else if (dialect === "quangnam") ipa = ipa.replace(/^kʷ/, "w") // quangnam quy = uy
+
+    ipa += tones[tone][dialect].replace(/[ʔ_]/gi, "").normalize()
+    return ipa
+  }
+
+  // The layperson's transcription of a dissected Vietnamese word in one dialect: one
+  // `.zoopdog-word` with a span per phonemic unit, the source word and its IPA.
+  const dialectZoopdogHtml = (word, ipa, initial, glide, rime, tone, dialect) => {
+    var g = (glide) ? "ʷ" : ""
+    var i2 = (initial) ? initialsToIPA[initial][dialect].replace(/ʰ/, "’")
+                                                        .replace(/ʷ/, "")
+                                                        .replace(/j/, "y") : ""
+      , r2 = rimesToIPA[rime][dialect].replace(/^(.)w$/, "$1U") // may, mau -> final vowel should be treated like coda
+                                      .replace(/^(.)j$/, "$1I")
+
+    var glideForRendering = glide
+
+    // QN & SGN simplification of onsets
+    if (dialect === "saigon" && /^[ŋhk]?ʷ/.test(i2 + g)) { i2 = "W"; glideForRendering = false }
+    else if (dialect === "quangnam" && /^[k]?ʷ/.test(i2 + g)) { i2 = "W"; glideForRendering = false }
+
+    var html        = ""
+      , codaMatch   = r2.match(/(ŋ͡m|k͡p|[mnŋptkUI])/)
+      , nucleus     = (codaMatch) ? r2.substring(0, codaMatch.index) : r2
+      , coda        = (codaMatch !== null) ? zoopdogSymbols[codaMatch[0]] || codaMatch[0] : ""
+      , vowels      = nucleus.match(/(.̈?̟?̯?ː?)|[jwʷ]/gi)
+      , qualities   = vowels.map(v => {
+                        if (/[̯̈ʷ]/.test(v)) return "glide"
+                        else if (/ː/.test(v)) return "long-vowel"
+                        else return "short-vowel"
+                      })
+      , pg          = (dialect === "hanoi" && (!i2.length || /ʔ/.test(i2))) ?  " preglottalized" : ""
+      , longFinal   = true
+      , doubleGlide = (glideForRendering && qualities[0] === "glide") // "thuy" in QN & SGN, for example
+
+    if (i2) html += `<span class='phonemic-unit consonant'>${zoopdogSymbols[i2] || i2}</span>`
+    if (glideForRendering && !doubleGlide) html += `<span class='phonemic-unit glide'>w</span>`
+
+    if (qualities.filter(x => x === "long-vowel").length || qualities.filter(x => x === "short-vowel").length > 1) longFinal = false
+
+    for (var z = 0; z < vowels.length; z++) {
+      var coreVowel = vowels[z].split(/[̟̯ː]/)[0]
+        , v         = zoopdogSymbols[coreVowel] || coreVowel
+
+      if (coreVowel === "ɤ") {
+        // Minor ɤ (e.g. Saigonese/Quangnam "-i" rimes such as "i", "y"): simplified to the
+        // schwa "ə" only when there is no preceding onset consonant (i2 === "") -- this
+        // branch previously compared `i === 0` (a string to the number 0), which is never
+        // true, so it silently never fired. The `i2` used here is the initial *after* the
+        // QN/SGN "W" onset simplification above, matching what actually precedes the vowel
+        // in the rendered word.
+        if (i2 === "" && qualities[z] !== "long-vowel") v = "ə"
+        else if (vowels.length > 2) v = "ə" // nuôi, nươi, etc
+      }
+
+      // glide superscript
+      if (qualities[z] === "glide" && v !== "ʷ") v = `<span class="super">${v}</span>`
+      // double glide
+      if (z === 0 && doubleGlide) v = `w${v}`
+
+      html += `<span class='phonemic-unit ${qualities[z]}'>${v}</span>`
+    }
+
+    if (codaMatch) {
+      // special for "may", "mau"
+      if (/[UI]/.test(coda)) html += `<span class='phonemic-unit long-consonant consonant'>${coda.toLowerCase()}${coda.toLowerCase()}</span>`
+      else if (longFinal) html += `<span class='phonemic-unit long-consonant consonant'>${coda}</span>`
+      else html += `<span class='phonemic-unit consonant'>${coda}</span>`
+    }
+
+    return `<div class='zoopdog-word${pg}' tone='${tones[tone][dialect]}'>\
+                              <div class='phonemes'>${html}</div>\
+                              <div class='source-word'>${word}</div>\
+                              <div class='source-ipa'>${ipa}</div>\
+                            </div>`
+  }
+
   const wordPronunciation = (word) => {
     /* ======================================================== //
     // For each dialect, produce a pronunciation guide for the  //
@@ -245,7 +341,6 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     // laypeople on the web.                                    //
     // ======================================================== */
     var [initial, glide, rime, tone] = dissect(word)
-      , g                            = (glide) ? "ʷ" : ""
       , result                       = {}
 
     dialects.forEach(dialect => {
@@ -261,98 +356,8 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
         return // result[dialect] = word // not a Vietnamese word
       }
 
-      // IPA version
-
-      var i = (initial) ? initialsToIPA[initial][dialect].replace(/ʷ/, "") : ""
-        , r = rimesToIPA[rime][dialect]
-
-      // Add glottal stops to Hanoi output depending on the tone
-      if (dialect === "hanoi" && tone === ".") {
-        r += "ʔ"
-      } else if (dialect === "hanoi" && tone === "~") {
-        if (/ʷ/.test(r)) r = r.replace(/ʷ/, "ʷʔ")
-        else if (/(.)ː/.test(r)) r = r.replace(/(.)ː/, "$1ʔ$1")
-        else if (/(ŋ͡m|k͡p)$/.test(r)) r = r.replace(/(ŋ͡m|k͡p)$/, "ʔ$1")
-        else r = r.slice(0, 1) + "ʔ" + r.slice(1)
-      }
-
-      var ipa = i + g + r
-
-      if (dialect === "saigon") ipa = ipa.replace(/^[ŋhk]ʷ/, "w") // saigon merger of velar + onglide
-      else if (dialect === "quangnam") ipa = ipa.replace(/^kʷ/, "w") // quangnam quy = uy
-
-      ipa += tones[tone][dialect].replace(/[ʔ_]/gi, "").normalize()
-      result[dialect].ipa = ipa
-
-      // Zoopdog version
-
-      var i2 = (initial) ? initialsToIPA[initial][dialect].replace(/ʰ/, "’")
-                                                          .replace(/ʷ/, "")
-                                                          .replace(/j/, "y") : ""
-        , r2 = rimesToIPA[rime][dialect].replace(/^(.)w$/, "$1U") // may, mau -> final vowel should be treated like coda
-                                        .replace(/^(.)j$/, "$1I")
-
-      var glideForRendering = glide
-
-      // QN & SGN simplification of onsets
-      if (dialect === "saigon" && /^[ŋhk]?ʷ/.test(i2 + g)) { i2 = "W"; glideForRendering = false }
-      else if (dialect === "quangnam" && /^[k]?ʷ/.test(i2 + g)) { i2 = "W"; glideForRendering = false }
-
-      var html        = ""
-        , codaMatch   = r2.match(/(ŋ͡m|k͡p|[mnŋptkUI])/)
-        , nucleus     = (codaMatch) ? r2.substring(0, codaMatch.index) : r2
-        , coda        = (codaMatch !== null) ? zoopdogSymbols[codaMatch[0]] || codaMatch[0] : ""
-        , vowels      = nucleus.match(/(.̈?̟?̯?ː?)|[jwʷ]/gi)
-        , qualities   = vowels.map(v => {
-                          if (/[̯̈ʷ]/.test(v)) return "glide"
-                          else if (/ː/.test(v)) return "long-vowel"
-                          else return "short-vowel"
-                        })
-        , pg          = (dialect === "hanoi" && (!i2.length || /ʔ/.test(i2))) ?  " preglottalized" : ""
-        , longFinal   = true
-        , doubleGlide = (glideForRendering && qualities[0] === "glide") // "thuy" in QN & SGN, for example
-
-      if (i2) html += `<span class='phonemic-unit consonant'>${zoopdogSymbols[i2] || i2}</span>`
-      if (glideForRendering && !doubleGlide) html += `<span class='phonemic-unit glide'>w</span>`
-
-      if (qualities.filter(x => x === "long-vowel").length || qualities.filter(x => x === "short-vowel").length > 1) longFinal = false
-
-      for (var z = 0; z < vowels.length; z++) {
-        var coreVowel = vowels[z].split(/[̟̯ː]/)[0]
-          , v         = zoopdogSymbols[coreVowel] || coreVowel
-
-        if (coreVowel === "ɤ") {
-          // Minor ɤ (e.g. Saigonese/Quangnam "-i" rimes such as "i", "y"): simplified to the
-          // schwa "ə" only when there is no preceding onset consonant (i2 === "") -- this
-          // branch previously compared `i === 0` (a string to the number 0), which is never
-          // true, so it silently never fired. The `i2` used here is the initial *after* the
-          // QN/SGN "W" onset simplification above, matching what actually precedes the vowel
-          // in the rendered word.
-          if (i2 === "" && qualities[z] !== "long-vowel") v = "ə"
-          else if (vowels.length > 2) v = "ə" // nuôi, nươi, etc
-        }
-
-        // glide superscript
-        if (qualities[z] === "glide" && v !== "ʷ") v = `<span class="super">${v}</span>`
-        // double glide
-        if (z === 0 && doubleGlide) v = `w${v}`
-
-        html += `<span class='phonemic-unit ${qualities[z]}'>${v}</span>`
-      }
-
-      if (codaMatch) {
-        // special for "may", "mau"
-        if (/[UI]/.test(coda)) html += `<span class='phonemic-unit long-consonant consonant'>${coda.toLowerCase()}${coda.toLowerCase()}</span>`
-        else if (longFinal) html += `<span class='phonemic-unit long-consonant consonant'>${coda}</span>`
-        else html += `<span class='phonemic-unit consonant'>${coda}</span>`
-      }
-
-      result[dialect].zd = `<div class='zoopdog-word${pg}' tone='${tones[tone][dialect]}'>\
-                              <div class='phonemes'>${html}</div>\
-                              <div class='source-word'>${word}</div>\
-                              <div class='source-ipa'>${ipa}</div>\
-                            </div>`
-
+      var ipa = dialectIpa(initial, glide, rime, tone, dialect)
+      result[dialect] = {ipa: ipa, zd: dialectZoopdogHtml(word, ipa, initial, glide, rime, tone, dialect)}
     })
     return result
   }
