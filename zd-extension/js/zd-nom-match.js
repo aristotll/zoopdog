@@ -350,27 +350,10 @@ function zdNomShouldAnnotateMatch(text, start, end, annotateAsciiTerms, englishR
   return zdNomHasVietnameseContext(text, start, end);
 }
 
-// Builds a matcher bound to one term -> Chu Nom map. `options.annotateAsciiTerms` mirrors the
-// userscript's SETTINGS.annotateAsciiTerms and defaults to 'safe' (see
-// zdNomShouldAnnotateMatch above).
-//
-// `caseSensitiveMap` (optional) is exact spelling -> its own fully-hoisted candidate string,
-// built by scripts/user-nom-order.js's `buildCaseSensitiveNomMap` from `user_nom_order.jsonc`
-// rows marked `"caseSensitive": true` (e.g. the surname "Đỗ", read differently from the
-// ordinary word "đỗ" that `nomMap` and the term index above -- both case-insensitive by construction
-// -- cannot tell apart on their own). Checked here, once a match is already found, by the
-// *exact* substring actually matched: this never changes which span matches or how long it is,
-// only which candidate string that span reports, so it costs nothing on every occurrence that
-// isn't an exact hit and never touches zdNomBestSegmentation's cost model. Mirrors
-// `reader.nom.NomAnnotator.annotate`'s identical per-occurrence check in the book-translator
-// project's Python engine.
-/** @param {Record<string, any>} nomMap @param {{annotateAsciiTerms?: any} | undefined} [options] @param {Record<string, any>} [caseSensitiveMap] */
-function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
-  var annotateAsciiTerms = options && 'annotateAsciiTerms' in options
-    ? options.annotateAsciiTerms
-    : 'safe';
-  var termIndex = zdNomBuildIndex(nomMap, annotateAsciiTerms);
-
+// The DP choice for the word starting at `start` in `text`, as {run, index}, or null when no run
+// starts there; zdCreateNomMatcher's lookups go through one of these.
+/** @param {ReturnType<typeof zdNomBuildIndex>} termIndex @param {any} annotateAsciiTerms */
+function zdNomRunLocator(termIndex, annotateAsciiTerms) {
   // The last word run analysed, with its DP choices. findNomMatch is called repeatedly on the
   // same text -- once per match, each resuming just past the previous one -- and a run's
   // segmentation does not depend on where in the run a scan starts (DP subproblems depend only
@@ -433,6 +416,91 @@ function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
     return {run: run, index: 0};
   }
 
+  return locate;
+}
+
+// Whether `text` ends partway through a dictionary entry: some run of its trailing words is a
+// prefix of an entry that has more words after it. A caller whose text is split over several
+// DOM nodes asks this before paying to read the following nodes -- nearly every text node ends
+// in a word that no entry continues, and those never need the lookahead.
+/** @param {ReturnType<typeof zdNomBuildIndex>} termIndex @param {string} text */
+function zdNomCanContinuePast(termIndex, text) {
+  // The start offsets of the last 16 words, found from the end so a long text costs no more
+  // than its tail.
+  var starts = [];
+  for (var i = text.length - 1; i >= 0 && starts.length < 16; i--) {
+    if (zdNomIsWordCode(text.charCodeAt(i)) && !zdNomIsWordCode(text.charCodeAt(i - 1))) {
+      starts.push(i);
+    }
+  }
+  if (!starts.length) {
+    return false;
+  }
+
+  // Each candidate run is the tail of the text from one of those starts, lowercased with every
+  // whitespace character read as a single space. It continues into a longer entry exactly when
+  // it, less one trailing space, is a proper word-prefix of some entry.
+  for (var s = 0; s < starts.length; s++) {
+    var run = zdNomLower(text.substring(starts[s]).replace(ZD_NOM_WHITESPACE_RUN_PATTERN, ' '));
+    if (run.charCodeAt(run.length - 1) === 32) {
+      run = run.substring(0, run.length - 1);
+    }
+    if (termIndex.hasPrefix(run)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Whether `text` is a lone word whose ASCII-only dictionary hit zdNomLooksEnglish cannot judge
+// (a single word has no hit rate), so a caller whose text is split over several DOM nodes -- one
+// word per node, as the reader does -- should read on and let the words after it decide.
+/**
+ * @param {string} text @param {any} annotateAsciiTerms
+ * @param {(text: string, offset: number) => {index: number, length: number} | null} findNomMatch
+ */
+function zdNomNeedsEnglishContext(text, annotateAsciiTerms, findNomMatch) {
+  if (annotateAsciiTerms !== 'safe' || ZD_NOM_VIETNAMESE_SIGNAL_PATTERN.test(text)) {
+    return false;
+  }
+  var words = zdNomRunWords(text, 0);
+  if (!words.length) {
+    var start = 0;
+    while (start < text.length && !zdNomIsWordCode(text.charCodeAt(start))) {
+      start++;
+    }
+    words = zdNomRunWords(text, start);
+  }
+  if (words.length !== 1) {
+    return false;
+  }
+  var hit = findNomMatch(text, 0);
+  return !!hit && !ZD_NOM_NON_ASCII_PATTERN.test(text.substring(hit.index, hit.index + hit.length));
+}
+
+// Builds a matcher bound to one term -> Chu Nom map. `options.annotateAsciiTerms` mirrors the
+// userscript's SETTINGS.annotateAsciiTerms and defaults to 'safe' (see
+// zdNomShouldAnnotateMatch above).
+//
+// `caseSensitiveMap` (optional) is exact spelling -> its own fully-hoisted candidate string,
+// built by scripts/user-nom-order.js's `buildCaseSensitiveNomMap` from `user_nom_order.jsonc`
+// rows marked `"caseSensitive": true` (e.g. the surname "Đỗ", read differently from the
+// ordinary word "đỗ" that `nomMap` and the term index above -- both case-insensitive by construction
+// -- cannot tell apart on their own). Checked here, once a match is already found, by the
+// *exact* substring actually matched: this never changes which span matches or how long it is,
+// only which candidate string that span reports, so it costs nothing on every occurrence that
+// isn't an exact hit and never touches zdNomBestSegmentation's cost model. Mirrors
+// `reader.nom.NomAnnotator.annotate`'s identical per-occurrence check in the book-translator
+// project's Python engine.
+/** @param {Record<string, any>} nomMap @param {{annotateAsciiTerms?: any} | undefined} [options] @param {Record<string, any>} [caseSensitiveMap] */
+function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
+  var annotateAsciiTerms = options && 'annotateAsciiTerms' in options
+    ? options.annotateAsciiTerms
+    : 'safe';
+  var termIndex = zdNomBuildIndex(nomMap, annotateAsciiTerms);
+
+  var locate = zdNomRunLocator(termIndex, annotateAsciiTerms);
+
   // The match whose first word is the one starting at `start`: the head of the best
   // segmentation of the run from there (see zdNomBestSegmentation for why this can differ from
   // simply walking for the single longest match starting here -- two real dictionary phrases can
@@ -481,68 +549,12 @@ function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
     return null;
   }
 
-  // Whether `text` ends partway through a dictionary entry: some run of its trailing words is a
-  // prefix of an entry that has more words after it. A caller whose text is split over several
-  // DOM nodes asks this before paying to read the following nodes -- nearly every text node ends
-  // in a word that no entry continues, and those never need the lookahead.
-  /** @param {string} text */
-  function canContinuePast(text) {
-    // The start offsets of the last 16 words, found from the end so a long text costs no more
-    // than its tail.
-    var starts = [];
-    for (var i = text.length - 1; i >= 0 && starts.length < 16; i--) {
-      if (zdNomIsWordCode(text.charCodeAt(i)) && !zdNomIsWordCode(text.charCodeAt(i - 1))) {
-        starts.push(i);
-      }
-    }
-    if (!starts.length) {
-      return false;
-    }
-
-    // Each candidate run is the tail of the text from one of those starts, lowercased with every
-    // whitespace character read as a single space. It continues into a longer entry exactly when
-    // it, less one trailing space, is a proper word-prefix of some entry.
-    for (var s = 0; s < starts.length; s++) {
-      var run = zdNomLower(text.substring(starts[s]).replace(ZD_NOM_WHITESPACE_RUN_PATTERN, ' '));
-      if (run.charCodeAt(run.length - 1) === 32) {
-        run = run.substring(0, run.length - 1);
-      }
-      if (termIndex.hasPrefix(run)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  // Whether `text` is a lone word whose ASCII-only dictionary hit zdNomLooksEnglish cannot judge
-  // (a single word has no hit rate), so a caller whose text is split over several DOM nodes -- one
-  // word per node, as the reader does -- should read on and let the words after it decide.
-  /** @param {string} text */
-  function needsEnglishContext(text) {
-    if (annotateAsciiTerms !== 'safe' || ZD_NOM_VIETNAMESE_SIGNAL_PATTERN.test(text)) {
-      return false;
-    }
-    var words = zdNomRunWords(text, 0);
-    if (!words.length) {
-      var start = 0;
-      while (start < text.length && !zdNomIsWordCode(text.charCodeAt(start))) {
-        start++;
-      }
-      words = zdNomRunWords(text, start);
-    }
-    if (words.length !== 1) {
-      return false;
-    }
-    var hit = findNomMatch(text, 0);
-    return !!hit && !ZD_NOM_NON_ASCII_PATTERN.test(text.substring(hit.index, hit.index + hit.length));
-  }
-
   return {
     index: termIndex,
     matchAt: matchAt,
     findNomMatch: findNomMatch,
-    canContinuePast: canContinuePast,
-    needsEnglishContext: needsEnglishContext
+    canContinuePast: function(/** @type {string} */ text) { return zdNomCanContinuePast(termIndex, text); },
+    needsEnglishContext: function(/** @type {string} */ text) { return zdNomNeedsEnglishContext(text, annotateAsciiTerms, findNomMatch); }
   };
 }
 
