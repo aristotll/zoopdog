@@ -1,7 +1,7 @@
 // A fragment of the -local popup build, moved out of popupdict-local.runtime.js verbatim.
 // scripts/build-popupdict-userscript.js concatenates it (LOCAL_RUNTIME_SOURCES) inside the one IIFE of
 // popupdict.runtime.js, so it shares that scope; nothing here is exported or imported.
-// Holds: the clipboard helper, the "Refresh all" button wiring, the datalist / autofill helpers shared by
+// Holds: the clipboard helper, the "Refresh all" list and button wiring, the datalist / autofill helpers shared by
 // the two modal forms and the engine rotator.
 // Relies on shared-IIFE globals declared elsewhere:
 // zooGetJSON (local-server.js), zooFetchNotesAll and ZOO_NOTES_ALL_REDRAW_MS (local-requests.js)
@@ -30,6 +30,50 @@
       return navigator.clipboard.writeText(text).catch(legacy);
     }
     return legacy();
+  }
+
+  // The "Refresh all" list: one row per engine answer, with a Copy button for a translation and
+  // the buttons the server put on a failing channel's row.
+  function zooRenderNotesAllRows(list, rows) {
+    if (!rows.length) rows = [{ engines: [], text: '' }];
+    list.textContent = '';
+    rows.forEach(function(row) {
+      var li = document.createElement('li');
+      var label = document.createElement('strong');
+      label.textContent = row.label ? row.label + (row.unsupported ? '' : ': ') : '';
+      li.appendChild(label);
+      li.appendChild(document.createTextNode(row.text || row.message || (row.unsupported ? '' : row.skipped ? '(skipped: limited quota)' : row.engines.length ? '(no answer)' : 'No engine answered.')));
+      if (row.text) {
+        var copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'zd-notes-all-copy';
+        copy.title = 'Copy this translation';
+        copy.textContent = 'Copy';
+        copy.addEventListener('click', function() {
+          zooCopyText(row.text).then(function() { copy.textContent = 'Copied'; }, function() { copy.textContent = 'Failed'; });
+          setTimeout(function() { copy.textContent = 'Copy'; }, 1200);
+        });
+        li.appendChild(document.createTextNode(' '));
+        li.appendChild(copy);
+      }
+      (row.actions || []).forEach(function(action) {
+        // A failing channel's row: the server finished the buttons (label, GET); we only send them.
+        var toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'zd-notes-all-copy';
+        toggle.textContent = action.label;
+        toggle.addEventListener('click', function() {
+          toggle.disabled = true;
+          zooGetJSON(action.path, action.params).then(function() { toggle.textContent = 'Done'; }, function() {
+            toggle.textContent = 'Failed';
+            toggle.disabled = false;
+          });
+        });
+        li.appendChild(document.createTextNode(' '));
+        li.appendChild(toggle);
+      });
+      list.appendChild(li);
+    });
   }
 
   // Wires a "Refresh all" button: results are listed under the note as
@@ -67,47 +111,6 @@
       var pending = document.createElement('li');
       pending.textContent = 'Asking every engine...';
       list.appendChild(pending);
-      function renderRows(rows) {
-        if (!rows.length) rows = [{ engines: [], text: '' }];
-        list.textContent = '';
-        rows.forEach(function(row) {
-          var li = document.createElement('li');
-          var label = document.createElement('strong');
-          label.textContent = row.label ? row.label + (row.unsupported ? '' : ': ') : '';
-          li.appendChild(label);
-          li.appendChild(document.createTextNode(row.text || row.message || (row.unsupported ? '' : row.skipped ? '(skipped: limited quota)' : row.engines.length ? '(no answer)' : 'No engine answered.')));
-          if (row.text) {
-            var copy = document.createElement('button');
-            copy.type = 'button';
-            copy.className = 'zd-notes-all-copy';
-            copy.title = 'Copy this translation';
-            copy.textContent = 'Copy';
-            copy.addEventListener('click', function() {
-              zooCopyText(row.text).then(function() { copy.textContent = 'Copied'; }, function() { copy.textContent = 'Failed'; });
-              setTimeout(function() { copy.textContent = 'Copy'; }, 1200);
-            });
-            li.appendChild(document.createTextNode(' '));
-            li.appendChild(copy);
-          }
-          (row.actions || []).forEach(function(action) {
-            // A failing channel's row: the server finished the buttons (label, GET); we only send them.
-            var toggle = document.createElement('button');
-            toggle.type = 'button';
-            toggle.className = 'zd-notes-all-copy';
-            toggle.textContent = action.label;
-            toggle.addEventListener('click', function() {
-              toggle.disabled = true;
-              zooGetJSON(action.path, action.params).then(function() { toggle.textContent = 'Done'; }, function() {
-                toggle.textContent = 'Failed';
-                toggle.disabled = false;
-              });
-            });
-            li.appendChild(document.createTextNode(' '));
-            li.appendChild(toggle);
-          });
-          list.appendChild(li);
-        });
-      }
       // Streamed replies can arrive dozens of times a second; redrawing on each one made the list flicker. Drawn at most once
       // per ZOO_NOTES_ALL_REDRAW_MS (first reply at once, the latest rows after the pause); the final rows always replace it.
       var lastDraw = 0;
@@ -118,7 +121,7 @@
         timer = null;
         button.disabled = false;
       };
-      function drawLatest() { timer = null; if (mine.cancelled) return; lastDraw = Date.now(); renderRows(latest); }
+      function drawLatest() { timer = null; if (mine.cancelled) return; lastDraw = Date.now(); zooRenderNotesAllRows(list, latest); }
       function onRows(shown) {
         if (mine.cancelled) return;
         latest = shown;
@@ -126,7 +129,7 @@
         if (wait <= 0) drawLatest();
         else if (timer === null) timer = setTimeout(drawLatest, wait);
       }
-      zooFetchNotesAll(kind, text, onRows, mine).then(function(finalRows) { clearTimeout(timer); if (!mine.cancelled) renderRows(finalRows); }, function() {
+      zooFetchNotesAll(kind, text, onRows, mine).then(function(finalRows) { clearTimeout(timer); if (!mine.cancelled) zooRenderNotesAllRows(list, finalRows); }, function() {
         clearTimeout(timer);
         if (mine.cancelled) return;
         list.textContent = '';
