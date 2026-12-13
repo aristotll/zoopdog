@@ -161,7 +161,7 @@ function zooReadNomPreview(payload, term) {
       if (!row || typeof row.field !== 'string' ||
           (row.badge !== undefined && typeof row.badge !== 'string')) throw invalid();
       if (row.kind === 'change') {
-        if (!validLine(row.new) || (row.old !== undefined && !validLine(row.old))) throw invalid();
+        if (!validLine(row.new) || (row.old != null && !validLine(row.old))) throw invalid();
         count++;
       } else if ((row.kind !== 'key' && row.kind !== 'context') ||
           typeof row.value !== 'string' || (row.kind === 'key' && row.value !== term)) {

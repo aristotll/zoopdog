@@ -1527,6 +1527,8 @@ test('legacy and semantic preview errors or hidden changes cannot arm confirmati
   const good = {diff: {rows: [key, change], changed: 1}};
   const read = payload => context.zooReadNomPreview(payload, 'bạn');
   assert.equal(read(good).changed, 1);
+  // The reader sends `old: null` for a brand-new field (term 'ly' in the order modal): not an error.
+  assert.equal(read({diff: {rows: [key, {...change, old: null}], changed: 1}}).changed, 1);
   for (const payload of [
     {...good, error: 'preview refused'},
     {diff: {rows: [], changed: 1}},
