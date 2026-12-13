@@ -214,6 +214,7 @@
         zooPaintExplored(doc, state.matches);
       }, function() {});
     };
+    var lastPaintError = '';
     var paintNow = function() {
       if (doc.hidden) return; // a background tab repaints when it is shown again (visibilitychange)
       zooKeysPass = typeof WeakMap === 'function' ? new WeakMap() : null;
@@ -222,7 +223,13 @@
         zooPaintExplored(doc, state.matches);
         decorateAll();
         ask();
-      } catch (error) { /* retry on next tick */ } finally { zooKeysPass = null; }
+      } catch (error) {
+        // Retried by the next repaint; reported once per distinct failure, so a page the painter cannot
+        // handle is diagnosable without a console entry every few seconds.
+        var message = String(error);
+        if (message !== lastPaintError && typeof console !== 'undefined') console.error('[Zoopdog explored]', error);
+        lastPaintError = message;
+      } finally { zooKeysPass = null; }
     };
     var paint = zooDebounce(paintNow, 150);
     // Ask again for these keys only, ignoring what was asked or answered before (the refresh button, and after a blacklist).
