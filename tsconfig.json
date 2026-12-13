@@ -74,6 +74,7 @@
     "scripts/lib/nom-entries-store.js",
     "scripts/lib/nom-entries-csv.js",
     "scripts/lib/nom-merge.js",
+    "scripts/lib/openspec-tasks.js",
     "scripts/lib/paths.js",
     "scripts/lib/playwright.js",
     "scripts/lib/release-manifest.js",
