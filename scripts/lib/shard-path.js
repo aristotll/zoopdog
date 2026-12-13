@@ -48,11 +48,10 @@ function allShardPaths() {
   return paths;
 }
 
+// FOLDERS_PER_ROOT, FILES_PER_FOLDER and shardIndexFor stay private: book-translator mirrors the
+// algorithm in Python against SHARDING.md's fixture, not by importing this module.
 module.exports = {
   SHARD_COUNT,
-  FOLDERS_PER_ROOT,
-  FILES_PER_FOLDER,
-  shardIndexFor,
   shardComponentsFor,
   shardPathFor,
   allShardPaths

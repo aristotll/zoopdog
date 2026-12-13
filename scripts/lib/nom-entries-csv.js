@@ -98,9 +98,9 @@ function serializeShardCsv(entries) {
   return `${lines.join('\n')}\n`;
 }
 
+// HEADER and LIST_SEPARATOR stay private: the schema's other implementation is book-translator's
+// Python reader (scripts/reader/nom_sources.py), which keeps its own copy.
 module.exports = {
-  HEADER,
-  LIST_SEPARATOR,
   parseShardCsv,
   serializeShardCsv
 };
