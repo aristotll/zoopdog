@@ -385,7 +385,8 @@
     zooNomReviewBarPressedUntil = 0;
     zooHideNomReviewSelectionBar(true);
     // Explicit close also releases accidental native selection, including select-all.
-    try { var selection = window.getSelection(); if (selection) selection.removeAllRanges(); } catch (e) {}
+    var selection = window.getSelection();
+    if (selection) selection.removeAllRanges();
   }
 
   function zooPositionNomReviewBar(rect) {
