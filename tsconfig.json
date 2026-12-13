@@ -28,6 +28,7 @@
     "scripts/userscript/local-metaso-sources.js",
     "scripts/userscript/local-ai-search.js",
     "scripts/userscript/local-explored-engines.js",
+    "scripts/userscript/local-explored-tools.js",
     // Popup userscript fragments; the .d.ts declares the names they read from fragments not covered yet.
     "scripts/userscript/popupdict-runtime.d.ts",
     "scripts/userscript/local-server.js",
