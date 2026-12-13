@@ -57,6 +57,8 @@
     "zd-extension/js/zd-pronguide.js",
     "js/zd-pron.js",
     "zd-extension/js/frame.js",
+    "zd-extension/js/highlighter.js",
+    "zd-extension/js/showframe.js",
     "scripts/lib/chunom-standard.js",
     "scripts/lib/cjk.js",
     "scripts/lib/csv.js",

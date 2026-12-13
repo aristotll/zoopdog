@@ -1,5 +1,5 @@
-// Names the classic <script>s of the website's pronunciation pages and of the extension's popup
-// frame (zd-extension/frame.pug) share through the page's global scope, for the JSDoc type check
+// Names the classic <script>s of the website's pages and of the extension's popup frame
+// (zd-extension/frame.pug) share through the page's global scope, for the JSDoc type check
 // (tsconfig.json). Each is declared by an earlier <script> tag of the page; eslint.config.js lists
 // the same names per file. The files that declare these are CommonJS modules under Node (their
 // `module.exports` is guarded by `typeof module`), so TypeScript does not see their top-level names
@@ -36,7 +36,10 @@ declare var chroma: ((color: string) => ZdChromaColor) & {
   scale(colors: string[]): {mode(mode: string): {colors(count: number): string[]}}
 };
 
-// zd-popup-protocol.js, in the popup frame.
+// zd-words.js, on the popup dictionary page (popupdict.pug).
+declare var zdWordSpans: typeof import('./zd-words').zdWordSpans;
+
+// zd-popup-protocol.js, in the popup frame and on the popup dictionary page.
 declare var zdPopupProtocol: typeof import('./zd-popup-protocol');
 
 // handlebars.js (zd-extension/js/lib/handlebars.min.js), as frame.js uses it.

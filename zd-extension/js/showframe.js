@@ -2,8 +2,16 @@
 
 const PIN_POSITION_KEY = 'zoopdogPopupPinPosition';
 
+/** @typedef {{left: number, top: number}} PinPosition */
+/**
+ * @typedef {object} PinPositionStorage
+ * @property {(callback: (position: any) => void) => void} get hands the stored value, unchecked, to `callback`
+ * @property {(position: PinPosition) => void} set
+ */
+
 // Where a pinned popup is remembered: the page's localStorage. A caller (or a test) can pass any
 // object with the same get(callback)/set(position) shape instead.
+/** @returns {PinPositionStorage} */
 function createPinPositionStorage() {
   return {
     get(callback) { callback(JSON.parse(window.localStorage.getItem(PIN_POSITION_KEY) || 'null')); },
@@ -14,6 +22,7 @@ function createPinPositionStorage() {
 // The popup's sandboxed iframe. `srcUrl` is the frame page (the website passes
 // 'zd-extension/frame.html').
 class ResultFrame {
+  /** @param {string} srcUrl @param {PinPositionStorage} [pinStorage] */
   constructor(srcUrl, pinStorage = createPinPositionStorage()) {
     if (!srcUrl) throw new Error('ResultFrame needs the URL of its frame page');
     this.container = document.createElement('iframe');
@@ -24,11 +33,15 @@ class ResultFrame {
     this.container.setAttribute('src', srcUrl);
     this.container.style.width = '0px';
     this.container.style.height = '0px';
+    /** @type {Promise<void> | null} */
     this.injected = null;
     this.locked = false;
+    /** @type {MessagePort | null} */
     this.port = null;
     this.dialect = 'hanoi';
+    /** @type {(() => void) | null} called when the frame asks to toggle the lock (Shift) */
     this.onToggleLock = null;
+    /** @type {PinPosition | null} */
     this.pinPosition = null;
     this.pinStorage = pinStorage;
     this.loadPinPosition();
@@ -37,16 +50,19 @@ class ResultFrame {
   initializeChannel() {
     this.closeChannel();
     const channel = new MessageChannel();
-    this.port = channel.port1;
-    this.port.onmessage = (event) => this.handleFrameMessage(event.data);
-    if (this.port.start) this.port.start();
-    this.container.contentWindow.postMessage(
+    const port = channel.port1;
+    this.port = port;
+    port.onmessage = (event) => this.handleFrameMessage(event.data);
+    if (port.start) port.start();
+    // Called on the frame's load event, so the iframe has its window.
+    /** @type {Window} */ (this.container.contentWindow).postMessage(
       {type: 'zd:init', version: zdPopupProtocol.PROTOCOL_VERSION},
       '*',
       [channel.port2]
     );
   }
 
+  /** @param {any} message what the frame posted; validated before use */
   handleFrameMessage(message) {
     if (!zdPopupProtocol.validateFrameMessage(message)) return;
     if (message.type === 'resize') {
@@ -61,6 +77,7 @@ class ResultFrame {
     }
   }
 
+  /** @param {number} left @param {number} top */
   moveTo(left, top) {
     const box = this.container.getBoundingClientRect();
     const style = this.container.style;
@@ -95,7 +112,7 @@ class ResultFrame {
 
   inject() {
     if (!this.injected) {
-      this.injected = new Promise((resolve) => {
+      this.injected = new Promise(/** @param {(value: void) => void} resolve */ (resolve) => {
         this.container.addEventListener('load', () => {
           this.initializeChannel();
           resolve();
@@ -106,6 +123,7 @@ class ResultFrame {
     return this.injected;
   }
 
+  /** @param {{type: string, results?: unknown[], dialect?: string}} message a parent message without its version */
   send(message) {
     const envelope = {...message, version: zdPopupProtocol.PROTOCOL_VERSION};
     if (!zdPopupProtocol.validateParentMessage(envelope)) return Promise.resolve(false);
@@ -116,10 +134,12 @@ class ResultFrame {
     });
   }
 
+  /** @param {unknown[]} results dictionary results (zdPopupProtocol's populate message) */
   populate(results) {
     return this.send({type: 'populate', results, dialect: this.dialect});
   }
 
+  /** @param {DOMRect} rect the highlighted word's rectangle, in viewport coordinates */
   show(rect) {
     return this.inject().then(() => {
       this.container.style.visibility = 'visible';
@@ -161,6 +181,7 @@ class ResultFrame {
     }
   }
 
+  /** @param {{height: number, width: number, verticalPadding: number, horizontalPadding: number}} dimensions */
   resize(dimensions) {
     const size = zdPopupProtocol.clampDimensions(dimensions);
     this.container.style.height = `${size.height}px`;
