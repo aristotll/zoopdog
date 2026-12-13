@@ -42,11 +42,14 @@
     }
   });
 
+  /** @param {string} path @param {Record<string, any> | null} [params] @param {number} [timeout] */
   function zooGetJSON(path, params, timeout) { return zooHttpRequest('GET', path, params, undefined, timeout); }
-  function zooPost(path, params) { return zooHttpRequest('POST', path, params); }
+  /** @param {string} path @param {Record<string, any> | null} [params] */
+  function zooPost(path, params) { return zooHttpRequest('POST', path, params, undefined); }
 
   // The -local popup's dictionary lives on the reader server (GET /v1/zoopdog/lookup), not in this
   // script. `done(found)` gets `{key, wordCount, results}` or null (no match, or the server is down).
+  /** @param {unknown} context @param {(found: ZooServerLookupResult | null) => void} done */
   function zooServerLookup(context, done) {
     zooGetJSON('/v1/zoopdog/lookup', {context: String(context || '')}).then(function(found) {
       done(found && found.results ? found : null);

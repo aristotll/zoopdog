@@ -26,6 +26,11 @@
     "scripts/userscript/local-metaso-sources.js",
     "scripts/userscript/local-ai-search.js",
     "scripts/userscript/local-explored-engines.js",
+    // The -local popup's seam and server settings; the .d.ts declares the names they read from
+    // fragments not covered yet.
+    "scripts/userscript/popupdict-local-runtime.d.ts",
+    "scripts/userscript/local-server.js",
+    "scripts/userscript/popupdict-local.runtime.js",
     "scripts/userscript/popup-targets.js",
     "scripts/userscript/popup-shift-relay.js",
     // The cjk-ruby fragments share one IIFE; the .d.ts declares the runtime and userscript-manager names they read.
