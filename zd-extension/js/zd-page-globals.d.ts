@@ -1,8 +1,9 @@
-// Names the website's classic <script>s share through the page's global scope, for the JSDoc type
-// check (tsconfig.json). Each is declared by an earlier <script> tag of the page; eslint.config.js
-// lists the same names per file. The files that declare these are CommonJS modules under Node
-// (their `module.exports` is guarded by `typeof module`), so TypeScript does not see their
-// top-level names as globals by itself. The names declared by plain scripts in the type check
+// Names the classic <script>s of the website's pronunciation pages and of the extension's popup
+// frame (zd-extension/frame.pug) share through the page's global scope, for the JSDoc type check
+// (tsconfig.json). Each is declared by an earlier <script> tag of the page; eslint.config.js lists
+// the same names per file. The files that declare these are CommonJS modules under Node (their
+// `module.exports` is guarded by `typeof module`), so TypeScript does not see their top-level names
+// as globals by itself. The names declared by plain scripts in the type check
 // (zd-pron-functions.js, zd-pron-drawtones.js) need no line here.
 
 type ZdPronData = import('./zd-pron-data').PronData;
@@ -34,3 +35,9 @@ interface ZdChromaColor { rgb(): [number, number, number] }
 declare var chroma: ((color: string) => ZdChromaColor) & {
   scale(colors: string[]): {mode(mode: string): {colors(count: number): string[]}}
 };
+
+// zd-popup-protocol.js, in the popup frame.
+declare var zdPopupProtocol: typeof import('./zd-popup-protocol');
+
+// handlebars.js (zd-extension/js/lib/handlebars.min.js), as frame.js uses it.
+declare var Handlebars: {compile(source: string): (context: object) => string};

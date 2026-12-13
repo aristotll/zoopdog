@@ -1,8 +1,12 @@
 'use strict';
 
-const popupBody = document.getElementById('zoopdog-popup-body');
-const myTemplate = Handlebars.compile(document.getElementById('zoopdog-popup-template').innerHTML);
+// frame.pug declares these elements ahead of the scripts.
+/** @param {string} id */
+const frameNode = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const popupBody = frameNode('zoopdog-popup-body');
+const myTemplate = Handlebars.compile(frameNode('zoopdog-popup-template').innerHTML);
 
+/** @param {object} message a frame message (zdPopupProtocol.validateFrameMessage) */
 function postToParent(message) {
   const port = frameBinding.getPort();
   if (port) {
@@ -10,6 +14,7 @@ function postToParent(message) {
   }
 }
 
+/** @param {HTMLElement} ofWhat */
 function sendSize(ofWhat) {
   const htmlStyle = window.getComputedStyle(document.documentElement);
   postToParent({
@@ -24,34 +29,38 @@ function sendSize(ofWhat) {
   document.body.style.overflowY = ofWhat.scrollHeight > 300 ? 'scroll' : 'hidden';
 }
 
+/** @param {{results: unknown[], dialect?: unknown}} message a validated `populate` message */
 function renderResults(message) {
   popupBody.style.width = '0px';
   popupBody.innerHTML = myTemplate({results: message.results});
   // Falls back to Hanoi for an unrecognized dialect (a malformed or stale message) instead of
   // dereferencing `.zd` off `undefined`, matching the total-result contract the pronunciation
   // core now guarantees for every entry it does return.
-  const dialect = ['hanoi', 'quangnam', 'saigon'].includes(message.dialect) ? message.dialect : 'hanoi';
+  /** @type {import('./zd-pron-data').Dialect[]} */
+  const dialects = ['hanoi', 'quangnam', 'saigon'];
+  const dialect = dialects.find((name) => name === message.dialect) || 'hanoi';
   Array.from(document.getElementsByClassName('zd-pronunciation')).forEach((element) => {
-    const source = element.textContent;
+    const source = element.textContent || '';
     element.innerHTML = pronunciationGuide(source)[dialect].zd;
   });
   drawTonesAndGradients();
   sendSize(popupBody);
 }
 
+/** @param {any} message what the parent page posted; validated before use */
 function handleParentMessage(message) {
   if (!zdPopupProtocol.validateParentMessage(message)) return;
   if (message.type === 'populate') {
     renderResults(message);
   } else if (message.type === 'lock') {
-    document.getElementById('zoopdog-popup-lock-icon').style.visibility = 'visible';
+    lockIcon.style.visibility = 'visible';
   } else if (message.type === 'unlock') {
-    document.getElementById('zoopdog-popup-lock-icon').style.visibility = 'hidden';
+    lockIcon.style.visibility = 'hidden';
   }
 }
 
 // The pin icon is the drag handle while locked; the parent moves the iframe by these deltas.
-const lockIcon = document.getElementById('zoopdog-popup-lock-icon');
+const lockIcon = frameNode('zoopdog-popup-lock-icon');
 lockIcon.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return;
   event.preventDefault();
