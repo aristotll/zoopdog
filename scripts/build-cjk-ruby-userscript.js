@@ -11,6 +11,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const repoPaths = require('./lib/paths');
+const {parseCsv} = require('./lib/csv');
 const {
   readRuntime,
   renderRuntime,
@@ -23,31 +24,8 @@ const {
 
 // The English of katakana words that book-translator has learned (memory/japanese_loanword_learned.csv) is built
 // into the script, in every variant. There is ONE copy of that file, in book-translator; this repository reads it
-// from the sibling checkout (BOOK_TRANSLATOR_DIR overrides ../book-translator) and fails loudly when it is missing.
-
-/** @param {string} text */
-function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
-      else if (ch === '"') quoted = false;
-      else field += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') { row.push(field); field = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); field = '';
-      rows.push(row); row = [];
-    } else field += ch;
-  }
-  if (field || row.length) { row.push(field); rows.push(row); }
-  return rows;
-}
+// from the sibling checkout (BOOK_TRANSLATOR_DIR overrides ../book-translator) and fails loudly when it is missing
+// or malformed (an unbalanced quote names its line and column).
 
 function jaLoanwordsPath() {
   return path.join(
@@ -61,9 +39,15 @@ function readJaLoanwords() {
   if (!fs.existsSync(file)) {
     throw new Error(`${file} not found: check out book-translator beside this repository or set BOOK_TRANSLATOR_DIR`);
   }
-  const [header = [], ...rows] = parseCsv(fs.readFileSync(file, 'utf8'));
+  let parsed;
+  try {
+    parsed = parseCsv(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  } catch (error) {
+    throw new Error(`${file}: ${/** @type {Error} */ (error).message}`);
+  }
+  const [header = [], ...rows] = parsed;
   // Columns are read by header name: book-translator owns the file and may add or reorder columns.
-  const names = header.map((name, index) => (index === 0 ? name.replace(/^\uFEFF/, '') : name).trim());
+  const names = header.map((name) => name.trim());
   /** @param {string} name */
   const column = (name) => {
     const index = names.indexOf(name);
@@ -138,7 +122,7 @@ function main(argv = process.argv.slice(2)) {
   }
 }
 
-module.exports = {VARIANTS, FRAGMENTS, buildUserscript, main, parseCsv, readJaLoanwords, jaLoanwordsPath};
+module.exports = {VARIANTS, FRAGMENTS, buildUserscript, main, readJaLoanwords, jaLoanwordsPath};
 
 if (require.main === module) {
   try {

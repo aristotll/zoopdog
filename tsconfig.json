@@ -45,6 +45,7 @@
     "zd-extension/js/zd-pron-data.js",
     "scripts/lib/chunom-standard.js",
     "scripts/lib/cjk.js",
+    "scripts/lib/csv.js",
     "scripts/lib/dictionary-identity.js",
     "scripts/lib/sense-redundancy.js",
     "scripts/lib/fsutil.js",

@@ -42,3 +42,10 @@ test('a missing column fails the build and names the file and the column', (t) =
     return true;
   });
 });
+
+test('a malformed quote fails the build and names the file and the place', (t) => {
+  // The builder's own parser read an unbalanced quote as a field running to the next quote,
+  // silently merging the rows in between into one value.
+  withLoanwordsCsv(t, 'katakana,english\nテスト,"test\nコーヒー,coffee\n');
+  assert.throws(readJaLoanwords, /japanese_loanword_learned\.csv: Unclosed quote/u);
+});

@@ -302,6 +302,19 @@ test('nom-entries-csv rejects a literal list separator instead of silently mergi
   );
 });
 
+test('the shared CSV parser reads RFC 4180 and names the place of malformed quoting', () => {
+  const {parseCsv} = require('../scripts/lib/csv');
+  assert.deepEqual(parseCsv('a,"b, ""c""",d\r\n"x\ny",,\n'), [['a', 'b, "c"', 'd'], ['x\ny', '', '']]);
+  // Without `columns` rows may differ in length (book-translator's loanword list); with it they may not.
+  assert.deepEqual(parseCsv('a,b\nc\n'), [['a', 'b'], ['c']]);
+  assert.throws(() => parseCsv('a,b,c\nd,e\n', {columns: 3}), /Expected 3 CSV columns, found 2 at line 2/);
+  assert.deepEqual(parseCsv('a,b,c\n\nd,e,f\n', {columns: 3}), [['a', 'b', 'c'], [''], ['d', 'e', 'f']]);
+  assert.throws(() => parseCsv('a,b"c\n'), /Unexpected quote at line 1, column 4/);
+  assert.throws(() => parseCsv('"a"b,c\n'), /Unexpected character after closing quote at line 1/);
+  assert.throws(() => parseCsv('a,"b\nc'), /Unclosed quote/);
+  assert.throws(() => nomCsv.parseShardCsv('vi,nom,explain\nquản lý,管理\n'), /Expected 3 CSV columns/);
+});
+
 test('an interrupted minified write leaves the previous dist build whole', (t) => {
   const fs = require('node:fs');
   const os = require('node:os');

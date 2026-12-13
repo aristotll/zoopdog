@@ -28,6 +28,7 @@ test('shared primitives are defined in exactly one place', () => {
     {name: 'asTextArray', pattern: /function\s+asTextArray\s*\(/},
     {name: 'splitCandidateText', pattern: /function\s+splitCandidateText\s*\(/},
     {name: 'loadPlaywright', pattern: /function\s+loadPlaywright\s*\(/},
+    {name: 'parseCsv', pattern: /function\s+parseCsv\s*\(/},
     {name: 'GM_SHIM', pattern: /\bGM_SHIM\s*=/},
     {name: 'date pad', pattern: /\bpad\s*=\s*\(?[^)=]*\)?\s*=>\s*String\([^)]*\)\.padStart\(2/}
   ];
