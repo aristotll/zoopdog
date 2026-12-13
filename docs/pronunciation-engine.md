@@ -70,16 +70,14 @@ that suite's characterization tests is preserved exactly as the pre-refactor
 
 | Input | Before | After | Why |
 | --- | --- | --- | --- |
-| `"0"` (any dialect) | `""` and malformed downstream results (`.5` spelled `"chấm lăm"`, no leading "không") | `"không"` (and `"0.5"` → `"không chấm lăm"`) | `loopThroughNumbers`'s `while (number > 0)` never ran for zero, producing an empty token list that fed back into `pronunciationGuide("")`'s space-placeholder fallback. |
+| `"0"` (any dialect) | `""` and malformed downstream results (`.5` spelled `"chấm lăm"`, no leading "không") | `"không"` (and `"0.5"` → `"không chấm năm"`, see the "lăm" row below) | `loopThroughNumbers`'s `while (number > 0)` never ran for zero, producing an empty token list that fed back into `pronunciationGuide("")`'s space-placeholder fallback. |
 | `"110"` | `"một trăm mươi"` | `"một trăm mười"` | A blanket `" mười"` → `" mươi"` replacement rewrote every occurrence, including the "exact ten" case that must stay "mười". |
 | `"1010"` | `"một nghìn không trăm mươi"` | `"một nghìn không trăm mười"` | Same defect as `"110"`. |
 | Empty / whitespace-only input | `{ipa: " ", zd: " "}` per dialect (a literal leading space, from the `[" "]` fallback token) | `{ipa: "", zd: ""}` per dialect, `status: "empty"` | Total-result contract: no placeholder token is synthesized. |
 | Minor ɤ (e.g. `"ý"`, `"y"`, `"i"` in Quangnam/Saigon) | Always rendered as `"ə˞"` | Rendered as `"ə"` when there is no preceding onset consonant | `wordPronunciation` compared `i === 0` (a string to the number `0`), which can never be true; the branch was unreachable. Fixed to compare against `""`. |
 
-Not changed, though also arguably imperfect: the blanket `" năm"` → `" lăm"` replacement also
-fires on the hundreds-multiplier "năm" in forms like `"1500"` → `"một nghìn lăm trăm"`. No
-fixture or cited evidence pins down the intended correct form here, so per this change's
-non-goals it is left as characterized, pre-existing behavior.
+| `"1500"`, `"150"`, `"105"`, `"1500000"`, `"3.5"` | `"một nghìn lăm trăm"`, `"một trăm lăm mươi"`, `"một trăm linh lăm"`, `"một triệu lăm trăm nghìn"`, `"ba chấm lăm"` | `"một nghìn năm trăm"`, `"một trăm năm mươi"`, `"một trăm linh năm"`, `"một triệu năm trăm nghìn"`, `"ba chấm năm"` | A blanket `" năm"` → `" lăm"` replacement fired on every "năm" after a space. Five is "lăm" only as the units digit right after "mười" / "mươi" (15, 25, 155); `unitsAfterTens` now decides it (and "mốt" after "mươi") from the token before it. |
+| `"10.05"` | `"mười chấm linh lăm"` | `"mười chấm không năm"` | A decimal digit is read on its own; a zero there is "không", not the tens-place "linh" / "lẻ". |
 
 ## Rebuilding the lexicon
 

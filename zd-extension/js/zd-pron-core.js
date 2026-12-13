@@ -201,18 +201,32 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     else if (sourceArray[0].length > 10) return number // number is bigger than 9.99 billion
 
     var integerPart = parseInt(sourceArray[0], 10)
-      , result       = (integerPart === 0) ? ["không"] : loopThroughNumbers(integerPart, dialect)
+      , result       = (integerPart === 0) ? ["không"] : unitsAfterTens(loopThroughNumbers(integerPart, dialect), dialect)
 
     if (sourceArray.length === 2) { // read decimal points as "point number number"
       if (!/^\d{1,2}$/.test(sourceArray[1])) return number
       result.push("chấm")
-      var decimal = sourceArray[1].split("").map(n => numbers[n][dialect])
+      // Each decimal digit is read on its own; a zero there is "không" (numbers["0"] is the
+      // tens-place "linh" / "lẻ").
+      var decimal = sourceArray[1].split("").map(n => (n === "0") ? "không" : numbers[n][dialect])
       result = result.concat(decimal)
     }
 
     return result.join(" ")
-                 .replace(/ mươi một/gi, " mươi mốt")
-                 .replace(/ năm/gi, " lăm")
+  }
+
+  // The units digit right after the tens word changes its form: 5 is "lăm" after "mười" / "mươi"
+  // (15 mười lăm, 25 hai mươi lăm) and 1 is "mốt" after "mươi" (21 hai mươi mốt; 11 stays "mười
+  // một"). In loopThroughNumbers' output only the units digit can follow a tens word directly,
+  // so a "năm" anywhere else -- the hundreds digit (150), after "linh" (105), a group multiplier
+  // (1 500 000) -- keeps its plain form.
+  const unitsAfterTens = (words, dialect) => {
+    return words.map((word, index) => {
+      var before = words[index - 1]
+      if (word === numbers["5"][dialect] && (before === numbers["10"][dialect] || before === TENS_WORD[dialect])) return "lăm"
+      if (word === numbers["1"][dialect] && before === TENS_WORD[dialect]) return "mốt"
+      return word
+    })
   }
 
   const emptyDialectResults = () => {

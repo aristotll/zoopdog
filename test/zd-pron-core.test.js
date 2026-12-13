@@ -77,10 +77,31 @@ test('characterization: number spelling for values unaffected by the tens fix', 
   assert.equal(core.numbersToWords('101', 'saigon'), 'một trăm lẻ một');
   assert.equal(core.numbersToWords('1000', 'quangnam'), 'một ngà');
   assert.equal(core.numbersToWords('1000', 'saigon'), 'một ngàn');
-  // Pre-existing, uncorrected behavior (out of scope for this change; not a named defect):
-  // the blanket " năm" -> " lăm" replacement also fires on the hundreds-multiplier "năm" in
-  // "một nghìn năm trăm". Characterized here so a future change to that rule is deliberate.
-  assert.equal(core.numbersToWords('1500', 'hanoi'), 'một nghìn lăm trăm');
+});
+
+test('regression: a 5 reads "lăm" only as the units digit after mười / mươi', () => {
+  // A blanket " năm" -> " lăm" rewrite used to turn every "năm" after a space into "lăm": the
+  // hundreds digit (150, 1500), the units digit after "linh" / "lẻ" (105), a five as a group
+  // multiplier (1 500 000) and a decimal digit (3.5) all came out wrong.
+  const cases = [
+    ['15', 'mười lăm'], ['25', 'hai mươi lăm'], ['55', 'năm mươi lăm'], ['15000', 'mười lăm nghìn'],
+    ['105', 'một trăm linh năm'], ['150', 'một trăm năm mươi'], ['155', 'một trăm năm mươi lăm'],
+    ['505', 'năm trăm linh năm'], ['1500', 'một nghìn năm trăm'],
+    ['1500000', 'một triệu năm trăm nghìn'], ['3.5', 'ba chấm năm'], ['2.15', 'hai chấm một năm']
+  ];
+  for (const [n, expected] of cases) {
+    assert.equal(core.numbersToWords(n, 'hanoi'), expected, `numbersToWords(${n}, hanoi)`);
+  }
+  assert.equal(core.numbersToWords('105', 'saigon'), 'một trăm lẻ năm');
+  // "mốt" stays the units 1 after "mươi" only: 11 is "mười một".
+  assert.equal(core.numbersToWords('31', 'hanoi'), 'ba mươi mốt');
+  assert.equal(core.numbersToWords('211', 'hanoi'), 'hai trăm mười một');
+});
+
+test('regression: a decimal zero reads "không", not the tens-place "linh" / "lẻ"', () => {
+  assert.equal(core.numbersToWords('10.05', 'hanoi'), 'mười chấm không năm');
+  assert.equal(core.numbersToWords('2.0', 'saigon'), 'hai chấm không');
+  assert.equal(core.numbersToWords('7.50', 'quangnam'), 'bảy chấm năm không');
 });
 
 test('characterization: getHomophones for a representative onset/rime/tone', () => {
