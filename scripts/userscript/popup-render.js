@@ -17,15 +17,18 @@
   // on those sites when the actual failure was this uncaught exception.
   // Every caller here already builds its HTML through escapeHtml, so the
   // policy is a pass-through, not a sanitizer.
+  /** @type {{createHTML: (value: string) => string} | null | undefined} undefined until first asked, null when none can be made */
   var zooTrustedTypesPolicy;
 
+  /** @param {Element} el @param {string} html markup built from escapeHtml'd parts */
   function zooSetHTML(el, html) {
     if (typeof zooTrustedTypesPolicy === 'undefined') {
       zooTrustedTypesPolicy = null;
-      if (typeof window.trustedTypes !== 'undefined' && window.trustedTypes.createPolicy) {
+      var trustedTypes = window.trustedTypes;
+      if (typeof trustedTypes !== 'undefined' && trustedTypes.createPolicy) {
         try {
-          zooTrustedTypesPolicy = window.trustedTypes.createPolicy('zoopdog-userscript', {
-            createHTML: function(value) { return value; }
+          zooTrustedTypesPolicy = trustedTypes.createPolicy('zoopdog-userscript', {
+            createHTML: function(/** @type {string} */ value) { return value; }
           });
         } catch (error) {
           zooTrustedTypesPolicy = null;
@@ -39,13 +42,15 @@
     } catch (error) {
       // Some sites forbid all named policies. Build the known, escaped templates with DOM
       // methods instead of assigning a string to a Trusted Types sink.
-      if (zooTrustedTypesPolicy || !window.trustedTypes || error.name !== 'TypeError') throw error;
+      // By name, not instanceof: the page's realm may throw it.
+      if (zooTrustedTypesPolicy || !window.trustedTypes || /** @type {Error} */ (error).name !== 'TypeError') throw error;
       var fragment = zooBuildSafeFragment(el.ownerDocument || document, html);
       while (el.firstChild) el.removeChild(el.firstChild);
       el.appendChild(fragment);
     }
   }
 
+  /** @param {unknown} value */
   function escapeHtml(value) {
     return String(value || '')
       .replace(/&/g, '&amp;')
@@ -55,6 +60,8 @@
       .replace(/'/g, '&#39;');
   }
 
+  /** A sense: [definition, part of speech, its own headword when it differs]. @typedef {[string, string, string?]} ZooSense */
+  /** @param {[string[], ZooSense[]]} entry */
   function renderDefinition(entry) {
     // `entry` is `[headwords, senses]` -- see scripts/build-popupdict-userscript.js and the
     // shared grouping transform in scripts/lib/dictionary-identity.js. `headwords` is every
@@ -76,8 +83,11 @@
     ].join('');
   }
 
+  /** @param {ZooSense[]} definitions */
   function renderDefinitionItems(definitions) {
+    /** @type {string[]} */
     var html = [];
+    /** @type {string[]} */
     var pendingCjkTokens = [];
 
     function flushCjkTokens() {
@@ -106,16 +116,21 @@
     return html.join('');
   }
 
+  /** @param {ZooSense} item */
   function isCjkDefinition(item) {
     return !item[1] && ZOO_CJK_RE.test(item[0]) && !/[A-Za-z]/.test(item[0]);
   }
 
+  /** @param {unknown} value */
   function extractCjkTokens(value) {
     return [...new Set(String(value || '').match(ZOO_CJK_SEQUENCE_RE) || [])];
   }
 
+  /** @param {string[]} tokens */
   function chunkCjkTokens(tokens) {
+    /** @type {string[][]} */
     var chunks = [];
+    /** @type {string[]} */
     var current = [];
     var currentLength = 0;
 
@@ -141,6 +156,7 @@
     return chunks;
   }
 
+  /** @param {ZooSense} item */
   function renderDefinitionItem(item) {
     var definition = escapeHtml(item[0]);
     var pos = escapeHtml(item[1]);

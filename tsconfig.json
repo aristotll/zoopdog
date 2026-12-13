@@ -15,6 +15,8 @@
     "types": ["node"]
   },
   "files": [
+    // The userscript manager's and Trusted Types' names, for every userscript fragment below.
+    "scripts/userscript/userscript-globals.d.ts",
     "scripts/userscript/nom-review-store.js",
     "scripts/userscript/local-transport.js",
     "scripts/userscript/local-entry-diff.js",
@@ -26,15 +28,15 @@
     "scripts/userscript/local-metaso-sources.js",
     "scripts/userscript/local-ai-search.js",
     "scripts/userscript/local-explored-engines.js",
-    // The -local popup's seam and server settings; the .d.ts declares the names they read from
-    // fragments not covered yet.
-    "scripts/userscript/popupdict-local-runtime.d.ts",
+    // Popup userscript fragments; the .d.ts declares the names they read from fragments not covered yet.
+    "scripts/userscript/popupdict-runtime.d.ts",
     "scripts/userscript/local-server.js",
     "scripts/userscript/popupdict-local.runtime.js",
     "scripts/userscript/popup-targets.js",
     "scripts/userscript/popup-shift-relay.js",
     "scripts/userscript/popup-highlighter.js",
-    // The cjk-ruby fragments share one IIFE; the .d.ts declares the runtime and userscript-manager names they read.
+    "scripts/userscript/popup-render.js",
+    // The cjk-ruby fragments share one IIFE; the .d.ts declares the runtime names they read.
     "scripts/userscript/cjk-ruby-runtime.d.ts",
     "scripts/userscript/cjk-ruby-transport.js",
     "scripts/userscript/cjk-ruby-endpoints.js",

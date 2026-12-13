@@ -1,7 +1,11 @@
-// Names the -local popup fragments in the JSDoc type check (tsconfig.json) read but do not declare.
-// scripts/build-popupdict-userscript.js inlines every fragment into popupdict.runtime.js's one IIFE,
-// so these are that scope's names, declared by files the check does not cover yet; drop a line
-// once the file that declares it joins tsconfig.json.
+// Names the popup userscript fragments in the JSDoc type check (tsconfig.json) read but do not
+// declare. scripts/build-popupdict-userscript.js inlines every fragment (and, in the -local build,
+// the local-*.js ones) into popupdict.runtime.js's one IIFE, so these are that scope's names,
+// declared by files the check does not cover yet; drop a line once the file that declares it joins
+// tsconfig.json.
+
+declare var ZOO_SETTINGS: {cjkDefinitionLineLength: number, oldWordResetMs: number}; // popupdict.runtime.js
+declare function zooRenderNomReviewAction(vn: string): string; // popup-nom-review.js
 
 /** What GET /v1/zoopdog/lookup answers when the reader server knows the selection. */
 interface ZooServerLookupResult { key: string; wordCount: number; results: unknown[] }
