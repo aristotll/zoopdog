@@ -6,8 +6,8 @@
 // Relies on shared-IIFE globals declared elsewhere:
 // zooSelectionTools, zooTrimSelectionPunctuation, zooShowToast (local-modal.js), zooHttpRequest and
 // ZOO_LOCAL_AVAILABLE (local-server.js), zooDebounce (local-requests.js), zooOpenNomModal and
-// zooOpenNomOrderModal (local-nom-form.js, local-nom-order-form.js), isExcludedTarget and zooSetHTML
-// (core runtime).
+// zooOpenNomOrderModal (local-nom-form.js, local-nom-order-form.js), isExcludedTarget (popup-targets.js) and zooSetHTML
+// (popup-render.js).
 
   // -- selection toolbar --
   //

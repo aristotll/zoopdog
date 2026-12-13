@@ -168,6 +168,42 @@ function classifyFailure(error, definition) {
 }
 
 /**
+ * Observe an abort even when the underlying I/O does not implement AbortSignal.
+ * @template T
+ * @param {AbortSignal} signal
+ * @param {() => Promise<T>} operation
+ * @returns {Promise<T>}
+ */
+function withinBudget(signal, operation) {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    if (signal.aborted) return abort();
+    signal.addEventListener('abort', abort, {once: true});
+    Promise.resolve().then(() => {
+      signal.throwIfAborted();
+      return operation();
+    }).then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
+// Checks the dictionary the metadata names, verifying its digest; throws a RuntimeError.
+/** @param {AbortSignal} signal @param {((text: string) => Promise<string>) | undefined} digest @param {DictionaryMetadata} metadata @param {string} dictionaryText */
+async function verifiedEntries(signal, digest, metadata, dictionaryText) {
+  const entries = parseDictionary(dictionaryText, metadata);
+  if (!metadata.payload && typeof digest !== 'function') {
+    throw runtimeError(ERRORS.DIGEST_UNAVAILABLE, 'Cannot verify a mutable legacy dictionary without SHA-256');
+  }
+  if (typeof digest === 'function') {
+    const actualRevision = await withinBudget(signal, () => digest(dictionaryText));
+    if (actualRevision !== metadata.revision) {
+      throw runtimeError(ERRORS.DIGEST_MISMATCH, 'Runtime dictionary digest does not match metadata');
+    }
+    return {entries, verification: 'sha256'};
+  }
+  return {entries, verification: 'shape-and-count'};
+}
+
+/**
  * @param {object} options
  * @param {any} options.adapter
  * @param {(signal?: AbortSignal) => Promise<any>} options.fetchMetadata
@@ -272,25 +308,6 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
   }
 
   /**
-   * Observe an abort even when the underlying I/O does not implement AbortSignal.
-   * @template T
-   * @param {AbortSignal} signal
-   * @param {() => Promise<T>} operation
-   * @returns {Promise<T>}
-   */
-  function withinBudget(signal, operation) {
-    return new Promise((resolve, reject) => {
-      const abort = () => reject(signal.reason);
-      if (signal.aborted) return abort();
-      signal.addEventListener('abort', abort, {once: true});
-      Promise.resolve().then(() => {
-        signal.throwIfAborted();
-        return operation();
-      }).then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
-    });
-  }
-
-  /**
    * @param {AbortSignal} signal
    * @param {boolean} force
    * @param {DictionaryMetadata} [validatedPointer]
@@ -349,20 +366,9 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
       return fail(signal, classifyFailure(error, ERRORS.PAYLOAD_FETCH), installed, metadata, !signal.aborted);
     }
 
-    let entries;
-    let verification = 'shape-and-count';
+    let entries, verification;
     try {
-      entries = parseDictionary(dictionaryText, metadata);
-      if (!metadata.payload && typeof digest !== 'function') {
-        throw runtimeError(ERRORS.DIGEST_UNAVAILABLE, 'Cannot verify a mutable legacy dictionary without SHA-256');
-      }
-      if (typeof digest === 'function') {
-        const actualRevision = await withinBudget(signal, () => digest(dictionaryText));
-        if (actualRevision !== metadata.revision) {
-          throw runtimeError(ERRORS.DIGEST_MISMATCH, 'Runtime dictionary digest does not match metadata');
-        }
-        verification = 'sha256';
-      }
+      ({entries, verification} = await verifiedEntries(signal, digest, metadata, dictionaryText));
     } catch (error) {
       // Legacy metadata names a mutable payload. Recheck the pointer before retrying.
       if (!metadata.payload && retries > 0) {

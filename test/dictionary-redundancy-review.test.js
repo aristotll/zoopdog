@@ -8,18 +8,18 @@
 // at a time; this test exists so the next one does not have to be found that way.
 //
 // It deliberately runs a LOOSER, independent redundancy check than
-// `scripts/lib/dictionary-identity.js`'s own `isRedundantVariant` -- plain word-boundary
+// `scripts/lib/sense-redundancy.js`'s own `isRedundantVariant` -- plain word-boundary
 // containment in either position, with no repetition gate -- so it also surfaces cases the
 // production heuristic is deliberately conservative about (single-word containment normally
 // requires the word to repeat across at least two sibling synonyms; see that module's
 // `isEdgeWordOf`) and also re-derives its own copy of the plural/-ly/-ing/-ed suffix table and
 // word-by-word phrase comparison (`isSuffixedFormOf`/`isPhraseSuffixVariant` below) so a gap
 // there (e.g. "base on" vs "based on", once missed because "-ed" was not yet a known suffix)
-// shows up here even before `dictionary-identity.js` itself is taught the fix. Running this over
+// shows up here even before `sense-redundancy.js` itself is taught the fix. Running this over
 // the real dictionary today turns up well over a thousand pairs, and reading them shows most are
 // genuine: a hand-maintained `explain` value that just restates an existing vnedict2.json gloss
 // in different, unpredictable English (real synonymy, not a fixed spelling pattern, so
-// `dictionary-identity.js` cannot safely auto-fold them without risking real false merges
+// `sense-redundancy.js` cannot safely auto-fold them without risking real false merges
 // elsewhere). Fixing that content is a data-curation job (entries are saved through book-translator's
 // `POST /v1/nom/entries`, never by hand-editing `user_nom_entries/`), not something this test can
 // or should do by rewriting the algorithm further.
@@ -57,7 +57,7 @@ function isAsciiText(str) {
 // Paren- and bracket-depth-aware, unlike a plain `split(',')` -- a comma inside a parenthetical
 // note (e.g. "translation (of a book, etc.)") or a bracketed classifier note (e.g.
 // "[CL for ears of corn, cabbages]") is not a synonym separator. Kept in sync with
-// `scripts/lib/dictionary-identity.js`'s `synonymTokens` deliberately; this audit's whole
+// `scripts/lib/sense-redundancy.js`'s `synonymTokens` deliberately; this audit's whole
 // premise is finding gaps in that module's *matching* rules, not its tokenizing.
 function synonymTokens(def) {
   const tokens = [];
@@ -85,7 +85,7 @@ function synonymTokens(def) {
   return tokens.filter(Boolean);
 }
 
-// Deliberately looser than `scripts/lib/dictionary-identity.js`'s `stripToPrefix`/`dropParens`:
+// Deliberately looser than `scripts/lib/sense-redundancy.js`'s `stripToPrefix`/`dropParens`:
 // folds every reading into one normalized form instead of trying each combination, since this
 // check only needs to decide "worth a human look", not "safe to merge automatically".
 function normalize(token) {
@@ -107,7 +107,7 @@ const MIN_LOOSE_NEEDLE_LENGTH = 4;
 
 // Regular English suffixes a word can take without becoming a different gloss, plus the
 // silent-"e" spelling for "-ing"/"-ed" ("base" -> "based", not "baseed"). Kept in sync with
-// `scripts/lib/dictionary-identity.js`'s own table on purpose: this audit's job is to catch
+// `scripts/lib/sense-redundancy.js`'s own table on purpose: this audit's job is to catch
 // gaps in that module's *matching* rules (containment, phrase structure), not to reinvent which
 // suffixes are "regular" English -- but it must not simply import that module's function,
 // because the whole point of a second, independent implementation is to catch a typo or logic
@@ -154,7 +154,7 @@ function isPhraseSuffixVariant(a, b) {
 // directly follows one of these ("act suddenly", "I personally"), the adverb itself carries the
 // phrase's whole meaning. Following a real content verb instead ("inform respectfully") it stays
 // a genuine modifier of that verb, not a restatement of it -- kept in sync with
-// `scripts/lib/dictionary-identity.js`'s own `isSuffixRiskyIn` deliberately, for the same reason
+// `scripts/lib/sense-redundancy.js`'s own `isSuffixRiskyIn` deliberately, for the same reason
 // its suffix table is kept in sync: this audit's job is to catch gaps in that module's matching
 // rules, not to independently re-derive which words are "safe" to follow an adverb.
 const GENERIC_WORDS_BEFORE_ADVERB = new Set([
@@ -298,7 +298,7 @@ test(
         .join('\n');
       assert.fail(
         `${newFindings.length} new possible redundant gloss pair(s) not in the reviewed baseline:\n${report}\n\n` +
-        'Either teach scripts/lib/dictionary-identity.js the pattern, or -- if reviewed and ' +
+        'Either teach scripts/lib/sense-redundancy.js the pattern, or -- if reviewed and ' +
         'intentional or a pending curation item -- re-run with ZD_REVIEW_UPDATE_BASELINE=1 to ' +
         'accept it into the baseline.'
       );

@@ -3,7 +3,8 @@
 // Builds the CJK Ruby userscript (Jyutping + katakana, replacing the separate Jyutping and Katakana Terminator scripts) in its two variants, like the nom-ruby and popup
 // builders: the github-hosted release build (updates from the latest GitHub Release) and the
 // never-committed (Local) build that updates from its own file on this machine
-// (`--local-only`, see docs/build.md). The source is scripts/userscript/cjk-ruby.runtime.js.
+// (`--local-only`, see docs/build.md). The source is scripts/userscript/cjk-ruby.runtime.js, with the
+// cjk-ruby-*.js fragments (FRAGMENTS) inlined at their placeholders inside its IIFE.
 
 'use strict';
 
@@ -15,6 +16,7 @@ const {
   renderRuntime,
   readLocalSiteRules,
   PENDING_VERSION,
+  VERSION_PLACEHOLDER,
   writeVersionedUserscript,
   jsonStringLiteral
 } = require('./lib/userscript');
@@ -59,13 +61,37 @@ function readJaLoanwords() {
   if (!fs.existsSync(file)) {
     throw new Error(`${file} not found: check out book-translator beside this repository or set BOOK_TRANSLATOR_DIR`);
   }
+  const [header = [], ...rows] = parseCsv(fs.readFileSync(file, 'utf8'));
+  // Columns are read by header name: book-translator owns the file and may add or reorder columns.
+  const names = header.map((name, index) => (index === 0 ? name.replace(/^\uFEFF/, '') : name).trim());
+  /** @param {string} name */
+  const column = (name) => {
+    const index = names.indexOf(name);
+    if (index < 0) throw new Error(`${file}: no "${name}" column in the header (found: ${names.join(', ') || 'none'})`);
+    return index;
+  };
+  const katakanaColumn = column('katakana');
+  const englishColumn = column('english');
   /** @type {Record<string, string>} */
   const words = {};
-  for (const [katakana, english] of parseCsv(fs.readFileSync(file, 'utf8')).slice(1)) {
+  for (const row of rows) {
+    const katakana = row[katakanaColumn];
+    const english = row[englishColumn];
     if (katakana && english) words[katakana] = english;
   }
   return words;
 }
+
+// Groups moved out of cjk-ruby.runtime.js verbatim, inlined where they used to sit (docs/runtime-boundaries.md).
+// They come first in the replacements: cjk-ruby-translate.js carries __ZOOPDOG_JA_LOANWORDS__, filled after.
+const FRAGMENTS = {
+  '__ZOOPDOG_CJK_TRANSPORT__': 'cjk-ruby-transport.js',
+  '__ZOOPDOG_CJK_ENDPOINTS__': 'cjk-ruby-endpoints.js',
+  '__ZOOPDOG_CJK_JYUTPING__': 'cjk-ruby-jyutping.js',
+  '__ZOOPDOG_CJK_LABEL_STORE__': 'cjk-ruby-label-store.js',
+  '__ZOOPDOG_CJK_TRANSLATE__': 'cjk-ruby-translate.js',
+  '__ZOOPDOG_CJK_DOM__': 'cjk-ruby-dom.js'
+};
 
 const VARIANTS = [
   {targetKey: 'cjkRubyUserscript', nameSuffix: '', localMode: false},
@@ -82,7 +108,12 @@ function buildUserscript(variant, loanwords) {
   const source = readRuntime('cjk-ruby.runtime.js')
     .split('__ZOOPDOG_NAME_SUFFIX__').join(variant.nameSuffix);
 
+  /** @type {Record<string, string>} */
+  const fragments = {};
+  for (const [placeholder, name] of Object.entries(FRAGMENTS)) fragments[placeholder] = readRuntime(name);
+
   return renderRuntime(source, {
+    ...fragments,
     '__ZOOPDOG_OVERLAY_LABELS__': readRuntime('overlay-labels.js'),
     '__ZOOPDOG_USERSCRIPT_COMMON__': readRuntime('zd-userscript-common.js'),
     '__ZOOPDOG_JA_LOANWORDS__': jsonStringLiteral(loanwords === undefined ? readJaLoanwords() : loanwords),
@@ -90,7 +121,7 @@ function buildUserscript(variant, loanwords) {
     '__ZOOPDOG_LOCAL_SITE_RULES__': JSON.stringify(readLocalSiteRules('cjk-ruby', variant.localMode)),
     '__ZOOPDOG_UPDATE_URL__': updateUrl,
     '__ZOOPDOG_DOWNLOAD_URL__': updateUrl,
-    '__ZOOPDOG_VERSION__': PENDING_VERSION
+    [VERSION_PLACEHOLDER]: PENDING_VERSION
   });
 }
 
@@ -107,7 +138,7 @@ function main(argv = process.argv.slice(2)) {
   }
 }
 
-module.exports = {VARIANTS, buildUserscript, main, parseCsv, readJaLoanwords, jaLoanwordsPath};
+module.exports = {VARIANTS, FRAGMENTS, buildUserscript, main, parseCsv, readJaLoanwords, jaLoanwordsPath};
 
 if (require.main === module) {
   try {

@@ -875,9 +875,9 @@ test('make verify syntax-checks first-party browser modules', () => {
 
 test('the Nôm export panel recognises the reader /control page by IP, localhost and Bonjour name', () => {
   const source = fs.readFileSync(path.join(repoRoot, 'scripts/userscript/popup-nom-review.js'), 'utf8');
-  const body = source.match(/function zooOnReaderControlPage\(\) \{[\s\S]*?\n  \}\n/)[0];
-  const onPage = (hostname, pathname = '/control') =>
-    new Function('window', `${body}; return zooOnReaderControlPage();`)({location: {hostname, pathname}});
+  const body = source.match(/(?:var ZOO_READER_PORT = [^\n]*\n  )?function zooOnReaderControlPage\(\) \{[\s\S]*?\n  \}\n/)[0];
+  const onPage = (hostname, pathname = '/control', port = '8770', protocol = 'http:') =>
+    new Function('window', `${body}; return zooOnReaderControlPage();`)({location: {hostname, pathname, port, protocol}});
 
   for (const host of ['127.0.0.1', 'localhost', '192.168.100.5', '10.0.0.2', '172.20.1.1', 'MacBook-Air-cua-cheng.local']) {
     assert.equal(onPage(host), true, host);
@@ -885,6 +885,12 @@ test('the Nôm export panel recognises the reader /control page by IP, localhost
   assert.equal(onPage('MacBook-Air-cua-cheng.local', '/other'), false);
   for (const host of ['example.com', 'local', 'evil.local.example.com', '8.8.8.8']) {
     assert.equal(onPage(host), false, host);
+  }
+  // Another local server's or LAN device's /control page never sees the queue.
+  for (const host of ['127.0.0.1', 'localhost', '192.168.100.5']) {
+    assert.equal(onPage(host, '/control', '3000'), false, `${host}:3000`);
+    assert.equal(onPage(host, '/control', ''), false, `${host} on port 80`);
+    assert.equal(onPage(host, '/control', '8770', 'https:'), false, `https://${host}:8770`);
   }
 });
 
@@ -906,7 +912,8 @@ test('popup retains Chu Nom definitions when Prototype replaces Array.from', () 
 
 test('popup lookup ignores inherited dictionary properties but accepts own entries', () => {
   const source = fs.readFileSync(path.join(repoRoot, 'scripts/userscript/popupdict.runtime.js'), 'utf8');
-  const body = source.slice(source.indexOf('  function lookupContext('), source.indexOf('\n  // Element.contains()', source.indexOf('  function lookupContext(')));
+  const start = source.indexOf('  function lookupContext(');
+  const body = source.slice(start, source.indexOf('\n  }\n', start) + 4);
   const lookup = new Function('zooDictionary', 'ZOO_MAX_WORDS', 'normalizeLookup', `${body}; return lookupContext;`);
   const dictionary = JSON.parse('{"bạn":[["friend",""]]}');
   const find = lookup(() => dictionary, 5, value => value);
@@ -1004,12 +1011,43 @@ test('popup pin adapter tolerates unavailable storage and supports injected lega
     getBoundingClientRect: () => ({left: 10, top: 20})})}, window: {get localStorage() {throw new Error('denied');}}});
   vm.runInContext(source + '\nglobalThis.ResultFrame = ResultFrame;', context);
   assert.doesNotThrow(() => new context.ResultFrame('frame.html').savePinPosition());
+  assert.throws(() => new context.ResultFrame(), /URL of its frame page/, 'no extension URL to fall back on');
+  assert.doesNotMatch(source, /\bchrome\./, 'the removed extension APIs are not consulted');
   let saved;
   const adapter = {get(callback) {callback({left: 3, top: 4});}, set(value) {saved = value;}};
   const frame = new context.ResultFrame('frame.html', adapter);
   assert.equal(frame.pinPosition.left, 3);
   frame.savePinPosition();
   assert.equal(saved.top, 20);
+});
+
+test('website demo cleans a paste once the browser has inserted it, not before', () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(repoRoot, 'js/popupdict.js'), 'utf8');
+  const start = source.indexOf('var stripHTML =');
+  const end = source.indexOf("textField.addEventListener('keyup'", start);
+  assert.ok(start > 0 && end > start);
+  const listeners = {};
+  const textField = {innerHTML: 'Hôm nay', addEventListener(type, fn) { (listeners[type] || (listeners[type] = [])).push(fn); }};
+  const fire = (type, event) => (listeners[type] || []).forEach((fn) => fn.call(textField, {type, ...event}));
+  const restored = [];
+  const context = vm.createContext({
+    textField, mySel: {start: 0, end: 0},
+    zdBrowserRuntime: require('../zd-extension/js/zd-browser-runtime.js'),
+    saveSelection: () => ({start: 7, end: 7}),
+    restoreSelection: (el, sel) => restored.push(sel)
+  });
+  vm.runInContext(source.slice(start, end), context);
+
+  fire('paste', {});                                       // before the browser inserts anything
+  textField.innerHTML = 'Hôm nay <span style="color:red">trời</span><div>đẹp</div>';
+  fire('input', {inputType: 'insertFromPaste'});
+  assert.equal(textField.innerHTML, 'Hôm nay trời<br>đẹp');
+  assert.deepEqual(restored.at(-1), {start: 7, end: 7}, 'the caret stays where the paste left it');
+
+  textField.innerHTML = '<span>typed</span>';
+  fire('input', {inputType: 'insertText'});
+  assert.equal(textField.innerHTML, '<span>typed</span>', 'typing is left to the key-up handler');
 });
 
 test('website dictionary status renders success and stale states without assuming an error', () => {

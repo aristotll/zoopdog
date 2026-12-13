@@ -11,7 +11,7 @@ const {
   pinCaseSensitiveVariantsIntoNomMap,
   buildCaseSensitiveNomMap
 } = require('./user-nom-order');
-const {cleanText, normalizeTerm} = require('./lib/text');
+const {cleanText, normalizeTerm, splitCandidateText} = require('./lib/text');
 const {extractNomCandidates, isEmbeddableTerm} = require('./lib/cjk');
 const {mdxEntries, readJson} = require('./lib/sources');
 const {loadChunomLayer} = require('./chunom-standard-layer');
@@ -22,6 +22,7 @@ const {
   readLocalSiteRules,
   jsonStringLiteral,
   PENDING_VERSION,
+  VERSION_PLACEHOLDER,
   writeVersionedUserscript
 } = require('./lib/userscript');
 
@@ -39,12 +40,18 @@ const nomFontLocalPath = repoPaths.absolute.nomFontLocal;
 // own file on this machine (for Violentmonkey's "track local file") instead of the github raw
 // URL, so rebuilding it never collides with the auto-updating github-hosted copy. It is never
 // committed -- see .gitignore.
+/** @typedef {import('./lib/nom-merge').NomEntry} NomEntry */
+/** @typedef {{targetKey: 'nomUserscript' | 'nomLocalUserscript', nameSuffix: string}} NomVariant */
+
+/** @type {NomVariant[]} */
 const VARIANTS = [
   {targetKey: 'nomUserscript', nameSuffix: ''},
   {targetKey: 'nomLocalUserscript', nameSuffix: ' (Local)'}
 ];
 
+/** @param {NomEntry[]} entries @returns {Record<string, string>} term -> candidates joined by ' / ' */
 function buildNomMap(entries) {
+  /** @type {Map<string, string[]>} */
   const map = new Map();
 
   for (const entry of entries) {
@@ -67,16 +74,21 @@ function buildNomMap(entries) {
     map.set(term, Array.from(new Set([...previous, ...candidates])));
   }
 
+  // Plain code-unit order, like the shard writer (scripts/lib/nom-entries-csv.js): `localeCompare`
+  // depends on the Node build's ICU data, so two machines could embed the same map in a different
+  // key order and restamp the userscript for nothing. Nothing reads the keys in order.
   return Object.fromEntries(
     Array.from(map.entries())
-      .sort(([a], [b]) => a.localeCompare(b, 'vi-VN'))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([term, candidates]) => [term, candidates.join(' / ')])
   );
 }
 
 // Term -> the dictionary's own definition lines (the candidates of each `en[].def`), which `buildNomMap` flattens: the order layer
 // moves a preferred variant's whole line with it (`applyUserNomOrderToNomMap`).
+/** @param {NomEntry[]} entries @returns {Map<string, string[][]>} */
 function buildNomLines(entries) {
+  /** @type {Map<string, string[][]>} */
   const lines = new Map();
   for (const entry of entries) {
     const term = normalizeTerm(entry.vn);
@@ -88,13 +100,7 @@ function buildNomLines(entries) {
   return lines;
 }
 
-function splitCandidateText(value) {
-  return String(value || '')
-    .split(/\s+\/\s+/)
-    .map(cleanText)
-    .filter(Boolean);
-}
-
+/** @param {Record<string, string>} nomMap @param {unknown} extractedPayload mdx-nom-data.json */
 function mergeExtractedNomMap(nomMap, extractedPayload) {
   const extractedEntries = mdxEntries(extractedPayload);
 
@@ -107,7 +113,7 @@ function mergeExtractedNomMap(nomMap, extractedPayload) {
 
     const existing = splitCandidateText(nomMap[normalizedTerm]);
     const incoming = Array.isArray(candidates)
-      ? candidates.map(cleanText).filter(Boolean)
+      ? candidates.map((value) => cleanText(value)).filter(Boolean)
       : splitCandidateText(candidates);
 
     if (!incoming.length) {
@@ -124,6 +130,7 @@ function mergeExtractedNomMap(nomMap, extractedPayload) {
 // never a network fetch; that trades a few-MB-larger file for the annotation actually
 // rendering. Falls back to the github URL if the font file hasn't been placed in
 // zd-extension/db_src/fonts/ (gitignored -- see .gitignore) on this machine.
+/** @param {NomVariant} variant */
 function nomFontSrcFor(variant) {
   if (variant.targetKey !== 'nomLocalUserscript' || !fs.existsSync(nomFontLocalPath)) {
     return nomFontRemoteUrl;
@@ -133,6 +140,7 @@ function nomFontSrcFor(variant) {
   return `url('data:font/otf;base64,${base64}') format('opentype')`;
 }
 
+/** @param {Record<string, string>} nomMap @param {Record<string, string>} caseSensitiveNomMap @param {NomVariant} variant */
 function buildUserscript(nomMap, caseSensitiveNomMap, variant) {
   const updateUrl = variant.targetKey === 'nomLocalUserscript'
     ? repoPaths.localFileUrl(variant.targetKey)
@@ -156,7 +164,7 @@ function buildUserscript(nomMap, caseSensitiveNomMap, variant) {
     '__ZOOPDOG_DOWNLOAD_URL__': updateUrl,
     '__ZOOPDOG_NOM_FONT_SRC__': nomFontSrcFor(variant),
     // The real stamp is decided on write, by comparing this draft with the committed file.
-    '__ZOOPDOG_VERSION__': PENDING_VERSION
+    [VERSION_PLACEHOLDER]: PENDING_VERSION
   });
 }
 

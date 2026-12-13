@@ -10,6 +10,10 @@ const {validateMetadata} = require('../zd-extension/js/zd-dictionary-runtime');
 
 // Publish into an existing local static-host directory. Revision files are never removed: an
 // in-flight browser or cache may still hold an older pointer. This does not deploy remotely.
+/**
+ * @param {string} sourceDirectory @param {string} targetDirectory
+ * @param {Parameters<typeof publishDictionaryAndMetadata>[4]} [options]
+ */
 function publishRuntimeDictionary(sourceDirectory, targetDirectory, options = {}) {
   const source = path.resolve(sourceDirectory), target = path.resolve(targetDirectory);
   if (!fs.statSync(target).isDirectory()) throw new Error('Target must be an existing directory');
@@ -23,7 +27,7 @@ function publishRuntimeDictionary(sourceDirectory, targetDirectory, options = {}
   const targetMetadata = path.join(target, 'vnedict.meta.json');
   if (fs.existsSync(targetMetadata)) {
     const oldMetadataBytes = fs.readFileSync(targetMetadata);
-    const oldMetadata = validateMetadata(JSON.parse(oldMetadataBytes));
+    const oldMetadata = validateMetadata(JSON.parse(String(oldMetadataBytes)));
     const oldPayload = oldMetadata.payload || 'vnedict.json';
     validateDictionaryPair(fs.readFileSync(path.join(target, oldPayload)), oldMetadataBytes);
   }
@@ -39,7 +43,7 @@ if (require.main === module) {
     const metadata = publishRuntimeDictionary(path.dirname(absolute.runtimeDictionary), target);
     console.log(`Published dictionary ${metadata.revision} to ${path.resolve(target)}`);
   } catch (error) {
-    console.error(error.message);
+    console.error(/** @type {Error} */ (error).message);
     process.exitCode = 1;
   }
 }

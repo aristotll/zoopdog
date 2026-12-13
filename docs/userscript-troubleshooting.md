@@ -36,7 +36,7 @@ startup.
 
 ## 3. The CJK Ruby script (replaces Inject Jyutping and Katakana Terminator)
 
-`scripts/userscript/cjk-ruby.runtime.js`, built by `scripts/build-cjk-ruby-userscript.js` into the
+`scripts/userscript/cjk-ruby.runtime.js` and its `cjk-ruby-*.js` fragments, built by `scripts/build-cjk-ruby-userscript.js` into the
 release build (`zoopdog-cjk-ruby.user.js`, minified into `dist/`) and a gitignored `(Local)` build, like
 nom-ruby and the popup (see `docs/build.md`).
 

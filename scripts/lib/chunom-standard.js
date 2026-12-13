@@ -42,7 +42,7 @@ function parseStandardRow(line) {
 
 /** @param {unknown} text */
 function parseStandardList(text) {
-  return String(text).split(/\r?\n/).map(parseStandardRow).filter(Boolean);
+  return String(text).split(/\r?\n/).map(parseStandardRow).filter((row) => row !== null);
 }
 
 /** @param {string[]} list @param {string} value */
@@ -89,7 +89,6 @@ function buildPayload(rows, {source = STANDARD_LIST_URL} = {}) {
 
 module.exports = {
   STANDARD_LIST_URL,
-  parseStandardRow,
   parseStandardList,
   buildPayload
 };

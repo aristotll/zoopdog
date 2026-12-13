@@ -4,7 +4,8 @@
 // Holds: debounce and race-guard helpers, the suggestion / form / notes-refresh fetchers, the Google
 // search opener and the "Refresh all" notes streaming requests.
 // Relies on shared-IIFE globals declared elsewhere:
-// ZOO_LOCAL_BASE, ZOO_NOTES_ALL_TIMEOUT, zooGetJSON and zooPost (local-server.js).
+// ZOO_LOCAL_BASE, ZOO_NOTES_ALL_TIMEOUT, zooGetJSON and zooPost (local-server.js), zooNoteAiSearchRequest
+// (local-ai-search.js).
 
   // -- suggestion / debounce / edit-tracking plumbing (mirrors shared/suggest.js) --
 
@@ -68,15 +69,29 @@
   // Idempotent: a click on the same term while its open is in flight (or a double click) shares that one request;
   // the guard lets go after 15 s whatever the server does, so the button is never stuck.
   var zooSearchInFlight = {};
+  // Only web links are opened: a javascript: or data: URL would run in a tab that inherits this
+  // page's origin, whatever sent it.
+  function zooWebUrl(value) {
+    try {
+      var parsed = new URL(String(value));
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+    } catch (error) {
+      return null;
+    }
+  }
   function zooOpenGoogleSearch(term) {
     if (!term) return Promise.resolve();
     var key = term + '\n' + window.location.href;
     if (zooSearchInFlight[key]) return zooSearchInFlight[key];
     var release = function() { delete zooSearchInFlight[key]; };
+    zooNoteAiSearchRequest(term);
     var run = zooPost('/v1/web-search/open', { q: term, from: window.location.href }).then(function(data) {
       return data && data.opened ? [] : ((data && data.urls) || []);
     }, function() { return []; }).then(function(urls) {
-      urls.forEach(function(row) { window.open(row.url, '_blank', 'noopener'); });
+      urls.forEach(function(row) {
+        var url = zooWebUrl(row && row.url);
+        if (url) window.open(url, '_blank', 'noopener');
+      });
     });
     run.then(release, release);
     setTimeout(release, 15000);

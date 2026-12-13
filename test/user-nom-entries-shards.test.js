@@ -110,3 +110,34 @@ test('upsert validates every affected shard before writing any', () => {
     assert.equal(fs.readFileSync(artifact, 'utf8'), 'unchanged artifact');
   } finally { fs.rmSync(root, {recursive: true, force: true}); }
 });
+
+// The committed store never has two rows for one key (the test above), but a live hand edit or the
+// reader can leave them before verify runs. An upsert into that shard used to index the rows by key
+// and write back only the later one, dropping the other's renderings without a word.
+test('an upsert into a shard with two rows for one term keeps both rows\' renderings', () => {
+  const os = require('node:os');
+  const {upsertEntries} = require('../scripts/lib/nom-entries-store');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nom-shards-duplicate-'));
+  try {
+    const file = path.join(root, shardPathFor('hà nội'));
+    const neighbour = ['ba', 'bốn', 'chó', 'cá', 'mèo', 'gà', 'sông', 'núi', 'trời', 'đất', 'nước', 'lửa', 'cây', 'hoa',
+      'lá', 'mưa', 'gió', 'trăng', 'sao', 'biển', 'rừng', 'đường', 'nhà', 'cửa', 'bàn', 'ghế', 'sách', 'vở', 'bút', 'mực']
+      .concat(Array.from({length: 500}, (unused, index) => `từ ${index}`))
+      .find(word => shardPathFor(word) === shardPathFor('hà nội') && normalizeTerm(word) !== 'hà nội');
+    assert.ok(neighbour, 'a test word that shares the shard');
+    const twoRows = 'vi,nom,explain\nHà Nội,河內,capital\nhà nội,𣷭內,\n';
+    fs.mkdirSync(path.dirname(file), {recursive: true});
+
+    fs.writeFileSync(file, twoRows);
+    upsertEntries(root, [{vi: neighbour, nom: ['字']}]);
+    const kept = parseShardCsv(fs.readFileSync(file, 'utf8')).filter(entry => normalizeTerm(entry.vi) === 'hà nội');
+    assert.equal(kept.length, 1, 'the two rows become one');
+    assert.deepEqual(kept[0].nom, ['𣷭內', '河內'], 'the later row first, as the builders already show them');
+    assert.deepEqual(kept[0].explain, ['capital']);
+
+    fs.writeFileSync(file, twoRows);
+    upsertEntries(root, [{vi: 'hà nội', nom: ['河内']}]);
+    const merged = parseShardCsv(fs.readFileSync(file, 'utf8')).find(entry => normalizeTerm(entry.vi) === 'hà nội');
+    assert.deepEqual(merged.nom, ['𣷭內', '河內', '河内'], 'an additive upsert of the term itself keeps both rows too');
+  } finally { fs.rmSync(root, {recursive: true, force: true}); }
+});

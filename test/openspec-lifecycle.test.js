@@ -279,6 +279,8 @@ test('two eligible changes targeting the same absent capability fail whole-batch
   assert.equal(status, 1);
   assert.match(output, /Refusing to archive: destination conflicts found across the batch/);
   assert.match(output, /openspec\/specs\/shared-capability\/spec\.md \(also targeted by/);
+  assert.match(output, /\(also targeted by openspec\/changes\/first-change\/specs\/shared-capability\/spec\.md\)/,
+    'the earlier delta is named relative to --root, not to this checkout');
   assert.deepEqual(snapshot(root), before,
     'neither active change directory nor any canonical spec is touched when the batch is refused');
 });
@@ -300,10 +302,8 @@ test('an injected failure partway through a batch rolls back every completed ste
   // prove rollback undoes every completed step across the whole batch, not just the one that
   // failed.
   const realRename = fs.renameSync;
-  let renameCalls = 0;
   fs.renameSync = (...args) => {
-    renameCalls += 1;
-    if (renameCalls === 2) {
+    if (args[0] === plans[1].change.dir) {
       throw new Error('injected move failure');
     }
     return realRename(...args);
@@ -330,11 +330,9 @@ test('an EXDEV rename falls back to copy, and a failure in that fallback still r
 
   const realRename = fs.renameSync;
   const realCpSync = fs.cpSync;
-  let renameCalls = 0;
   let cpCalls = 0;
   fs.renameSync = (...args) => {
-    renameCalls += 1;
-    if (renameCalls === 2) {
+    if (args[0] === plans[1].change.dir) {
       const error = new Error('cross-device link');
       error.code = 'EXDEV';
       throw error;
@@ -356,6 +354,36 @@ test('an EXDEV rename falls back to copy, and a failure in that fallback still r
   assert.equal(cpCalls, 1, 'the EXDEV fallback was actually exercised');
   assert.deepEqual(snapshot(root), before,
     'a failure inside the EXDEV copy-then-remove fallback also rolls back the whole batch');
+});
+
+test('a promotion write that fails partway leaves no partial canonical spec behind', (t) => {
+  const root = makeRoot(t);
+  makeChange(root, 'aaa-first-change', {capability: 'aaa-capability'});
+  makeChange(root, 'zzz-second-change', {capability: 'zzz-capability'});
+  const before = snapshot(root);
+  const plans = lifecycle.archivePlan(root, lifecycle.lifecycleReport(root).changes.filter((c) => c.eligible),
+    lifecycle.todayStamp());
+
+  // A full disk: the second change's canonical spec gets half its bytes, then the write throws.
+  const realWrite = fs.writeFileSync;
+  fs.writeFileSync = (file, data, ...rest) => {
+    if (String(file).includes(`${path.sep}zzz-capability${path.sep}`)) {
+      realWrite(file, String(data).slice(0, 20), ...rest);
+      const error = new Error('injected ENOSPC');
+      error.code = 'ENOSPC';
+      throw error;
+    }
+    return realWrite(file, data, ...rest);
+  };
+
+  try {
+    assert.throws(() => lifecycle.runArchive(root, plans, {dryRun: false}), /injected ENOSPC/);
+  } finally {
+    fs.writeFileSync = realWrite;
+  }
+
+  assert.deepEqual(snapshot(root), before,
+    'the half-written spec, and the directory made for it, are rolled back with the rest of the batch');
 });
 
 test('canonical heading checks are anchored and depth-independent', (t) => {

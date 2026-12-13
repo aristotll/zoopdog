@@ -73,6 +73,14 @@ Save, Preview and Confirm handlers of both modals run through `zooGuard`: while 
 pending every action button of that modal is disabled (Cancel is not) and a second submit is
 ignored, so one press cannot send the same write twice. Mirror of `ReaderShared.modal.guard`.
 
+The modals sit in the page's own DOM, so a page script could fill them and press their buttons.
+A write therefore needs the user's own gesture: Confirm acts only on a trusted click
+(`zooUserOnly`), and a form's submit counts only within a second of a trusted click on one of its
+submit buttons or a trusted Enter in it (`zooUserSubmitOnly`; `form.requestSubmit()` and a
+scripted `button.click()` fire a trusted submit, so the submit event's own `isTrusted` proves
+nothing). A page can still change a field's value just before the user presses Save; Preview
+and the diff show what will be written.
+
 There is deliberately no automatic retry. A retry from the same invalidated userscript context
 can send duplicate server work without producing a usable callback, and it cannot safely reload
 or discard a user's unsaved edits. Reloading creates a fresh context under the user's control.
@@ -101,8 +109,8 @@ which hid what lay under it, is never used.
 
 **Hot reload and tolerance:** `?keys=[]` doubles as the version probe: the page polls it every minute and a new `version`
 (any plugin, engine, research note, alias or blacklist edit) drops the answers and asks again, so nothing needs a reload or
-a server restart. Recent answers are cached privately by the userscript manager (up to 1,000 matches; cached snapshots older than 24 hours since the last successful cache write are ignored at startup), not in
-the page's storage. The legacy page cache is removed without reading it. Labels visibly painted on the current page are
+a server restart. Each document keeps its own answers in memory until the version changes or the page closes.
+The userscript removes the legacy page cache without reading it. Labels visibly painted on the current page are
 still visible to the page. Nothing is asked before the server has answered once; a failed first request is retried after
 1.5/3/6/12/24 s (then every minute). Failed batches retry with bounded backoff; replies from an earlier version are ignored;
 results are repainted on DOM changes, every 2.5 s, and when the tab is shown again; the `/search` check is made at paint time;
@@ -196,7 +204,7 @@ there is nothing to hand-sync in this file except the rendering of a new field.
   zoopdog dictionary order and the next click returns to the default ranking (the toggle is the
   server's, not kept here). Replaces the separate `kind=nom` + `/v1/nom/entry` lookups.
 - `POST /v1/web-search/open?q=<term>&from=<this page's URL>` → `{urls: [{id, name, url}], opened}`; the search icon opens one tab per search engine enabled on the server's `/control` page (Google, Bing, DuckDuckGo, Yahoo, Yandex, Baidu, ... and custom `{q}` URLs). **The server opens the tabs through CDP** (`Target.createTarget` with the `browserContextId` of the tab at `from`), so they appear in the same Chrome profile as the page and no popup blocker applies. The userscript calls `window.open` on the finished `urls` only when `opened` is 0 (no debug port / tab not found). `GET /v1/web-search` returns the settings (`{lang, langs, region, regions, enabled, engines, custom}`), `POST /v1/web-search?lang=&region=&engines=a,b&custom=<json>` saves them; Google is one engine and `region` selects its `gl` parameter; `/v1/google-search` is the same pair, kept for older clients. Language is each engine's own parameter (`hl=`, `setlang=`, `kl=`), set on `/control`. Mirror: book-translator `scripts/web_search.py`.
-- Qwen and Tencent Yuanbao receive `#zoopdog_search=<encoded term>` in the finished URL from book-translator. The local popup userscript runs on the destination, inserts the term into the empty chat editor and clicks Send once; it removes the marker before submitting, leaves existing drafts and unmarked tabs alone, and lets the site present any login or age prompts. It also works when search is initiated from the reader, provided this local userscript is installed and enabled on the target site. See book-translator `docs/research/search_engines_explored/README.md`.
+- Qwen and Tencent Yuanbao receive `#zoopdog_search=<encoded term>` in the finished URL from book-translator. The local popup userscript runs on the destination, inserts the term into the empty chat editor and removes the marker; it leaves existing drafts and unmarked tabs alone, and lets the site present any login or age prompts. It clicks Send once only when this userscript's own search button asked the reader for that same term within the last two minutes (`zooNoteAiSearchRequest`, kept in the userscript manager's storage, which pages cannot write): any page can link to a `#zoopdog_search=` URL, and an automatic Send would post that text from the user's signed-in account. A search initiated from the reader's own page fills the prompt for the user to send, provided this local userscript is installed and enabled on the target site; sending those automatically too would need a nonce from book-translator (a protocol change in both repos). See book-translator `docs/research/search_engines_explored/README.md`.
 - **Redraw at most once every 2 s (2026-11-07):** streamed replies arrive many times a second and redrawing on each made the Notes list flicker; `zooWireNotesAll` draws the first reply at once, then at most once per `ZOO_NOTES_ALL_REDRAW_MS` (2000) with the latest rows, and the final rows always replace the list. Mirrors `NOTES_ALL_REDRAW_MS` in book-translator's `shared/suggest.js`.
 - DeepL Notes refresh may include page alternatives and Linguee dictionary glosses in the existing slash-separated answer; the book-translator server obtains these from its authorized DeepL tab after the direct response. If details are unavailable, it retains the primary translation.
 - **One connection for Refresh all (2026-11-07):** `zooFetchNotesAll` reads `GET /v1/suggest/stream?kind=&text=` (NDJSON, a `{entry, rows}` line per finished channel, then `{"done": true}`; book-translator `scripts/reader/notes_stream.py`) with one `GM_xmlhttpRequest` (`onprogress` for live lines, `onload` for the full text). Only if that fails does it use the per-channel requests, capped at 5 (`ZOO_NOTES_ALL_CONCURRENCY`): a browser keeps 6 connections per host and 70 channel requests made a 3 ms reading request wait 27 s.

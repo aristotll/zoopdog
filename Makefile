@@ -11,7 +11,7 @@ TERM ?=
 	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts release-local-repos fetch-dictionary minify-userscripts \
 	rebuild-local-userscripts rebuild-cycle-local-userscripts \
 	rebuild-extension-dict rebuild-extension-vnedict-json import-chunom-standard rebuild-realwords-lexicon nom-annotate nom-popup \
-	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast browser-smoke browser-perf
+	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast quality-metrics browser-smoke browser-perf
 
 help:
 	@echo "make rebuild-nom-userscript"
@@ -37,6 +37,7 @@ help:
 	@echo "make lint              # ESLint bug rules on sources and on the built userscripts (in memory)"
 	@echo "make verify            # tests + syntax-check + type check + lint"
 	@echo "make test-fast         # tests that need no build, straight in the checkout (~15 s; not a substitute for verify)"
+	@echo "make quality-metrics   # code-quality counts Z1-Z6 of docs/2026-12-12-quality-pass-plan.md"
 	@echo "make browser-smoke    # website and built userscripts in real Chromium via Playwright (FIXTURES=1 for offline cases)"
 	@echo "make browser-perf     # load time, long tasks and heap of the built userscripts in real Chromium (not part of verify; ARGS='--runs 5 --json')"
 
@@ -107,13 +108,18 @@ rebuild-realwords-lexicon:
 # Reads the same dictionary sources the userscript builders do (see scripts/nom-inspect.js),
 # so the answer here never drifts from what a rebuilt userscript would actually show -- no
 # rebuild or browser install needed to check one word or sentence.
+# The value is the user's text: it reaches the recipe as an environment variable, raw
+# ($(value ...), so make does not expand a `$` in it), and the shell only ever quotes it.
+# TERM must come from the command line: the environment always has one (the terminal type).
+nom-annotate: export ZD_INSPECT_ARG = $(value TEXT)
 nom-annotate:
-	@test -n "$(TEXT)" || { echo "TEXT is required: make nom-annotate TEXT='...'" >&2; exit 1; }
-	$(NODE) scripts/nom-inspect.js annotate "$(TEXT)"
+	@test -n "$$ZD_INSPECT_ARG" || { echo "TEXT is required: make nom-annotate TEXT='...'" >&2; exit 1; }
+	$(NODE) scripts/nom-inspect.js annotate "$$ZD_INSPECT_ARG"
 
+nom-popup: export ZD_INSPECT_ARG = $(value TERM)
 nom-popup:
-	@test -n "$(TERM)" || { echo "TERM is required: make nom-popup TERM='...'" >&2; exit 1; }
-	$(NODE) scripts/nom-inspect.js popup "$(TERM)"
+	@test "$(origin TERM)" = "command line" && test -n "$$ZD_INSPECT_ARG" || { echo "TERM is required: make nom-popup TERM='...'" >&2; exit 1; }
+	$(NODE) scripts/nom-inspect.js popup "$$ZD_INSPECT_ARG"
 
 # Reporting is the default because a bare run of a check must never leave a dirty worktree.
 # Archiving moves change directories and writes canonical specs, so it is opt-in, and
@@ -149,6 +155,10 @@ lint:
 # copy and no rebuild (scripts/test-fast.js). `make verify` remains the authoritative check.
 test-fast:
 	$(NODE) scripts/test-fast.js
+
+# Code-quality counts tracked by docs/2026-12-12-quality-pass-plan.md; VERBOSE=1 lists each item.
+quality-metrics:
+	$(NODE) scripts/quality-metrics.js $(if $(VERBOSE),--verbose)
 
 # Needs Playwright with Chromium (resolved from the environment, not a dependency of this repo);
 # prints "skipped" without it, REQUIRE=1 makes that a failure. Builds the gitignored runtime

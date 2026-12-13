@@ -2,6 +2,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const {pad2} = require('./text');
+const {atomicWrite} = require('./fsutil');
 
 const runtimeDir = path.resolve(__dirname, '../userscript');
 
@@ -191,8 +193,7 @@ function compareVersions(left, right) {
 }
 
 function versionDatestamp(now = new Date()) {
-  const pad = (/** @type {unknown} */ value) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
+  return `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())}`;
 }
 
 // The build date is the readable stamp; a trailing counter only appears when a date is already
@@ -223,7 +224,8 @@ function writeVersionedUserscript(targetPath, draft, now = new Date()) {
     : previousVersion;
 
   // `version` is non-null: either freshly stamped, or the previous file's own version when unchanged.
-  fs.writeFileSync(targetPath, setUserscriptVersion(draft, /** @type {string} */ (version)), 'utf8');
+  // Atomic, so a userscript manager watching the file never reads a half-written script.
+  atomicWrite(targetPath, setUserscriptVersion(draft, /** @type {string} */ (version)));
   return {version, changed};
 }
 
@@ -248,7 +250,6 @@ function readLocalSiteRules(script, local, env = process.env) {
 }
 
 module.exports = {
-  runtimeDir,
   readLocalSiteRules,
   readRuntime,
   renderRuntime,

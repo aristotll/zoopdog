@@ -38,14 +38,14 @@ module.exports = [
     'js/popupdict.js': [
       'Dexie', 'Pace', 'Highlighter', 'ResultFrame', 'zdBrowserRuntime', 'zdDictionaryRuntime',
       // zd-words.js
-      'mouseInRects', 'generateCandidates', 'getWordAndContext'
+      'mouseInRects', 'generateCandidates', 'getWordAndContext', 'zdMostWords'
     ],
     'js/zd-pron.js': [
       'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'zdBrowserRuntime'
     ],
     'zd-extension/js/frame.js': ['Handlebars', 'zdPopupProtocol', 'pronunciationGuide', 'drawTonesAndGradients'],
-    'zd-extension/js/highlighter.js': ['zdContainerBoundary', 'zdIsWordChar', 'zdNextTextNode'], // zd-words.js
-    'zd-extension/js/showframe.js': ['chrome', 'zdPopupProtocol'],
+    'zd-extension/js/highlighter.js': ['zdWordSpans'], // zd-words.js
+    'zd-extension/js/showframe.js': ['zdPopupProtocol'],
     'zd-extension/js/zd-pron-core.js': [
       'dialects', 'vowelTable', 'toneTable', 'toneCodes', 'tones', 'rimesToIPA', 'initialsToIPA', 'numbers',
       'TENS_WORD', 'zoopdogSymbols', 'wordUnitsRegex', 'allPossibleRealWords'

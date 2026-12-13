@@ -23,6 +23,20 @@
   // off a redirect link); what counts as explored stays on the server. `own`: the engine's own hosts, never a key.
   // `block` null = no stable wrapper (hashed class names): the link itself is painted. Yandex and Sogou show a bot check
   // to a profile that never passed it and Kagi needs a login: a profile that did both is read like the others.
+  /**
+   * @typedef {object} ZooSearchEngine
+   * @property {string} id
+   * @property {RegExp} host
+   * @property {RegExp} path
+   * @property {RegExp} own
+   * @property {string} scope
+   * @property {string | null} block
+   * @property {string} [target]
+   * @property {boolean} [shown]
+   * @property {string} [linkTarget]
+   * @property {boolean} [generic]
+   */
+  /** @type {ZooSearchEngine[]} */
   var ZOO_SEARCH_ENGINES = [
     {id: 'google', host: /(^|\.)google\.[a-z.]+$/, path: /^\/search$/, own: /(^|\.)(google\.[a-z.]+|gstatic\.com)$/,
       scope: '#search a[href], #rso a[href], [role="main"] a[href], #main a[href]', block: 'div.g, div.MjjYud, div[data-hveid], li'},
@@ -60,7 +74,7 @@
   ];
   // Additional search and answer pages: keep the match local to known hosts and paths.
   // Generic layouts paint citations individually; exclude navigation/footer links in zooAnchorKeys.
-  [
+  /** @type {Array<[string, string, RegExp]>} */ ([
     ['daum', 'search.daum.net', /^\/(search|nate)/], ['nate', 'search.nate.com', /^\/search/],
     ['toutiao', 'so.toutiao.com', /^\/search/], ['coccoc', 'coccoc.com', /^\/search/],
     ['onet', 'szukaj.onet.pl', /^\/wyniki/], ['mojeek', 'www.mojeek.com', /^\/search/],
@@ -86,9 +100,10 @@
     ['baidu-ai', 'chat.baidu.com', /^\/search/], ['wenxin', 'wenxin.baidu.com', /^\/search/],
     ['zhida', 'zhida.zhihu.com', /^\//], ['deepseek', 'chat.deepseek.com', /^\//],
     ['qwen', 'chat.qwen.ai', /^\//], ['yuanbao', 'yuanbao.tencent.com', /^\/chat/]
-  ].forEach(function(row) {
+  ]).forEach(function(row) {
     var host = row[1].replace(/^www\./, '');
     var escaped = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    /** @type {Record<string, RegExp>} */
     var related = {'so360-ai': /(^|\.)(so\.com|360\.cn|360\.com)$/,
       'bing-ai': /(^|\.)(bing\.com|microsoft\.com)$/,
       'brave-ai': /(^|\.)brave\.com$/, 'baidu-ai': /(^|\.)baidu\.com$/,
@@ -104,6 +119,7 @@
   var ZOO_BING_COPILOT_FRAME = {id: 'bing-copilot-frame', own: /(^|\.)(bing\.com|microsoft\.com)$/,
     scope: 'a[href]', block: null, generic: true};
 
+  /** @param {{hostname: string, pathname: string, search?: string}} loc */
   function zooSearchEngineFor(loc) {
     if (/(^|\.)bing\.com$/.test(loc.hostname) && loc.pathname === '/search' &&
         /(?:^|[?&])cpltsrchif=1(?:&|$)/.test(loc.search || '')) return ZOO_BING_COPILOT_FRAME;
@@ -114,12 +130,14 @@
     return null;
   }
 
+  /** @param {{hostname: string, pathname: string, search?: string}} loc */
   function zooIsSearchPage(loc) {
     var engine = zooSearchEngineFor(loc);
     return !!engine && engine === ZOO_ENGINE;
   }
 
   // Bing's result links are bing.com/ck/a?...&u=a1<base64url of the target>: decode the target.
+  /** @param {URL} url */
   function zooBingTarget(url) {
     var u = url.searchParams.get('u') || '';
     if (url.pathname !== '/ck/a' || u.indexOf('a1') !== 0) return '';

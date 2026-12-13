@@ -15,7 +15,7 @@ const {execFileSync} = require('node:child_process');
 const repoPaths = require('./lib/paths');
 const {METADATA_SCHEMA_VERSION} = require('./build-extension-vnedict-json');
 const {createReleaseManifest, verifyReleaseManifest, releaseManifestOptions, assertReleaseInputsUnchanged} = require('./lib/release-manifest');
-const {atomicWrite} = require('./lib/fsutil');
+const {atomicWrite, writeExclusive} = require('./lib/fsutil');
 const {withPublishLock} = require('./lib/release-lock');
 const {readUserscriptVersion, setUserscriptVersion, compareVersions, nextUserscriptVersion, versionDatestamp} = require('./lib/userscript');
 
@@ -30,6 +30,7 @@ const OPTIONAL_DATA_KEYS = ['chunomStandard'];
 // latest release, so every release must carry the current file.
 const REQUIRED_DATA_KEYS = ['dictionary'];
 
+/** @param {unknown} version */
 function assertVersion(version) {
   if (typeof version !== 'string' || !/^\d+(?:\.\d+)*$/.test(version) || version.length > 128 ||
       version.split('.').some(segment => !Number.isSafeInteger(Number(segment)))) {
@@ -37,6 +38,12 @@ function assertVersion(version) {
   }
 }
 
+/** @typedef {import('./lib/release-lock').GitHubApi} GitHubApi */
+/** @typedef {import('./lib/release-lock').PublishLock} PublishLock */
+/** @typedef {import('./lib/release-manifest').ReleaseManifest} ReleaseManifest */
+/** @typedef {(args: string[]) => string} ReleaseCli */
+
+/** @param {string} version */
 function releaseTag(version) {
   assertVersion(version);
   // Canonicalize as compareVersions does: leading and trailing zeros cannot reserve
@@ -46,6 +53,7 @@ function releaseTag(version) {
   return `userscripts-v${segments.join('.')}`;
 }
 
+/** @param {string} source @returns {string} the header's one @version */
 function validateUserscriptHeader(source) {
   const header = /^\/\/ ==UserScript==\r?\n([\s\S]*?)^\/\/ ==\/UserScript==\r?$/m.exec(source);
   if (!header || header.index !== 0) throw new Error('Missing or invalid userscript metadata header');
@@ -55,6 +63,7 @@ function validateUserscriptHeader(source) {
   return versions[0][1];
 }
 
+/** @param {string[]} publishedVersions @param {string} date @param {string} [requested] */
 function chooseReleaseVersion(publishedVersions, date, requested) {
   if (!publishedVersions.length) throw new Error('Published userscript versions are required');
   publishedVersions.forEach(assertVersion);
@@ -68,6 +77,10 @@ function chooseReleaseVersion(publishedVersions, date, requested) {
   return version;
 }
 
+/**
+ * @template {{source: string}} A
+ * @param {A[]} assets @param {string} version @returns {A[]}
+ */
 function stampReleaseAssets(assets, version) {
   assertVersion(version);
   return assets.map(asset => {
@@ -78,11 +91,12 @@ function stampReleaseAssets(assets, version) {
   });
 }
 
+/** @param {string[]} names @param {(args: string[]) => string} gh */
 function readPublishedRelease(names, gh) {
   const {tagName: tag, assets} = JSON.parse(gh(['view', '--json', 'tagName,assets']));
   if (!tag || typeof tag !== 'string') throw new Error('Cannot determine the latest published release');
   // A script added since the last release has no published asset yet: it is new, not an error.
-  const published = Array.isArray(assets) ? new Set(assets.map(asset => asset.name)) : null;
+  const published = Array.isArray(assets) ? new Set(assets.map((/** @type {{name: string}} */ asset) => asset.name)) : null;
   const versions = names.filter(name => !published || published.has(name)).map(name => {
     const contents = gh(['download', tag, '--pattern', name, '--output', '-']);
     const version = validateUserscriptHeader(contents);
@@ -93,15 +107,16 @@ function readPublishedRelease(names, gh) {
   return {tag, versions};
 }
 
+/** @param {string | Buffer} bytes @param {string | Buffer} metadataBytes */
 function validateDictionaryPair(bytes, metadataBytes) {
-  const metadata = JSON.parse(metadataBytes);
+  const metadata = JSON.parse(String(metadataBytes));
   if (metadata.schemaVersion !== METADATA_SCHEMA_VERSION) throw new Error('Invalid dictionary metadata schema');
   const revision = crypto.createHash('sha256').update(bytes).digest('hex');
   if (metadata.revision !== revision) throw new Error('Dictionary revision does not match metadata');
   if (metadata.payload !== undefined && metadata.payload !== `vnedict.${revision}.json`) {
     throw new Error('Invalid revision-specific dictionary payload');
   }
-  const entries = JSON.parse(bytes);
+  const entries = JSON.parse(String(bytes));
   if (!Array.isArray(entries) || metadata.entryCount !== entries.length) {
     throw new Error('Dictionary entry count does not match metadata');
   }
@@ -110,6 +125,11 @@ function validateDictionaryPair(bytes, metadataBytes) {
 
 // Keep the exact verified bytes private to this publisher. Another process in the same
 // checkout may rebuild dist/ while gh is uploading the draft.
+/**
+ * @template T
+ * @param {string} root @param {ReleaseManifest} manifest @param {string} version
+ * @param {(files: string[]) => T} publish
+ */
 function withStagedAssets(root, manifest, version, publish) {
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-release-'));
   try {
@@ -124,11 +144,11 @@ function withStagedAssets(root, manifest, version, publish) {
         throw new Error(`Release asset has a different version: ${relative}`);
       }
       const file = path.join(stage, path.basename(relative));
-      fs.writeFileSync(file, source, {flag: 'wx'});
+      writeExclusive(file, source);
       files.push(file);
     }
     const manifestFile = path.join(stage, 'zoopdog-release-manifest.json');
-    fs.writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`, {flag: 'wx'});
+    writeExclusive(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
     return publish([...files, manifestFile]);
   } finally {
     fs.rmSync(stage, {recursive: true, force: true});
@@ -138,6 +158,10 @@ function withStagedAssets(root, manifest, version, publish) {
 // A read-then-push of the ref is not an exclusive reservation: a second push of
 // the same tag/SHA can succeed as "up-to-date". The Create Ref API refuses any
 // existing ref, even when it points at exactly the same commit.
+/**
+ * @param {{repo: string, version: string, commit: string, files: string[], notes: string,
+ * previousTag: string, api: GitHubApi, gh: ReleaseCli, checkAssets: () => void, lock: PublishLock}} options
+ */
 function publishRelease({repo, version, commit, files, notes, previousTag, api, gh, checkAssets, lock}) {
   if (!/^[a-f0-9]{40}$/u.test(commit)) throw new Error('Release manifest lacks a full commit SHA');
   const tag = releaseTag(version);
@@ -182,6 +206,7 @@ function publishRelease({repo, version, commit, files, notes, previousTag, api, 
   return tag;
 }
 
+/** @param {string} remoteUrl */
 function githubOriginRepository(remoteUrl) {
   let match = /^(?:https:\/\/|ssh:\/\/git@)github\.com\/([^/]+)\/([^/]+)\/?$/iu.exec(remoteUrl);
   if (!match) match = /^git@github\.com:([^/]+)\/([^/]+)$/iu.exec(remoteUrl);
@@ -193,22 +218,15 @@ function githubOriginRepository(remoteUrl) {
   return match[1] + '/' + repo;
 }
 
+/** @param {string} root */
 function assertCleanReleaseCheckout(root) {
   const changes = execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'], {cwd: root, encoding: 'utf8'});
   if (changes.trim()) throw new Error('Commit or remove working-tree changes before publishing a release');
 }
 
-function main(argv = process.argv.slice(2)) {
-  const dryRun = argv.includes('--dry-run');
-  if (!dryRun) assertCleanReleaseCheckout(repoPaths.rootDir);
-  // Keep the tag lookup and release creation in the same repository.
-  const repo = dryRun ? '' : githubOriginRepository(execFileSync('git',
-    ['remote', 'get-url', 'origin'], {cwd: repoPaths.rootDir, encoding: 'utf8'}).trim());
-  const target = repo ? ['--repo', 'github.com/' + repo] : [];
-  const gh = args => execFileSync('gh', ['release', ...args, ...target], {
-    encoding: 'utf8', cwd: repoPaths.rootDir, maxBuffer: 50 * 1024 * 1024
-  });
-  const assets = KEYS.map((key) => {
+// The built userscripts in dist/, each with the @version it was built with.
+function collectUserscriptAssets() {
+  return KEYS.map((key) => {
     const file = repoPaths.distPath(key);
     if (!fs.existsSync(file)) {
       throw new Error(`Missing ${file}: run \`make rebuild-userscripts\` first`);
@@ -216,7 +234,12 @@ function main(argv = process.argv.slice(2)) {
     const version = readUserscriptVersion(fs.readFileSync(file, 'utf8'));
     return {file, version, bytes: fs.statSync(file).size};
   });
+}
 
+// The runtime dictionary pair, its revision-addressed payload when the metadata names one, and
+// the optional data files present in this checkout. The pair must agree before anything ships.
+/** @returns {{file: string, bytes: number}[]} */
+function collectDictionaryAssets() {
   const dictionaryAssets = DICTIONARY_KEYS.map((key) => {
     const file = repoPaths.absolute[key];
     if (!fs.existsSync(file)) {
@@ -251,6 +274,22 @@ function main(argv = process.argv.slice(2)) {
       console.warn(`Warning: ${file} is missing: this release ships no chunom.org data (run import-chunom-standard.js first if the userscripts should carry it)`);
     }
   });
+  return dictionaryAssets;
+}
+
+function main(argv = process.argv.slice(2)) {
+  const dryRun = argv.includes('--dry-run');
+  if (!dryRun) assertCleanReleaseCheckout(repoPaths.rootDir);
+  // Keep the tag lookup and release creation in the same repository.
+  const repo = dryRun ? '' : githubOriginRepository(execFileSync('git',
+    ['remote', 'get-url', 'origin'], {cwd: repoPaths.rootDir, encoding: 'utf8'}).trim());
+  const target = repo ? ['--repo', 'github.com/' + repo] : [];
+  /** @type {ReleaseCli} */
+  const gh = args => execFileSync('gh', ['release', ...args, ...target], {
+    encoding: 'utf8', cwd: repoPaths.rootDir, maxBuffer: 50 * 1024 * 1024
+  });
+  const assets = collectUserscriptAssets();
+  const dictionaryAssets = collectDictionaryAssets();
 
   const snapshotFile = path.join(repoPaths.rootDir, 'dist', 'zoopdog-release-inputs.json');
   if (!fs.existsSync(snapshotFile)) throw new Error('Missing release input snapshot; run make release-userscripts');
@@ -258,14 +297,21 @@ function main(argv = process.argv.slice(2)) {
   const inputPlan = createReleaseManifest(releaseManifestOptions(repoPaths.rootDir));
   assertReleaseInputsUnchanged(inputSnapshot, inputPlan);
 
+  /** @type {GitHubApi} */
   const api = (args, input) => execFileSync('gh', ['api', '--hostname', 'github.com', ...args],
     {cwd: repoPaths.rootDir, encoding: 'utf8', input});
+  /** @param {PublishLock} [lock] */
   const prepare = lock => finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnapshot});
   if (dryRun) return prepare();
   const tag = withPublishLock({repo, commit: inputPlan.commit, api}, prepare);
   console.log(`Published release ${tag}`);
 }
 
+/**
+ * @param {{repo: string, assets: ReturnType<typeof collectUserscriptAssets>,
+ * dictionaryAssets: ReturnType<typeof collectDictionaryAssets>, gh: ReleaseCli,
+ * api: GitHubApi, lock?: PublishLock, inputSnapshot: ReleaseManifest}} options
+ */
 function finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnapshot}) {
   // Real publication holds the repo lock from this first read through promotion.
   // The latest published assets, not existing local builds, are the version authority.
@@ -273,12 +319,12 @@ function finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnap
   const version = chooseReleaseVersion(published.versions, versionDatestamp(), process.env.RELEASE_VERSION);
   const stamped = stampReleaseAssets(assets.map(asset => ({...asset, source: fs.readFileSync(asset.file, 'utf8')})), version);
   stamped.forEach(asset => {
-    fs.writeFileSync(asset.file, asset.source);
+    atomicWrite(asset.file, asset.source);
     asset.version = version;
     asset.bytes = Buffer.byteLength(asset.source);
   });
 
-  const releaseAssets = stamped.concat(dictionaryAssets);
+  const releaseAssets = /** @type {{file: string}[]} */ (stamped).concat(dictionaryAssets);
   const assetNames = releaseAssets.map(asset => path.relative(repoPaths.rootDir, asset.file).split(path.sep).join('/'));
   const manifest = createReleaseManifest(releaseManifestOptions(repoPaths.rootDir, assetNames));
   assertReleaseInputsUnchanged(inputSnapshot, manifest);
@@ -316,7 +362,8 @@ module.exports = {releaseTag, publishRelease, withStagedAssets, githubOriginRepo
 if (require.main === module) {
   try {
     main();
-  } catch (error) {
+  } catch (caught) {
+    const error = /** @type {NodeJS.ErrnoException} */ (caught);
     console.error(error.code === 'ENOENT' ? 'The GitHub CLI (`gh`) is not installed: brew install gh' : error.message);
     process.exit(1);
   }

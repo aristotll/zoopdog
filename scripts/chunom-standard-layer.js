@@ -12,8 +12,17 @@ const {cleanText, normalizeTerm, exactKey, toneShiftVariant} = require('./lib/te
 const {mergeNomFormsIntoEntries} = require('./lib/nom-merge');
 const {readUserNomOrder} = require('./user-nom-order');
 
+/** @typedef {import('./user-nom-order').NomOrderEntry} NomOrderEntry */
+/** @typedef {import('./lib/nom-merge').NomEntry} NomEntry */
+/**
+ * chunom_standard.json: term -> Nom forms; reading -> its standard character(s); term -> English glosses.
+ * @typedef {{entries: Record<string, string[]>, standard?: Record<string, string[]>, meanings?: Record<string, string[]>}} ChunomPayload
+ */
+
 // `entries` is required, `standard` and `meanings` optional; every value of each is an array of strings. Hand-written (no schema library).
+/** @param {any} payload @param {string} sourcePath @returns {asserts payload is ChunomPayload} */
 function validateChunomPayload(payload, sourcePath) {
+  /** @param {string} field @param {string} [key] @returns {never} */
   const fail = (field, key) => {
     const where = key === undefined ? `\`${field}\`` : `\`${field}["${key}"]\``;
     throw new Error(`${sourcePath}: chunom payload ${where} must be ${key === undefined ? 'an object' : 'an array of strings'} (re-run \`make import-chunom-standard\`)`);
@@ -38,6 +47,7 @@ function validateChunomPayload(payload, sourcePath) {
 }
 
 // The payload, or null when the file is absent (a checkout that never imported it builds exactly as before). A malformed file throws.
+/** @param {string | undefined} sourcePath @returns {ChunomPayload | null} */
 function readChunomStandard(sourcePath) {
   if (!sourcePath || !fs.existsSync(sourcePath)) {
     return null;
@@ -50,6 +60,7 @@ function readChunomStandard(sourcePath) {
 // Folds the payload into the dictionary entries (an array of {vn, en: [{def, pos}]}), in place, with the one shared rule
 // (scripts/lib/nom-merge.js). A term the dictionary has gets the Nom forms it lacks, behind its own (and no meaning of ours: it has
 // them); a new term gets its Nom forms and the list's English glosses.
+/** @param {NomEntry[]} dictionary @param {ChunomPayload | null} payload */
 function mergeChunomIntoEntries(dictionary, payload) {
   if (!payload) {
     return;
@@ -61,6 +72,7 @@ function mergeChunomIntoEntries(dictionary, payload) {
 
 // Order rows (the shape `parseUserNomOrder` returns) putting the standard character of each reading first, for the readings the user
 // has not spoken for: `excludedKeys` are the normalized terms of the user's entries and casefolded order rows, which keep the last word.
+/** @param {ChunomPayload | null} payload @param {Set<string>} [excludedKeys] @returns {NomOrderEntry[]} */
 function chunomOrderRows(payload, excludedKeys = new Set()) {
   if (!payload || !payload.standard) {
     return [];
@@ -68,7 +80,7 @@ function chunomOrderRows(payload, excludedKeys = new Set()) {
   // chunom writes the mark on the last vowel ("hoả"); the dictionaries spell it either way, so a reading also speaks for its other spelling.
   return Object.entries(payload.standard)
     .flatMap(([vi, nom]) => [vi, toneShiftVariant(vi)].filter(Boolean).map((term) => ({vi: term, nom})))
-    .map(({vi, nom}) => ({vi, key: normalizeTerm(vi), exact: exactKey(vi), nom: nom.map(cleanText).filter(Boolean), caseSensitive: false}))
+    .map(({vi, nom}) => ({vi, key: normalizeTerm(vi), exact: exactKey(vi), nom: nom.map((value) => cleanText(value)).filter(Boolean), caseSensitive: false}))
     .filter((row) => row.nom.length && !excludedKeys.has(row.key));
 }
 
@@ -77,6 +89,10 @@ function chunomOrderRows(payload, excludedKeys = new Set()) {
 // is left out for any term the user has an entry (`userEntries`) or a casefolded order row for, and the user's rows come after, the last
 // row of a term winning in `buildNomOrderIndex`. A `caseSensitive` row speaks only for its exact spelling (`buildCaseSensitiveNomMap`),
 // so it does not take the casefolded word away from chunom. `payload` is the one read of `chunom_standard.json` (null: absent).
+/**
+ * @param {string | undefined} userSourcePath @param {{key: string}[]} [userEntries] @param {ChunomPayload | null} [payload]
+ * @returns {{userRows: NomOrderEntry[], chunomRows: NomOrderEntry[]}}
+ */
 function readNomOrderRows(userSourcePath, userEntries = [], payload = null) {
   const userRows = readUserNomOrder(userSourcePath);
   const spoken = new Set([
@@ -87,6 +103,7 @@ function readNomOrderRows(userSourcePath, userEntries = [], payload = null) {
 }
 
 // The rows every builder applies: chunom's first, then the user's (see `readNomOrderRows`).
+/** @param {string | undefined} userSourcePath @param {{key: string}[]} [userEntries] @param {ChunomPayload | null} [payload] */
 function readNomOrder(userSourcePath, userEntries = [], payload = null) {
   const {userRows, chunomRows} = readNomOrderRows(userSourcePath, userEntries, payload);
   return [...chunomRows, ...userRows];
@@ -97,12 +114,13 @@ function readNomOrder(userSourcePath, userEntries = [], payload = null) {
 //   userOrderRows    the user's own rows (what a builder reports as the user's order)
 //   chunomOrderRows  chunom's standard-character rows, minus the terms the user spoke for
 //   orderRows        [...chunomOrderRows, ...userOrderRows]: what to apply, the user's rows last so they win
+/** @param {{chunomPath?: string, orderPath?: string, userEntries?: {key: string}[]}} paths */
 function loadChunomLayer({chunomPath, orderPath, userEntries = []}) {
   const payload = readChunomStandard(chunomPath);
   const {userRows, chunomRows} = readNomOrderRows(orderPath, userEntries, payload);
   return {
     payload,
-    fold: (entries) => mergeChunomIntoEntries(entries, payload),
+    fold: (/** @type {NomEntry[]} */ entries) => mergeChunomIntoEntries(entries, payload),
     userOrderRows: userRows,
     chunomOrderRows: chunomRows,
     orderRows: [...chunomRows, ...userRows]

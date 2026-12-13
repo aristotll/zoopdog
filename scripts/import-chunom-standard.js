@@ -20,10 +20,11 @@ const MIN_ROWS = 3000;
 const TIMEOUT_MS = 30000;
 const MAX_REDIRECTS = 5;
 
+/** @param {string} url @param {number} [redirects] @returns {Promise<string>} */
 function fetchText(url, redirects = MAX_REDIRECTS) {
   return new Promise((resolve, reject) => {
     const request = https.get(url, {headers: {'Accept-Encoding': 'identity'}, timeout: TIMEOUT_MS}, (response) => {
-      const {statusCode, headers} = response;
+      const {statusCode = 0, headers} = response;
       if (statusCode >= 300 && statusCode < 400 && headers.location && redirects > 0) {
         response.resume();
         resolve(fetchText(new URL(headers.location, url).href, redirects - 1));
@@ -34,6 +35,7 @@ function fetchText(url, redirects = MAX_REDIRECTS) {
         response.resume();
         return;
       }
+      /** @type {Buffer[]} */
       const chunks = [];
       response.on('data', (chunk) => chunks.push(chunk));
       response.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));

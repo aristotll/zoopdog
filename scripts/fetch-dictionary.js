@@ -11,7 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {execFileSync} = require('node:child_process');
-const {atomicWrite} = require('./lib/fsutil');
+const {atomicWrite, writeExclusive} = require('./lib/fsutil');
 const {withDictionarySourceLock, reportDictionarySourceError} = require('./lib/dictionary-source-lock');
 const repoPaths = require('./lib/paths');
 
@@ -44,7 +44,7 @@ function createDictionary(target, bytes) {
   const staged = fs.mkdtempSync(path.join(parent, '.zoopdog-dictionary-'));
   try {
     const file = path.join(staged, ASSET);
-    fs.writeFileSync(file, bytes);
+    writeExclusive(file, bytes);
     try {
       fs.linkSync(file, target);
       return true;

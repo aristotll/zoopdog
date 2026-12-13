@@ -100,6 +100,13 @@ test('extract removes the repeated headword before collecting candidates', () =>
   assert.deepEqual(extract.extractCandidates('no cjk here', 'quản lý'), []);
 });
 
+test('extract strips only the matched headword, even when the key had a whitespace run', () => {
+  // stripHtml and normalizeMdxTerm both collapse '  ' to ' ', so the prefix the text matched is
+  // shorter than the raw key; cutting key.length characters ate the first CJK character.
+  assert.deepEqual(extract.extractCandidates('quản lý管理', 'quản  lý'), ['管理']);
+  assert.deepEqual(extract.extractCandidates('Quản\tlý 管理', 'quản\tlý'), ['管理']);
+});
+
 test('extract requires at least two characters in a normalized key', () => {
   const entries = {};
   extract.addEntry(entries, 'y', ['醫']);

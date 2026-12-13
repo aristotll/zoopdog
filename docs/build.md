@@ -36,6 +36,11 @@ direct command below is useful during development, but may use or refresh shared
 node --test test/*.test.js
 ```
 
+`make quality-metrics` (`scripts/quality-metrics.js`, `VERBOSE=1` to list each item) prints the
+code-quality counts Z1-Z6 of the quality-pass plan
+([2026-12-12-quality-pass-plan.md](2026-12-12-quality-pass-plan.md)); pass it the root of an
+exported older revision to measure that one.
+
 ## Fast tests and browser smoke
 
 ```sh
@@ -49,7 +54,9 @@ A file is left out when it uses the `ensure-built` / `real-build-copy` helpers o
 userscript or the built runtime dictionary from `scripts/lib/paths.js`; the skipped files are
 listed when it finishes. It is a development shortcut and does not replace `make verify`, which
 still builds from a clean snapshot and also minifies and checks the generated pages. It was
-checked against a checkout with no build output at all (a copy of the tracked files).
+checked against a checkout with no build output at all (a copy of the tracked files). Like `make verify`, it
+uses a temporary book-translator loanword fixture when `BOOK_TRANSLATOR_DIR` is unset, so it passes
+without a sibling `../book-translator` checkout.
 
 `make browser-smoke` (`scripts/browser-smoke.js`) serves the website on a local port and exercises
 the built userscripts in real Chromium via Playwright. The full test builds the gitignored runtime
@@ -362,7 +369,8 @@ Userscript changes:
 
 ## CJK Ruby userscript (Jyutping + katakana)
 
-`scripts/userscript/cjk-ruby.runtime.js` is the source; `make rebuild-cjk-ruby-userscript` writes
+`scripts/userscript/cjk-ruby.runtime.js` is the source, with the `cjk-ruby-*.js` fragments it inlines
+(`docs/runtime-boundaries.md`); `make rebuild-cjk-ruby-userscript` writes
 `zoopdog-cjk-ruby.user.js` (release, minified into `dist/`) and the gitignored
 `zoopdog-cjk-ruby-local.user.js` (`… (Local)`, `file://` update URL). It replaces the separate Inject
 Jyutping and Katakana Terminator scripts, which fought over the same text: one DOM pass, one `<ruby>`

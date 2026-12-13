@@ -308,7 +308,7 @@ function displayOf(el) {
 // Options beyond the page itself: `clockStep` gives the runtime a fake performance.now() that moves that
 // many milliseconds per read (the default 0 freezes it, so a scan never runs out of time), and `toggle` makes the
 // frame the top window with a <html> element so the toggle button exists (dom.button).
-function runRuntime(nomMap, caseSensitiveNomMap = {}, {challengeMarkup = false, hostname = 'example.test', prototypeArrayFrom = false, parseCalls = null, clockStep = 0, toggle = false} = {}) {
+function runRuntime(nomMap, caseSensitiveNomMap = {}, {challengeMarkup = false, hostname = 'example.test', prototypeArrayFrom = false, parseCalls = null, clockStep = 0, toggle = false, localSiteRules = []} = {}) {
   const dom = createDom();
   dom.flags.challengeMarkup = challengeMarkup;
   const source = renderRuntime(readRuntime('nom-ruby.runtime.js'), {
@@ -319,7 +319,7 @@ function runRuntime(nomMap, caseSensitiveNomMap = {}, {challengeMarkup = false, 
     '__ZOOPDOG_NOM_SCAN__': readRuntime('nom-ruby-scan.js'),
     '__ZOOPDOG_NOM_ANNOTATE__': readRuntime('nom-ruby-annotate.js'),
     '__ZOOPDOG_NOM_LIFECYCLE__': readRuntime('nom-ruby-lifecycle.js'),
-    '__ZOOPDOG_LOCAL_SITE_RULES__': '[]',
+    '__ZOOPDOG_LOCAL_SITE_RULES__': JSON.stringify(localSiteRules),
     '{"__ZOOPDOG_NOM_MAP__": true}': JSON.stringify(JSON.stringify(nomMap)),
     '{"__ZOOPDOG_CASE_SENSITIVE_NOM_MAP__": true}': JSON.stringify(JSON.stringify(caseSensitiveNomMap)),
     '__ZOOPDOG_ENTRY_COUNT__': Object.keys(nomMap).length,
@@ -956,6 +956,24 @@ test('on an overlay site the page text is left exactly as it is', () => {
   assert.deepEqual(rubyAnnotations(p), [], 'no <ruby> is inserted in overlay mode');
   assert.equal(p.childNodes.length, 1, 'the text node is not split');
   assert.equal(text.nodeValue, 'foo bạn bar');
+});
+
+// The rules a watched shadow root receives: the ruby CSS with the site fixes appended.
+function shadowRootCss(dom) {
+  const host = dom.document.createElement('app-video-captions');
+  dom.body.appendChild(host);
+  const shadow = host.attachShadow({mode: 'open'});
+  shadow.appendChild(dom.document.createElement('span'));
+  dom.tick();
+  return shadow.childNodes.filter((node) => node.tagName === 'STYLE').map((node) => node.textContent).join('\n');
+}
+
+test('a local site rule for a host with a built-in fix extends that fix instead of being hidden', () => {
+  const dom = runRuntime(NOM_MAP, {}, {hostname: 'www.reddit.com',
+    localSiteRules: [{host: '(^|\\.)reddit\\.com$', css: '.zd-local-rule { color: red; }'}]});
+  const css = shadowRootCss(dom);
+  assert.match(css, /display: ruby !important/, 'the built-in reddit fix still applies');
+  assert.match(css, /\.zd-local-rule/, 'the local rule for the same host applies too');
 });
 
 test('rewriting a later segment retires the entire cross-node annotation', () => {

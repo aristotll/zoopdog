@@ -24,6 +24,7 @@ const modalGeometry = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'use
 const entryDiff = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-entry-diff.js'), 'utf8');
 const modalGuard = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-modal-guard.js'), 'utf8');
 const exploredTools = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-explored-tools.js'), 'utf8');
+const aiSearch = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-ai-search.js'), 'utf8');
 
 function element() {
   const listeners = {};
@@ -39,7 +40,11 @@ function element() {
     disabled: false,
     checked: false,
     addEventListener(type, listener) { (listeners[type] || (listeners[type] = [])).push(listener); },
-    dispatch(type) { (listeners[type] || []).forEach((listener) => listener({preventDefault() {}, stopPropagation() {}})); },
+    dispatch(type, init = {}) {
+      const event = {type, preventDefault() { event.defaultPrevented = true; }, stopPropagation() {}, ...init};
+      (listeners[type] || []).forEach((listener) => listener(event));
+      return event;
+    },
     appendChild(child) { this.children.push(child); },
     querySelector() { return null; },
     get childElementCount() { return this.children.length; }
@@ -49,6 +54,12 @@ function element() {
     set(value) { textContent = String(value); node.children.length = 0; }
   });
   return node;
+}
+
+// What the browser fires when the user presses Enter in a form: a trusted keydown, then the submit.
+function userSubmit(form) {
+  form.dispatch('keydown', {isTrusted: true, key: 'Enter'});
+  return form.dispatch('submit');
 }
 
 function createHarness(request) {
@@ -70,7 +81,7 @@ function createHarness(request) {
     GM_xmlhttpRequest: request,
     escapeHtml(value) { return String(value); }
   });
-  vm.runInContext(transport + '\n' + selectionTools + '\n' + modalGeometry + '\n' + entryDiff + '\n' + modalGuard + '\n' + exploredTools + '\n' + runtime, context, {filename: runtimePath});
+  vm.runInContext(transport + '\n' + selectionTools + '\n' + modalGeometry + '\n' + entryDiff + '\n' + modalGuard + '\n' + exploredTools + '\n' + aiSearch + '\n' + runtime, context, {filename: runtimePath});
   return {context, elements, add(id) { const node = element(); elements.set(id, node); return node; }};
 }
 
@@ -629,6 +640,27 @@ test('explored highlight ignores prior-tab cache, retries failures and paints on
   assert.equal(oldRemoved, true);
 });
 
+test('explored highlight clears legacy page data and keeps fresh answers only in this document', async () => {
+  const page = {zooExploredMatches: JSON.stringify({version: 'v1', matches: {'vdict.com': {color: '#eadcff', label: 'x'}}})};
+  const manager = {};
+  const harness = createHarness((options) => {
+    const keys = JSON.parse(new URL(options.url).searchParams.get('keys'));
+    options.onload({status: 200, responseText: JSON.stringify({version: 'v1',
+      matches: keys.includes('lifestyle.zingnews.vn') ? {'lifestyle.zingnews.vn': {color: '#c8f7c5', label: 'y'}} : {}})});
+  });
+  harness.context.localStorage = {getItem: (k) => (k in page ? page[k] : null), setItem: (k, v) => { page[k] = v; },
+    removeItem: (k) => { delete page[k]; }};
+  harness.context.GM_getValue = (k, fallback) => (k in manager ? manager[k] : fallback);
+  harness.context.GM_setValue = (k, v) => { manager[k] = v; };
+  const hit = googleResult('https://lifestyle.zingnews.vn/a.html');
+  const doc = {body: null, querySelectorAll: () => [hit.anchor]};
+  assert.equal(await harness.context.zooStartExploredHighlight(doc, {hostname: 'www.google.com', pathname: '/search'}), true);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(hit.block.style.background, '#c8f7c5');
+  assert.equal('zooExploredMatches' in page, false); // the copy an older build left on the page is gone
+  assert.deepEqual(manager, {});
+});
+
 test('local transport can run with an injected request adapter and preserves error payloads', async () => {
   const transportPath = path.join(__dirname, '..', 'scripts/userscript/local-transport.js');
   const code = fs.readFileSync(transportPath, 'utf8');
@@ -653,7 +685,7 @@ test('order preview uses the same case-sensitive row as the confirmed save', asy
   harness.elements.get(ids.vi).value = 'Đỗ';
   harness.elements.get(ids.nom).value = '杜';
   harness.elements.get(ids.caseSensitive).checked = true;
-  harness.elements.get(ids.form).dispatch('submit');
+  userSubmit(harness.elements.get(ids.form));
   assert.equal(requests.length, 1);
   assert.match(requests[0].url, /(?:\?|&)preview=1(?:&|$)/);
   assert.match(requests[0].url, /(?:\?|&)caseSensitive=1(?:&|$)/);
@@ -663,12 +695,68 @@ test('order preview uses the same case-sensitive row as the confirmed save', asy
     {kind: 'change', field: 'Nôm', new: [{text: '杜', changed: true}]}
   ]}})});
   await new Promise(resolve => setImmediate(resolve));
-  harness.elements.get(ids.confirmBtn).dispatch('click');
+  harness.elements.get(ids.confirmBtn).dispatch('click', {isTrusted: true});
   assert.equal(requests.length, 2);
   assert.match(requests[1].url, /(?:\?|&)caseSensitive=1(?:&|$)/);
   assert.doesNotMatch(requests[1].url, /(?:\?|&)preview=/);
   assert.equal(new URL(requests[1].url).searchParams.has('revision'), false, 'legacy preview remains supported');
   requests[1].onerror();
+});
+
+test('a page script cannot submit or confirm the shard-store forms without the user', async () => {
+  const requests = [];
+  const harness = createHarness(options => requests.push(options));
+  const order = harness.context.ZOO_MODAL_IDS.order;
+  const blacklist = harness.context.ZOO_MODAL_IDS.blacklist;
+  const nom = harness.context.ZOO_MODAL_IDS.nom;
+  [order, blacklist, nom].forEach(ids => Object.keys(ids).forEach(key => harness.add(ids[key])));
+  harness.add('zoopdog-toast');
+  harness.context.zooBuildModals = () => {};
+  harness.context.zooWireNomOrderForm();
+  harness.context.zooWireBlacklistForm();
+  harness.context.zooWireNomForm();
+  harness.elements.get(order.vi).value = 'Đỗ';
+  harness.elements.get(order.nom).value = '杜';
+  harness.elements.get(blacklist.host).value = 'x.com';
+  harness.elements.get(nom.vi).value = 'ba';
+  harness.elements.get(nom.nom).value = '巴';
+  requests.length = 0;                                    // the Nôm form's own suggestion lookups
+
+  for (const ids of [order, blacklist, nom]) {
+    const form = harness.elements.get(ids.form);
+    const event = form.dispatch('submit');                // form.requestSubmit() from the page
+    assert.equal(event.defaultPrevented, true, 'the page does not navigate either');
+    form.dispatch('click', {isTrusted: false, target: {closest: () => ({type: 'submit'})}});
+    form.dispatch('submit');                              // a scripted click on Save
+    form.dispatch('keydown', {isTrusted: false, key: 'Enter'});
+    form.dispatch('submit');
+    if (!ids.confirmBtn) continue;                        // the blacklist form writes on submit alone
+    harness.elements.get(ids.confirmBtn).dispatch('click');                    // confirmBtn.click()
+    harness.elements.get(ids.confirmBtn).dispatch('click', {isTrusted: false});
+  }
+  assert.equal(requests.length, 0);
+
+  const form = harness.elements.get(blacklist.form);
+  form.dispatch('click', {isTrusted: true, target: {closest: () => ({type: 'submit'})}});
+  form.dispatch('submit');                                // the user's own click on the submit button
+  form.dispatch('submit');                                // ... does not let the page submit again
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].url, /\/v1\/explored-sites\/blacklist/);
+  harness.elements.get(order.confirmBtn).dispatch('click', {isTrusted: true});
+  assert.equal(requests.length, 1, 'even a trusted click requires a preview');
+  userSubmit(harness.elements.get(order.form));
+  requests[1].onload({status: 200, responseText: JSON.stringify({
+    revision: 'trusted-preview', key: {field: 'vi', value: 'Đỗ'},
+    changes: [{field: 'preferred', from: '左', to: '杜'}], unchanged: []
+  })});
+  await new Promise(resolve => setImmediate(resolve));
+  harness.elements.get(order.confirmBtn).dispatch('click', {isTrusted: false});
+  assert.equal(requests.length, 2, 'preview does not allow a scripted click');
+  harness.elements.get(order.confirmBtn).dispatch('click', {isTrusted: true});
+  assert.equal(requests.length, 3, 'a trusted click on Confirm still writes');
+  assert.equal(new URL(requests[2].url).searchParams.get('revision'), 'trusted-preview');
+  requests[0].onerror();
+  requests[2].onerror();
 });
 
 test('local suggestions accept legacy and current response fixtures', async () => {
@@ -725,19 +813,19 @@ test('the blacklist modal starts with the link host and the default reason, and 
   assert.equal(nodes.backdrop.hidden, false);
 
   nodes.host.value = '';
-  nodes.form.dispatch('submit');
+  userSubmit(nodes.form);
   assert.match(nodes.status.textContent, /required/);
   assert.equal(requests.length, 0);
 
   nodes.host.value = 'localhost';
-  nodes.form.dispatch('submit');
+  userSubmit(nodes.form);
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal(nodes.status.textContent, 'host is not a site');   // the server's own refusal, shown in the modal
   assert.equal(nodes.backdrop.hidden, false);
 
   nodes.host.value = 'https://www.x.com/y';
   nodes.reason.value = 'cloudflare';
-  nodes.form.dispatch('submit');
+  userSubmit(nodes.form);
   await new Promise((resolve) => setTimeout(resolve, 10));
   const post = requests[requests.length - 1];
   assert.equal(post.method, 'POST');
@@ -842,6 +930,37 @@ test('the search icon asks the server to open the tabs (CDP, same profile) and o
   assert.match(body, /zooPost\('\/v1\/web-search\/open', \{ q: term, from: window\.location\.href \}\)/);
   assert.match(body, /data && data\.opened \? \[\]/);
   assert.doesNotMatch(body, /google\.com\/search/);
+});
+
+test('the search fallback opens only http(s) links from the reader server', async () => {
+  const {context} = createHarness((options) => {
+    options.onload({status: 200, responseText: JSON.stringify({opened: 0, urls: [
+      {url: 'https://www.google.com/search?q=ba'},
+      {url: 'javascript:alert(document.cookie)'},
+      {url: 'JavaScript:alert(1)'},
+      {url: 'data:text/html,<script>alert(1)</script>'},
+      {url: 'http://127.0.0.1:8770/control'},
+      {url: 'not a url'},
+      {}
+    ]})});
+  });
+  const opened = [];
+  context.window = {location: {href: 'https://example.com/page'}, open: (url) => { opened.push(url); }};
+  await context.zooOpenGoogleSearch('ba');
+  assert.deepEqual(opened, ['https://www.google.com/search?q=ba', 'http://127.0.0.1:8770/control']);
+});
+
+test('the search button notes its term before the reader opens the AI search tabs', async () => {
+  const store = new Map();
+  let notedBeforeRequest;
+  const {context} = createHarness((options) => {
+    notedBeforeRequest = store.get('zooAiSearchPending');
+    options.onload({status: 200, responseText: JSON.stringify({opened: 2, urls: []})});
+  });
+  context.GM_setValue = (key, value) => store.set(key, value);
+  context.window = {location: {href: 'https://example.com/page'}, open() {}};
+  await context.zooOpenGoogleSearch(' bánh mì ');
+  assert.equal(JSON.parse(notedBeforeRequest).text, 'bánh mì');
 });
 
 function onEngine(context, hostname, pathname) {
@@ -1263,7 +1382,7 @@ test('order discards an old preview and keeps the current form open until an ack
   Object.keys(ids).forEach(key => { nodes[key] = h.add(ids[key]); });
   h.context.zooWireNomOrderForm();
   nodes.vi.value = 'Đỗ'; nodes.nom.value = '杜'; nodes.confirmBtn.hidden = true;
-  nodes.form.dispatch('submit');
+  userSubmit(nodes.form);
   assert.equal(requests.length, 1);
   nodes.nom.value = '逗'; nodes.nom.dispatch('input');
   const preview = code => JSON.stringify({key: {field: 'vi', value: 'Đỗ'},
@@ -1271,21 +1390,21 @@ test('order discards an old preview and keeps the current form open until an ack
   requests[0].onload({status: 200, responseText: preview('杜')});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(nodes.confirmBtn.hidden, true);
-  nodes.confirmBtn.dispatch('click');
+  nodes.confirmBtn.dispatch('click', {isTrusted: true});
   assert.equal(requests.length, 1);
-  nodes.form.dispatch('submit');
+  userSubmit(nodes.form);
   assert.equal(new URL(requests[1].url).searchParams.get('nom'), '逗');
   requests[1].onload({status: 200, responseText: preview('逗')});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(nodes.confirmBtn.hidden, false);
-  nodes.confirmBtn.dispatch('click');
+  nodes.confirmBtn.dispatch('click', {isTrusted: true});
   assert.equal(new URL(requests[2].url).searchParams.get('nom'), '逗');
   assert.equal(new URL(requests[2].url).searchParams.has('preview'), false);
   requests[2].onload({status: 200, responseText: '{}'});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(nodes.backdrop.hidden, false);
   assert.match(nodes.status.textContent, /did not confirm/u);
-  nodes.confirmBtn.dispatch('click');
+  nodes.confirmBtn.dispatch('click', {isTrusted: true});
   requests[3].onload({status: 200, responseText: '{"status":"updated","vi":"Đỗ"}'});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(nodes.backdrop.hidden, true);
@@ -1376,7 +1495,7 @@ test('entry update discards a late response after changing the term inputs', asy
   h.context.zooNomFormState.refresh(nodes.vi.value);
   await new Promise(resolve => setImmediate(resolve));
   nodes.nom.value = '杜'; nodes.confirmBtn.hidden = true;
-  nodes.form.dispatch('submit');
+  userSubmit(nodes.form);
   assert.equal(new URL(writes[0].url).searchParams.get('preview'), '1');
   nodes.nom.value = '逗'; nodes.nom.dispatch('input');
   const preview = value => JSON.stringify({
@@ -1386,11 +1505,11 @@ test('entry update discards a late response after changing the term inputs', asy
   writes[0].onload({status: 200, responseText: preview('杜')});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(nodes.confirmBtn.hidden, true);
-  nodes.form.dispatch('submit');
+  userSubmit(nodes.form);
   writes[1].onload({status: 200, responseText: preview('逗')});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(nodes.confirmBtn.hidden, false);
-  nodes.confirmBtn.dispatch('click');
+  nodes.confirmBtn.dispatch('click', {isTrusted: true});
   assert.equal(new URL(writes[2].url).searchParams.get('nom'), '逗');
   assert.equal(new URL(writes[2].url).searchParams.has('preview'), false);
   // A known successful write for the earlier fields does not dismiss the new edit.
@@ -1469,12 +1588,12 @@ for (const kind of ['nom', 'order']) {
     const preview = revision => JSON.stringify({key: {field: 'vi', value: term},
       changes: [{field: 'nom', from: '杜', to: '逗'}], unchanged: [], revision});
     const params = index => new URL(writes[index].url).searchParams;
-    nodes.form.dispatch('submit');
+    userSubmit(nodes.form);
     assert.equal(params(0).get('preview'), '1');
     assert.equal(params(0).has('revision'), false);
     writes[0].onload({status: 200, responseText: preview('rev:exact/1+2')});
     await flush();
-    nodes.confirmBtn.dispatch('click');
+    nodes.confirmBtn.dispatch('click', {isTrusted: true});
     assert.equal(params(1).get('revision'), 'rev:exact/1+2');
     assert.equal(params(1).has('preview'), false);
     assert.equal(params(1).get('nom'), '逗');
@@ -1487,18 +1606,18 @@ for (const kind of ['nom', 'order']) {
     assert.equal(nodes.nom.value, '逗');
     assert.equal(nodes.diffPreview.childElementCount, 0);
     assert.match(nodes.status.textContent, /Preview again/);
-    nodes.confirmBtn.dispatch('click');
+    nodes.confirmBtn.dispatch('click', {isTrusted: true});
     assert.equal(writes.length, 2, 'a stale confirm cannot send another write');
 
-    nodes.form.dispatch('submit');
+    userSubmit(nodes.form);
     writes[2].onload({status: 200, responseText: preview(null)});
     await flush();
     assert.equal(nodes.confirmBtn.hidden, true);
     assert.match(nodes.status.textContent, /usable preview revision/);
-    nodes.form.dispatch('submit');
+    userSubmit(nodes.form);
     writes[3].onload({status: 200, responseText: preview('newer-revision')});
     await flush();
-    nodes.confirmBtn.dispatch('click');
+    nodes.confirmBtn.dispatch('click', {isTrusted: true});
     assert.equal(params(4).get('revision'), 'newer-revision');
     writes[4].onload({status: 200, responseText: JSON.stringify({status: 'updated', vi: term, audit: 'failed'})});
     await flush();
@@ -1569,7 +1688,7 @@ test('Nôm background lookup preserves the exact preview in either response orde
     vi.dispatch('input');
     nom.value = '伴';
     nom.dispatch('input');
-    elements.get(ids.form).dispatch('submit');
+    userSubmit(elements.get(ids.form));
     const respondPreview = () => requests[0].onload({status: 200, responseText: JSON.stringify({
       revision: 'fixture-v1',
       diff: {changed: 1, rows: [{kind: 'key', field: 'VI', value: 'bạn'},
@@ -1589,7 +1708,7 @@ test('Nôm background lookup preserves the exact preview in either response orde
     await flush();
     assert.equal(nom.value, '伴');
     assert.equal(elements.get(ids.confirmBtn).hidden, false);
-    elements.get(ids.confirmBtn).dispatch('click');
+    elements.get(ids.confirmBtn).dispatch('click', {isTrusted: true});
     assert.equal(new URL(requests[2].url).searchParams.get('revision'), 'fixture-v1');
     requests[2].onerror();
   }

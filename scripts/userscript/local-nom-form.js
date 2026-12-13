@@ -6,7 +6,7 @@
 // Relies on shared-IIFE globals declared elsewhere:
 // modal mechanics, ZOO_MODAL_IDS and the form state (local-modal.js), the request helpers
 // (local-requests.js), the datalist / notes helpers (local-form-helpers.js), zooPost (local-server.js),
-// zooBuildModals (local-modal-build.js) and zooGuard (local-modal-guard.js).
+// zooBuildModals (local-modal-build.js) and zooGuard, zooUserOnly, zooUserSubmitOnly (local-modal-guard.js).
 
   function zooWireNomForm() {
     var ids = ZOO_MODAL_IDS.nom;
@@ -180,7 +180,8 @@
       return { vi: vi, nom: nom, query: query };
     }
 
-    document.getElementById(ids.form).addEventListener('submit', zooGuard(function(event) {
+    var formNode = document.getElementById(ids.form);
+    formNode.addEventListener('submit', zooUserSubmitOnly(formNode, zooGuard(function(event) {
       event.preventDefault();
       var parsed = formQuery();
       if (!parsed.vi || !parsed.nom) {
@@ -218,9 +219,9 @@
           zooSetModalStatus(ids.status, error.message, true);
         }
       });
-    }));
+    })));
 
-    document.getElementById(ids.confirmBtn).addEventListener('click', zooGuard(function() {
+    document.getElementById(ids.confirmBtn).addEventListener('click', zooUserOnly(zooGuard(function() {
       if (document.getElementById(ids.backdrop).hidden) return;
       var confirmed = previewState.query(formQuery().query);
       if (!confirmed) {
@@ -242,7 +243,7 @@
         }
         zooSetModalStatus(ids.status, error.message, true);
       });
-    }));
+    })));
 
     zooNomFormState = {
       refresh: refreshSuggestions,

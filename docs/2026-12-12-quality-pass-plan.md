@@ -1,0 +1,521 @@
+# Quality pass plan (2026-12-12)
+
+Three-repo quality pass (book-translator, online-dict, zoopdog): review, plan,
+implement and commit, looping until overall code quality has improved by at
+least 10% across the three repositories. Scoring rules are in
+`book-translator/docs/2026-12-12-quality-pass-plan.md`: per metric
+improvement = (baseline - now) / baseline, repo score = mean of its metrics,
+overall = mean of the three repos, no metric may get worse.
+
+Baseline commit: `4fe4f7a` (master, 2026-12-02 23:37 +08:00).
+
+## Baseline at 4fe4f7a
+
+| # | Metric | Value | How measured |
+|---|---|---|---|
+| Z1 | Source JS files outside the JSDoc type check | 64 of 92 | `tsconfig.json` files + transitive imports |
+| Z2 | Functions over 80 lines | 30 | brace scan, `scripts/quality-metrics.js` once added |
+| Z3 | Source files over 600 LOC | 4 | `wc -l` |
+| Z4 | Empty catch blocks (+ `.catch(() => {})`) | 42 | scan |
+| Z5 | Same-name helpers defined in 2+ source files | 10 groups | scan |
+| Z6 | Unused `scripts/lib` exports | 19 | scan |
+| Z7 | Known defects from the review (below) | 6 | this file |
+| Z8 | `make test-fast` failures in a checkout without `../book-translator` | 10 | `node scripts/test-fast.js` |
+
+`make verify` (tests, `node --check`, `tsc`, eslint, userscript lint) must stay
+green; it needs `npm ci` on Node 24.
+
+## Work items
+
+Edit sources, never generated files; regenerate with `make build-pages
+build-styles` and the userscript rebuild targets when a change reaches them.
+Leave `js/lib/`, `zd-extension/js/lib/` and the Chu Nom shard store alone.
+
+### Round 1: mechanical
+
+1. `scripts/test-fast.js`: create the same temporary book-translator fixture
+   `test-isolated.js` uses when `BOOK_TRANSLATOR_DIR` is unset.
+2. Add the five source files that already type-check cleanly to
+   `tsconfig.json`; fix the four with one or two errors and add them too.
+3. Move duplicated script helpers into `scripts/lib` and extend the
+   "defined once" list in `test/scripts-structure.test.js`:
+   `splitCandidateText`, `asTextArray`, `loadPlaywright`, `GM_SHIM`, date
+   `pad`.
+4. Use `atomicWrite` (`scripts/lib/fsutil.js`) for the local userscript and
+   the other non-atomic writes Violentmonkey or builds read.
+5. Trim the unused `scripts/lib` exports that no caller or test needs.
+
+### Round 2: defects (each with a test)
+
+6. `js/popupdict.js` paste cleanup: greedy `<p.*>` drops paragraphs, the div
+   rule lacks `g`, the tag strip also eats `<pre>`/`<picture>`. Extract a pure
+   function and test it.
+7. `js/popupdict.js` resize creates a new `Highlighter` and canvas each time;
+   add `resize()` to `zd-extension/js/highlighter.js`.
+8. Both highlighters call `fill()` inside the rect loop, painting earlier
+   rects several times; fill once after the loop.
+9. `nom-ruby.runtime.js` site fixes are first-match-wins; share the merging
+   picker cjk-ruby already uses.
+10. `scripts/watch-local-userscripts.js` dies on a shard removed mid-scan;
+    catch in `checkAndRebuild`, add `main().catch`.
+11. `build-cjk-ruby-userscript.js` reads CSV columns by position; map by
+    header name.
+
+### Round 3: structure
+
+12. One word-range walk for both highlighters (`zd-words.js`).
+13. Shared `chooseMode` / `registerModeMenu` for the two ruby runtimes.
+14. Remove the dead `chrome.*` extension branches in `showframe.js`.
+
+### Round 3: chosen after a fresh review (2026-12-12)
+
+What was left after round 2: item 9 (the one open defect), items 12-14, Z1 56 files outside the
+type check, Z2 30 long functions, Z3 4 large files, Z4 40 empty catches. Ranked by value:
+
+1. **Item 9, the open defect.** A `-local` site rule for a host with a built-in fix (reddit.com)
+   is hidden behind it in nom-ruby, because `pickSiteFix` returns the first match. Move the
+   merging picker cjk-ruby already has into `zd-userscript-common.js` (inlined into both ruby
+   runtimes) and use it in both; a runtime test that fails first. Z7 1 -> 0.
+2. **Item 13.** `chooseMode` and `registerModeMenu` are the same code in both ruby runtimes except
+   the storage key, the menu label and cjk-ruby's `mobileOnly` rules; share them in
+   `zd-userscript-common.js` with those as parameters. Removes a duplicated storage/menu path and
+   three of its empty catches (Z4).
+3. **Item 12.** Both highlighters carry the same 50-line word-range walk. Make it one pure
+   function in `zd-words.js` (`zdWordRanges`, returning `{node, start, end}` spans) with unit
+   tests; each highlighter only turns spans into `Range`s and paints. Shortens the popup
+   `Highlighter.prototype.on` below 80 lines (Z2).
+4. **Item 14.** `showframe.js` still has `chrome.storage` / `chrome.runtime.getURL` branches from
+   the removed extension; the website always passes a frame URL. Drop them and the `chrome`
+   ESLint global.
+5. **Z1, cheap files.** Type-check the small Node scripts and pure browser files that need only a
+   few JSDoc annotations (each under ten `tsc` errors when probed alone).
+6. **Z3.** `popupdict.runtime.js` (610 lines) and `check-openspec-lifecycle.js` (603) are just over
+   the limit; move a self-contained group out of each if one exists without renames.
+
+Not chosen, and why:
+
+- Z2: 12 of the 30 "functions" are whole-file IIFE wrappers or factories (`cjk-ruby.runtime.js`
+  1478 lines, `zd-pron-core.js` 529, `popupdict.runtime.js` 595, the `local-*` fragments); they are
+  long because the file is, and splitting them is a broad rewrite of browser-facing code.
+- Z3: `cjk-ruby.runtime.js` (1521) and `dictionary-identity.js` (804) need a real module split; too
+  large for this round's risk budget.
+- Z4: the other empty catches were read one by one. They are deliberate and commented: best-effort
+  `localStorage` reads and writes (blocked or full storage), `GM_registerMenuCommand` and beacon
+  writes, `worker.terminate()` on a dead worker, a per-result `try` so one odd search result does
+  not stop the rest, and request failures whose retry is the next repaint or a manual refresh.
+- Z5 left: the three builders' `VARIANTS` / `buildUserscript` differ in body; `addStyle` differs in
+  behaviour between the runtimes.
+
+### Round 5: what the metrics miss (review 2026-12-12)
+
+A fresh read for bugs, security, missing tests and structure, ranked by severity. There is no
+browser extension any more (no `manifest.json`, no `chrome.runtime` message handlers), so the
+message-passing review covered the website popup frame's `MessageChannel` protocol
+(`zd-popup-protocol.js`, already validated both ways and sender-checked on init) and the shift
+relay in `zd-words.js`. `child_process` is only ever called as `execFileSync` / `spawnSync` with
+argument arrays; no `eval` / `new Function`; no secrets in the tree; the shard path is a hash, so
+no input reaches a file path. Every HTML sink in the userscripts goes through `zooSetHTML` with
+`escapeHtml`ed values, and the popup frame's template uses escaping `{{ }}` only.
+
+Fixed, each with a test that failed first:
+
+| Sev. | Finding | Fix |
+|---|---|---|
+| Medium | `make nom-annotate TEXT=...` / `make nom-popup TERM=...` pasted the value into a double-quoted shell word: a `"` broke the command and `` `...` `` / `$(...)` ran as shell. `make nom-popup` with no `TERM=` silently looked up the terminal type (`xterm-256color`), because `TERM` always comes from the environment. | Pass the raw value (`$(value ...)`) through an exported variable; `nom-popup` requires `TERM` on the command line. |
+| Low | `check-openspec-lifecycle.js --archive`: a promotion write that failed partway (disk full) left a partial canonical spec that the rollback skipped, since the step was recorded only after the write. | Record the step before writing and write through `atomicWrite`. |
+| Low | `minify-userscripts` and the release's version stamp wrote `dist/*.user.js` with a plain `writeFileSync`; an interrupted write left a truncated script whose header still validates, ready to publish. | `atomicWrite`; a structure test now rejects a raw `fs.writeFileSync` in `scripts/` outside `fsutil.js` and the test fixtures. |
+| Low | The pronunciation core tokenized with a regex without the `u` flag, so an astral character (an emoji, CJK Extension B, which Chu Nom uses) became two lone surrogates joined by a space, and a combining mark with no precomposed form (`x̃`) split off its base. Both showed as garbage on the pronunciation and homophone pages and in the popup frame. | `u` flag, combining marks kept with their base. |
+| Low | The local popup's search fallback `window.open`ed whatever URLs the reader server returned; a `javascript:` URL would run in a tab inheriting the page's origin. The server is the user's own, so this is defence in depth. | Only `http:` / `https:` URLs are opened. |
+
+Recorded, not fixed (owner's call or out of scope):
+
+| Sev. | Finding | Why not fixed / recommendation |
+|---|---|---|
+| Medium | `-local` build: the Chu Nom, order and blacklist modals live in the page's own DOM, so a page script can fill them and press Preview / Confirm (or `requestSubmit()` the blacklist form) and write to the shard store through the reader server. | Needs a design choice: move the modals into a closed shadow root, or require `event.isTrusted` on the Confirm clicks (does not cover form submits, which `requestSubmit()` fires as trusted). Either changes how the Playwright smoke tests drive them. |
+| Medium | `-local` build: `local-ai-search.js` types and sends any `#zoopdog_search=` text on chat.qwen.ai / yuanbao.tencent.com, so any page can link there and send a prompt from the user's signed-in account. | Proving the tab came from the reader needs a nonce issued by book-translator: a cross-repo contract change, out of this pass's limits. |
+| Low | `zdCreateShiftRelay` accepts a relay message from any window. | A `event.source` check would only stop the page itself and openers; a hostile child frame still passes, and the effect is toggling the pin. |
+| Low | The website demo's paste handler cleans the field before the browser inserts the paste; the pasted markup is cleaned on the next key-up instead. | Old demo behaviour with no reported problem; the field is the user's own text. |
+
+`--dry-run` stamping `dist/` and writing the manifest was checked and is documented behaviour
+(`docs/build.md`), not a defect.
+
+### Round 6: the parts round 5 did not read (review 2026-12-12)
+
+Round 5 read the Makefile inspect targets, the OpenSpec archive, the release and minify writes, the
+pronunciation tokenizer, the `-local` modals, AI search hand-off and search fallback, the popup
+frame's `MessageChannel` protocol, the shift relay, every userscript HTML sink, and scanned for
+`child_process` / `eval` / secrets. This round read what that left:
+
+- Dictionary data builders: `build-extension-dictionary.js`, `build-extension-vnedict-json.js`,
+  `lib/nom-merge.js`, `lib/sources.js`, `extract-mdx-nom-data.js`, `merge-mdx-nom-into-vnedict2.js`,
+  `import-chunom-standard.js` with `lib/chunom-standard.js`, `build-realwords-lexicon.js`,
+  `user-nom-entries.js`, `user-nom-order.js`, and the shard store (`lib/nom-entries-store.js`,
+  `lib/nom-entries-csv.js`, `lib/shard-path.js`).
+- Website scripts: `js/popupdict.js`, `js/zd-pron.js`, `zd-extension/js/zd-pronguide.js`, `frame.js`,
+  `showframe.js`, `zd-dictionary-runtime.js`, and the shared `zd-words.js`. There is no extension
+  background or content script any more (round 5), so nothing else receives messages.
+- Userscript runtimes other than cjk-ruby: `nom-ruby-scan.js`, `nom-ruby-lifecycle.js`, the popup's
+  `popup-nom-review.js`, and the `-local` transport and notes stream (`local-server.js`,
+  `local-requests.js`).
+- Dev tooling: `watch-local-userscripts.js`, `build-site.js`.
+
+Checked and fine: no global regex is used with `.test` / `.exec`; the NOM_MAP and popup dictionary
+lookups go through `hasOwnProperty`; the runtime metadata `payload` is pinned to
+`vnedict.<revision>.json` before it becomes a path; the NDJSON stream from book-translator always
+ends its lines; the watcher's builders read their inputs inside `main`, so a cached `require` never
+serves stale data.
+
+Found, ranked by severity (fixed ones each get a test that fails first):
+
+| Sev. | Finding | Plan |
+|---|---|---|
+| Low-Medium | Website demo: the phrase length to look up comes from the matching headword with the most *characters*, not the most words, so a longer phrase is never tried: for 68 first words of the real dictionary ("do sức ép từ thị trường" loses to "do Trung Quốc kiểm soát"). | Fix: take the most words (`zdMostWords` in `zd-words.js`). |
+| Low-Medium | `getWordAndContext` ends the clause at a no-break space or newline inside one text node, while the walk into the following nodes treats any whitespace as a space. Pages that put `&nbsp;` between words (common CMS output) never get a multi-word lookup; affects the website, the popup userscript and the `-local` server lookup. | Fix: one whitespace rule for both walks. |
+| Low | Shard store: `upsertEntries` indexes a shard's rows by normalized key, so when a hand edit left two rows with the same key (`Hà Nội` / `hà nội`), any upsert into that shard silently drops one of them. The readers merge both, so the loss shows only after the write. | Fix: fold such rows (in the order the readers already show them) instead of dropping one. |
+| Low | `user_nom_order.jsonc` / a shard row listing the same variant twice: the hoist synthesizes the missing variant twice (a duplicated candidate) and ranks by the variant's *last* mention. | Fix: first mention ranks, one row per variant. |
+| Low (privacy) | The public popup build renders the offline Nom-review queue (flagged words with their sentence from the page) into the DOM of any page at path `/control` on localhost, a private IP or a `.local` host, and its Export button POSTs the queue to that origin. Any LAN device's or local dev server's `/control` page can read it. | Recorded: owner's call between checking the reader's port (8770 is book-translator's default, but `--port` can change it) and a closed shadow root for the panel; either changes how the panel is found. |
+| Info | `build-nom-userscript.js` sorts NOM_MAP keys with `localeCompare('vi-VN')`, which depends on the Node build's ICU data (the reason the shard writer uses code-point order); two machines can embed the same map in different key order and bump the version for nothing. | Recorded: switching to code-point order changes every released userscript's bytes once; the owner decides when. |
+| Info | The pronunciation core passes a non-Vietnamese token through as raw HTML; it is safe only because the tokenizer always spaces out `<` and `&` (no tag or entity can form). Inputs are the user's own text and dictionary headwords. | Test added that pins this. |
+
+Metrics: `zd-words.js` (the shared word walk, 590 lines) joins the type check (Z1); the dictionary
+coordinator's single refresh run moves out of `createCoordinator`, with its four identical
+"fall back to the installed dictionary" tails made one helper (Z2). The long DOM builders and IIFE
+wrappers stay, for the reasons under round 4.
+
+Left alone on purpose: round 5's open design items (page scripts driving the shard-store forms, the
+`#zoopdog_search` nonce, the shift relay origin).
+
+### Round 7: last sweep of what rounds 5 and 6 did not read (review 2026-12-12)
+
+Rounds 5 and 6 read the files listed under their headings. This round read what was left:
+
+- cjk-ruby runtime fragments: `cjk-ruby-transport.js` (GM request with fetch fallback),
+  `cjk-ruby-endpoints.js` (romaji/katakana tables, Google endpoints), `cjk-ruby-jyutping.js` (library
+  loading), `cjk-ruby-label-store.js` (label cache), `cjk-ruby-translate.js` (the `-local` loanword
+  lookup and learn queue).
+- nom-ruby: the site rules and mode choice in `nom-ruby.runtime.js`, `readAhead` and the text-node
+  annotation in `nom-ruby-annotate.js`, and the shared matcher `zd-nom-match.js` (term index, run
+  splitting, segmentation DP).
+- `-local` popup fragments round 5 did not open: `local-explored-highlight.js`,
+  `local-explored-tools.js`, `local-entry-diff.js`, `local-transport.js`, `local-metaso-sources.js`,
+  `local-selection.js`, `local-form-helpers.js`; the public popup's `popup-result.js` pin storage and
+  `nom-review-store.js`.
+- Build and release tooling: `lib/userscript.js` (placeholder rendering, version stamping, local site
+  rules), `lib/release-manifest.js`, `release-inputs.js`, `publish-runtime-dictionary.js`,
+  `chunom-standard-layer.js`, `migrate-user-nom-entries-to-shards.js`, `lib/jsonc-strip.js`,
+  `lib/text.js`, `lib/cjk.js`, `lib/fsutil.js`, `test-isolated.js`, `test-fast.js`, and every
+  `rmSync` / `renameSync` in `scripts/` (all on temporary directories or rollbacks of their own writes).
+
+Not read line by line: the canvas and overlay drawing (`zd-pron-drawtones.js`, `overlay-labels.js`,
+`cjk-ruby-dom.js`), `local-selection-bar.js`, and the dev-only tools (`browser-perf.js`,
+`browser-smoke.js`, `bench-nom.js`, `quality-metrics.js`).
+
+Checked and fine: placeholders are substituted with `split` / `join` (no `$&` patterns) and a
+leftover or repeated one fails the build; the version stamp only moves when the bytes do and stays
+monotonic on a same-day or clock-skewed rebuild; the publish step refuses a payload whose hash or
+name does not match its metadata; both test runners delete only the temporary directory they made;
+the learn queue drops only the words the server acknowledged, rereading storage first; the local
+transport settles once and keeps the server's error payload; server-built action buttons only call
+the reader server.
+
+Found, ranked by severity (the fixed one gets a test that fails first):
+
+| Sev. | Finding | Plan |
+|---|---|---|
+| Low (privacy) | `-local` popup: the explored-site answers (which result sites the user has explored, with the reader's labels) are cached in the search engine's own `localStorage` (`zooExploredMatches`), where Google's, Bing's or Baidu's page scripts can read them, and they accumulate over every search. | Fix: keep the cache in the userscript manager's storage (`GM_getValue` / `GM_setValue`, already granted to both builds), and remove the copy an older build left in the page's storage. |
+| Low (supply chain) | cjk-ruby loads to-jyutping 3.1.1 from three CDNs with no integrity check: `@require` has no `#sha256=`, the Worker `importScripts` it, and the main-thread fallback runs the downloaded text with an indirect `eval` in the userscript's scope. The version is pinned, so the risk is a compromised CDN. Round 5's "no `eval`" line missed this call. | Recorded: pinning needs the published file's hash (a network fetch, outside this pass) and a hash check before the Worker or `eval` path; the owner decides whether to keep the network fallbacks at all once `@require` is pinned. |
+| Info | `stripJsonComments` drops trailing commas with a regex over the whole text, string contents included, so a value holding `, ]` or `, }` would lose its comma. `user_nom_order.jsonc` holds Vietnamese terms and Nom forms, none of which can contain that, and book-translator writes the file. | Recorded, not fixed: no real input reaches it. |
+| Info | cjk-ruby's label cache: each tab writes its whole in-memory map, so two tabs open at once overwrite each other's new labels. | Recorded: the cache only saves requests; a lost label is fetched again. |
+
+### Round 8: closing the open findings of rounds 5-7 (2026-12-12)
+
+Each open item from the round 5, 6 and 7 tables, with the default taken: the safest one that keeps
+what legitimate use sees. Every fix has a test that failed on the code before it. No endpoint,
+payload, lock or the `#zoopdog_search` marker shared with book-translator or online-dict changed.
+
+| From | Finding | Outcome and choice | Test |
+|---|---|---|---|
+| R5 Medium | `-local`: a page script can fill the Chu Nom, order and blacklist modals and press Preview / Confirm or `requestSubmit()` the form. | Fixed with a gesture check rather than a closed shadow root (which would change how the modals are found, styled and driven). Confirm acts only on a trusted click (`zooUserOnly`). A form submit counts only within 1 s of a trusted click on one of its submit buttons or a trusted Enter in it, once (`zooUserSubmitOnly`), because `requestSubmit()` and a scripted `button.click()` both fire a trusted submit; a rejected submit is cancelled so the page does not navigate. Residual: the fields are still page DOM, so a page can change a value just before the user presses Save (Preview and the diff show what is written). Playwright's clicks and keys are trusted, so browser tests are unaffected. | `test/popup-local-runtime.test.js` "a page script cannot submit or confirm the shard-store forms without the user"; the order-preview and blacklist tests now submit the way a user does |
+| R5 Medium | `-local`: any page can link to chat.qwen.ai / yuanbao.tencent.com with `#zoopdog_search=` and have the prompt typed and sent. | Mitigated locally; the full fix stays open. The search button now notes its term in the userscript manager's storage (`zooNoteAiSearchRequest`, which no page can write) before asking the reader to open the tabs. The hand-off still types the term into an empty editor and removes the marker for any marked tab, but presses Send only for a matching note under 2 minutes old. A search started from the reader's own page is filled for the user to send (one key press more than before). Sending those too needs a nonce from book-translator, a shared-protocol change not made here. book-translator's `docs/research/search_engines_explored/README.md` still says the hand-off always sends: update it when that repo is next touched. | `test/ai-search-handoff.test.js` "a marked link this userscript did not ask for is typed in but not sent"; `test/popup-local-runtime.test.js` "the search button notes its term before the reader opens the AI search tabs" |
+| R5 Low | `zdCreateShiftRelay` accepts a relay message from any window. | Fixed: a message counts only when `event.source` is the parent or one of this window's own frames, the only windows a relayed press comes from. No origin check: the frames are routinely cross-origin (115.com). A hostile child frame can still toggle the pin; nothing in a message tells it from the script instance in that frame. | `test/zd-shift-relay.test.js` "a relay message from a window that is not a direct neighbour does not toggle"; `test/popup-frames.test.js` now gives its messages a source |
+| R5 Low | Website demo: the paste handler cleans before the browser inserts the paste. | Fixed: clean on the `input` event whose `inputType` is `insertFromPaste` or `insertFromDrop`, saving the caret first; typing is still cleaned on key-up as before. | `test/popup-runtime.test.js` "website demo cleans a paste once the browser has inserted it, not before" |
+| R6 Low (privacy) | The public popup shows the Nom-review queue on any local/LAN `/control` page and Export posts it to that origin. | Fixed by port, not by shadow root: the panel needs plain `http:` on port 8770, the reader's port that the `-local` build already hard-codes (`ZOO_LOCAL_BASE`) and that book-translator documents for the phone remote. A reader started with another `--port` no longer gets the panel. Residual: a LAN device serving `/control` on :8770 still passes; nothing a page shows can prove it is the reader. | `test/popup-runtime.test.js` "the Nôm export panel recognises the reader /control page ..." (new port and protocol cases) |
+| R6 Info | `build-nom-userscript.js` sorts NOM_MAP keys with `localeCompare('vi-VN')` (ICU-dependent). | Fixed: plain code-unit order, as the shard writer uses. Nothing reads the keys in order (`zdNomBuildIndex` looks up by key). The built userscripts are not tracked, so nothing was regenerated; the next release's bytes change once (keys that start with an accented letter or `đ` move after `z`). | `test/scripts-lib.test.js` "the Nom map embeds its keys in code-unit order, whatever the locale data" |
+| R7 Info | `stripJsonComments` drops trailing commas with a regex over string contents too. | Fixed in the scanner: the last comma outside a string is dropped only when the next token past whitespace and comments closes an object or array. `user_nom_order.jsonc` parses to the same value as before. | `test/scripts-lib.test.js` "JSONC trailing commas are dropped only outside strings" |
+| R7 Info | cjk-ruby's label cache: two open tabs overwrite each other's new labels. | Fixed by merge on write: `saveCache` re-reads the stored cache, keeps its entries, and puts this tab's labels remembered since the last save last (newest), then trims to 5000. An unreadable stored value is reported (`cache-merge`) and replaced by this tab's copy, as before. | `test/cjk-ruby-userscript.test.js` "saving the label cache keeps what another tab saved since this one loaded" |
+| R7 Low (supply chain) | to-jyutping 3.1.1 is loaded from CDNs with no integrity check (`@require`, Worker `importScripts`, indirect `eval`). | Left open. Pinning needs the published file's SHA-256, which needs a network fetch that this pass may not make, plus a hash check before the Worker and `eval` paths. Recommendation unchanged: add `#sha256=` to the `@require`, check the same hash before running a fallback download, or drop the fallbacks. | none |
+
+## Cross-repo rule
+
+Local mode is a two-repo feature. None of these items change an endpoint,
+payload, hotkey or `/control/userscripts`; if one does, book-translator
+changes in the same piece of work.
+
+## Progress log
+
+Filled in per round with before/after numbers. Z1-Z6 come from `make quality-metrics`
+(`scripts/quality-metrics.js`; for the baseline, run on an export of `4fe4f7a`), Z7 and Z8 are
+counted by hand (Z8: `node scripts/test-fast.js` with `BOOK_TRANSLATOR_DIR` unset, in a copy of
+the tracked files with no `../book-translator` beside it).
+
+### Rounds 1 and 2 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After | Improvement |
+|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 56 of 94 | 12.5% |
+| Z2 | Functions over 80 lines | 30 | 30 | 0% |
+| Z3 | Source files over 600 LOC | 4 | 4 | 0% |
+| Z4 | Empty catch blocks | 40 | 40 | 0% |
+| Z5 | Duplicate helper groups | 10 | 5 | 50% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 63% |
+| Z7 | Known defects open | 6 | 1 | 83% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 100% |
+
+zoopdog score: mean 38.6%; no metric got worse.
+
+Notes on the numbers:
+
+- Z1 counts files, not the share: the two new source files (`scripts/lib/playwright.js`,
+  `scripts/quality-metrics.js`) are both type-checked. Eight existing files joined `tsconfig.json`;
+  `scripts/lint-userscripts.js` stays out because it pulls in the untyped builders (about 100
+  errors).
+- Z4 and Z8 differ from the table above: the script's scan gives 40, not 42 (the earlier count
+  matched the two `.catch(function () {})` callbacks twice), and the baseline `test-fast` run
+  failed 20 tests, all in `test/cjk-ruby-userscript.test.js`, not 10.
+- Z5 left: `parseCsv`, `VARIANTS`, `buildUserscript` (different bodies per builder),
+  `isCjkDefinition` and `addStyle` (userscript runtime vs builder; out of this round's scope).
+- Z6 left on purpose: the shard CSV schema (`HEADER`, `LIST_SEPARATOR`), the shard algorithm
+  mirrored by book-translator (`FOLDERS_PER_ROOT`, `FILES_PER_FOLDER`, `shardIndexFor`),
+  `GROUPED_SCHEMA_VERSION` and `MissingShardError` (callers can test with `instanceof`).
+- Z7: items 6, 7, 8, 10 and 11 are fixed, each with a test that failed first; item 9
+  (`nom-ruby.runtime.js` first-match-wins site fixes) is still open.
+
+Done: Round 1 items 1-5, Round 2 items 6, 7, 8, 10, 11. Open after round 2: item 9 and Round 3.
+
+### Round 3 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 2 | After round 3 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 56 of 94 | 48 of 95 | 25.0% |
+| Z2 | Functions over 80 lines | 30 | 30 | 28 | 6.7% |
+| Z3 | Source files over 600 LOC | 4 | 4 | 2 | 50.0% |
+| Z4 | Empty catch blocks | 40 | 40 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 1 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 50.3% (38.6% after round 2); no metric got worse.
+
+Notes on the numbers:
+
+- Z1: eight files joined `tsconfig.json` with JSDoc (six small scripts, `local-ai-search.js`,
+  `local-explored-engines.js`), and the one new file, `popup-targets.js`, is type-checked too.
+- Z2: the popup `Highlighter.prototype.on` (item 12) and `check-openspec-lifecycle.js`'s `run()`
+  dropped below 80 lines.
+- Z3: `check-openspec-lifecycle.js` (now 587; its file helpers moved to `scripts/lib/fsutil.js`)
+  and `popupdict.runtime.js` (558; the pointer-target helpers moved to `popup-targets.js`).
+- Z4: the three empty catches of the duplicated mode choice and mode menu (item 13).
+- Z6: `make quality-metrics` now prints 0, because this file names the seven kept exports; the
+  count with this file left out is still 7, the same seven as after round 2.
+- Z7: item 9 is fixed with a runtime test that failed first. Two small defects found in this
+  round were fixed too: `check-openspec-lifecycle.js --archive --root <dir>` named a conflicting
+  delta relative to this checkout (`../../tmp/...`; test failed first), and `user-nom-entries.js`
+  passed `map`'s index to `cleanText` as its options (harmless today, found by the type check, no
+  test).
+- Item 13 also dropped cjk-ruby's `mobileOnly` mode-rule check: no built-in or `-local` rule set it.
+
+Done: Round 1 items 1-5, Round 2 items 6-11, Round 3 items 12-14 and the round 3 list above.
+Left, and why, is under "Round 3: chosen after a fresh review": the IIFE-wrapper "functions",
+`cjk-ruby.runtime.js` and `dictionary-identity.js`, and the deliberate empty catches.
+
+### Round 4 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 3 | After round 4 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 48 of 95 | 36 of 102 | 43.8% |
+| Z2 | Functions over 80 lines | 30 | 28 | 26 | 13.3% |
+| Z3 | Source files over 600 LOC | 4 | 2 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 59.7% (50.3% after round 3); no metric got worse.
+
+Notes on the numbers:
+
+- Z6: `make quality-metrics` now leaves `docs/` out of the reference scan, so it prints the honest
+  7 (round 3's table already used 7; the script printed 0).
+- Z1: 21 files joined `tsconfig.json` (two were already checked through the modules that require
+  them, so 19 newly count): the six new cjk-ruby fragments (with
+  `cjk-ruby-runtime.d.ts` for the names they share with the runtime), `sense-redundancy.js`, the
+  three dictionary builders and their two order layers, the release, publish and site scripts,
+  `lint-userscripts.js`, `nom-inspect.js`, `watch-local-userscripts.js`, `extract-mdx-nom-data.js`,
+  `build-cjk-ruby-userscript.js` and `eslint.config.js`. Seven of them are new files from the
+  splits, so the total grew to 102.
+- Z2: `groupEntries` (its per-sense folding is now `addSense` / `pickRicherSense`; grouping the
+  83085 real rows gives byte-identical output) and `release-userscripts.js` `main` (asset
+  collection moved out).
+- Z3: `cjk-ruby.runtime.js` (1488 -> 502) is split into six fragments the builder inlines at
+  `__ZOOPDOG_*__` placeholders, pinned by characterization tests written first; both variants
+  minify to byte-identical output before and after. `dictionary-identity.js` (804 -> 335) moved its
+  sense-folding rules to `scripts/lib/sense-redundancy.js`.
+- Z7: one new defect found and fixed with a test that failed first: `extract-mdx-nom-data.js` cut
+  the raw key's length off the definition after matching the whitespace-collapsed key, losing the
+  first CJK character. Two more `map(cleanText)` index-as-options calls became arrows (harmless).
+
+Realistic ceilings, and why the rest stays:
+
+- Z1 (about 20 left, ~69%): the rest are DOM-heavy runtimes and popup fragments that share one
+  IIFE scope and need a declaration file each, plus dev-only tools (`browser-smoke.js`,
+  `browser-perf.js`, `bench-nom.js`, `check-openspec-lifecycle.js`).
+- Z2 (about 20 left, ~33%): 13 of the 26 are the IIFE wrappers and factories whose closures hold
+  shared state (`zdCreateNomMatcher`, the runtimes, `zd-pron-core.js`); splitting them would only
+  thread that state through parameters. The rest are DOM builders with few real seams.
+- Z4 (~7-15%): every remaining empty catch is a deliberate best-effort path (blocked storage, no
+  menu in the userscript manager, cross-origin frames, one odd search result) and says so.
+- Z5 (50%): `VARIANTS` / `buildUserscript` are per-builder conventions with different bodies,
+  `isCjkDefinition` / `addStyle` differ between builder and runtime, and merging `parseCsv` would
+  apply the shard parser's strict three-column check to book-translator's loanword CSV.
+- Z6 (63%): the seven exports are shared schema and shard constants mirrored by book-translator.
+
+Realistic repo ceiling without cosmetic changes: about 65-68%. 80% would need either counting
+tricks on Z4/Z6 or rewriting the runtimes' IIFE structure.
+
+### Round 5 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 4 | After round 5 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 36 of 102 | 36 of 102 | 43.8% |
+| Z2 | Functions over 80 lines | 30 | 26 | 26 | 13.3% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 59.7%, unchanged; no metric got worse. This round went to what the metrics do
+not count. Z7 stays the baseline review's list; the round 5 findings are tracked in the
+"Round 5: what the metrics miss" tables above, with the two medium `-local` findings left open for
+the owner.
+
+Fixed this round, none of it visible in Z1-Z8 (each with a test that failed first; `make verify`
+651 pass, 0 fail, up from 642):
+
+- `make nom-annotate` / `make nom-popup` no longer let the shell read `TEXT` / `TERM` (quotes,
+  backticks, `$(...)`), and `make nom-popup` without `TERM=` no longer looks up the terminal type
+  (`test/makefile-inspect-args.test.js`).
+- The OpenSpec archive rolls back a canonical spec whose write failed partway, and writes it
+  atomically.
+- `dist/*.user.js` (minified build and release version stamp) are written atomically; a structure
+  test keeps bare `fs.writeFileSync` out of `scripts/`.
+- The pronunciation guide keeps astral characters (emoji, CJK Extension B) and combining marks
+  whole instead of printing lone surrogates.
+- The local popup's search fallback opens only `http:` / `https:` links.
+- The two rollback tests in `test/openspec-lifecycle.test.js` now pick the failing move by path, not
+  by call count, so they keep testing what they say when a write starts renaming too.
+
+### Round 6 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 5 | After round 6 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 36 of 102 | 35 of 103 | 45.3% |
+| Z2 | Functions over 80 lines | 30 | 26 | 24 | 20.0% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 60.7% (59.7% after round 5); no metric got worse.
+
+Notes on the numbers:
+
+- Z1: `zd-extension/js/zd-words.js` joined `tsconfig.json` with JSDoc `@typedef`s for its DOM
+  parameters (the check found no defect). Its Shift relay, which only the popup userscript uses,
+  moved unchanged into the new, type-checked `scripts/userscript/popup-shift-relay.js`; that keeps
+  `zd-words.js` at 597 lines (Z3) and the total grew to 103.
+- Z2: `createCoordinator` (124 lines) and its inner `run` (86) in `zd-dictionary-runtime.js`: one
+  refresh is now `refreshDictionary`, its digest check `verifiedEntries`, and the four identical
+  "keep the installed dictionary if whole" tails one `fallbackResult`. The 18 coordinator tests in
+  `test/popup-runtime.test.js` pass unchanged.
+- Z8: `node scripts/test-fast.js` in a `git archive HEAD` copy with no sibling: 556 pass, 0 fail.
+
+Fixed this round, none of it visible in Z1-Z8 (each with a test that failed first; `make verify`
+656 pass, 0 fail, up from 651):
+
+- Website demo: the phrase length to try is the matching headword with the most words, not the
+  most characters (`zdMostWords`); 68 first words of the dictionary never had their longest phrase
+  looked up.
+- `getWordAndContext` treats a no-break space or newline inside the hovered node as a word gap,
+  like the walk into the following nodes already did; `&nbsp;`-separated pages get multi-word
+  lookups again (website, popup userscript, `-local` server lookup).
+- The shard store folds two rows for one term on upsert instead of keeping only the later one.
+- An order row (or a shard row) that names a variant twice ranks it at its first mention and
+  inserts it once; candidate 0 now agrees with book-translator's hoist.
+- A test pins that the pronunciation HTML never forms a tag or character reference from its input.
+
+Recorded, not fixed: the Nom-review export panel on any local/LAN `/control` page (privacy, owner's
+call) and the ICU-dependent NOM_MAP key order (changes release bytes once); see the round 6 table
+under "Work items". Round 5's three open design items stay open.
+
+### Round 7 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 6 | After round 7 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 35 of 103 | 35 of 103 | 45.3% |
+| Z2 | Functions over 80 lines | 30 | 24 | 24 | 20.0% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 60.7%, unchanged; no metric got worse. Z8: `node scripts/test-fast.js` in a
+`git archive HEAD` copy with no sibling: 557 pass, 0 fail.
+
+Fixed this round (test failed first; `make verify` 657 pass, 0 fail, up from 656): the `-local`
+popup keeps its explored-site cache in the userscript manager's storage instead of the search
+engine's `localStorage`, and removes the copy an older build left there.
+
+Recorded, not fixed: the unpinned to-jyutping download that cjk-ruby runs through a Worker or an
+indirect `eval` (needs the published file's hash), and two info notes (the JSONC trailing-comma
+regex over string contents, concurrent tabs overwriting each other's label cache); see the round 7
+table under "Work items". Rounds 5 and 6's open design items stay open.
+
+Verdict: further review rounds are not worth it. This sweep covered the last unread runtime
+fragments and tooling and found one low-severity privacy fix, one supply-chain item that needs a
+network fetch, and two notes with no real input behind them. What is left is the owner's decisions
+(the five open design items from rounds 5-7 plus the to-jyutping pin) and the metric ceilings
+described under round 4, which only a rewrite of the runtimes' IIFE structure would move.
+
+### Round 8 (branch `claude/quality-pass`, 2026-12-12)
+
+| # | Metric | Baseline `4fe4f7a` | After round 7 | After round 8 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 35 of 103 | 35 of 103 | 45.3% |
+| Z2 | Functions over 80 lines | 30 | 24 | 24 | 20.0% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 37 | 7.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 5 | 50.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 7 | 63.2% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 60.7%, unchanged; no metric got worse. The two new best-effort storage paths
+report their failure (`noteError('cache-merge')`, `console.warn`) instead of adding empty catches.
+Z8: `node scripts/test-fast.js` in a `git archive HEAD` copy with no sibling: 562 pass, 0 fail.
+
+Fixed this round (each test failed first; `make verify` 665 pass, 0 fail, 3 skipped, up from 657):
+seven of the nine open items from rounds 5-7, and the `#zoopdog_search` hand-off mitigated; see
+"Round 8" under "Work items" for each choice and its test. The Shift relay commit (`54f071b`) left
+`test/popup-frames.test.js` failing until its follow-up (`0f3a419`) gave the harness's messages a
+source; every other commit passes on its own.
+
+Still open: the `#zoopdog_search` nonce for searches started from the reader's own page
+(cross-repo protocol) and the to-jyutping integrity pin (needs a network fetch for the hash).

@@ -5,12 +5,20 @@ const {randomUUID} = require('node:crypto');
 // Reserved infrastructure tag. It must not match the userscripts-v* release tag pattern.
 const LOCK_TAG = 'zoopdog-userscripts-publish-lock';
 const LOCK_REF = `refs/tags/${LOCK_TAG}`;
+/** @typedef {(args: string[], input?: string) => string} GitHubApi */
+/** @typedef {{assertOwned: () => void, beginPublication: () => void}} PublishLock */
+/** @param {unknown} error */
+const errorMessage = error => error instanceof Error ? error.message : String(error);
+/** @param {unknown} sha */
 const isSha = sha => typeof sha === 'string' && /^[a-f0-9]{40}$/u.test(sha);
 
 /**
  * GitHub Create Ref is atomic and fails for any existing reference. Each attempt
  * points the shared ref at a distinct annotated tag object, even for the same
  * source commit. A failed or ambiguous remote operation never triggers cleanup.
+ * @param {{repo: string, commit: string, api: GitHubApi}} options
+ * @template T
+ * @param {(lock: PublishLock) => T} publish
  */
 function withPublishLock({repo, commit, api}, publish) {
   if (!isSha(commit)) throw new Error('Release manifest lacks a full commit SHA');
@@ -29,6 +37,7 @@ function withPublishLock({repo, commit, api}, publish) {
   const expected = marker.sha;
   const identity = `${LOCK_REF} in ${repo} (marker ${expected})`;
   const refUrl = `tags/${LOCK_TAG}`;
+  /** @param {string} reply */
   const assertExpected = reply => {
     const ref = JSON.parse(reply);
     if (ref?.ref !== LOCK_REF || ref.object?.type !== 'tag' || ref.object.sha !== expected) {
@@ -42,7 +51,7 @@ function withPublishLock({repo, commit, api}, publish) {
       '--raw-field', `ref=${LOCK_REF}`, '--raw-field', `sha=${expected}`]));
     assertOwned();
   } catch (error) {
-    throw new Error(`Could not confirm acquisition of ${identity}. Nothing was published by this attempt; inspect the lock before retrying: ${error.message}`,
+    throw new Error(`Could not confirm acquisition of ${identity}. Nothing was published by this attempt; inspect the lock before retrying: ${errorMessage(error)}`,
       {cause: error});
   }
 
@@ -52,14 +61,14 @@ function withPublishLock({repo, commit, api}, publish) {
     try {
       assertOwned();
     } catch (error) {
-      throw new Error(`Cannot verify ownership of ${identity}; no deletion attempted: ${error.message}`, {cause: error});
+      throw new Error(`Cannot verify ownership of ${identity}; no deletion attempted: ${errorMessage(error)}`, {cause: error});
     }
     try {
       api(['--method', 'DELETE', `${gitApi}/refs/${refUrl}`]);
     } catch (error) {
       // The delete may already have succeeded and a new publisher may own the ref.
       // Never retry DELETE or try to remove any lock we subsequently observe.
-      throw new Error(`Cleanup of ${identity} is unconfirmed. Do not retry deletion; inspect the lock: ${error.message}`,
+      throw new Error(`Cleanup of ${identity} is unconfirmed. Do not retry deletion; inspect the lock: ${errorMessage(error)}`,
         {cause: error});
     }
   }
@@ -74,7 +83,7 @@ function withPublishLock({repo, commit, api}, publish) {
         publicationStarted = true;
       }
     }));
-    if (result && typeof result.then === 'function') {
+    if (result && typeof /** @type {{then?: unknown}} */ (result).then === 'function') {
       // No future asynchronous publish may outlive its lock.
       publicationStarted = true;
       throw new Error('Publication must complete synchronously under the lock');
@@ -83,14 +92,14 @@ function withPublishLock({repo, commit, api}, publish) {
     // A child CLI may have uploaded a draft or promoted it before disconnecting.
     // Retain the lock rather than guessing what GitHub did.
     if (publicationStarted) {
-      throw new Error(`Release stopped; ${identity} was not removed by this attempt. Inspect the lock and release state: ${error.message}`,
+      throw new Error(`Release stopped; ${identity} was not removed by this attempt. Inspect the lock and release state: ${errorMessage(error)}`,
         {cause: error});
     }
     try {
       // Preflight performed local checks and read-only lookups only.
       releaseOwnedLock();
     } catch (cleanup) {
-      throw new Error(`Release preflight stopped: ${error.message}. ${cleanup.message}`, {cause: cleanup});
+      throw new Error(`Release preflight stopped: ${errorMessage(error)}. ${errorMessage(cleanup)}`, {cause: cleanup});
     }
     throw error;
   }

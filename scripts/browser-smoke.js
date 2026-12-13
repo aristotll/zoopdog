@@ -18,6 +18,7 @@ const http = require('node:http');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {checkDictionaryMigration, checkDictionaryTabs, checkLocalPopup} = require('./browser-fixtures');
+const {loadPlaywright, GM_SHIM} = require('./lib/playwright');
 
 const root = path.resolve(__dirname, '..');
 const requireBrowser = process.argv.includes('--require');
@@ -30,14 +31,6 @@ const MIME = {
   '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.eot': 'application/vnd.ms-fontobject'
 };
-
-function loadPlaywright() {
-  try {
-    return require('playwright');
-  } catch (error) {
-    return null;
-  }
-}
 
 function serveRepo() {
   const server = http.createServer((request, response) => {
@@ -84,10 +77,6 @@ function renderUserscripts() {
     nom: nom.buildUserscript({'xin chào': '𠸦 / 𠳒', 'bạn': '伴'}, {}, nomVariant)
   };
 }
-
-// Same shim the userscript managers provide; the scripts are otherwise loaded as plain scripts.
-const GM_SHIM = 'window.GM_addStyle=function(c){var s=document.createElement("style");' +
-  's.textContent=c;document.head.appendChild(s)};';
 
 async function main() {
   const playwright = loadPlaywright();

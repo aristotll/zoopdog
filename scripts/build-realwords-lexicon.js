@@ -15,11 +15,13 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const {atomicWrite} = require('./lib/fsutil');
 
 const repoRoot = path.resolve(__dirname, '..');
 const SOURCE_PATH = path.join(repoRoot, 'zd-extension/db_src/realwords-source.txt');
 const OUTPUT_PATH = path.join(repoRoot, 'zd-extension/js/realwords.js');
 
+/** @param {string} sourcePath @returns {string[]} */
 function readWordList(sourcePath) {
   const raw = fs.readFileSync(sourcePath, 'utf8');
   const words = raw
@@ -41,6 +43,7 @@ function readWordList(sourcePath) {
   return deduped;
 }
 
+/** @param {string[]} words @returns {string} */
 function renderLexicon(words) {
   const arrayLiteral = JSON.stringify(words);
   const digest = crypto.createHash('sha256').update(arrayLiteral).digest('hex');
@@ -71,7 +74,7 @@ function buildLexicon(sourcePath = SOURCE_PATH) {
 
 function main() {
   const { words, source } = buildLexicon();
-  fs.writeFileSync(OUTPUT_PATH, source);
+  atomicWrite(OUTPUT_PATH, source);
   console.log(`Wrote ${OUTPUT_PATH} (${words.length} words).`);
 }
 

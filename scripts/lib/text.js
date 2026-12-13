@@ -57,11 +57,36 @@ function stableUnique(values) {
   return Array.from(new Set(values.filter(Boolean)));
 }
 
+// A field that may hold one value or a list of them, as cleaned non-empty strings.
+/** @param {unknown} value @returns {string[]} */
+function asTextArray(value) {
+  const values = Array.isArray(value) ? value : [value];
+  return values.map((item) => cleanText(item)).filter(Boolean);
+}
+
+// The " / "-joined candidate list a nom map value holds, as cleaned non-empty strings.
+/** @param {unknown} value @returns {string[]} */
+function splitCandidateText(value) {
+  return String(value || '')
+    .split(/\s+\/\s+/)
+    .map((item) => cleanText(item))
+    .filter(Boolean);
+}
+
+// Two-digit zero padding for the date stamps the release and lifecycle scripts write.
+/** @param {unknown} value */
+function pad2(value) {
+  return String(value).padStart(2, '0');
+}
+
 module.exports = {
   cleanText,
   normalizeTerm,
   exactKey,
   foldAccents,
   toneShiftVariant,
-  stableUnique
+  stableUnique,
+  asTextArray,
+  splitCandidateText,
+  pad2
 };

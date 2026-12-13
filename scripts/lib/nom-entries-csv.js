@@ -186,7 +186,6 @@ module.exports = {
   HEADER,
   LIST_SEPARATOR,
   parseCsv,
-  serializeRow,
   parseShardCsv,
   serializeShardCsv
 };

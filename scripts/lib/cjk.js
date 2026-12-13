@@ -61,7 +61,6 @@ module.exports = {
   CJK_PATTERN,
   CJK_SEQUENCE_PATTERN,
   CJK_ONLY_PATTERN,
-  DEFAULT_SEPARATORS,
   extractNomCandidates,
   isEmbeddableTerm
 };

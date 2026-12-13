@@ -41,18 +41,6 @@ class MissingShardError extends Error {
   }
 }
 
-// Ensures the store's 128-file invariant (design.md Decision 2): every shard is expected to
-// exist, even empty. Used both by readers (fail loudly instead of treating "missing" as "empty")
-// and by the migration script (to know what to create).
-/** @param {string} rootDir */
-function assertAllShardsExist(rootDir) {
-  for (const relativeShardPath of allShardPaths()) {
-    if (!fs.existsSync(path.join(rootDir, relativeShardPath))) {
-      throw new MissingShardError(rootDir, relativeShardPath);
-    }
-  }
-}
-
 /** @param {string} rootDir @param {string} relativeShardPath @returns {NomShardEntry[]} */
 function readShard(rootDir, relativeShardPath) {
   const target = path.join(rootDir, relativeShardPath);
@@ -122,13 +110,6 @@ function mergeEntry(existing, incoming) {
   };
 }
 
-/** @param {{vi: string, nom: string[], explain: string[]}} a @param {{vi: string, nom: string[], explain: string[]}} b */
-function isSameEntry(a, b) {
-  return cleanText(a.vi) === cleanText(b.vi) &&
-    JSON.stringify(a.nom) === JSON.stringify(b.nom) &&
-    JSON.stringify(a.explain) === JSON.stringify(b.explain);
-}
-
 // Groups incoming entries by normalized key, folding duplicates within the same call together
 // the same way `upsertUserEntriesJsonc` did (later items extend earlier ones; `replace` is sticky
 // once any duplicate sets it).
@@ -153,6 +134,26 @@ function groupIncoming(incomingEntries) {
     });
   }
   return grouped;
+}
+
+// A shard's rows by normalized key. Two rows for one key never reach a commit (a structure test
+// rejects them), but a live hand edit can leave them; they are folded the way the builders already
+// read them (scripts/user-nom-entries.js: the later row's renderings lead), not reduced to the
+// later row, which dropped the earlier one's renderings on the next write.
+/** @param {NomShardEntry[]} rows @returns {Map<string, NomShardEntry>} */
+function indexShardRows(rows) {
+  /** @type {Map<string, NomShardEntry>} */
+  const byKey = new Map();
+  for (const row of rows) {
+    const key = normalizeTerm(row.vi);
+    const earlier = byKey.get(key);
+    byKey.set(key, earlier ? {
+      vi: row.vi,
+      nom: stableUnique([...row.nom, ...earlier.nom]),
+      explain: stableUnique([...earlier.explain, ...row.explain])
+    } : row);
+  }
+  return byKey;
 }
 
 // Upserts `incomingEntries` into the store, touching only the shards those entries hash to.
@@ -181,8 +182,7 @@ function upsertEntries(rootDir, incomingEntries) {
   /** @type {[string, NomShardEntry[]][]} */
   const prepared = [];
   for (const [relativeShardPath, incomingForShard] of byShardPath) {
-    const shardEntries = readShard(rootDir, relativeShardPath);
-    const byKey = new Map(shardEntries.map((entry) => [normalizeTerm(entry.vi), entry]));
+    const byKey = indexShardRows(readShard(rootDir, relativeShardPath));
     for (const incoming of incomingForShard) {
       const key = normalizeTerm(incoming.vi);
       const merged = mergeEntry(byKey.get(key), incoming);
@@ -201,12 +201,6 @@ function upsertEntries(rootDir, incomingEntries) {
 
 module.exports = {
   MissingShardError,
-  assertAllShardsExist,
-  readShard,
   readAllEntries,
-  writeShardIfChanged,
-  mergeEntry,
-  isSameEntry,
-  groupIncoming,
   upsertEntries
 };

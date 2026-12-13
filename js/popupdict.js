@@ -97,18 +97,16 @@ textField.addEventListener('blur', function(){
 })
 
 var stripHTML = (el) => {
-  el.innerHTML = el.innerHTML.replace(/<\/p>\s*<p.*>/igu, "ZOOPDOG-LINEBREAKZOOPDOG-LINEBREAK")
-                             .replace(/<div>(.*?)<\/div>/, "ZOOPDOG-LINEBREAK$1")
-                             .replace(/<\/?(font|span|p|div).*?>/igu, "")
-                             .replace(/ZOOPDOG-LINEBREAK/igu, "<br>")
-                             .normalize()
-                             .trim()
+  el.innerHTML = zdBrowserRuntime.cleanPastedHtml(el.innerHTML)
   restoreSelection(el, mySel)
 }
 
-textField.addEventListener('paste', function(e) {
+// `paste` fires before the browser inserts the pasted markup, so the field is cleaned once the
+// insertion is done: the `input` event that follows a paste or a drop.
+textField.addEventListener('input', function(e) {
+  if (e.inputType !== 'insertFromPaste' && e.inputType !== 'insertFromDrop') return
+  mySel = saveSelection(this)
   stripHTML(this)
-  restoreSelection(this, mySel)
 })
 
 textField.addEventListener('keyup', function(e) {
@@ -165,7 +163,7 @@ textField.addEventListener('keyup', function(e) {
 
 })
 
-// getWordAndContext, generateCandidates and mouseInRects come from
+// getWordAndContext, generateCandidates, zdMostWords and mouseInRects come from
 // zd-extension/js/zd-words.js, loaded by popupdict.html before this file.
 
 const dunzo = () => {
@@ -321,7 +319,7 @@ function initializePopupDictionary() {
     invalidateLookup()
     self.highlighter.off()
     self.popup.hide()
-    self.highlighter = new Highlighter()
+    self.highlighter.resize()
   })
 
   textField.addEventListener('scroll', function(e){
@@ -398,9 +396,7 @@ function initializePopupDictionary() {
     try {
       const keysArray = await db.entries.where('headwords').startsWithIgnoreCase(`${searchTerm} `).uniqueKeys()
       if (!lookupTasks.isCurrent(task)) return false
-      keysArray.sort((a, b) => b.length - a.length)
-      const range = keysArray.length ? keysArray[0].split(' ').length : 1
-      const candidates = generateCandidates(origin.context, range)
+      const candidates = generateCandidates(origin.context, zdMostWords(keysArray))
       const results = await db.entries.where('headwords').anyOfIgnoreCase(candidates).distinct().toArray()
       if (!lookupTasks.isCurrent(task)) return false
       if (!results.length) {

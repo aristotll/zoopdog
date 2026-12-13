@@ -22,6 +22,7 @@ function main({
   write = atomicWrite,
   dryRun = false
 } = {}) {
+  /** @param {import('./lib/nom-merge').NomEntry[]} dictionary @param {(body: string) => void} publish */
   function apply(dictionary, publish) {
     const mdxPayload = readJson(targetMdxNomPath);
     const mdxNomEntries = mdxEntries(mdxPayload);
