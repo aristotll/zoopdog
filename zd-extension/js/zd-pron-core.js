@@ -486,6 +486,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
 
     dialects.forEach(dialect => {
       results[dialect] = {shorter: [], longer: []}
+      if (!Object.prototype.hasOwnProperty.call(rimesToIPA, rime)) return // not a Vietnamese word: no pairs
       var rimePron    = rimesToIPA[rime][dialect]
         , isLong      = /ː/.test(rimePron)
         , homRimes    = Object.keys(rimesToIPA).filter((r) => {

@@ -205,6 +205,18 @@ test('homophones return arrays for input without words', () => {
   }
 });
 
+// getShortLongPairs read rimesToIPA[rime][dialect] without checking that the word had a known
+// rime, so empty input, punctuation and non-words ("h", "yêng") threw a TypeError instead of
+// returning the empty per-dialect lists the result contract promises.
+test('vowel-length pairs are empty, not a crash, for input without a Vietnamese rime', () => {
+  for (const input of ['', ' ', '!!!', 'h', 'x', 'yêng', 'abc']) {
+    const result = core.getShortLongPairs(input);
+    for (const dialect of DIALECTS) assert.deepEqual(result[dialect], {shorter: [], longer: []}, `${JSON.stringify(input)} ${dialect}`);
+  }
+  assert.deepEqual(core.getShortLongPairs('tan').hanoi, {shorter: ['tăn'], longer: []});
+  assert.deepEqual(core.getShortLongPairs('tăn').hanoi, {shorter: [], longer: ['tan']});
+});
+
 test('homophone combinations preserve order without recursion on long input', () => {
   assert.deepEqual(core.getPermutations([['a', 'b'], ['c', 'd']]), ['a c', 'a d', 'b c', 'b d']);
   const input = Array(4000).fill('xyz').join(' ');
