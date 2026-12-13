@@ -11,12 +11,11 @@ const {parseArgs} = require('node:util');
 const repoPaths = require('./lib/paths');
 const {pad2} = require('./lib/text');
 const {atomicWrite, isFile, isDirectory, walkFiles, walkDirectories} = require('./lib/fsutil');
+const {parseTaskRows, maskCodeSpans, parseMarker, isOperatorOnly, readTaskRows} = require('./lib/openspec-tasks');
+
+/** @typedef {import('./lib/openspec-tasks').TaskRow} TaskRow */
 
 const REQUIRED_FILES = ['proposal.md', 'design.md', 'tasks.md'];
-
-// Indentation and list marker are both free: a sub-task a reader can see must be a task the
-// completeness gate can see, or a checked parent silently archives its unchecked children.
-const CHECKBOX_RE = /^([ \t]*)([-*]) \[([ xX])\][ \t]+(.+)$/gm;
 
 // Headings are matched as whole lines. Substring containment lets `### Purpose blurb` satisfy
 // a `## Purpose` requirement, and lets `### Requirements overview` stand in for the real
@@ -26,10 +25,6 @@ const PURPOSE_HEADER_RE = /^## Purpose[ \t]*$/m;
 const REQUIREMENTS_HEADER_RE = /^## Requirements[ \t]*$/m;
 const REQUIREMENT_RE = /^### Requirement:/m;
 
-// A task only an operator can finish carries this tag, written by the task's author. Inferring
-// it from prose makes the false-negative rate a function of vocabulary.
-const OPERATOR_ONLY_RE = /\(operator-only\)/i;
-
 // Task text that merely documents the deferral syntax, e.g. "(deferred: <reason>)", is a
 // template rather than an outstanding verification.
 const PLACEHOLDER_REASON_RE = /^(?:<[^>]*>|\.{3}|…|\s)*$/;
@@ -37,87 +32,46 @@ const PLACEHOLDER_REASON_RE = /^(?:<[^>]*>|\.{3}|…|\s)*$/;
 const OPERATOR_QUEUE_LIMIT = 40;
 const OPERATOR_QUEUE_REASON_CHARS = 160;
 
+/**
+ * A spec delta's promotion to the canonical spec it would create.
+ * @typedef {{capability: string, delta: string, destination: string}} Promotion
+ */
+/**
+ * One active change, as lifecycleReport sees it.
+ * @typedef {object} ChangeState
+ * @property {string} dir
+ * @property {string} name
+ * @property {string[]} issues
+ * @property {TaskRow[]} openTasks
+ * @property {boolean} complete every task is checked
+ * @property {boolean} eligible complete and structurally sound: archiving would take it
+ * @property {boolean} deferralCandidate only operator-only tasks remain open
+ */
+/** @typedef {{change: ChangeState, destination: string, promotions: Promotion[]}} ArchivePlan */
+/** @typedef {{change: string, summary: string, reason: string}} OperatorQueueRow */
+
+/** @param {string} value */
 function toPosix(value) {
   return value.split(path.sep).join('/');
 }
 
+/** @param {string} root @param {string} target */
 function rel(root, target) {
   return toPosix(path.relative(root, target));
+}
+
+/** @param {unknown} error */
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function todayStamp(now = new Date()) {
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
 }
 
-// --- parsing ---------------------------------------------------------------
-
-function parseTaskRows(text) {
-  const rows = [];
-  for (const match of text.matchAll(CHECKBOX_RE)) {
-    rows.push({
-      indent: match[1].length,
-      checked: match[3].toLowerCase() === 'x',
-      text: match[4].trim(),
-      line: text.slice(0, match.index).split('\n').length
-    });
-  }
-  return rows;
-}
-
-// A marker inside an inline code span documents the syntax; it does not record a deferral.
-// Masking preserves length, so offsets found in the mask still index the original text.
-function maskCodeSpans(text) {
-  return text.replace(/`[^`]*`/g, (span) => ' '.repeat(span.length));
-}
-
-// Walks from `(<name>:` to the parenthesis that closes it. A regex cannot do this: a greedy
-// one runs to the last `)` on the line and eats the text after the marker, and a `[^)]+` one
-// stops at the first `(` inside the reason and truncates it mid-phrase. `scan` is what the
-// marker is located in; the returned strings are always sliced from `text`.
-function parseMarker(text, name, scan = maskCodeSpans(text)) {
-  const opener = new RegExp(`\\(${name}:`, 'i');
-  const found = opener.exec(scan);
-  if (!found) {
-    return null;
-  }
-  const start = found.index;
-  let depth = 0;
-  let end = -1;
-  for (let index = start; index < scan.length; index += 1) {
-    if (scan[index] === '(') {
-      depth += 1;
-    } else if (scan[index] === ')') {
-      depth -= 1;
-      if (depth === 0) {
-        end = index;
-        break;
-      }
-    }
-  }
-  if (end === -1) {
-    return null;
-  }
-  const rest = `${text.slice(0, start)} ${text.slice(end + 1)}`;
-  return {
-    reason: text.slice(start + found[0].length, end).trim(),
-    rest: rest.replace(/\s+/g, ' ').trim().replace(/^[-—\s]+|[-—\s]+$/g, '')
-  };
-}
-
-function isOperatorOnly(text) {
-  return OPERATOR_ONLY_RE.test(text);
-}
-
-function readTaskRows(changeDir) {
-  const tasksPath = path.join(changeDir, 'tasks.md');
-  if (!isFile(tasksPath)) {
-    return null;
-  }
-  return parseTaskRows(fs.readFileSync(tasksPath, 'utf8'));
-}
-
 // --- structural checks -----------------------------------------------------
 
+/** @param {string} root */
 function activeChangeDirs(root) {
   const changesDir = repoPaths.resolveIn(root, 'openspecChanges');
   if (!isDirectory(changesDir)) {
@@ -129,12 +83,14 @@ function activeChangeDirs(root) {
     .sort();
 }
 
+/** @param {string} changeDir */
 function specDeltas(changeDir) {
   return walkFiles(path.join(changeDir, 'specs'))
     .filter((file) => path.basename(file) === 'spec.md')
     .sort();
 }
 
+/** @param {string} root @param {string} changeDir @param {TaskRow[] | null} [rows] */
 function checkChange(root, changeDir, rows = readTaskRows(changeDir)) {
   const issues = [];
   const name = rel(root, changeDir);
@@ -164,12 +120,14 @@ function checkChange(root, changeDir, rows = readTaskRows(changeDir)) {
   return issues;
 }
 
+/** @param {string} root */
 function canonicalSpecFiles(root) {
   return walkFiles(repoPaths.resolveIn(root, 'openspecSpecs'))
     .filter((file) => path.basename(file) === 'spec.md')
     .sort();
 }
 
+/** @param {string} root */
 function checkCanonicalSpecs(root) {
   const issues = [];
   for (const file of canonicalSpecFiles(root)) {
@@ -197,6 +155,7 @@ function checkCanonicalSpecs(root) {
 
 // --- promotion -------------------------------------------------------------
 
+/** @param {string} root @param {string} changeDir @returns {Promotion[]} */
 function promotionPlan(root, changeDir) {
   const specsDir = path.join(changeDir, 'specs');
   return specDeltas(changeDir).map((delta) => {
@@ -212,6 +171,7 @@ function promotionPlan(root, changeDir) {
 // Materialises a canonical spec from a delta: the delta's requirement blocks, under the
 // `## Purpose` / `## Requirements` structure the canonical checks require. Merging a delta
 // into an existing canonical spec changes meaning, so promotion refuses that case instead.
+/** @param {string} text @param {{capability: string, changeName: string}} names */
 function promoteDeltaText(text, {capability, changeName}) {
   const withoutDeltaHeaders = text
     .split('\n')
@@ -232,6 +192,7 @@ function promoteDeltaText(text, {capability, changeName}) {
 
 // --- operator queue --------------------------------------------------------
 
+/** @param {string} root */
 function queueSources(root) {
   const entries = activeChangeDirs(root).map((dir) => ({name: path.basename(dir), dir}));
   const archiveRoot = repoPaths.resolveIn(root, 'openspecArchive');
@@ -245,10 +206,13 @@ function queueSources(root) {
   return entries.filter(({dir}) => isFile(path.join(dir, 'tasks.md')));
 }
 
+/** @param {string} root @param {{includeResolved?: boolean}} [options] */
 function operatorQueue(root, {includeResolved = false} = {}) {
+  /** @type {OperatorQueueRow[]} */
   const rows = [];
   for (const {name, dir} of queueSources(root)) {
-    for (const task of readTaskRows(dir)) {
+    // queueSources keeps only the changes that have a tasks.md
+    for (const task of /** @type {TaskRow[]} */ (readTaskRows(dir))) {
       const deferred = parseMarker(task.text, 'deferred');
       if (!deferred || PLACEHOLDER_REASON_RE.test(deferred.reason)) {
         continue;
@@ -267,6 +231,7 @@ function operatorQueue(root, {includeResolved = false} = {}) {
   return rows;
 }
 
+/** @param {OperatorQueueRow[]} rows */
 function printOperatorQueue(rows) {
   if (rows.length === 0) {
     console.log('Operator queue is empty: no deferred verifications outstanding');
@@ -285,8 +250,9 @@ function printOperatorQueue(rows) {
 
 // --- report ----------------------------------------------------------------
 
+/** @param {string} root */
 function lifecycleReport(root) {
-  const changes = activeChangeDirs(root).map((dir) => {
+  const changes = activeChangeDirs(root).map(/** @returns {ChangeState} */ (dir) => {
     // Read once per change and thread the rows through every pass that needs them.
     const parsed = readTaskRows(dir);
     const rows = parsed || [];
@@ -310,6 +276,7 @@ function lifecycleReport(root) {
 
 // --- archiving -------------------------------------------------------------
 
+/** @param {string} archiveRoot @param {string} name @param {string} stamp */
 function archiveDestination(archiveRoot, name, stamp) {
   let target = path.join(archiveRoot, `${stamp}-${name}`);
   let suffix = 2;
@@ -322,12 +289,13 @@ function archiveDestination(archiveRoot, name, stamp) {
 
 // Total or absent: a rename that crosses a device boundary falls back to copy-then-remove
 // rather than leaving the change half-moved.
+/** @param {string} source @param {string} destination */
 function moveDirectory(source, destination) {
   fs.mkdirSync(path.dirname(destination), {recursive: true});
   try {
     fs.renameSync(source, destination);
   } catch (error) {
-    if (error.code !== 'EXDEV') {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'EXDEV') {
       throw error;
     }
     fs.cpSync(source, destination, {recursive: true});
@@ -335,6 +303,7 @@ function moveDirectory(source, destination) {
   }
 }
 
+/** @param {string} root @param {ChangeState[]} changes @param {string} stamp @returns {ArchivePlan[]} */
 function archivePlan(root, changes, stamp) {
   const archiveRoot = repoPaths.resolveIn(root, 'openspecArchive');
   return changes.map((change) => ({
@@ -350,9 +319,13 @@ function archivePlan(root, changes, stamp) {
 // capability would otherwise both pass the filesystem check (neither destination exists yet
 // when it runs) and the second write would silently clobber the first during execution.
 // Paths in the reasons are relative to `root`.
+/** @param {ArchivePlan[]} plans @param {string} [root] */
 function batchDestinationConflicts(plans, root = repoPaths.rootDir) {
+  /** @type {Map<string, string>} */
   const seenBy = new Map();
+  /** @type {{source: string, destination: string, kind: string, reason: string}[]} */
   const conflicts = [];
+  /** @param {string} destination @param {string} source @param {'promotion' | 'archive-move'} kind */
   const record = (destination, source, kind) => {
     if (fs.existsSync(destination)) {
       conflicts.push({source, destination, kind, reason: 'already exists'});
@@ -378,6 +351,7 @@ function batchDestinationConflicts(plans, root = repoPaths.rootDir) {
 // step so a failure partway through can be undone in reverse -- the batch is total or absent,
 // never a partial archive with some changes moved and others not, or some canonical specs
 // written and others missing.
+/** @param {string} root @param {ArchivePlan[]} plans @param {{dryRun: boolean}} options */
 function runArchive(root, plans, {dryRun}) {
   if (dryRun) {
     for (const {change, destination, promotions} of plans) {
@@ -391,6 +365,7 @@ function runArchive(root, plans, {dryRun}) {
 
   // Removes `dir` and then each now-empty parent, up to and including `stopAt` itself but
   // never above it, so a rollback leaves no directory behind that this run alone created.
+  /** @param {string} dir @param {string} stopAt */
   const pruneEmptyAncestors = (dir, stopAt) => {
     let current = dir;
     while (current === stopAt || current.startsWith(`${stopAt}${path.sep}`)) {
@@ -405,6 +380,7 @@ function runArchive(root, plans, {dryRun}) {
     }
   };
 
+  /** @type {({kind: 'promotion', specPath: string} | {kind: 'archive-move', source: string, destination: string})[]} */
   const completed = [];
   const rollback = () => {
     for (const step of completed.reverse()) {
@@ -417,7 +393,8 @@ function runArchive(root, plans, {dryRun}) {
           pruneEmptyAncestors(path.dirname(step.destination), repoPaths.resolveIn(root, 'openspecArchive'));
         }
       } catch (rollbackError) {
-        console.error(`Rollback step failed for ${step.kind} at ${rel(root, step.specPath || step.destination)}: ${rollbackError.message}`);
+        const at = step.kind === 'promotion' ? step.specPath : step.destination;
+        console.error(`Rollback step failed for ${step.kind} at ${rel(root, at)}: ${errorMessage(rollbackError)}`);
       }
     }
   };
@@ -437,7 +414,7 @@ function runArchive(root, plans, {dryRun}) {
       console.log(`Archived completed OpenSpec change: ${rel(root, destination)}`);
     }
   } catch (error) {
-    console.error(`Archive step failed: ${error.message}`);
+    console.error(`Archive step failed: ${errorMessage(error)}`);
     console.error('Rolling back the batch to its pre-archive state...');
     rollback();
     throw error;
@@ -458,6 +435,7 @@ const USAGE = [
 ].join('\n');
 
 // Archives `eligible` as one batch: 0 when done (or rehearsed), 1 when refused or rolled back.
+/** @param {string} base @param {ChangeState[]} eligible @param {boolean} dryRun */
 function archiveEligible(base, eligible, dryRun) {
   const plans = archivePlan(base, eligible, todayStamp());
   const conflicts = batchDestinationConflicts(plans, base);
@@ -477,6 +455,7 @@ function archiveEligible(base, eligible, dryRun) {
   return 0;
 }
 
+/** @param {TaskRow[]} tasks */
 function printTasks(tasks) {
   for (const task of tasks) {
     console.log(`  - ${task.text.replace(/\s+/g, ' ').slice(0, 200)}`);
@@ -484,6 +463,7 @@ function printTasks(tasks) {
 }
 
 // Why each change that is not archived stays where it is.
+/** @param {ReturnType<typeof lifecycleReport>} report @param {{archive: boolean}} options */
 function printBlockedChanges(report, {archive}) {
   for (const change of report.changes) {
     if (archive && !change.eligible && change.openTasks.length > 0) {
@@ -505,6 +485,7 @@ function printBlockedChanges(report, {archive}) {
   }
 }
 
+/** @param {string[]} argv @param {string} [root] */
 function run(argv, root = repoPaths.rootDir) {
   let values;
   try {
@@ -521,7 +502,7 @@ function run(argv, root = repoPaths.rootDir) {
       allowPositionals: false
     }));
   } catch (error) {
-    console.error(`${error.message}\n\n${USAGE}`);
+    console.error(`${errorMessage(error)}\n\n${USAGE}`);
     return 2;
   }
 

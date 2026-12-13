@@ -1739,3 +1739,52 @@ test('after CAS loss, delayed metadata is not used to attest a snapshot replaced
   assert.equal(fetches, 3);
   assert.equal(writes, 1, 'do not overwrite peer C with stale publication B');
 });
+
+// frame.js had only source-text checks. This runs the popup frame's real scripts inline, in
+// frame.html's order (the canvas drawing stubbed: jsdom has no canvas), and drives it over its port.
+test('the popup frame renders a populate message, ignores a rejected one, and toggles the lock icon', () => {
+  const {JSDOM} = require('jsdom');
+  const inline = (code) => `<script>${code}</script>`;
+  const html = fs.readFileSync(path.join(repoRoot, 'zd-extension/frame.html'), 'utf8')
+    .replace(/<script src="js\/([^"]+)"[^>]*><\/script>/gu, (tag, file) => {
+      if (file === 'lib/chroma.min.js') return '';
+      if (file === 'zd-pron-drawtones.js') return inline('window.drawn = 0; function drawTonesAndGradients() { window.drawn++; }');
+      // Keep frame.js's port listener reachable: jsdom's MessageEvent takes only real MessagePorts.
+      const capture = file === 'frame.js'
+        ? inline("window.messageListeners = []; const realAdd = window.addEventListener; window.addEventListener = function(type, listener, options) { if (type === 'message') window.messageListeners.push(listener); return realAdd.call(this, type, listener, options); };")
+        : '';
+      return capture + inline(fs.readFileSync(path.join(repoRoot, 'zd-extension/js', file), 'utf8'));
+    });
+  const {window} = new JSDOM(html, {runScripts: 'dangerously'});
+  const {PROTOCOL_VERSION} = window.zdPopupProtocol;
+  const sent = [];
+  const port = {postMessage(message) { sent.push(message); }, onmessage: null};
+  assert.equal(window.messageListeners.length, 1);
+  window.messageListeners[0]({source: window.parent, data: {type: 'zd:init', version: PROTOCOL_VERSION}, ports: [port]});
+  assert.equal(typeof port.onmessage, 'function');
+
+  const results = [{key: 'ba', headwords: ['ba'], en: [{def: 'three', pos: 'num'}]}];
+  const pronunciation = () => window.document.querySelector('.zd-pronunciation').innerHTML;
+  port.onmessage({data: {type: 'populate', dialect: 'saigon', results, version: PROTOCOL_VERSION}});
+  assert.match(window.document.getElementById('zoopdog-popup-body').textContent, /three/u);
+  const saigon = pronunciation();
+  assert.match(saigon, /zoopdog-word/u);
+  assert.equal(window.drawn, 1);
+  assert.equal(sent.at(-1).type, 'resize');
+  assert.equal(sent.at(-1).version, PROTOCOL_VERSION);
+
+  port.onmessage({data: {type: 'populate', dialect: 'hanoi', results, version: PROTOCOL_VERSION}});
+  const hanoi = pronunciation();
+  assert.notEqual(hanoi, saigon);
+  // A message the protocol rejects (unknown dialect) changes nothing.
+  port.onmessage({data: {type: 'populate', dialect: 'hue', results, version: PROTOCOL_VERSION}});
+  assert.equal(pronunciation(), hanoi);
+  assert.equal(window.drawn, 2);
+
+  const lockIcon = window.document.getElementById('zoopdog-popup-lock-icon');
+  port.onmessage({data: {type: 'lock', version: PROTOCOL_VERSION}});
+  assert.equal(lockIcon.style.visibility, 'visible');
+  port.onmessage({data: {type: 'unlock', version: PROTOCOL_VERSION}});
+  assert.equal(lockIcon.style.visibility, 'hidden');
+  window.close();
+});

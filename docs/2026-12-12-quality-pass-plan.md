@@ -245,6 +245,51 @@ payload, lock or the `#zoopdog_search` marker shared with book-translator or onl
 | R7 Info | cjk-ruby's label cache: two open tabs overwrite each other's new labels. | Fixed by merge on write: `saveCache` re-reads the stored cache, keeps its entries, and puts this tab's labels remembered since the last save last (newest), then trims to 5000. An unreadable stored value is reported (`cache-merge`) and replaced by this tab's copy, as before. | `test/cjk-ruby-userscript.test.js` "saving the label cache keeps what another tab saved since this one loaded" |
 | R7 Low (supply chain) | to-jyutping 3.1.1 is loaded from CDNs with no integrity check (`@require`, Worker `importScripts`, indirect `eval`). | Left open. Pinning needs the published file's SHA-256, which needs a network fetch that this pass may not make, plus a hash check before the Worker and `eval` paths. Recommendation unchanged: add `#sha256=` to the `@require`, check the same hash before running a fallback download, or drop the fallbacks. | none |
 
+### Round 10: fresh review, defects and metric work (2026-12-13)
+
+A fresh read of the pronunciation engine, the website and extension popup scripts, the shard-store
+CSV readers and the `-local` popup fragments. Every fix has a test that failed on the code before
+it. No relay endpoint, payload, lock or the `#zoopdog_search` marker changed.
+
+| Severity | Finding | Fix | Test |
+|---|---|---|---|
+| Medium (wrong output) | `numbersToWords` rewrote every " năm" to " lăm", so 150, 105, 1500, 1 500 000 and 3.5 were read wrong ("lăm" is only the units digit after mười / mươi), and a decimal zero used the tens-place "linh" / "lẻ" instead of "không". | The units form is chosen from the token before it (`unitsAfterTens`); a decimal zero reads "không". `docs/pronunciation-engine.md` updated. | `test/zd-pron-core.test.js` "regression: a 5 reads "lăm" only as the units digit after mười / mươi", "regression: a decimal zero reads "không"…" |
+| Low (crash) | The pronunciation guide found its active anchor with a selector built from the URL fragment; a fragment with a raw `'` or `]` (`pronguide.html#it's`) made `querySelector` throw and the guide never rendered its examples. | Compare hrefs instead, falling back to `#consonants`. | `test/zd-pron-adapter.test.js` "the pronunciation guide still renders when the URL fragment is not a valid selector" |
+| Low (crash) | `getShortLongPairs` threw a `TypeError` for a word whose rime is not in the table (any non-Vietnamese input). | Returns empty per-dialect lists for such a word. Pairs for all 6588 lexicon words are unchanged. | `test/zd-pron-core.test.js` "vowel-length pairs are empty, not a crash, for input without a Vietnamese rime" |
+| Low (silent data loss) | `build-cjk-ruby-userscript.js` read book-translator's loanword CSV with its own lenient parser, which read an unbalanced quote as a field running to the next quote and merged rows without a word. | Both readers use one strict `parseCsv` (`scripts/lib/csv.js`) that names the place of malformed quoting; the shard store keeps its three-column check as an option. | `test/scripts-lib.test.js` "the shared CSV parser reads RFC 4180 and names the place of malformed quoting"; `test/cjk-ruby-loanwords-csv.test.js` "a malformed quote fails the build and names the file and the place" |
+| Low (hidden failure) | The explored-site highlighter swallowed every repaint error, so a page change that broke painting left no trace. | `paintNow` reports the error once per distinct message with `console.error('[Zoopdog explored]', …)`. | `test/popup-local-runtime.test.js` "explored highlight reports a repaint that throws, once, and keeps going" |
+| Info (test gap) | `238afcd` split the `-local` modal markup into per-modal functions, which left `test/userscript-safe-html.test.js` reading a function that no longer existed. | The test runs the three new functions (markup byte-identical). | itself |
+
+Metric work, honest only: functions over 80 lines were split where the pieces read as named steps
+(word IPA and Zoopdog transcriptions, the tone canvas, the overlay layout pass, the `-local` link
+drag, modal markup, the Nom-review export, the nom matcher's run cache, the selection tools'
+readers, the explored-highlight starter); the website pronunciation scripts, the extension popup frame, highlighter and result frame, the popup userscript's highlighter, rendering and result box, the `-local` server seam and explored-site tools, the nom benchmark and the OpenSpec checker joined the type check (Z1 35 → 20), with typedefs in
+`zd-pron-data.js`, `scripts/lib/openspec-tasks.js` and three `.d.ts` files
+(`zd-extension/js/zd-page-globals.d.ts`, `scripts/userscript/popupdict-runtime.d.ts`,
+`scripts/userscript/userscript-globals.d.ts`); `parseCsv` and `addStyle` were merged
+(`scripts/lib/csv.js`, `scripts/userscript/zd-add-style.js`); seven `scripts/lib` constants that
+only their own module used are no longer exported. The OpenSpec checker's `tasks.md` parsing moved to
+`scripts/lib/openspec-tasks.js` after typing pushed the checker past 600 lines.
+
+Not done, and why:
+- The nom-ruby fragments (`nom-ruby.runtime.js`, `nom-ruby-scan.js`, `-annotate.js`, `-lifecycle.js`)
+  cannot join `tsconfig.json`: every checked file shares one global scope, and
+  `cjk-ruby-runtime.d.ts` already declares `doc`, `newNodes` and `poll` with other types. They need
+  a second TS program (a second tsconfig wired into `make verify`); that is a build change for the
+  owner to choose.
+- `scripts/browser-smoke.js` and `scripts/browser-perf.js` stay untyped and unsplit: they drive real
+  sites, which this pass may not reach, so a change could not be run. (One `browser-smoke` run was
+  started early this round by mistake, stopped at the proxy's 403, and stopped by hand.)
+- The other 11 long functions are mostly whole-runtime IIFEs or factories (`popupdict.runtime.js`,
+  `cjk-ruby.runtime.js`, `nom-ruby.runtime.js`, `overlay-labels.js`, `zd-pron-core.js`) whose length
+  is the fragment itself; `local-nom-form.js` and `local-nom-order-form.js` are one form each.
+- The 35 remaining empty catches were read one by one: storage that may be blocked, per-result
+  isolation on third-party pages, beacons, unhandled-rejection guards and `browser-smoke`. Each
+  carries a comment saying what is given up; replacing them with a do-nothing helper would only
+  hide them from the count.
+- Z5's last three groups are per-builder (`VARIANTS`, `buildUserscript`) or differ in meaning
+  (`isCjkDefinition`: the runtime also checks that the sense has no part of speech).
+
 ## Cross-repo rule
 
 Local mode is a two-repo feature. None of these items change an endpoint,
@@ -519,3 +564,36 @@ source; every other commit passes on its own.
 
 Still open: the `#zoopdog_search` nonce for searches started from the reader's own page
 (cross-repo protocol) and the to-jyutping integrity pin (needs a network fetch for the hash).
+
+### Round 10 (branch `claude/quality-pass`, 2026-12-13)
+
+| # | Metric | Baseline `4fe4f7a` | After round 8 | After round 10 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 35 of 103 | 20 of 106 | 68.8% |
+| Z2 | Functions over 80 lines | 30 | 24 | 11 | 63.3% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 37 | 35 | 12.5% |
+| Z5 | Duplicate helper groups | 10 | 5 | 3 | 70.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 7 | 0 | 100% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 76.8%, up from 60.7%; no metric got worse. The 90% target is not reached
+honestly: Z4 and Z2 hold it down, for the reasons under "Round 10" in "Work items". The three new
+files (`scripts/lib/csv.js`, `scripts/lib/openspec-tasks.js`, `scripts/userscript/zd-add-style.js`)
+are all type-checked, so the larger file count does not flatter Z1.
+Z8: `node scripts/test-fast.js` in a `git archive HEAD` copy with no sibling: 569 pass, 0 fail,
+3 skipped.
+
+Fixed this round (each test failed first; `make verify` 674 pass, 0 fail, 3 skipped, up from 665): five defects and one broken test, listed under
+"Round 10" in "Work items". `238afcd` left `test/userscript-safe-html.test.js` failing until
+`67d028d`; every other commit passes on its own. `book-translator/memory/japanese_loanword_learned.csv`
+was missing from the sibling checkout during this round (not touched here), so suites that build
+cjk-ruby were run with `BOOK_TRANSLATOR_DIR` pointed at a one-row fixture, as `make verify`'s
+isolated run does.
+
+Still open: the `#zoopdog_search` nonce and the to-jyutping integrity pin (as in round 8); a second
+TS program for the nom-ruby fragments; Z1's other untyped `-local` fragments (`local-modal.js`,
+`local-modal-build.js`, `local-requests.js`, the two form files, `local-form-helpers.js`,
+`local-explored-highlight.js`, `local-selection-bar.js`, `popup-nom-review.js`, 40-80 type errors
+each), `overlay-labels.js`, `popupdict.runtime.js`, `cjk-ruby.runtime.js` and `js/popupdict.js`.

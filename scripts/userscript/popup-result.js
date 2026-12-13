@@ -24,24 +24,31 @@
     this.bindDrag();
   }
 
-  var PIN_POSITION_KEY = 'zoopdog-popup-pin-position';
+  // Named apart from the extension frame's PIN_POSITION_KEY (zd-extension/js/showframe.js), which
+  // the type check sees in the same global scope.
+  var ZOO_PIN_POSITION_KEY = 'zoopdog-popup-pin-position';
 
+  /** @typedef {{left: number, top: number}} ZooPinPosition */
+  /** @typedef {{left: number, top: number, right: number, bottom: number}} ZooBox */
+
+  /** @returns {ZooPinPosition | null} */
   function readPinPosition() {
     try {
       var raw = typeof GM_getValue === 'function'
-        ? GM_getValue(PIN_POSITION_KEY, null)
-        : window.localStorage.getItem(PIN_POSITION_KEY);
-      var pos = raw ? JSON.parse(raw) : null;
+        ? GM_getValue(ZOO_PIN_POSITION_KEY, null)
+        : window.localStorage.getItem(ZOO_PIN_POSITION_KEY);
+      var pos = raw ? JSON.parse(String(raw)) : null;
       if (pos && isFinite(pos.left) && isFinite(pos.top)) return pos;
     } catch (error) { /* no stored position */ }
     return null;
   }
 
+  /** @param {ZooPinPosition} pos */
   function writePinPosition(pos) {
     var raw = JSON.stringify(pos);
     try {
-      if (typeof GM_setValue === 'function') GM_setValue(PIN_POSITION_KEY, raw);
-      else window.localStorage.setItem(PIN_POSITION_KEY, raw);
+      if (typeof GM_setValue === 'function') GM_setValue(ZOO_PIN_POSITION_KEY, raw);
+      else window.localStorage.setItem(ZOO_PIN_POSITION_KEY, raw);
     } catch (error) { /* position just is not remembered */ }
   }
 
@@ -62,10 +69,12 @@
     };
   }
 
+  /** @param {number} value @param {number} min @param {number} max */
   function clampInto(value, min, max) {
     return Math.max(min, Math.min(value, max));
   }
 
+  /** @param {number} left @param {number} top */
   ResultPopup.prototype.moveTo = function(left, top) {
     var box = this.container.getBoundingClientRect();
     var view = visibleViewport();
@@ -84,6 +93,7 @@
       var box = popup.container.getBoundingClientRect();
       var dx = event.clientX - box.left;
       var dy = event.clientY - box.top;
+      /** @param {MouseEvent} moveEvent */
       function onMove(moveEvent) {
         popup.moveTo(moveEvent.clientX - dx, moveEvent.clientY - dy);
       }
@@ -98,6 +108,7 @@
     });
   };
 
+  /** @param {Array<[string[], ZooSense[]]>} results one entry per headword, as renderDefinition takes */
   ResultPopup.prototype.populate = function(results) {
     zooSetHTML(this.body, results.map(renderDefinition).join(''));
   };
@@ -109,15 +120,23 @@
   // currently on screen, so the popup can be placed beside them instead of on top. Looks only at
   // top-level fixed/absolute elements and shadow hosts, and descends into them (and their shadow
   // roots) when the host itself is a zero-size or full-screen wrapper.
+  /**
+   * @param {Element} own
+   * @param {{width: number, height: number}} view
+   * @returns {DOMRect[]}
+   */
   function foreignObstacles(own, view) {
+    /** @type {DOMRect[]} */
     var found = [];
     var viewArea = view.width * view.height;
 
+    /** @param {Element} el */
     function visible(el) {
       var style = window.getComputedStyle(el);
       return style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0';
     }
 
+    /** @param {Element} el @param {number} depth */
     function collect(el, depth) {
       if (!el || el.nodeType !== Node.ELEMENT_NODE || !visible(el)) return;
       var tag = el.tagName;
@@ -150,12 +169,14 @@
     return found;
   }
 
+  /** @param {ZooBox} a @param {ZooBox} b */
   function overlapArea(a, b) {
     var w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
     var h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     return w > 0 && h > 0 ? w * h : 0;
   }
 
+  /** @param {ZooBox} rect the word's on-screen box */
   ResultPopup.prototype.show = function(rect) {
     var style = this.container.style;
     var margin = 8;
@@ -176,6 +197,7 @@
   };
 
   // Another extension's popup often appears a beat after ours (it renders async), so look again.
+  /** @param {ZooBox} rect @param {boolean} placeAbove */
   ResultPopup.prototype.scheduleObstacleRecheck = function(rect, placeAbove) {
     var popup = this;
     (this.recheckTimers || []).forEach(window.clearTimeout);
@@ -189,6 +211,7 @@
 
   // Places the popup below/above the word, or -- when that would cover another floating box --
   // beside the word or on the opposite side, whichever overlaps the others least.
+  /** @param {ZooBox} rect @param {boolean} placeAbove */
   ResultPopup.prototype.place = function(rect, placeAbove) {
     var style = this.container.style;
     var margin = 8;
@@ -208,6 +231,11 @@
     var height = box.height;
     var leftAligned = clampInto(rect.left - 20, view.left + margin, viewRight - width - margin);
 
+    /**
+     * @param {number} left
+     * @param {number} visualTop
+     * @returns {{left: number, top: number, box: ZooBox}}
+     */
     function candidate(left, visualTop) {
       var l = clampInto(left, view.left + margin, viewRight - width - margin);
       var t = clampInto(visualTop, view.top + margin, viewBottom - height - margin);
@@ -217,15 +245,15 @@
 
     // Placed by `top` in both cases: a `bottom` offset is measured from the layout viewport's
     // bottom edge, which on a phone is not where the visible screen ends.
-    var primary = {left: leftAligned,
-      top: placeAbove ? rect.top - 4 - height - offsetTop : rect.bottom};
-    primary.box = {left: primary.left, top: primary.top + offsetTop,
-      right: primary.left + width, bottom: primary.top + offsetTop + height};
+    var primaryTop = placeAbove ? rect.top - 4 - height - offsetTop : rect.bottom;
+    var primary = {left: leftAligned, top: primaryTop,
+      box: {left: leftAligned, top: primaryTop + offsetTop,
+        right: leftAligned + width, bottom: primaryTop + offsetTop + height}};
     var best = primary;
 
     var obstacles = foreignObstacles(this.container, view);
     if (obstacles.length) {
-      var cost = function(c) {
+      var cost = function(/** @type {{box: ZooBox}} */ c) {
         return obstacles.reduce(function(sum, o) { return sum + overlapArea(c.box, o); }, 0);
       };
       var alternatives = [

@@ -15,6 +15,8 @@
     "types": ["node"]
   },
   "files": [
+    // The userscript manager's and Trusted Types' names, for every userscript fragment below.
+    "scripts/userscript/userscript-globals.d.ts",
     "scripts/userscript/nom-review-store.js",
     "scripts/userscript/local-transport.js",
     "scripts/userscript/local-entry-diff.js",
@@ -23,12 +25,21 @@
     "scripts/userscript/local-selection.js",
     "scripts/userscript/safe-html.js",
     "scripts/userscript/zd-userscript-common.js",
+    "scripts/userscript/zd-add-style.js",
     "scripts/userscript/local-metaso-sources.js",
     "scripts/userscript/local-ai-search.js",
     "scripts/userscript/local-explored-engines.js",
+    "scripts/userscript/local-explored-tools.js",
+    // Popup userscript fragments; the .d.ts declares the names they read from fragments not covered yet.
+    "scripts/userscript/popupdict-runtime.d.ts",
+    "scripts/userscript/local-server.js",
+    "scripts/userscript/popupdict-local.runtime.js",
     "scripts/userscript/popup-targets.js",
     "scripts/userscript/popup-shift-relay.js",
-    // The cjk-ruby fragments share one IIFE; the .d.ts declares the runtime and userscript-manager names they read.
+    "scripts/userscript/popup-highlighter.js",
+    "scripts/userscript/popup-render.js",
+    "scripts/userscript/popup-result.js",
+    // The cjk-ruby fragments share one IIFE; the .d.ts declares the runtime names they read.
     "scripts/userscript/cjk-ruby-runtime.d.ts",
     "scripts/userscript/cjk-ruby-transport.js",
     "scripts/userscript/cjk-ruby-endpoints.js",
@@ -43,8 +54,20 @@
     "zd-extension/js/zd-words.js",
     "zd-extension/js/realwords.js",
     "zd-extension/js/zd-pron-data.js",
+    // The website's pronunciation pages and the extension's popup frame load these as plain scripts
+    // after zd-pron-data.js; the .d.ts declares the page globals they read.
+    "zd-extension/js/zd-page-globals.d.ts",
+    "zd-extension/js/zd-pron-core.js",
+    "zd-extension/js/zd-pron-functions.js",
+    "zd-extension/js/zd-pron-drawtones.js",
+    "zd-extension/js/zd-pronguide.js",
+    "js/zd-pron.js",
+    "zd-extension/js/frame.js",
+    "zd-extension/js/highlighter.js",
+    "zd-extension/js/showframe.js",
     "scripts/lib/chunom-standard.js",
     "scripts/lib/cjk.js",
+    "scripts/lib/csv.js",
     "scripts/lib/dictionary-identity.js",
     "scripts/lib/sense-redundancy.js",
     "scripts/lib/fsutil.js",
@@ -54,6 +77,7 @@
     "scripts/lib/nom-entries-store.js",
     "scripts/lib/nom-entries-csv.js",
     "scripts/lib/nom-merge.js",
+    "scripts/lib/openspec-tasks.js",
     "scripts/lib/paths.js",
     "scripts/lib/playwright.js",
     "scripts/lib/release-manifest.js",
@@ -68,6 +92,7 @@
     "scripts/build-nom-userscript.js",
     "scripts/build-popupdict-userscript.js",
     "scripts/chunom-standard-layer.js",
+    "scripts/check-openspec-lifecycle.js",
     "scripts/lint-userscripts.js",
     "scripts/nom-inspect.js",
     "scripts/user-nom-order.js",

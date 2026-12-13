@@ -2,7 +2,8 @@
 // scripts/build-popupdict-userscript.js concatenates it (LOCAL_RUNTIME_SOURCES) inside the one IIFE of
 // popupdict.runtime.js, so it shares that scope; nothing here is exported or imported.
 // Holds: the floating selection toolbar -- its state, link-drag handling, selection reading and
-// positioning, the read hotkey, and zooWireSelectionBar, which installs the listeners.
+// positioning, the read hotkey, and zooWireSelectionBar, which installs the listeners (the link-drag
+// ones through zooWireLinkDrag).
 // Relies on shared-IIFE globals declared elsewhere:
 // zooSelectionTools, zooTrimSelectionPunctuation, zooShowToast (local-modal.js), zooHttpRequest and
 // ZOO_LOCAL_AVAILABLE (local-server.js), zooDebounce (local-requests.js), zooOpenNomModal and
@@ -270,24 +271,28 @@
       if (event.key === 'Escape') zooHideSelectionBar();
       zooHandleReadHotkey(event);
     });
-    // A word this script wrapped in <ruby> cannot be selected by mouse at all
-    // when the page puts it inside a link -- Google's sitelink cards wrap a
-    // whole row in one <a>, so there is no non-link pixel to start a drag
-    // from. The browser classifies mousedown-then-move over an <a> as "drag
-    // this link", never as a text selection, and the release lands as a click
-    // that navigates away: "I can't select it, the page just jumps."
-    //
-    // Measured against a page with the same shape (link > ruby > word):
-    // `draggable = false` on the link selects nothing *and* turns the drag
-    // into a navigating click; cancelling `dragstart` selects nothing either,
-    // because the gesture is classified before that event ever fires. So the
-    // drag is run here instead -- cancel the native gesture at mousedown,
-    // extend a Range from the press point to the pointer as it moves, and
-    // swallow the click the release would otherwise fire.
-    //
-    // Only a press that starts on our own <ruby> inside a link is taken over,
-    // so an ordinary click on that link still navigates, and selection
-    // anywhere else on the page is untouched.
+    zooWireLinkDrag();
+  }
+
+  // A word this script wrapped in <ruby> cannot be selected by mouse at all
+  // when the page puts it inside a link -- Google's sitelink cards wrap a
+  // whole row in one <a>, so there is no non-link pixel to start a drag
+  // from. The browser classifies mousedown-then-move over an <a> as "drag
+  // this link", never as a text selection, and the release lands as a click
+  // that navigates away: "I can't select it, the page just jumps."
+  //
+  // Measured against a page with the same shape (link > ruby > word):
+  // `draggable = false` on the link selects nothing *and* turns the drag
+  // into a navigating click; cancelling `dragstart` selects nothing either,
+  // because the gesture is classified before that event ever fires. So the
+  // drag is run here instead -- cancel the native gesture at mousedown,
+  // extend a Range from the press point to the pointer as it moves, and
+  // swallow the click the release would otherwise fire.
+  //
+  // Only a press that starts on our own <ruby> inside a link is taken over,
+  // so an ordinary click on that link still navigates, and selection
+  // anywhere else on the page is untouched.
+  function zooWireLinkDrag() {
     document.addEventListener('mousedown', function(event) {
       if (event.button !== 0 || !zooAnnotationInLinkAt(event.clientX, event.clientY)) return;
       zooLinkDrag = {x: event.clientX, y: event.clientY, moved: false};

@@ -151,6 +151,7 @@ function buildUserscript(nomMap, caseSensitiveNomMap, variant) {
     '__ZOOPDOG_WORDS__': fs.readFileSync(wordsPath, 'utf8'),
     '__ZOOPDOG_OVERLAY_LABELS__': readRuntime('overlay-labels.js'),
     '__ZOOPDOG_USERSCRIPT_COMMON__': readRuntime('zd-userscript-common.js'),
+    '__ZOOPDOG_ADD_STYLE__': readRuntime('zd-add-style.js'),
     // Moved out of nom-ruby.runtime.js verbatim; each sits at its original position (docs/runtime-boundaries.md).
     '__ZOOPDOG_NOM_SCAN__': readRuntime('nom-ruby-scan.js'),
     '__ZOOPDOG_NOM_ANNOTATE__': readRuntime('nom-ruby-annotate.js'),

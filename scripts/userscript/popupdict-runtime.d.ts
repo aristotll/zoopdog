@@ -1,0 +1,28 @@
+// Names the popup userscript fragments in the JSDoc type check (tsconfig.json) read but do not
+// declare. scripts/build-popupdict-userscript.js inlines every fragment (and, in the -local build,
+// the local-*.js ones) into popupdict.runtime.js's one IIFE, so these are that scope's names,
+// declared by files the check does not cover yet; drop a line once the file that declares it joins
+// tsconfig.json.
+
+declare var ZOO_SETTINGS: {cjkDefinitionLineLength: number, oldWordResetMs: number}; // popupdict.runtime.js
+declare function zooRenderNomReviewAction(vn: string): string; // popup-nom-review.js
+
+/** What GET /v1/zoopdog/lookup answers when the reader server knows the selection. */
+interface ZooServerLookupResult { key: string; wordCount: number; results: unknown[] }
+
+/** The -local build's one seam into the core runtime (popupdict-local.runtime.js assigns it). */
+interface ZooLocalSeam {
+  renderActions(vn: string): string;
+  lookup(context: unknown, done: (found: ZooServerLookupResult | null) => void): void;
+  probe(): void;
+  wireSelectionBar(): void;
+  openNomModal(vi: string): void;
+  openNomOrderModal(vi: string): void;
+}
+
+declare var zooLocal: ZooLocalSeam | null; // popupdict.runtime.js, null outside the -local build
+declare function zooRenderLocalActions(vn: string): string; // local-modal.js
+declare function zooWireSelectionBar(): void; // local-selection-bar.js
+declare function zooOpenNomModal(vi: string): void; // local-nom-form.js
+declare function zooOpenNomOrderModal(vi: string): void; // local-nom-order-form.js
+declare function zooStartExploredHighlight(doc?: Document, loc?: Location | null): Promise<boolean>; // local-explored-highlight.js

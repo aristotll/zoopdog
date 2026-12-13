@@ -6,6 +6,7 @@
 // of popupdict.runtime.js; see docs/runtime-boundaries.md.
 
   function Highlighter() {
+    /** @type {DOMRect[]} the painted rectangles, in viewport coordinates */
     this.highlights = [];
     this.padding = 5;
     this.locked = false;
@@ -14,12 +15,12 @@
     this.canvas.style.width = '100%';
     this.canvas.style.height = '100%';
     this.canvas.style.position = 'fixed';
-    this.canvas.style.left = 0;
+    this.canvas.style.left = '0';
     this.canvas.style.top = '1px';
-    this.canvas.style.zIndex = 2147483645;
+    this.canvas.style.zIndex = '2147483645';
     this.canvas.style.pointerEvents = 'none';
     document.body.appendChild(this.canvas);
-    this.context = this.canvas.getContext('2d');
+    this.context = /** @type {CanvasRenderingContext2D} */ (this.canvas.getContext('2d'));
     this.resize();
   }
 
@@ -28,6 +29,7 @@
     this.canvas.height = window.innerHeight;
   };
 
+  /** @param {Text | undefined} node @param {number} begin @param {number} howManyWords */
   Highlighter.prototype.on = function(node, begin, howManyWords) {
     if (this.highlights.length) {
       this.off();
@@ -52,9 +54,7 @@
       return true;
     }
 
-    this.highlights = ranges.reduce(function(rects, range) {
-      return rects.concat(Array.from(range.getClientRects()));
-    }, []);
+    this.highlights = ranges.flatMap(function(range) { return Array.from(range.getClientRects()); });
 
     this.context.beginPath();
     for (var j = 0; j < this.highlights.length; j++) {

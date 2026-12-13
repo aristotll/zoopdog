@@ -161,6 +161,58 @@
       /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host);
   }
 
+  // Export: POSTs the queue to the reader in batches, dropping each batch from the stored queue
+  // once the reader confirmed it. On a failure the panel is redrawn with what is left and the error.
+  function zooExportNomReviewQueue(queue, panel, button, error) {
+    button.disabled = true;
+    error.style.display = 'none';
+    var entries = queue.map(function(entry) {
+      return {
+        word: zooScrubLoneSurrogates(String(entry.vi || '')),
+        context: zooScrubLoneSurrogates(String(entry.context || ''))
+      };
+    });
+    // The whole queue rides in the POST body, same JSON array the older query-string form
+    // carried: a queue of sentence-length contexts overflows a URL and the server answers 414.
+    // (The server still accepts the old `entries=` / `words=` query forms for older installs.)
+    var url = window.location.origin + '/v1/nom/entries/import';
+    Promise.resolve().then(async function() {
+      var batches = zooNomImportBatches(entries, 1024 * 1024);
+      var offset = 0;
+      for (var batch of batches) {
+        var sent = queue.slice(offset, offset + batch.length);
+        var response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(batch)
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        zooValidateNomImport(await response.json(), batch.length);
+        zooWriteNomReviewQueue(zooReadNomReviewQueue().filter(function(entry) {
+          return !sent.some(function(item) {
+            return item.vi === entry.vi && item.ts === entry.ts && item.context === entry.context;
+          });
+        }));
+        offset += batch.length;
+      }
+      panel.remove();
+    }).catch(function(err) {
+      try {
+        var remaining = zooReadNomReviewQueue();
+        panel.remove();
+        if (!remaining.length) return;
+        var refreshed = zooRenderNomReviewExportPanel(remaining);
+        var refreshedError = refreshed.querySelector('p');
+        refreshedError.textContent = 'Export thất bại: ' + err.message;
+        refreshedError.style.display = 'block';
+      } catch (readError) {
+        error.textContent = 'Export thất bại: ' + err.message;
+        error.style.display = 'block';
+        button.disabled = false;
+      }
+    });
+  }
+
   function zooRenderNomReviewExportPanel(queue) {
     var panel = document.createElement('section');
     panel.id = 'zoopdog-nom-review-export';
@@ -198,55 +250,7 @@
     button.textContent = 'Export ' + queue.length + ' từ';
     button.style.cssText = 'min-height:3rem;font:inherit;font-size:1.1rem;color:#f2f2f5;' +
       'background:#2b2b33;border:1px solid #33333b;border-radius:0.75rem;cursor:pointer;';
-    button.addEventListener('click', function() {
-      button.disabled = true;
-      error.style.display = 'none';
-      var entries = queue.map(function(entry) {
-        return {
-          word: zooScrubLoneSurrogates(String(entry.vi || '')),
-          context: zooScrubLoneSurrogates(String(entry.context || ''))
-        };
-      });
-      // The whole queue rides in the POST body, same JSON array the older query-string form
-      // carried: a queue of sentence-length contexts overflows a URL and the server answers 414.
-      // (The server still accepts the old `entries=` / `words=` query forms for older installs.)
-      var url = window.location.origin + '/v1/nom/entries/import';
-      Promise.resolve().then(async function() {
-        var batches = zooNomImportBatches(entries, 1024 * 1024);
-        var offset = 0;
-        for (var batch of batches) {
-          var sent = queue.slice(offset, offset + batch.length);
-          var response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(batch)
-          });
-          if (!response.ok) throw new Error('HTTP ' + response.status);
-          zooValidateNomImport(await response.json(), batch.length);
-          zooWriteNomReviewQueue(zooReadNomReviewQueue().filter(function(entry) {
-            return !sent.some(function(item) {
-              return item.vi === entry.vi && item.ts === entry.ts && item.context === entry.context;
-            });
-          }));
-          offset += batch.length;
-        }
-        panel.remove();
-      }).catch(function(err) {
-        try {
-          var remaining = zooReadNomReviewQueue();
-          panel.remove();
-          if (!remaining.length) return;
-          var refreshed = zooRenderNomReviewExportPanel(remaining);
-          var refreshedError = refreshed.querySelector('p');
-          refreshedError.textContent = 'Export thất bại: ' + err.message;
-          refreshedError.style.display = 'block';
-        } catch (readError) {
-          error.textContent = 'Export thất bại: ' + err.message;
-          error.style.display = 'block';
-          button.disabled = false;
-        }
-      });
-    });
+    button.addEventListener('click', function() { zooExportNomReviewQueue(queue, panel, button, error); });
     panel.appendChild(button);
 
     document.body.appendChild(panel);
@@ -381,7 +385,8 @@
     zooNomReviewBarPressedUntil = 0;
     zooHideNomReviewSelectionBar(true);
     // Explicit close also releases accidental native selection, including select-all.
-    try { var selection = window.getSelection(); if (selection) selection.removeAllRanges(); } catch (e) {}
+    var selection = window.getSelection();
+    if (selection) selection.removeAllRanges();
   }
 
   function zooPositionNomReviewBar(rect) {

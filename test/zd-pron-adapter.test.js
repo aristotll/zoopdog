@@ -62,3 +62,27 @@ test('typing is debounced to one render per 100 ms pause', () => {
   live[0].fn();
   assert.ok(renders > 0, 'the last keystroke renders once the pause elapses');
 });
+
+test('the pronunciation guide still renders when the URL fragment is not a valid selector', () => {
+  const {JSDOM} = require('jsdom');
+  // A fragment keeps a raw apostrophe or bracket (only space, quotes, <, > and ` are escaped), and
+  // a bookmarked or hand-typed one can hold any; built into a selector it made querySelector throw.
+  for (const hash of ["#it's", '#a]b', '#vowels']) {
+    const dom = new JSDOM(
+      '<a href="#consonants">C</a><a href="#vowels">V</a><dl><dt class="zd">ba</dt></dl>',
+      {url: `https://example.test/pronguide.html${hash}`, runScripts: 'outside-only'});
+    const {window} = dom;
+    let drawn = 0;
+    Object.assign(window, {
+      pronunciationGuide: (text) => ({hanoi: {zd: `<b>${text}</b>`}, saigon: {zd: ''}}),
+      drawTonesAndGradients: () => { drawn += 1; },
+      zdBrowserRuntime: {runWhenReady: (_doc, callback) => callback()}
+    });
+    window.eval(fs.readFileSync(require.resolve('../zd-extension/js/zd-pronguide.js'), 'utf8'));
+    const active = [...window.document.querySelectorAll('a.active')].map((a) => a.getAttribute('href'));
+    assert.deepEqual(active, [hash === '#vowels' ? '#vowels' : '#consonants'], hash);
+    assert.equal(window.document.querySelector('dt.zd').innerHTML, '<b>ba</b>', hash);
+    assert.equal(drawn, 1, hash);
+    window.close();
+  }
+});

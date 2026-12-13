@@ -185,66 +185,51 @@
     return data;
   }
 
-  function zooStartExploredHighlight(doc, loc) {
-    doc = doc || document;
-    loc = loc || (typeof location === 'undefined' ? null : location);
-    var engine = loc ? zooSearchEngineFor({hostname: loc.hostname, pathname: loc.pathname || '/search', search: loc.search || ''}) || (/(^|\.)google\.[a-z.]+$/.test(loc.hostname) ? ZOO_SEARCH_ENGINES[0] : null) : null;
-    if (!engine) return Promise.resolve(false);
-    ZOO_ENGINE = engine;
-    try { localStorage.removeItem('zooExploredMatches'); } catch (error) { /* storage disabled */ }
-    var state = {version: '', matches: Object.create(null), asked: Object.create(null), loaded: false};
-    var pending = Object.create(null), retries = Object.create(null);
-    var epoch = 0, ticket = 0, probeTicket = 0;
-    var requery = function(keys) {
-      var request = ++ticket, since = epoch;
-      keys.forEach(function(key) { pending[key] = request; });
-      return zooGetJSON('/v1/explored-sites/match', {keys: JSON.stringify(keys)}).then(function(response) {
-        if (epoch !== since) throw new Error('Explored-site results changed; refresh to try again.');
-        var data = zooExploredResponse(response);
-        if (data.version !== state.version) {
-          refresh();
-          throw new Error('Explored-site results changed; refresh to try again.');
-        }
-        keys.forEach(function(key) {
-          if (pending[key] !== request) return;
-          delete pending[key];
-          delete retries[key];
-          state.asked[key] = true;
-          if (Object.prototype.hasOwnProperty.call(data.matches, key)) state.matches[key] = data.matches[key];
-          else delete state.matches[key];
-        });
-        zooPaintExplored(doc, state.matches);
-        return keys.filter(function(key) { return state.matches[key]; }).length;
-      }).catch(function(error) {
-        if (epoch === since) keys.forEach(function(key) {
-          if (pending[key] !== request) return;
-          delete pending[key];
-          var failures = (retries[key] && retries[key].failures || 0) + 1;
-          retries[key] = {failures: failures, until: Date.now() + Math.min(60000, 1000 * Math.pow(2, failures))};
-        });
-        throw error;
+  // Responses must still belong to this version and the most recent request for each key.
+  function zooExploredRequery(doc, state, keys, refresh) {
+    var request = ++state.ticket, since = state.epoch;
+    keys.forEach(function(key) { state.pending[key] = request; });
+    return zooGetJSON('/v1/explored-sites/match', {keys: JSON.stringify(keys)}).then(function(response) {
+      if (state.epoch !== since) throw new Error('Explored-site results changed; refresh to try again.');
+      var data = zooExploredResponse(response);
+      if (data.version !== state.version) {
+        refresh();
+        throw new Error('Explored-site results changed; refresh to try again.');
+      }
+      keys.forEach(function(key) {
+        if (state.pending[key] !== request) return;
+        delete state.pending[key];
+        delete state.retries[key];
+        state.asked[key] = true;
+        if (Object.prototype.hasOwnProperty.call(data.matches, key)) state.matches[key] = data.matches[key];
+        else delete state.matches[key];
       });
-    };
-    var ask = function() {
-      if (!state.loaded) return;
-      var unavailable = Object.assign(Object.create(null), state.asked, pending);
-      Object.keys(retries).forEach(function(key) {
-        if (retries[key].until > Date.now()) unavailable[key] = true;
+      zooPaintExplored(doc, state.matches);
+      return keys.filter(function(key) { return state.matches[key]; }).length;
+    }).catch(function(error) {
+      if (state.epoch === since) keys.forEach(function(key) {
+        if (state.pending[key] !== request) return;
+        delete state.pending[key];
+        var failures = (state.retries[key] && state.retries[key].failures || 0) + 1;
+        state.retries[key] = {failures: failures, until: Date.now() + Math.min(60000, 1000 * Math.pow(2, failures))};
       });
-      var keys = zooPendingKeys(doc, unavailable);
-      if (keys.length) requery(keys).catch(function() {});
-    };
-    var paintNow = function() {
-      if (doc.hidden) return; // a background tab repaints when it is shown again (visibilitychange)
-      zooKeysPass = typeof WeakMap === 'function' ? new WeakMap() : null;
-      try {
-        if (!zooIsSearchPage(loc)) return;
-        zooPaintExplored(doc, state.matches);
-        decorateAll();
-        ask();
-      } catch (error) { /* retry on next tick */ } finally { zooKeysPass = null; }
-    };
-    var paint = zooDebounce(paintNow, 150);
+      throw error;
+    });
+  }
+
+  function zooExploredAskPending(doc, state, requery) {
+    if (!state.loaded) return;
+    var unavailable = Object.assign(Object.create(null), state.asked, state.pending);
+    Object.keys(state.retries).forEach(function(key) {
+      if (state.retries[key].until > Date.now()) unavailable[key] = true;
+    });
+    var keys = zooPendingKeys(doc, unavailable);
+    if (keys.length) requery(keys).catch(function() {});
+  }
+
+  // The refresh / blacklist tools of a search page's links. `requery(keys)` asks the server again
+  // for those keys and resolves to how many of them are now coloured.
+  function zooExploredLinkTools(doc, loc, requery) {
     var tools = zooExploredToolsCreate({
       doc: doc,
       headingOf: function(anchor) {
@@ -277,6 +262,41 @@
         zooOpenBlacklistModal(host, function() { requery(keys).catch(function() {}); });
       }
     });
+    return tools;
+  }
+
+  function zooStartExploredHighlight(doc, loc) {
+    doc = doc || document;
+    loc = loc || (typeof location === 'undefined' ? null : location);
+    var engine = loc ? zooSearchEngineFor({hostname: loc.hostname, pathname: loc.pathname || '/search', search: loc.search || ''}) || (/(^|\.)google\.[a-z.]+$/.test(loc.hostname) ? ZOO_SEARCH_ENGINES[0] : null) : null;
+    if (!engine) return Promise.resolve(false);
+    ZOO_ENGINE = engine;
+    try { localStorage.removeItem('zooExploredMatches'); } catch (error) { /* storage disabled */ }
+    var state = {
+      version: '', matches: Object.create(null), asked: Object.create(null), loaded: false,
+      pending: Object.create(null), retries: Object.create(null), epoch: 0, ticket: 0
+    };
+    var probeTicket = 0;
+    var lastPaintError = '';
+    var paintNow = function() {
+      if (doc.hidden) return; // a background tab repaints when it is shown again (visibilitychange)
+      zooKeysPass = typeof WeakMap === 'function' ? new WeakMap() : null;
+      try {
+        if (!zooIsSearchPage(loc)) return;
+        zooPaintExplored(doc, state.matches);
+        decorateAll();
+        zooExploredAskPending(doc, state, requery);
+      } catch (error) {
+        // Retried by the next repaint; reported once per distinct failure, so a page the painter cannot
+        // handle is diagnosable without a console entry every few seconds.
+        var message = String(error);
+        if (message !== lastPaintError && typeof console !== 'undefined') console.error('[Zoopdog explored]', error);
+        lastPaintError = message;
+      } finally { zooKeysPass = null; }
+    };
+    var paint = zooDebounce(paintNow, 150);
+    var requery = function(keys) { return zooExploredRequery(doc, state, keys, refresh); };
+    var tools = zooExploredLinkTools(doc, loc, requery);
     // The inline buttons of every organic result that has keys (the hover pill covers the other links); idempotent, so it runs with every repaint.
     var decorateAll = function() {
       var anchors = doc.querySelectorAll(ZOO_ENGINE.scope);
@@ -291,10 +311,10 @@
         var data = zooExploredResponse(response);
         state.loaded = true;
         if (data.version === state.version) { paintNow(); return; }
-        epoch++;
+        state.epoch++;
         state.version = data.version;
         state.matches = Object.create(null); state.asked = Object.create(null);
-        pending = Object.create(null); retries = Object.create(null);
+        state.pending = Object.create(null); state.retries = Object.create(null);
         paintNow();
       }).catch(function() {
         if (request === probeTicket && n < ZOO_EXPLORED_RETRY_MS.length) {

@@ -141,3 +141,26 @@ test('an upsert into a shard with two rows for one term keeps both rows\' render
     assert.deepEqual(merged.nom, ['𣷭內', '河內', '河内'], 'an additive upsert of the term itself keeps both rows too');
   } finally { fs.rmSync(root, {recursive: true, force: true}); }
 });
+
+// The store enumerates its 128 shards instead of listing the directory, so a shard that went
+// missing (a bad merge, a half-copied checkout) must stop reads and writes with the missing path.
+// Read as empty, the next upsert would recreate it holding only the new term and every other
+// term that hashed there would be gone from the store without a word.
+test('a missing shard stops reads and upserts instead of reading as empty', () => {
+  const os = require('node:os');
+  const {MissingShardError, readAllEntries, upsertEntries} = require('../scripts/lib/nom-entries-store');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nom-shards-missing-'));
+  try {
+    for (const relative of allShardPaths()) {
+      fs.mkdirSync(path.dirname(path.join(root, relative)), {recursive: true});
+      fs.writeFileSync(path.join(root, relative), 'vi,nom,explain\n');
+    }
+    const missing = shardPathFor('ba');
+    fs.rmSync(path.join(root, missing));
+    const isMissing = (error) => error instanceof MissingShardError && error.shardPath === missing &&
+      error.message.includes(path.join(root, missing));
+    assert.throws(() => readAllEntries(root), isMissing);
+    assert.throws(() => upsertEntries(root, [{vi: 'ba', nom: ['巴']}]), isMissing);
+    assert.equal(fs.existsSync(path.join(root, missing)), false, 'the upsert did not recreate it');
+  } finally { fs.rmSync(root, {recursive: true, force: true}); }
+});

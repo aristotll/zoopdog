@@ -1,9 +1,9 @@
 'use strict';
 
-// A minimal RFC 4180 CSV codec plus the `user_nom_entries` shard row shape on top of it. No
-// external dependency is used (this repo has no package.json/npm dependency, per AGENTS.md), and
-// the format is small enough (three columns, no header/quoting edge case beyond RFC 4180 itself)
-// that a hand-written codec is less risk than adding a first dependency for it.
+// The `user_nom_entries` shard row shape on the shared RFC 4180 parser (./csv.js) and a matching
+// writer. No external dependency is used (this repo has no runtime npm dependency, per
+// AGENTS.md); the format is three columns with no quoting edge case beyond RFC 4180 itself.
+const {parseCsv} = require('./csv');
 const {cleanText, normalizeTerm} = require('./text');
 
 const HEADER = ['vi', 'nom', 'explain'];
@@ -22,90 +22,6 @@ function quoteField(field) {
 /** @param {string[]} fields */
 function serializeRow(fields) {
   return fields.map(quoteField).join(',');
-}
-
-// Parses one full CSV document into rows of raw string fields. Handles quoted fields, doubled
-// `""` escapes, and commas/newlines embedded inside quotes -- a plain `line.split(',')` would
-// break on any of those, which this format's `explain` column already exercises today (e.g.
-// "manager, manage, administer").
-/** @param {string} text @returns {string[][]} */
-function parseCsv(text) {
-  /** @type {string[][]} */
-  const rows = [];
-  /** @type {string[]} */
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  let closedQuote = false;
-  let i = 0;
-  const fail = (/** @type {string} */ message) => {
-    const before = text.slice(0, i);
-    const lines = before.split(/\r\n|\r|\n/);
-    const line = lines.length;
-    const column = lines[lines.length - 1].length + 1;
-    throw new Error(`${message} at line ${line}, column ${column}`);
-  };
-  const push = () => {
-    row.push(field);
-    field = '';
-    closedQuote = false;
-  };
-  const endRow = () => {
-    push();
-    if (!(row.length === 1 && row[0] === '') && row.length !== HEADER.length) {
-      fail('Expected three CSV columns');
-    }
-    rows.push(row);
-    row = [];
-  };
-  while (i < text.length) {
-    const char = text[i];
-    if (inQuotes) {
-      if (char === '"') {
-        if (text[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        closedQuote = true;
-        i++;
-        continue;
-      }
-      field += char;
-      i++;
-      continue;
-    }
-    if (char === '"') {
-      if (field !== '' || closedQuote) fail('Unexpected quote');
-      inQuotes = true;
-      i++;
-      continue;
-    }
-    if (char === ',') {
-      push();
-      i++;
-      continue;
-    }
-    if (char === '\r' && text[i + 1] === '\n') {
-      endRow();
-      i += 2;
-      continue;
-    }
-    if (char === '\n' || char === '\r') {
-      endRow();
-      i++;
-      continue;
-    }
-    if (closedQuote) fail('Unexpected character after closing quote');
-    field += char;
-    i++;
-  }
-  if (inQuotes) fail('Unclosed quote');
-  if (field !== '' || row.length || closedQuote) {
-    endRow();
-  }
-  return rows;
 }
 
 /** @param {string[] | null | undefined} values */
@@ -138,7 +54,7 @@ function assertNoListSeparator(values, field, vi) {
 // parses to an empty array.
 /** @param {unknown} text */
 function parseShardCsv(text) {
-  const rows = parseCsv(String(text || ''));
+  const rows = parseCsv(String(text || ''), {columns: HEADER.length});
   /** @type {{vi: string, nom: string[], explain: string[]}[]} */
   const entries = [];
   for (const row of rows) {
@@ -182,10 +98,9 @@ function serializeShardCsv(entries) {
   return `${lines.join('\n')}\n`;
 }
 
+// HEADER and LIST_SEPARATOR stay private: the schema's other implementation is book-translator's
+// Python reader (scripts/reader/nom_sources.py), which keeps its own copy.
 module.exports = {
-  HEADER,
-  LIST_SEPARATOR,
-  parseCsv,
   parseShardCsv,
   serializeShardCsv
 };

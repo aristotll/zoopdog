@@ -1,7 +1,7 @@
 // Names the cjk-ruby-*.js fragments read but do not declare, for the JSDoc type check (tsconfig.json).
 // The first group is declared by cjk-ruby.runtime.js, inside whose IIFE the fragments are inlined; keep
-// it in step with the "Relies on" header of each fragment. The rest come from the userscript manager
-// (@grant), the to-jyutping library (@require) and Trusted Types, none of which the DOM lib types.
+// it in step with the "Relies on" header of each fragment. The rest come from the to-jyutping library
+// (@require); userscript-globals.d.ts has the userscript manager's and Trusted Types' names.
 
 declare var doc: Document;
 declare var KANA: RegExp;
@@ -17,30 +17,11 @@ declare function scheduleVerify(): void;
 /** english: a katakana word's English; reading: a kanji word's katakana reading; jyutping. */
 type CjkLabelKind = 'english' | 'reading' | 'jyutping';
 
-interface GmRequestDetails {
-  method: string;
-  url: string;
-  data?: string;
-  headers?: Record<string, string>;
-  timeout?: number;
-  onload?: (response: {status: number, responseText: string}) => void;
-  onerror?: () => void;
-  ontimeout?: () => void;
-}
-declare function GM_xmlhttpRequest(details: GmRequestDetails): void;
-declare var GM: {xmlHttpRequest?: (details: GmRequestDetails) => void} | undefined;
-declare function GM_getValue(key: string, fallback: string): unknown;
-declare function GM_setValue(key: string, value: string): void;
-declare var GM_info: {script: {name: string}};
-
 declare var ToJyutping: CjkJyutpingLibrary;
 
 interface CjkTrustedTypePolicy {
   createScriptURL(url: string): string;
   createScript(code: string): string;
-}
-interface Window {
-  trustedTypes?: {createPolicy(name: string, rules: {createScriptURL(url: string): string, createScript(code: string): string}): CjkTrustedTypePolicy};
 }
 
 /** A Google endpoint: the URL for a batch of phrases, and one label per phrase from its JSON (or a throw). */

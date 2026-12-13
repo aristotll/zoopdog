@@ -25,6 +25,9 @@
   // ===== scripts/userscript/zd-userscript-common.js =====
   __ZOOPDOG_USERSCRIPT_COMMON__
 
+  // ===== scripts/userscript/zd-add-style.js =====
+  __ZOOPDOG_ADD_STYLE__
+
   // ===== zd-extension/js/zd-words.js =====
   __ZOOPDOG_WORDS__
 
@@ -175,7 +178,7 @@
       return;
     }
     fontFaceAdded = true;
-    addStyle(fontFaceCss());
+    zdAddStyle(fontFaceCss());
   }
 
   // Eudict's caption overlay caps each language row at a few lines' height (`max-height: 3.6em`,
@@ -269,23 +272,6 @@ __ZOOPDOG_NOM_SCAN__
   // ===== scripts/userscript/nom-ruby-annotate.js =====
 __ZOOPDOG_NOM_ANNOTATE__
 
-  function addStyle(css) {
-    if (typeof GM_addStyle === 'function') {
-      GM_addStyle(css);
-      return;
-    }
-
-    var head = doc.getElementsByTagName('head')[0];
-    if (!head) {
-      return;
-    }
-
-    var style = doc.createElement('style');
-    style.type = 'text/css';
-    style.textContent = css;
-    head.appendChild(style);
-  }
-
   // Shadow DOM's whole point is that a page's own <style> (however it got there, GM_addStyle
   // included) does not reach inside it -- so the ruby/rt rules that make an annotation visible
   // have to be appended a second time, directly into each shadow root this script watches, or
@@ -322,7 +308,7 @@ __ZOOPDOG_NOM_ANNOTATE__
         window.addEventListener('resize', overlay.schedule, {passive: true});
       }
     } else {
-      try { addStyle(rubyCss); } catch (error) { doc.documentElement.dataset.zoopdogNomError = String(error); }
+      try { zdAddStyle(rubyCss); } catch (error) { doc.documentElement.dataset.zoopdogNomError = String(error); }
     }
     try { doc.documentElement.dataset.zoopdogNomMode = mode; } catch (error) { /* beacon only */ }
     zdRegisterModeMenu(MODE_OPTIONS, mode);

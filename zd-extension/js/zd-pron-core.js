@@ -13,24 +13,26 @@
 // plain bare identifiers here, exactly as the pre-refactor monolith relied on. Under Node,
 // callers (tests, scripts) `require` the data explicitly and pass it in; see zd-pron-data.js
 // and realwords.js for their own CommonJS exports.
+/** @typedef {import('./zd-pron-data').Dialect} Dialect @typedef {import('./zd-pron-data').PronData} PronData */
+/** One dialect's transcriptions: narrow IPA, and the layperson's HTML (`.zoopdog-word` blocks). @typedef {{ipa: string, zd: string}} DialectPronunciation */
+/** @typedef {Record<Dialect, DialectPronunciation>} DialectPronunciations */
+/** @typedef {DialectPronunciations & {status: 'ok' | 'empty', input: string}} PronunciationGuide */
+/** A dissected word: its initial, whether it has an on-glide, its rime and its tone key. @typedef {[string, boolean, string, string]} WordParts */
+
+/**
+ * @param {PronData} pronData
+ * @param {readonly string[] | null} allPossibleRealWords the real-word lexicon (realwords.js), needed only for homophones
+ */
 function createPronunciationCore(pronData, allPossibleRealWords) {
-  var dialects      = pronData.dialects
-    , vowelTable     = pronData.vowelTable
-    , toneTable      = pronData.toneTable
-    , toneCodes      = pronData.toneCodes
-    , tones          = pronData.tones
-    , rimesToIPA     = pronData.rimesToIPA
-    , initialsToIPA  = pronData.initialsToIPA
-    , numbers        = pronData.numbers
-    , TENS_WORD      = pronData.TENS_WORD
-    , zoopdogSymbols = pronData.zoopdogSymbols
-    , wordUnitsRegex = pronData.wordUnitsRegex
+  var {dialects, vowelTable, toneTable, toneCodes, tones, rimesToIPA, initialsToIPA, numbers, TENS_WORD,
+    zoopdogSymbols, wordUnitsRegex} = pronData
 
   // The real-word lexicon is only required by getHomophones/getMultiWordHomophones, and not
   // every page that loads this core needs homophones (pronunciation.pug and pronguide.pug
   // never call them). Building the Set lazily, on first actual use, means a page that omits
   // realwords.js still loads cleanly -- exactly like the pre-refactor code, which only ever
   // dereferenced the bare `allPossibleRealWords` global inside getHomophones's body.
+  /** @type {Set<string> | null} */
   var realWordsSetCache = null
   function getRealWordsSet() {
     if (!realWordsSetCache) {
@@ -42,16 +44,19 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return realWordsSetCache
   }
 
+  /** @param {unknown} str */
   const cleanUpNumbers = (str) => {
     return String(str).replace(/[,\.](?=\d{3})/gi, "")
                        .replace(/\,(?=\d{1,2}\b)/gi, ".")
   }
 
   // https://stackoverflow.com/a/29622653/4210855
+  /** @param {object} o */
   const longestKeyFirst = (o) => {
     return Object.keys(o).sort((a, b) => b.length - a.length)
   }
 
+  /** @param {string} word @returns {WordParts} */
   const dissect = (word) => {
     /* ======================================================== //
     // Break a word down into the following components:         //
@@ -93,6 +98,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
 
   }
 
+  /** @param {string} word @param {string} tone */
   const addTone = (word, tone) => {
     /* ======================================================== //
     // Place a given tone mark on the correct letter in a word, //
@@ -110,6 +116,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return result.normalize()
   }
 
+  /** @param {string} i @param {boolean} glide @param {string} r @param {string} tone @returns {string | null} */
   const construct = (i, glide, r, tone) => {
     /* ======================================================== //
     // Construct a word from the same components in `dissect`,  //
@@ -141,6 +148,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
 
   }
 
+  /** @param {number} number @param {Dialect} dialect @returns {string[]} */
   const loopThroughNumbers = (number, dialect) => {
     /* ======================================================== //
     // Internal function to convert a positive integer into a   //
@@ -148,9 +156,10 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     // rules. Callers handle zero explicitly (see numbersToWords)//
     // -- this function is never invoked with number === 0.      //
     // ========================================================= */
+    /** @type {string[]} */
     var result = []
     while (number > 0) {
-      var unit         = (number > 9) ? parseInt(longestKeyFirst(numbers).find(x => x.length <= number.toString().length)) : 1
+      var unit         = (number > 9) ? parseInt(/** @type {string} */ (longestKeyFirst(numbers).find(x => x.length <= number.toString().length))) : 1
         , howManyUnits = (unit > 9) ? Math.floor(number / unit) : number
         , remainder    = number % unit
         , difference   = unit - remainder
@@ -182,6 +191,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return result
   }
 
+  /** @param {number | string} number @param {Dialect} [dialect] */
   const numbersToWords = (number, dialect) => {
     //* ======================================================== //
     // "Spell out" a given number (can be string or number) in   //
@@ -201,27 +211,144 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     else if (sourceArray[0].length > 10) return number // number is bigger than 9.99 billion
 
     var integerPart = parseInt(sourceArray[0], 10)
-      , result       = (integerPart === 0) ? ["không"] : loopThroughNumbers(integerPart, dialect)
+      , result       = (integerPart === 0) ? ["không"] : unitsAfterTens(loopThroughNumbers(integerPart, dialect), dialect)
 
     if (sourceArray.length === 2) { // read decimal points as "point number number"
       if (!/^\d{1,2}$/.test(sourceArray[1])) return number
       result.push("chấm")
-      var decimal = sourceArray[1].split("").map(n => numbers[n][dialect])
+      // Each decimal digit is read on its own; a zero there is "không" (numbers["0"] is the
+      // tens-place "linh" / "lẻ").
+      var decimal = sourceArray[1].split("").map(n => (n === "0") ? "không" : numbers[n][dialect])
       result = result.concat(decimal)
     }
 
     return result.join(" ")
-                 .replace(/ mươi một/gi, " mươi mốt")
-                 .replace(/ năm/gi, " lăm")
+  }
+
+  // The units digit right after the tens word changes its form: 5 is "lăm" after "mười" / "mươi"
+  // (15 mười lăm, 25 hai mươi lăm) and 1 is "mốt" after "mươi" (21 hai mươi mốt; 11 stays "mười
+  // một"). In loopThroughNumbers' output only the units digit can follow a tens word directly,
+  // so a "năm" anywhere else -- the hundreds digit (150), after "linh" (105), a group multiplier
+  // (1 500 000) -- keeps its plain form.
+  /** @param {string[]} words @param {Dialect} dialect */
+  const unitsAfterTens = (words, dialect) => {
+    return words.map((word, index) => {
+      var before = words[index - 1]
+      if (word === numbers["5"][dialect] && (before === numbers["10"][dialect] || before === TENS_WORD[dialect])) return "lăm"
+      if (word === numbers["1"][dialect] && before === TENS_WORD[dialect]) return "mốt"
+      return word
+    })
   }
 
   const emptyDialectResults = () => {
-    var result = {}
+    var result = /** @type {DialectPronunciations} */ ({})
     dialects.forEach(dialect => { result[dialect] = {ipa: "", zd: ""} })
     return result
   }
 
-  // todo prononciation
+  // The narrow IPA transcription of a dissected Vietnamese word in one dialect.
+  /** @param {string} initial @param {boolean} glide @param {string} rime @param {string} tone @param {Dialect} dialect */
+  const dialectIpa = (initial, glide, rime, tone, dialect) => {
+    var g = (glide) ? "ʷ" : ""
+    var i = (initial) ? initialsToIPA[initial][dialect].replace(/ʷ/, "") : ""
+      , r = rimesToIPA[rime][dialect]
+
+    // Add glottal stops to Hanoi output depending on the tone
+    if (dialect === "hanoi" && tone === ".") {
+      r += "ʔ"
+    } else if (dialect === "hanoi" && tone === "~") {
+      if (/ʷ/.test(r)) r = r.replace(/ʷ/, "ʷʔ")
+      else if (/(.)ː/.test(r)) r = r.replace(/(.)ː/, "$1ʔ$1")
+      else if (/(ŋ͡m|k͡p)$/.test(r)) r = r.replace(/(ŋ͡m|k͡p)$/, "ʔ$1")
+      else r = r.slice(0, 1) + "ʔ" + r.slice(1)
+    }
+
+    var ipa = i + g + r
+
+    if (dialect === "saigon") ipa = ipa.replace(/^[ŋhk]ʷ/, "w") // saigon merger of velar + onglide
+    else if (dialect === "quangnam") ipa = ipa.replace(/^kʷ/, "w") // quangnam quy = uy
+
+    ipa += tones[tone][dialect].replace(/[ʔ_]/gi, "").normalize()
+    return ipa
+  }
+
+  // The layperson's transcription of a dissected Vietnamese word in one dialect: one
+  // `.zoopdog-word` with a span per phonemic unit, the source word and its IPA.
+  /**
+   * @param {string} word @param {string} ipa @param {string} initial @param {boolean} glide
+   * @param {string} rime @param {string} tone @param {Dialect} dialect
+   */
+  const dialectZoopdogHtml = (word, ipa, initial, glide, rime, tone, dialect) => {
+    var g = (glide) ? "ʷ" : ""
+    var i2 = (initial) ? initialsToIPA[initial][dialect].replace(/ʰ/, "’")
+                                                        .replace(/ʷ/, "")
+                                                        .replace(/j/, "y") : ""
+      , r2 = rimesToIPA[rime][dialect].replace(/^(.)w$/, "$1U") // may, mau -> final vowel should be treated like coda
+                                      .replace(/^(.)j$/, "$1I")
+
+    var glideForRendering = glide
+
+    // QN & SGN simplification of onsets
+    if (dialect === "saigon" && /^[ŋhk]?ʷ/.test(i2 + g)) { i2 = "W"; glideForRendering = false }
+    else if (dialect === "quangnam" && /^[k]?ʷ/.test(i2 + g)) { i2 = "W"; glideForRendering = false }
+
+    var html        = ""
+      , codaMatch   = r2.match(/(ŋ͡m|k͡p|[mnŋptkUI])/)
+      , nucleus     = (codaMatch) ? r2.substring(0, codaMatch.index) : r2
+      , coda        = (codaMatch !== null) ? zoopdogSymbols[codaMatch[0]] || codaMatch[0] : ""
+      , vowels      = /** @type {RegExpMatchArray} */ (nucleus.match(/(.̈?̟?̯?ː?)|[jwʷ]/gi)) // every rime has a vowel
+      , qualities   = vowels.map(v => {
+                        if (/[̯̈ʷ]/.test(v)) return "glide"
+                        else if (/ː/.test(v)) return "long-vowel"
+                        else return "short-vowel"
+                      })
+      , pg          = (dialect === "hanoi" && (!i2.length || /ʔ/.test(i2))) ?  " preglottalized" : ""
+      , longFinal   = true
+      , doubleGlide = (glideForRendering && qualities[0] === "glide") // "thuy" in QN & SGN, for example
+
+    if (i2) html += `<span class='phonemic-unit consonant'>${zoopdogSymbols[i2] || i2}</span>`
+    if (glideForRendering && !doubleGlide) html += `<span class='phonemic-unit glide'>w</span>`
+
+    if (qualities.filter(x => x === "long-vowel").length || qualities.filter(x => x === "short-vowel").length > 1) longFinal = false
+
+    for (var z = 0; z < vowels.length; z++) {
+      var coreVowel = vowels[z].split(/[̟̯ː]/)[0]
+        , v         = zoopdogSymbols[coreVowel] || coreVowel
+
+      if (coreVowel === "ɤ") {
+        // Minor ɤ (e.g. Saigonese/Quangnam "-i" rimes such as "i", "y"): simplified to the
+        // schwa "ə" only when there is no preceding onset consonant (i2 === "") -- this
+        // branch previously compared `i === 0` (a string to the number 0), which is never
+        // true, so it silently never fired. The `i2` used here is the initial *after* the
+        // QN/SGN "W" onset simplification above, matching what actually precedes the vowel
+        // in the rendered word.
+        if (i2 === "" && qualities[z] !== "long-vowel") v = "ə"
+        else if (vowels.length > 2) v = "ə" // nuôi, nươi, etc
+      }
+
+      // glide superscript
+      if (qualities[z] === "glide" && v !== "ʷ") v = `<span class="super">${v}</span>`
+      // double glide
+      if (z === 0 && doubleGlide) v = `w${v}`
+
+      html += `<span class='phonemic-unit ${qualities[z]}'>${v}</span>`
+    }
+
+    if (codaMatch) {
+      // special for "may", "mau"
+      if (/[UI]/.test(coda)) html += `<span class='phonemic-unit long-consonant consonant'>${coda.toLowerCase()}${coda.toLowerCase()}</span>`
+      else if (longFinal) html += `<span class='phonemic-unit long-consonant consonant'>${coda}</span>`
+      else html += `<span class='phonemic-unit consonant'>${coda}</span>`
+    }
+
+    return `<div class='zoopdog-word${pg}' tone='${tones[tone][dialect]}'>\
+                              <div class='phonemes'>${html}</div>\
+                              <div class='source-word'>${word}</div>\
+                              <div class='source-ipa'>${ipa}</div>\
+                            </div>`
+  }
+
+  /** @param {string} word @returns {DialectPronunciations} */
   const wordPronunciation = (word) => {
     /* ======================================================== //
     // For each dialect, produce a pronunciation guide for the  //
@@ -231,8 +358,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     // laypeople on the web.                                    //
     // ======================================================== */
     var [initial, glide, rime, tone] = dissect(word)
-      , g                            = (glide) ? "ʷ" : ""
-      , result                       = {}
+      , result                       = /** @type {DialectPronunciations} */ ({})
 
     dialects.forEach(dialect => {
 
@@ -247,102 +373,13 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
         return // result[dialect] = word // not a Vietnamese word
       }
 
-      // IPA version
-
-      var i = (initial) ? initialsToIPA[initial][dialect].replace(/ʷ/, "") : ""
-        , r = rimesToIPA[rime][dialect]
-
-      // Add glottal stops to Hanoi output depending on the tone
-      if (dialect === "hanoi" && tone === ".") {
-        r += "ʔ"
-      } else if (dialect === "hanoi" && tone === "~") {
-        if (/ʷ/.test(r)) r = r.replace(/ʷ/, "ʷʔ")
-        else if (/(.)ː/.test(r)) r = r.replace(/(.)ː/, "$1ʔ$1")
-        else if (/(ŋ͡m|k͡p)$/.test(r)) r = r.replace(/(ŋ͡m|k͡p)$/, "ʔ$1")
-        else r = r.slice(0, 1) + "ʔ" + r.slice(1)
-      }
-
-      var ipa = i + g + r
-
-      if (dialect === "saigon") ipa = ipa.replace(/^[ŋhk]ʷ/, "w") // saigon merger of velar + onglide
-      else if (dialect === "quangnam") ipa = ipa.replace(/^kʷ/, "w") // quangnam quy = uy
-
-      ipa += tones[tone][dialect].replace(/[ʔ_]/gi, "").normalize()
-      result[dialect].ipa = ipa
-
-      // Zoopdog version
-
-      var i2 = (initial) ? initialsToIPA[initial][dialect].replace(/ʰ/, "’")
-                                                          .replace(/ʷ/, "")
-                                                          .replace(/j/, "y") : ""
-        , r2 = rimesToIPA[rime][dialect].replace(/^(.)w$/, "$1U") // may, mau -> final vowel should be treated like coda
-                                        .replace(/^(.)j$/, "$1I")
-
-      var glideForRendering = glide
-
-      // QN & SGN simplification of onsets
-      if (dialect === "saigon" && /^[ŋhk]?ʷ/.test(i2 + g)) { i2 = "W"; glideForRendering = false }
-      else if (dialect === "quangnam" && /^[k]?ʷ/.test(i2 + g)) { i2 = "W"; glideForRendering = false }
-
-      var html        = ""
-        , codaMatch   = r2.match(/(ŋ͡m|k͡p|[mnŋptkUI])/)
-        , nucleus     = (codaMatch) ? r2.substring(0, codaMatch.index) : r2
-        , coda        = (codaMatch !== null) ? zoopdogSymbols[codaMatch[0]] || codaMatch[0] : ""
-        , vowels      = nucleus.match(/(.̈?̟?̯?ː?)|[jwʷ]/gi)
-        , qualities   = vowels.map(v => {
-                          if (/[̯̈ʷ]/.test(v)) return "glide"
-                          else if (/ː/.test(v)) return "long-vowel"
-                          else return "short-vowel"
-                        })
-        , pg          = (dialect === "hanoi" && (!i2.length || /ʔ/.test(i2))) ?  " preglottalized" : ""
-        , longFinal   = true
-        , doubleGlide = (glideForRendering && qualities[0] === "glide") // "thuy" in QN & SGN, for example
-
-      if (i2) html += `<span class='phonemic-unit consonant'>${zoopdogSymbols[i2] || i2}</span>`
-      if (glideForRendering && !doubleGlide) html += `<span class='phonemic-unit glide'>w</span>`
-
-      if (qualities.filter(x => x === "long-vowel").length || qualities.filter(x => x === "short-vowel").length > 1) longFinal = false
-
-      for (var z = 0; z < vowels.length; z++) {
-        var coreVowel = vowels[z].split(/[̟̯ː]/)[0]
-          , v         = zoopdogSymbols[coreVowel] || coreVowel
-
-        if (coreVowel === "ɤ") {
-          // Minor ɤ (e.g. Saigonese/Quangnam "-i" rimes such as "i", "y"): simplified to the
-          // schwa "ə" only when there is no preceding onset consonant (i2 === "") -- this
-          // branch previously compared `i === 0` (a string to the number 0), which is never
-          // true, so it silently never fired. The `i2` used here is the initial *after* the
-          // QN/SGN "W" onset simplification above, matching what actually precedes the vowel
-          // in the rendered word.
-          if (i2 === "" && qualities[z] !== "long-vowel") v = "ə"
-          else if (vowels.length > 2) v = "ə" // nuôi, nươi, etc
-        }
-
-        // glide superscript
-        if (qualities[z] === "glide" && v !== "ʷ") v = `<span class="super">${v}</span>`
-        // double glide
-        if (z === 0 && doubleGlide) v = `w${v}`
-
-        html += `<span class='phonemic-unit ${qualities[z]}'>${v}</span>`
-      }
-
-      if (codaMatch) {
-        // special for "may", "mau"
-        if (/[UI]/.test(coda)) html += `<span class='phonemic-unit long-consonant consonant'>${coda.toLowerCase()}${coda.toLowerCase()}</span>`
-        else if (longFinal) html += `<span class='phonemic-unit long-consonant consonant'>${coda}</span>`
-        else html += `<span class='phonemic-unit consonant'>${coda}</span>`
-      }
-
-      result[dialect].zd = `<div class='zoopdog-word${pg}' tone='${tones[tone][dialect]}'>\
-                              <div class='phonemes'>${html}</div>\
-                              <div class='source-word'>${word}</div>\
-                              <div class='source-ipa'>${ipa}</div>\
-                            </div>`
-
+      var ipa = dialectIpa(initial, glide, rime, tone, dialect)
+      result[dialect] = {ipa: ipa, zd: dialectZoopdogHtml(word, ipa, initial, glide, rime, tone, dialect)}
     })
     return result
   }
 
+  /** @param {unknown} str @returns {PronunciationGuide} */
   const pronunciationGuide = (str) => {
     /* ======================================================== //
     // Given a string of words, produce IPA and HTML            //
@@ -358,32 +395,28 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
       , trimmed     = normalized.trim()
 
     if (trimmed === "") {
-      var empty = emptyDialectResults()
-      empty.status = "empty"
-      empty.input = normalized
-      return empty
+      return Object.assign(emptyDialectResults(), {status: /** @type {'empty'} */ ("empty"), input: normalized})
     }
 
     var sourceArray = cleanUpNumbers(normalized).match(wordUnitsRegex)
       , outputArray = (sourceArray === null) ? [] : sourceArray.map(word => wordPronunciation(word))
       , reduced      = outputArray.reduce(function(res, item){
-          for (var dialect in item) {
+          for (var dialect of /** @type {Dialect[]} */ (Object.keys(item))) {
             res[dialect] = res[dialect] || {}
-            for (var style in item[dialect]) {
+            for (var style of /** @type {Array<keyof DialectPronunciation>} */ (Object.keys(item[dialect]))) {
               res[dialect][style] = [res[dialect][style], item[dialect][style]].join(" ")
             }
           }
           return res
-        }, {})
+        }, /** @type {DialectPronunciations} */ ({}))
 
     dialects.forEach(dialect => {
       reduced[dialect] = reduced[dialect] || {ipa: "", zd: ""}
     })
-    reduced.status = "ok"
-    reduced.input = normalized
-    return reduced
+    return Object.assign(reduced, {status: /** @type {'ok'} */ ("ok"), input: normalized})
   }
 
+  /** @param {string} word @param {boolean} [includeSelf] @returns {Record<Dialect, string[]>} */
   const getHomophones = (word, includeSelf) => {
     /* ======================================================== //
     // For each dialect, return all possible words that are     //
@@ -391,7 +424,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     // ======================================================== */
 
     var [initial, glide, rime, tone] = dissect(word)
-      , homophones = {}
+      , homophones = /** @type {Record<Dialect, string[]>} */ ({})
       , realWords  = getRealWordsSet()
     includeSelf = includeSelf || false
 
@@ -439,6 +472,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return homophones
   }
 
+  /** @param {string} word */
   const getShortLongPairs = (word) => {
     /* ======================================================== //
     // For each dialect, return all possible words that form a  //
@@ -448,11 +482,11 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     // ======================================================== */
 
     var [initial, glide, rime, tone] = dissect(word)
-      , results = []
-      , generated = []
+      , results = /** @type {Record<Dialect, {shorter: string[], longer: string[]}>} */ ({})
 
     dialects.forEach(dialect => {
       results[dialect] = {shorter: [], longer: []}
+      if (!Object.prototype.hasOwnProperty.call(rimesToIPA, rime)) return // not a Vietnamese word: no pairs
       var rimePron    = rimesToIPA[rime][dialect]
         , isLong      = /ː/.test(rimePron)
         , homRimes    = Object.keys(rimesToIPA).filter((r) => {
@@ -468,7 +502,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
       for (var r of homRimes) {
         var newWord = construct(initial, glide, r, tone)
         if (!newWord) continue
-        if ([word, "qui"].indexOf(newWord) > -1 || generated.indexOf(newWord) > -1) continue
+        if ([word, "qui"].indexOf(newWord) > -1) continue
         if (isLong) results[dialect]["shorter"].push(newWord)
         else results[dialect]["longer"].push(newWord)
       }
@@ -477,6 +511,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
   }
 
   // Stolen and adapted from https://stackoverflow.com/a/33385401/4210855
+  /** @param {string[][]} array @param {string} [prefix] @returns {string | string[]} */
   const getPermutations = (array, prefix) => {
     /* ======================================================== //
     // Given an array of arrays                                 //
@@ -500,6 +535,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     }
   }
 
+  /** @param {unknown[][]} array */
   const howManyPossibilities = (array) => {
     if (!array.length) return 0
     return array.reduce((cur, next) => {
@@ -507,6 +543,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     }, 1)
   }
 
+  /** @param {unknown} str @param {number} limit @returns {Record<Dialect, string[] | number>} */
   const getMultiWordHomophones = (str, limit) => {
     /* ======================================================== //
     // Given a string of words, return all possible strings of  //
@@ -516,13 +553,15 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     var normalized  = (str === null || str === undefined) ? "" : String(str).normalize().toLowerCase()
       , sourceArray  = normalized.trim() ? normalized.match(wordUnitsRegex) : null
       , outputArray  = (sourceArray !== null) ? sourceArray.map(word => getHomophones(word, true)) : []
-      , result       = {}
+      , source       = (sourceArray !== null) ? sourceArray.join(" ") : ""
+      , result       = /** @type {Record<Dialect, string[] | number>} */ ({})
     dialects.forEach((dialect) => {
       var sequence = outputArray.map(homophones => homophones[dialect])
         , total    = howManyPossibilities(sequence)
       if (!sourceArray) result[dialect] = []
       else if (total >= limit) result[dialect] = total // return a number if the total exceeds the limit
-      else result[dialect] = getPermutations(sequence).filter(hp => hp !== sourceArray.join(" "))
+      // `sequence` has one entry per source word, so the permutations are a list, never the bare prefix
+      else result[dialect] = /** @type {string[]} */ (getPermutations(sequence)).filter(hp => hp !== source)
     })
     return result
   }

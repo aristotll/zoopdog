@@ -58,12 +58,15 @@ test('the denied-policy fallback replaces content without an HTML sink', () => {
 
 test('the real local modal templates use only supported markup', () => {
   const source = fs.readFileSync(path.join(__dirname, '../scripts/userscript/local-modal-build.js'), 'utf8');
-  const start = source.indexOf('    var nomIds = ZOO_MODAL_IDS.nom;', source.indexOf('  function zooBuildModals()'));
-  const end = source.indexOf('    var container = document.createElement', start);
+  const start = source.indexOf('  function zooNomModalHtml()');
+  const end = source.indexOf('  function zooBuildModals()', start);
   assert.ok(start >= 0 && end > start);
+  const toast = /var toastHtml = '([^']*)';/.exec(source.slice(end));
+  assert.ok(toast);
   const ids = new Proxy({}, {get: (_, key) => String(key)});
   const context = vm.createContext({ZOO_MODAL_IDS: {nom: ids, order: ids, blacklist: ids}});
   vm.runInContext(source.slice(start, end), context);
-  const fragment = parser()(fakeDocument(), context.nomHtml + context.orderHtml + context.blacklistHtml + context.toastHtml);
+  const html = vm.runInContext('zooNomModalHtml() + zooOrderModalHtml() + zooBlacklistModalHtml()', context) + toast[1];
+  const fragment = parser()(fakeDocument(), html);
   assert.equal(fragment.children.length, 4);
 });

@@ -1,43 +1,52 @@
 const isHomophonesPage = (document.getElementsByClassName("homophones").length) ? true : false
 
+/** @param {HTMLElement} el a dialect's `.block` */
 const shrinkOut = (el) => {
   el.classList.remove("on")
-  el.style.opacity = 0
+  el.style.opacity = '0'
   window.setTimeout(function(){
-    el.style.flex = 0.000001
-    el.style.width = 0
+    el.style.flex = '0.000001'
+    el.style.width = '0'
   }, 10)
   window.setTimeout(function(){ el.style.display = "none" }, 750)
 }
 
+/** @param {HTMLElement} el a dialect's `.block` */
 const growIn = (el) => {
   el.classList.add("on")
   el.style.visibility = "visible"
   if (el.style.display !== "inline-block") el.style.display = "inline-block"
-  window.setTimeout(function(){ el.style.flex = 1 }, 10)
-  window.setTimeout(function(){ el.style.opacity = 1 }, 200)
+  window.setTimeout(function(){ el.style.flex = '1' }, 10)
+  window.setTimeout(function(){ el.style.opacity = '1' }, 200)
   if (!isHomophonesPage) window.setTimeout(drawTonesAndGradients, 300) // avoid drawing errors
 }
+
+// The page and its dialect names are fixed (pronunciation.pug, homophones.pug), so every lookup
+// below finds its element.
+/** @param {string} selector */
+const pageElement = (selector) => /** @type {HTMLElement} */ (document.querySelector(selector))
+/** The text field the reader types into. */
+const pageInput = () => /** @type {HTMLInputElement} */ (document.getElementById("input"))
 
 Array.from(document.getElementsByClassName("button")).forEach((button) => {
   button.addEventListener("click", function(){
 
-    var dialect = this.getAttribute("dialect")
-      , target  = document.querySelector(`.block[dialect=${dialect}]`)
+    var dialect = button.getAttribute("dialect")
+      , target  = pageElement(`.block[dialect=${dialect}]`)
 
-    if (this.classList.contains("on")) {
+    if (button.classList.contains("on")) {
       if (document.querySelectorAll(".button.on").length === 1) return true // don't let the page go blank
-      this.classList.remove("on")
+      button.classList.remove("on")
       shrinkOut(target)
     } else {
-      this.classList.add("on")
+      button.classList.add("on")
       growIn(target)
     }
   })
 })
 
 const pronounceMe = () => {
-  var input = document.getElementById("input")
+  var input = pageInput()
   if (!input.value.trim()) {
     Array.from(document.getElementsByClassName("pron")).forEach(p => p.innerHTML = "&nbsp;")
     return true
@@ -47,7 +56,7 @@ const pronounceMe = () => {
   dialects.forEach(dialect => {
 
     var zdParagraphs = pronunciations[dialect].zd.match(/.*?([\.\?!\n:;](?=(\s\1){0,10}))|.{1,}$/g) || []
-      , zdParentDiv  = document.querySelector(`.block[dialect=${dialect}] .pron`)
+      , zdParentDiv  = pageElement(`.block[dialect=${dialect}] .pron`)
     while (zdParentDiv.firstChild) zdParentDiv.removeChild(zdParentDiv.firstChild)
     zdParagraphs.forEach(paragraph => {
       var div = document.createElement("div")
@@ -60,7 +69,7 @@ const pronounceMe = () => {
 }
 
 const homophoneMe = () => {
-  var input = document.getElementById("input")
+  var input = pageInput()
   if (!input.value.trim()) {
     Array.from(document.getElementsByClassName("pron")).forEach(p => p.innerHTML = "&nbsp;")
     return true
@@ -71,7 +80,7 @@ const homophoneMe = () => {
   dialects.forEach(dialect => {
 
     var results      = listOfHomophones[dialect]
-      , zdParentDiv  = document.querySelector(`.block[dialect=${dialect}] .pron`)
+      , zdParentDiv  = pageElement(`.block[dialect=${dialect}] .pron`)
     while (zdParentDiv.firstChild) zdParentDiv.removeChild(zdParentDiv.firstChild)
 
     var total    = (typeof results === "number") ? results : results.length
@@ -110,8 +119,9 @@ const homophoneMe = () => {
 
 // Re-rendering rebuilds the whole result, so typing is debounced: one render ~100 ms after the
 // last keystroke instead of one per key. The initial render below stays immediate.
-var zdInputTimer = null
-document.getElementById("input").addEventListener("input", function(){
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+var zdInputTimer
+pageInput().addEventListener("input", function(){
   clearTimeout(zdInputTimer)
   zdInputTimer = setTimeout(function(){
     if (isHomophonesPage) homophoneMe()
@@ -120,8 +130,8 @@ document.getElementById("input").addEventListener("input", function(){
 })
 
 function initializePronunciationPage() {
-  document.querySelector(`.button[dialect=hanoi]`).click()
-  if (isHomophonesPage) document.querySelector(`.button[dialect=saigon]`).click()
+  pageElement(`.button[dialect=hanoi]`).click()
+  if (isHomophonesPage) pageElement(`.button[dialect=saigon]`).click()
   if (isHomophonesPage) homophoneMe()
   else pronounceMe()
 }

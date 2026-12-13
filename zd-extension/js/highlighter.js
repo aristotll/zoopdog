@@ -1,6 +1,7 @@
 class Highlighter {
 
   constructor() {
+    /** @type {DOMRect[]} the painted rectangles, in viewport coordinates */
     this.highlights = []
     this.padding = 5
     this.locked = false
@@ -10,14 +11,12 @@ class Highlighter {
     this.canvas.style.width = '100%'
     this.canvas.style.height = '100%'
     this.canvas.style.position = 'fixed'
-    this.canvas.style.left = 0;
+    this.canvas.style.left = '0';
     this.canvas.style.top = '1px' // slight offset required for precise positioning
-    this.canvas.style.zIndex = 100000
+    this.canvas.style.zIndex = '100000'
     this.canvas.style.pointerEvents = 'none' //Make sure you can click 'through' the canvas
-    this.context = null
-    this.rangeRect = null
     document.body.appendChild(this.canvas); //Append canvas to body element
-    this.context = this.canvas.getContext("2d")
+    this.context = /** @type {CanvasRenderingContext2D} */ (this.canvas.getContext("2d"))
     this.resize()
   }
 
@@ -28,6 +27,7 @@ class Highlighter {
     this.canvas.height = window.innerHeight
   }
 
+  /** @param {Text | undefined} node @param {number} begin @param {number} howManyWords */
   on(node, begin, howManyWords) { // adapted from https://stackoverflow.com/a/31369978
 
     if (this.highlights.length) this.off()
@@ -42,7 +42,7 @@ class Highlighter {
 
     if (!ranges.length) return true
 
-    this.highlights = ranges.reduce((rects, range) => rects.concat(Array.from(range.getClientRects())), [])
+    this.highlights = ranges.flatMap((range) => Array.from(range.getClientRects()))
     // One path, filled once: a fill per rect would repaint the earlier rects darker.
     this.context.beginPath()
     for (var hl of this.highlights) {

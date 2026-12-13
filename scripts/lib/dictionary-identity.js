@@ -338,7 +338,6 @@ function formatCollisionDiagnostics(report) {
 }
 
 module.exports = {
-  GROUPED_SCHEMA_VERSION,
   groupEntries,
   verifyLossless,
   validateGroupedEntries,

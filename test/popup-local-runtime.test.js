@@ -640,6 +640,24 @@ test('explored highlight ignores prior-tab cache, retries failures and paints on
   assert.equal(oldRemoved, true);
 });
 
+// A repaint that threw was swallowed with no trace ("retry on next tick"), so a page the painter
+// cannot handle simply never got colours and nothing said why. It is now reported, once per
+// distinct failure, and still retried.
+test('explored highlight reports a repaint that throws, once, and keeps going', async () => {
+  const harness = createHarness((options) => {
+    options.onload({status: 200, responseText: JSON.stringify({version: 'v1', matches: {}})});
+  });
+  const logged = [];
+  harness.context.console = {error: (...args) => logged.push(args)};
+  harness.context.localStorage = {getItem: () => null, setItem() {}};
+  const doc = {body: null, querySelectorAll() { throw new Error('page broke'); }};
+  assert.equal(await harness.context.zooStartExploredHighlight(doc, {hostname: 'www.google.com', pathname: '/search'}), true);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(logged.length, 1, 'the first and the retried failure are the same: reported once');
+  assert.equal(logged[0][0], '[Zoopdog explored]');
+  assert.match(String(logged[0][1].message), /page broke/);
+});
+
 test('explored highlight clears legacy page data and keeps fresh answers only in this document', async () => {
   const page = {zooExploredMatches: JSON.stringify({version: 'v1', matches: {'vdict.com': {color: '#eadcff', label: 'x'}}})};
   const manager = {};

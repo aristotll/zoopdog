@@ -1,8 +1,10 @@
 // https://stackoverflow.com/a/39494245/4210855
+/** @param {number} elementY @param {number} duration in milliseconds */
 const doScrolling = (elementY, duration) => {
   var startingY = window.pageYOffset
     , diff      = elementY - startingY
-    , start
+  /** @type {number | undefined} */
+  var start
   // Bootstrap our animation - it will get called right before next frame shall be rendered.
   window.requestAnimationFrame(function step(timestamp) {
     if (!start) start = timestamp
@@ -20,8 +22,9 @@ Array.from(document.querySelectorAll("a[href^='#']")).forEach(anchor => {
       a.classList.remove("active")
     })
     e.preventDefault()
-    var heading = this.getAttribute("href").slice(1)
-      , target  = (heading === "consonants") ? 0 : document.getElementById(heading).offsetTop - 30
+    var heading = String(anchor.getAttribute("href")).slice(1)
+      // every in-page link of the guide names one of its section headings
+      , target  = (heading === "consonants") ? 0 : /** @type {HTMLElement} */ (document.getElementById(heading)).offsetTop - 30
     doScrolling(target, 100)
     location.hash = `#${heading}`
     anchor.classList.add("active")
@@ -29,7 +32,7 @@ Array.from(document.querySelectorAll("a[href^='#']")).forEach(anchor => {
 })
 
 Array.from(document.querySelectorAll("span[audio]")).forEach(phoneme => {
-  var url   = phoneme.getAttribute("audio")
+  var url   = String(phoneme.getAttribute("audio"))
     , audio = document.createElement("audio")
   audio.setAttribute("src", url)
   document.body.appendChild(audio)
@@ -42,11 +45,12 @@ Array.from(document.querySelectorAll("span[audio]")).forEach(phoneme => {
 
 function initializePronunciationGuide() {
   // An invalid or stale URL fragment (bookmarked, hand-typed, or left over from a page
-  // restructure) has no matching anchor; querySelector then returns null, and calling
-  // .classList.add on it used to throw before the guide finished loading. Fall back to the
-  // default "consonants" anchor instead of crashing initialization.
-  var activeAnchor = (location.hash) ? document.querySelector(`a[href='${location.hash}']`) : null
-  if (!activeAnchor) activeAnchor = document.querySelector(`a[href='#consonants']`)
+  // restructure) has no matching anchor: fall back to the default "consonants" anchor instead of
+  // crashing initialization. The anchor is found by comparing hrefs, not by a selector built from
+  // the fragment, which keeps a raw ' or ] and then made querySelector throw.
+  var anchors = Array.from(document.querySelectorAll("a[href^='#']"))
+  var activeAnchor = (location.hash) ? anchors.find(a => a.getAttribute("href") === location.hash) : null
+  if (!activeAnchor) activeAnchor = anchors.find(a => a.getAttribute("href") === "#consonants")
   if (activeAnchor) activeAnchor.classList.add("active")
 
   Array.from(document.querySelectorAll("dt.zd")).forEach(example => {

@@ -38,6 +38,7 @@ const PUBLIC_RUNTIME_SOURCES = [
   'scripts/userscript/popup-shift-relay.js',
   'scripts/userscript/nom-review-store.js',
   'scripts/userscript/safe-html.js',
+  'scripts/userscript/zd-add-style.js',
   // Moved out of popupdict.runtime.js (docs/runtime-boundaries.md). They only declare functions
   // and a few `var`s that nothing reads before main() runs at the end of popupdict.runtime.js,
   // so their order among themselves is free; they stay ahead of it like every other source.
