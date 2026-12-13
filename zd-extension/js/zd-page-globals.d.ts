@@ -36,7 +36,7 @@ declare var chroma: ((color: string) => ZdChromaColor) & {
   scale(colors: string[]): {mode(mode: string): {colors(count: number): string[]}}
 };
 
-// zd-words.js, on the popup dictionary page (popupdict.pug).
+// zd-words.js, on the popup dictionary page (popupdict.pug); the popup userscript inlines it too.
 declare var zdWordSpans: typeof import('./zd-words').zdWordSpans;
 
 // zd-popup-protocol.js, in the popup frame and on the popup dictionary page.

@@ -33,6 +33,7 @@
     "scripts/userscript/popupdict-local.runtime.js",
     "scripts/userscript/popup-targets.js",
     "scripts/userscript/popup-shift-relay.js",
+    "scripts/userscript/popup-highlighter.js",
     // The cjk-ruby fragments share one IIFE; the .d.ts declares the runtime and userscript-manager names they read.
     "scripts/userscript/cjk-ruby-runtime.d.ts",
     "scripts/userscript/cjk-ruby-transport.js",
