@@ -466,3 +466,17 @@ test('pronunciation: the plum tone line is drawn over a beige halo, so it reads 
   assert.deepEqual(strokes.slice(0, 2), [['#F2ECE1', 5], ['#B6638F', 2]]);
   assert.ok(contrastRatio([0xb6, 0x63, 0x8f], [0xf2, 0xec, 0xe1]) >= 3, 'graphics contrast of the line on its halo');
 });
+
+test('ruby layers: Nôm and Jyutping readings are a plum that passes AA on white, Nôm never below 10 px', () => {
+  const nomRuby = fs.readFileSync(path.join(userscriptDir, 'nom-ruby.runtime.js'), 'utf8');
+  const rtBlock = nomRuby.slice(nomRuby.indexOf("'ruby.zoopdog-nom-ruby > rt.zoopdog-nom-rt {'"), nomRuby.indexOf("'}'", nomRuby.indexOf('rt.zoopdog-nom-rt {')));
+  const rtColor = rtBlock.match(/color: (#[0-9A-Fa-f]{6})/)[1];
+  const white = [255, 255, 255];
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  assert.ok(contrastRatio(rgb(rtColor), white) >= 4.5, `nom-ruby rt ${rtColor}`);
+  assert.match(rtBlock, /font-size: max\(0\.65em, 10px\)/);
+  const overlay = fs.readFileSync(path.join(userscriptDir, 'nom-ruby-annotate.js'), 'utf8').match(/scale: 0\.65, color: '(#[0-9A-Fa-f]{6})'/)[1];
+  assert.equal(overlay, rtColor, 'the translated-page overlay draws the same colour');
+  const cjk = fs.readFileSync(path.join(userscriptDir, 'cjk-ruby.runtime.js'), 'utf8').match(/'\.zd-cjk-rt \{ color: (#[0-9A-Fa-f]{6}); \}'/);
+  assert.ok(cjk && contrastRatio(rgb(cjk[1]), white) >= 4.5, 'cjk-ruby label colour');
+});

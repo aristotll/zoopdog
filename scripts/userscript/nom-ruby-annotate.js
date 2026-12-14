@@ -140,7 +140,7 @@
     return {
       start: match.index,
       end: match.index + match.length,
-      layers: [{under: false, scale: 0.65, color: '#B6638F', family: "'Zoopdog Nom Na Tong', sans-serif",
+      layers: [{under: false, scale: 0.65, color: '#8A3C66', family: "'Zoopdog Nom Na Tong', sans-serif",
         weight: '600', pieces: pieces}]
     };
   }

@@ -157,9 +157,11 @@
   var rubyCss = [
     'ruby.zoopdog-nom-ruby { ruby-position: over; }',
     'ruby.zoopdog-nom-ruby > rt.zoopdog-nom-rt {',
-    '  color: #B6638F;',
+    // The brand plum darkened to AA for small text on white (7.19:1; #B6638F was 4.06:1), and never
+    // below 10 px: 0.65 em of a 13 px caption left complex Nôm at ~8.5 px.
+    '  color: #8A3C66;',
     "  font-family: 'Zoopdog Nom Na Tong', sans-serif;",
-    '  font-size: 0.65em;',
+    '  font-size: max(0.65em, 10px);',
     '  font-weight: 600;',
     '  line-height: 1;',
     '  user-select: none;',
