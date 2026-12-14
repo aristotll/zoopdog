@@ -2,10 +2,12 @@
 // scripts/build-popupdict-userscript.js concatenates it (LOCAL_RUNTIME_SOURCES) inside the one IIFE of
 // popupdict.runtime.js, so it shares that scope; nothing here is exported or imported.
 // Holds: the local reader-server settings (ZOO_LOCAL_*), the GM_xmlhttpRequest transport instance
-// (zooHttpRequest, zooGetJSON, zooPost) and zooProbeLocalMode, which turns local mode on.
+// (zooHttpRequest, zooGetJSON, zooPost; its circuit breaker and request timings) and zooProbeLocalMode,
+// which turns local mode on.
 // Relies on shared-IIFE globals declared elsewhere:
 // createZooLocalTransport (local-transport.js), zooStartAiSearchHandoff, zooInstallMetaSoSourceBridge
-// (local-ai-search.js, local-metaso-sources.js) and zooStartExploredHighlight (local-explored-highlight.js).
+// (local-ai-search.js, local-metaso-sources.js), zooStartExploredHighlight (local-explored-highlight.js) and
+// zooOnLocalHealthChange (local-selection-bar.js).
 
   // ---------------------------------------------------------------------
   // Local mode
@@ -39,7 +41,9 @@
     send: function(details) {
       if (typeof GM_xmlhttpRequest !== 'function') throw new Error('GM_xmlhttpRequest unavailable');
       GM_xmlhttpRequest(details);
-    }
+    },
+    // The breaker's state (ok / slow / down) is shown by the selection bar and a toast (local-selection-bar.js).
+    onHealthChange: function(health) { zooOnLocalHealthChange(health); }
   });
 
   /** @param {string} path @param {Record<string, any> | null} [params] @param {number} [timeout] */
@@ -67,6 +71,13 @@
   // server is up rather than asking first. A real request that fails still
   // reports its own error normally (zooHttpRequest's onerror/ontimeout).
   function zooProbeLocalMode() {
+    // For bug reports: `__zoopdogLocalStats` in the console gives the breaker's state and the last 20
+    // requests' timings (paths only, never the words looked up). With a manager that runs the script in
+    // its own sandbox, it is that sandbox's window, chosen in the console's context menu.
+    Object.defineProperty(window, '__zoopdogLocalStats', {
+      configurable: true,
+      get: function() { return zooHttpRequest.stats(); }
+    });
     zooStartAiSearchHandoff();
     zooInstallMetaSoSourceBridge();
     ZOO_LOCAL_AVAILABLE = true;

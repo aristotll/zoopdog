@@ -23,6 +23,7 @@ interface ZooLocalSeam {
 declare var zooLocal: ZooLocalSeam | null; // popupdict.runtime.js, null outside the -local build
 declare function zooRenderLocalActions(vn: string): string; // local-modal.js
 declare function zooWireSelectionBar(): void; // local-selection-bar.js
+declare function zooOnLocalHealthChange(health: ZooLocalHealth): void; // local-selection-bar.js
 declare function zooOpenNomModal(vi: string): void; // local-nom-form.js
 declare function zooOpenNomOrderModal(vi: string): void; // local-nom-order-form.js
 declare function zooStartExploredHighlight(doc?: Document, loc?: Location | null): Promise<boolean>; // local-explored-highlight.js

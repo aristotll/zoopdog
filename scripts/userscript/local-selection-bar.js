@@ -2,13 +2,13 @@
 // scripts/build-popupdict-userscript.js concatenates it (LOCAL_RUNTIME_SOURCES) inside the one IIFE of
 // popupdict.runtime.js, so it shares that scope; nothing here is exported or imported.
 // Holds: the floating selection toolbar -- its state, link-drag handling, selection reading and
-// positioning, the read hotkey, and zooWireSelectionBar, which installs the listeners (the link-drag
+// positioning, the reader server's health marker and toast, the read hotkey, and zooWireSelectionBar, which installs the listeners (the link-drag
 // ones through zooWireLinkDrag).
 // Relies on shared-IIFE globals declared elsewhere:
 // zooSelectionTools, zooTrimSelectionPunctuation, zooShowToast (local-modal.js), zooHttpRequest and
 // ZOO_LOCAL_AVAILABLE (local-server.js), zooDebounce (local-requests.js), zooOpenNomModal and
 // zooOpenNomOrderModal (local-nom-form.js, local-nom-order-form.js), isExcludedTarget (popup-targets.js) and zooSetHTML
-// (popup-render.js).
+// (popup-render.js), zooBuildModals (local-modal-build.js).
 
   // -- selection toolbar --
   //
@@ -97,12 +97,42 @@
       });
   }
 
+  // -- reader-server health (the transport's circuit breaker, local-transport.js) --
+  //
+  // A hover that the server cannot answer just shows nothing, so the bar says when the server is slow or
+  // down, and a toast says once when it goes down and once when it is back.
+  var zooLocalWasDown = false;
+
+  /** @param {ZooLocalStats} stats @returns {string} nothing while the server answers normally */
+  function zooLocalHealthHtml(stats) {
+    if (stats.health === 'ok') return '';
+    var down = stats.health === 'down';
+    var title = down
+      ? 'Reader server unreachable; next try in ' + Math.ceil(stats.retryInMs / 1000) + ' s'
+      : 'Reader server is answering slowly or failed recently';
+    return '<span class="zd-local-health zd-local-health-' + stats.health + '" title="' + title + '">' +
+      (down ? 'server down' : 'server slow') + '</span>';
+  }
+
+  /** @param {ZooLocalHealth} health */
+  function zooOnLocalHealthChange(health) {
+    if (health === 'down') {
+      // The toast lives with the modals; building them (hidden) is what opening any form does.
+      if (document.body) zooBuildModals();
+      zooShowToast('Reader server unreachable: requests paused for 30 s');
+    } else if (zooLocalWasDown) {
+      zooShowToast('Reader server reachable again');
+    }
+    zooLocalWasDown = health === 'down';
+  }
+
   function zooShowSelectionBar(rect, text, nomEligible) {
     var bar = zooEnsureSelectionBar();
     zooSetHTML(bar, [
       nomEligible ? '<button type="button" class="zd-local-btn" data-zd-action="add-nom">+ Add Chữ Nôm</button>' : '',
       nomEligible ? '<button type="button" class="zd-local-btn" data-zd-action="set-order">Set order</button>' : '',
-      '<button type="button" class="zd-local-btn" data-zd-action="read" title="Read aloud (Alt+R)">\uD83D\uDD0A</button>'
+      '<button type="button" class="zd-local-btn" data-zd-action="read" title="Read aloud (Alt+R)">\uD83D\uDD0A</button>',
+      zooLocalHealthHtml(zooHttpRequest.stats())
     ].join(''));
     Array.prototype.forEach.call(bar.querySelectorAll('[data-zd-action]'), function(button) {
       button.addEventListener('click', function(event) {

@@ -841,6 +841,51 @@ test('local transport keeps the last 20 request timings, with paths but not the 
   assert.equal(request.stats().recent.length, 20, 'stats() hands out a copy');
 });
 
+test('-local: the selection bar and a toast show when the reader server is down, and when it is back', async () => {
+  let fail = true;
+  const harness = createHarness((options) => (fail ? options.onerror() : options.onload({status: 200, responseText: '{}'})));
+  const toast = harness.add('zoopdog-toast');
+  let built = 0;
+  harness.context.zooBuildModals = () => { built += 1; };
+  harness.context.document.body = {};
+  let clock = 5_000_000;
+  harness.context.Date = {now: () => clock};
+  const {context} = harness;
+  assert.equal(context.zooLocalHealthHtml(context.zooHttpRequest.stats()), '');
+  for (let i = 0; i < 3; i++) await context.zooGetJSON('/v1/zoopdog/lookup').catch(() => {});
+  assert.equal(toast.textContent, 'Reader server unreachable: requests paused for 30 s');
+  assert.equal(built, 1);
+  assert.match(context.zooLocalHealthHtml(context.zooHttpRequest.stats()), /zd-local-health-down" title="Reader server unreachable; next try in 30 s">server down</);
+  await assert.rejects(context.zooGetJSON('/v1/zoopdog/lookup'), /unreachable/);
+  clock += 30_000;
+  fail = false;
+  toast.textContent = '';
+  await context.zooGetJSON('/v1/zoopdog/lookup');
+  assert.equal(toast.textContent, 'Reader server reachable again');
+  assert.equal(context.zooLocalHealthHtml(context.zooHttpRequest.stats()), '');
+  fail = true;
+  toast.textContent = '';
+  await context.zooGetJSON('/v1/zoopdog/lookup').catch(() => {});
+  assert.equal(toast.textContent, '', 'one failure only makes it slow: no toast');
+  assert.match(context.zooLocalHealthHtml(context.zooHttpRequest.stats()), />server slow</);
+});
+
+test('-local: __zoopdogLocalStats in the console reads the transport\'s state and last requests', async () => {
+  const harness = createHarness((options) => options.onload({status: 200, responseText: '{}'}));
+  const {context} = harness;
+  context.window = {};
+  context.zooStartAiSearchHandoff = () => {};
+  context.zooInstallMetaSoSourceBridge = () => {};
+  context.zooStartExploredHighlight = () => {};
+  context.zooProbeLocalMode();
+  await context.zooGetJSON('/v1/zoopdog/lookup', {context: 'bạn'});
+  const stats = JSON.parse(JSON.stringify(context.window.__zoopdogLocalStats));
+  assert.equal(stats.health, 'ok');
+  assert.equal(stats.recent.length, 1);
+  assert.equal(stats.recent[0].path, '/v1/zoopdog/lookup');
+  assert.equal(stats.recent[0].outcome, 'ok');
+});
+
 test('order preview uses the same case-sensitive row as the confirmed save', async () => {
   const requests = [];
   const harness = createHarness(options => requests.push(options));

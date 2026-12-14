@@ -40,6 +40,15 @@
 }
 .zd-selection-bar[hidden] { display: none; }
 .zd-selection-bar .zd-local-btn { white-space: nowrap; }
+.zd-local-health {
+  align-self: center;
+  padding: 0 6px;
+  font: 12px/1.4 sans-serif;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+.zd-local-health-slow { color: #7a5400; background: #fff4d6; }
+.zd-local-health-down { color: #8a1c1c; background: #fde2e2; }
 
 .zd-modal-backdrop {
   position: fixed;

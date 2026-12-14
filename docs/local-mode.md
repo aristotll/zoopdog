@@ -85,6 +85,21 @@ There is deliberately no automatic retry. A retry from the same invalidated user
 can send duplicate server work without producing a usable callback, and it cannot safely reload
 or discard a user's unsaved edits. Reloading creates a fresh context under the user's control.
 
+When the server is stopped or busy, requests no longer pile up (2026-12-14). The transport
+(`local-transport.js`) is a circuit breaker: after 3 consecutive connection failures or timeouts
+it refuses requests at once for 30 s ("reader server unreachable (3 failed requests); next try in
+N s"), then lets one request through as a probe; a failed probe waits another 30 s, and any answer
+from the server (an HTTP error included) closes it. A Refresh-all channel request, which has its
+own 75 s timeout, is not counted against the server when it fails. The state is shown: the
+selection bar carries a "server slow" or "server down" marker (nothing while all is well), and a
+toast says once that the server is unreachable and once that it is back. A 2xx answer that is not
+JSON is rejected as `bad response (<status>)`, a path that does not start with `/` is refused
+before sending, and `__zoopdogLocalStats` in the console gives the breaker's state and the last 20
+requests (method, path without its query, milliseconds, outcome) for bug reports. With a
+manager that runs the script in its own sandbox, that is the sandbox's `window` (pick the
+script's context in the console) [ASSUMPTION: not checked in each manager]. No endpoint or
+payload changed.
+
 ## Google results: explored sites in another colour
 
 On `google.<tld>/search` the `-local` build colours every link to a site book-translator has already explored: green = a
