@@ -722,3 +722,33 @@ the next commit on the transport (`d159a03`) split it and brought both back. Eac
 with the tests it touches, `tsc`, eslint and the userscript lint; `make verify` ran on the last one.
 
 Still open: see "Round 12" under "Work items" and `docs/TODO.md`.
+
+### Visual round, light mode only (branch `claude/quality-pass`, 2026-12-14)
+
+**Owner decision (2026-12-14): light mode only.** zoopdog has no dark mode; no dark mode is planned
+(owner, 2026-12-14). No dark-mode work was made in zoopdog in this or any earlier round, so nothing
+had to be undone. Dark-page findings in `docs/2026-12-14-visual-review.md` are marked **By design:
+light mode only (owner, 2026-12-14)**.
+
+Every P1 of `docs/2026-12-14-visual-review.md` is **Fixed (2026-12-14)**, each with its commit in the
+review doc: `[hidden]` in the `-local` modals (`82367f6`); the popup's review button and host-CSS reset
+(`065fc85`); AA brand colour pairs, same hues darkened (X1, `7a22a74`, `065fc85`); phone layouts and a
+zoomable viewport (X2, X3, `6b2f88d`); the home page's userscript and demo cards (`7d9d41d`); the
+frame's one-line Hán/Nôm senses (`b0e213b`); tap lookup on `/popupdict.html` (`996c764`); homophone
+paging and capitals (`0c5825c`, moved to `zd-pron-format.js` in `73fcc6f`). The round-2 brainstorm is
+in the review doc ("Light-mode improvements, round 2"); done there: X4-X8 (`d025c38`, `0dfdef2`,
+`920d86f`, `d771709`) and the polish commits `3e8c466`, `22520c5`, `dd93a2d`, `7a1c6eb`. The
+contrast pairs are tested with a small cascade resolver (`test/support/css-cascade.js`, because
+jsdom's computed style ignores specificity) in `test/visual-light.test.js`; each new test failed on
+`b7932a4` first.
+
+Two commits left a test failing until a later commit: `0dfdef2` (a pug comment naming
+`js/zd-pron.js` ahead of its script tag broke the load-order test; fixed in `3e8c466`) and `920d86f`
+(the Trusted Types fallback parser rejected the new `role`/`aria-*` attributes; fixed in `d6ed1e8`).
+`0c5825c` took `zd-pron-core.js` over 600 lines (Z3 0 -> 1); `73fcc6f` moved the formatter out, so
+Z3 is 0 again. Metrics at the end: Z1 15 of 109, Z2 10, Z3 0, Z4 30, Z5 3, Z6 0 (no metric worse
+than after round 12; Z1's total grew by the two new type-checked files). `make verify` on `73fcc6f`:
+737 tests, 734 pass, 0 fail, 3 skipped.
+
+Still open (light mode): the round-2 rows marked open in the review doc and "Visual (light mode only)"
+in `docs/TODO.md`; the largest is moving the dark review bar and export panel to light classes.

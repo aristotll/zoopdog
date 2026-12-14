@@ -255,3 +255,42 @@ to https in `meta.pug` if the host serves it, and regenerate the pages.
 Not done in round 12: nothing in the repository shows `tabidots.io` serving https (every
 reference is `http://`, and there is no CNAME), and this machine cannot check the host, so the URL is
 unchanged.
+
+## Visual (light mode only)
+
+**Owner decision (2026-12-14): light mode only.** zoopdog has no dark mode; no dark mode is planned
+(owner, 2026-12-14). Dark-page findings in `docs/2026-12-14-visual-review.md` are marked **By design:
+light mode only (owner, 2026-12-14)**. No dark-mode work was made in zoopdog, so nothing was undone.
+Full list, sources and commits: `docs/2026-12-14-visual-review.md` (P1 rows and "Light-mode
+improvements, round 2").
+
+**P1: every P1 of the visual review.**
+**Done (2026-12-14, round 12)**: brand colour pairs reach WCAG AA with darker tokens of the same hues
+(`css/colors.styl`, the frame, `zd-pron.styl`, `popupdict.css`; `7a22a74`, `065fc85`); fluid phone
+layouts and a zoomable viewport (`css/style.styl`, `pronunciation.styl`, `meta.pug`; `6b2f88d`); the
+home page offers the userscript and the demo instead of the dead Chrome badge (`index.pug`; `7d9d41d`);
+the website frame puts English first and Hán/Nôm on one line (`zd-extension/js/zd-frame-senses.js`;
+`b0e213b`); a tap looks a word up on `/popupdict.html` (`js/popupdict.js`; `996c764`); homophones show
+20 with "Show all N" in the input's capitals (`zd-extension/js/zd-pron-format.js`; `0c5825c`, `73fcc6f`);
+the popup's review button is styled and host rules are reset (`popupdict.css`; `065fc85`); `[hidden]`
+really hides in the `-local` modals (`popupdict-local.css`; `82367f6`).
+
+**P2: fonts, lang, buttons, focus (X4-X8).**
+**Done (2026-12-14, round 12)**: no Google Fonts request from the userscripts, one Hán/Nôm font stack
+(`d025c38`); `lang` attributes and real dialect toggle buttons with `aria-pressed` (`0dfdef2`);
+dialog roles and names for symbol-only `-local` buttons, announced toast (`920d86f`); `:focus-visible`
+rings, `prefers-reduced-motion`, touch-size `-local` buttons (`d771709`).
+
+**P3: round-2 polish.**
+**Done (2026-12-14, round 12)**: status pill, empty hints, a real "too many" text, headwords clear of
+the pin (`3e8c466`); a beige halo under the tone line (`22520c5`); AA plum ruby readings of at least
+10 px (`dd93a2d`); ASCII review-bar toggle and a scrolling export list (`7a1c6eb`).
+
+**Open (light mode).** First step for each is in the review doc's round-2 tables:
+- Review bar and export panel: move the dark inline styles to light classes in `popupdict.css` (M).
+- `/pronguide.html` audio chips as keyboard buttons; `/popupdict.html` mascot padding, download size,
+  inline Safari notice; frame duplicate senses; homophones count position and `<mark>` of differing
+  syllables; popup `role`/`aria-live` and `lang` on the headword; `-local` "server down" time in the
+  text; modals on phones and `aria-modal`; explored text badges; nom-ruby skips site chrome;
+  pronunciation negative margin, canvas redraw on resize and the one-layer letters.
+- Shared: one visual language and the spacing/type steps (S7, S8).
