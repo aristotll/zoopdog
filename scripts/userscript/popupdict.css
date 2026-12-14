@@ -1,5 +1,7 @@
 
-@import url("https://fonts.googleapis.com/css?family=Fira+Sans:300,800");
+/* No web font is fetched: the popup runs on every site, so a font import would contact Google from each
+   host page and CSP-strict sites block it anyway. Fira Sans is used where it is installed, the
+   system UI font elsewhere (docs/2026-12-14-visual-review.md X4). */
 
 #zoopdog-userscript-popup {
   position: fixed;
@@ -21,7 +23,7 @@
   border-radius: 8px;
   box-shadow: 4px 4px 19px -2px rgba(0, 0, 0, 0.47);
   color: #000;
-  font-family: "Fira Sans", sans-serif;
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
   line-height: normal;
   touch-action: pan-x pan-y;
@@ -123,7 +125,9 @@
   margin-right: 4px;
 }
 
+/* Hán/Nôm forms: a Nôm-capable stack (X5) so Extension B characters are not tofu where a Nôm font is installed. */
 #zoopdog-userscript-popup-body ul li.zoopdog-cjk-def {
+  font-family: "Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB", serif;
   font-size: 11pt;
   line-height: 1.4;
   word-break: keep-all;
@@ -138,7 +142,7 @@
   margin: 6px 0 2px;
   min-height: 28px;
   padding: 4px 10px;
-  font: 600 12px/1.2 "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 600 12px/1.2 "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: #26686c;
   background: #fff;
   border: 1px solid #26686c;

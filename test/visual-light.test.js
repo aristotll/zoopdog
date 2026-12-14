@@ -305,3 +305,28 @@ test('homophones page: names keep their capitals, "?" stays attached, and long l
   assert.ok(hanoi.querySelectorAll('p.homophone').length <= 20);
   assert.equal(hanoi.querySelector('button.show-all'), null);
 });
+
+test('fonts: the userscripts fetch no web font, and every Hán/Nôm surface names a Nôm-capable stack (X4, X5)', () => {
+  const popupCss = fs.readFileSync(path.join(userscriptDir, 'popupdict.css'), 'utf8');
+  const localCss = fs.readFileSync(path.join(userscriptDir, 'popupdict-local.css'), 'utf8');
+  for (const css of [popupCss, localCss]) {
+    assert.doesNotMatch(css, /@import|fonts\.googleapis/);
+    assert.doesNotMatch(css, /font-family:\s*"Fira Sans",\s*sans-serif/, 'Fira Sans falls back to the system UI font');
+  }
+  const han = /"Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic"/;
+  const popup = documentWithCss(POPUP_HTML, ['scripts/userscript/popupdict.css']);
+  assert.match(cascaded(popup, popup.document.querySelector('.zoopdog-cjk-def'), 'font-family'), han);
+  const modals = documentWithCss(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`,
+    ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']);
+  const list = modals.document.querySelector('.zd-entry-diff-list');
+  list.innerHTML = '<li><ins>和樂</ins><del>咊樂</del></li>';
+  for (const node of [list.querySelector('ins'), list.querySelector('del'), modals.document.getElementById('zoopdog-nom-nom'),
+    modals.document.getElementById('zoopdog-nom-order-nom')]) {
+    assert.match(cascaded(modals, node, 'font-family') || '', han, node.outerHTML);
+  }
+  const frame = builtPage('zd-extension/frame.html');
+  frame.document.getElementById('zoopdog-popup-body').innerHTML = '<ul><li class="zoopdog-cjk-def">些</li></ul>';
+  assert.match(cascaded(frame, frame.document.querySelector('.zoopdog-cjk-def'), 'font-family'), han);
+  // The website's import names its scheme, so a page opened from file:// still gets the font.
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'css/style.css'), 'utf8'), /url\(["']?\/\//);
+});
