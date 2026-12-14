@@ -213,3 +213,17 @@ test('website: no fixed widths wider than a phone, wrapping nav and dialect colu
   assert.equal(cascaded(guide, $(guide, '#legend'), 'max-width'), '600px');
   assert.doesNotMatch(cascaded(guide, $(guide, '#legend'), 'width'), /^\d+px$/);
 });
+
+test('home page: the calls to action install the userscript or open the demo, not the dead extension', () => {
+  const window = builtPage('index.html');
+  const document = window.document;
+  assert.equal(document.querySelector('a[href*="chrome.google.com/webstore"]'), null);
+  const hrefs = Array.from(document.querySelectorAll('#get-started a.cta-card')).map((a) => a.getAttribute('href'));
+  const {releaseUrl} = require('../scripts/lib/paths');
+  assert.deepEqual(hrefs, [releaseUrl('popupUserscript'), 'popupdict.html']);
+  assertPairs(window, [
+    ['install card title', '#get-started .cta-card.primary .cta-title'],
+    ['install card text', '#get-started .cta-card.primary .cta-text'],
+    ['demo card title', '#get-started .cta-card:not(.primary) .cta-title']
+  ]);
+});

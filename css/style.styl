@@ -42,17 +42,41 @@ a
     transition none
     color $plumtext
 
-#chrome-store-badge
-  padding 10px
-  border-radius 10px 10px 10px 10px
-  width 226px
-  height 78px
-  margin 30px auto
-  background $darkblue
-  transition none
-  &:hover
+// The two calls to action of the home page: install the userscript, or try the demo page.
+#get-started
+  display flex
+  flex-wrap wrap
+  gap 12px
+  margin 24px auto
+  .cta-card
+    flex 1 1 200px
+    display flex
+    flex-direction column
+    gap 4px
+    padding 14px 16px
+    text-align left
+    border-radius 10px 10px 10px 10px
+    border 2px solid $tealtext
+    background white
+    color $tealtext
     transition background 0.3s ease
-    background $lightred
+    &:hover, &:focus-visible
+      background $lightneutral
+      color $tealtext
+    &.primary
+      background $tealtext
+      color white
+      &:hover, &:focus-visible
+        background $plumtext
+        border-color $plumtext
+        color white
+  .cta-title
+    font-size 16px
+    font-weight 800
+  .cta-text
+    font-size 13px
+    font-weight 300
+    line-height 1.4
 
 #container
   width calc(100% - 32px)

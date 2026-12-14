@@ -17,6 +17,11 @@ html
         | &nbsp;cho người học tiếng Việt
       h1.main-header Zoopdog
       p.subtitle tools to help people learn to read Vietnamese
-      #chrome-store-badge
-        a(href="https://chrome.google.com/webstore/detail/zoopdog/dpdbckfclpbpaklnobmmhjbpghcilbki")
-          img(src="img/chromestorebadge496x150.png", width="206", height="58")
+      //- The Chrome Web Store extension is gone (AGENTS.md); the product is the userscripts.
+      #get-started
+        a.cta-card.primary(href="https://github.com/aristotll/zoopdog/releases/latest/download/zoopdog-popupdict.user.js")
+          span.cta-title Install the popup dictionary
+          span.cta-text A userscript for Tampermonkey or Violentmonkey: point at a Vietnamese word on any site to see its meaning.
+        a.cta-card(href="popupdict.html")
+          span.cta-title Try it here first
+          span.cta-text Point at (or tap) the sample text; nothing to install.

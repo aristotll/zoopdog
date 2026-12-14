@@ -46,18 +46,48 @@ a:hover {
   transition: none;
   color: #8a3c66;
 }
-#chrome-store-badge {
-  padding: 10px;
-  border-radius: 10px 10px 10px 10px;
-  width: 226px;
-  height: 78px;
-  margin: 30px auto;
-  background: #0685aa;
-  transition: none;
+#get-started {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px auto;
 }
-#chrome-store-badge:hover {
+#get-started .cta-card {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  text-align: left;
+  border-radius: 10px 10px 10px 10px;
+  border: 2px solid #26686c;
+  background: #fff;
+  color: #26686c;
   transition: background 0.3s ease;
-  background: #b6638f;
+}
+#get-started .cta-card:hover,
+#get-started .cta-card:focus-visible {
+  background: #ece2d0;
+  color: #26686c;
+}
+#get-started .cta-card.primary {
+  background: #26686c;
+  color: #fff;
+}
+#get-started .cta-card.primary:hover,
+#get-started .cta-card.primary:focus-visible {
+  background: #8a3c66;
+  border-color: #8a3c66;
+  color: #fff;
+}
+#get-started .cta-title {
+  font-size: 16px;
+  font-weight: 800;
+}
+#get-started .cta-text {
+  font-size: 13px;
+  font-weight: 300;
+  line-height: 1.4;
 }
 #container {
   width: calc(100% - 32px);
