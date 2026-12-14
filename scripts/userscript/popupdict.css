@@ -49,8 +49,41 @@
   white-space: normal;
 }
 
+/* Host pages style h1, ul, li and their ::before (bullets, upper-case headings, list-style: none).
+   :where() keeps this reset at the specificity of the id alone, so it beats host type and class
+   selectors while every rule of ours below still wins over it. */
+#zoopdog-userscript-popup-body :where(h1, ul, li, span) {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  font-style: normal;
+  line-height: inherit;
+  color: inherit;
+  text-transform: none;
+  text-align: left;
+  text-indent: 0;
+  text-shadow: none;
+  text-decoration: none;
+  letter-spacing: normal;
+  word-spacing: normal;
+  float: none;
+  position: static;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#zoopdog-userscript-popup-body :where(ul) { list-style: disc outside; }
+#zoopdog-userscript-popup-body :where(li) { display: list-item; list-style: inherit; }
+#zoopdog-userscript-popup-body :where(h1, ul, li, span)::before,
+#zoopdog-userscript-popup-body :where(h1, ul, li, span)::after {
+  content: none;
+}
+
 #zoopdog-userscript-popup-body h1 {
-  color: #5BB1B7;
+  color: #26686c;
   margin: 2px 0 2px;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -75,7 +108,7 @@
 }
 
 #zoopdog-userscript-popup-body ul li .zoopdog-pos {
-  background: #B6638F;
+  background: #8A3C66;
   color: #fff;
   font-weight: bold;
   padding: 2px 4px;
@@ -85,7 +118,7 @@
 /* Shown only on a sense whose source headword differs from the heading's primary display
    form -- e.g. `ballet` under `ba lê` when the heading also shows `Ba Lê`. */
 #zoopdog-userscript-popup-body ul li .zoopdog-headword {
-  color: #6b8cae;
+  color: #4d6988;
   font-style: italic;
   margin-right: 4px;
 }
@@ -94,6 +127,30 @@
   font-size: 11pt;
   line-height: 1.4;
   word-break: keep-all;
+}
+
+/* The non-local build's "+ Đánh dấu Nôm" button: `all: revert` drops whatever the host page gives
+   every button, then it gets the popup's own outline-button look. */
+#zoopdog-userscript-popup-body .zd-action-btn {
+  all: revert;
+  display: inline-block;
+  box-sizing: border-box;
+  margin: 6px 0 2px;
+  min-height: 28px;
+  padding: 4px 10px;
+  font: 600 12px/1.2 "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #26686c;
+  background: #fff;
+  border: 1px solid #26686c;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#zoopdog-userscript-popup-body .zd-action-btn:hover { background: #eaf4f4; }
+#zoopdog-userscript-popup-body .zd-action-btn:disabled {
+  color: #4a4440;
+  background: #ECE2D0;
+  border-color: #BFB5AF;
+  cursor: default;
 }
 
 #zoopdog-userscript-popup-body .zd-definition:not(:last-child) ul {
