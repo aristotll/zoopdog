@@ -103,7 +103,16 @@
     write: function(value) {
       if (typeof GM_setValue !== 'function') throw new Error('GM_setValue không khả dụng');
       GM_setValue(ZOO_NOM_REVIEW_QUEUE_KEY, value);
+    },
+    // An unreadable queue is kept under its own key (never overwritten by a later one) before it is reset.
+    backup: function(raw) {
+      if (typeof GM_setValue !== 'function') throw new Error('GM_setValue không khả dụng');
+      var key = ZOO_NOM_REVIEW_QUEUE_KEY + '_corrupt_' + Date.now();
+      GM_setValue(key, raw);
+      return key;
     }
+  }, function(error, backupKey) {
+    zooReportOnce('hàng đợi Nôm không đọc được; bản gốc lưu ở GM key "' + backupKey + '", bắt đầu hàng đợi trống', error);
   });
 
   function zooReadNomReviewQueue() { return zooNomReviewStore.read(); }
