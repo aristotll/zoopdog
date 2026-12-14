@@ -927,6 +927,25 @@ test('a failed explored-cache write is reported once and counted, and painting g
   assert.equal(harness.context.zooReportedErrors['explored cache write'], 2);
 });
 
+test('the explored-site cache keeps the newest 1000 matches; an answer makes its key newest', () => {
+  const harness = createHarness(() => {});
+  const stored = {};
+  harness.context.GM_getValue = (key, fallback) => (key in stored ? stored[key] : fallback);
+  harness.context.GM_setValue = (key, value) => { stored[key] = value; };
+  const limit = harness.context.ZOO_EXPLORED_CACHE_MAX_KEYS;
+  assert.equal(limit, 1000);
+  const state = {version: 'v1', matches: {}, asked: {}};
+  for (let i = 0; i < limit; i++) { state.matches['site' + i + '.vn'] = {color: '#c8f7c5', label: 'y'}; state.asked['site' + i + '.vn'] = true; }
+  harness.context.zooExploredTakeMatches(state, {'site0.vn': {color: '#fff', label: 'again'}, 'new1.vn': {color: '#fff', label: 'n'}, 'new2.vn': {color: '#fff', label: 'n'}});
+  harness.context.zooExploredCacheWrite(state);
+  const written = Object.keys(JSON.parse(stored.zooExploredMatches).matches);
+  assert.equal(written.length, limit);
+  assert.deepEqual(written.slice(0, 2), ['site3.vn', 'site4.vn'], 'the two oldest not answered again went');
+  assert.deepEqual(written.slice(-3), ['site0.vn', 'new1.vn', 'new2.vn']);
+  assert.equal('site1.vn' in state.asked, false, 'a dropped key is asked again when a page shows it');
+  assert.equal(state.asked['site3.vn'], true);
+});
+
 test('order preview uses the same case-sensitive row as the confirmed save', async () => {
   const requests = [];
   const harness = createHarness(options => requests.push(options));

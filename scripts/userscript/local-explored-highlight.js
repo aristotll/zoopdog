@@ -187,7 +187,24 @@
     try { localStorage.removeItem(ZOO_EXPLORED_CACHE_KEY); return true; } catch (error) { return false; }
   }
 
+  // The cache grows with every result site the server knows about, and it is written whole on each answer, so
+  // it keeps the newest ZOO_EXPLORED_CACHE_MAX_KEYS matches: the oldest go first (an answer moves its key to the
+  // end, see zooExploredTakeMatches), and a dropped key is asked again when a page shows it.
+  var ZOO_EXPLORED_CACHE_MAX_KEYS = 1000;
+
+  function zooExploredTakeMatches(state, matches) {
+    Object.keys(matches || {}).forEach(function(key) {
+      delete state.matches[key];
+      state.matches[key] = matches[key];
+    });
+  }
+
   function zooExploredCacheWrite(state) {
+    var keys = Object.keys(state.matches);
+    keys.slice(0, Math.max(0, keys.length - ZOO_EXPLORED_CACHE_MAX_KEYS)).forEach(function(key) {
+      delete state.matches[key];
+      if (state.asked) delete state.asked[key];
+    });
     var raw = JSON.stringify({version: state.version, matches: state.matches});
     try {
       if (typeof GM_setValue === 'function') GM_setValue(ZOO_EXPLORED_CACHE_KEY, raw);
@@ -205,7 +222,7 @@
     if (!keys.length) return;
     keys.forEach(function(key) { state.asked[key] = true; });
     zooGetJSON('/v1/explored-sites/match', {keys: JSON.stringify(keys)}).then(function(data) {
-      Object.keys(data.matches || {}).forEach(function(key) { state.matches[key] = data.matches[key]; });
+      zooExploredTakeMatches(state, data.matches);
       zooExploredCacheWrite(state);
       zooPaintExplored(doc, state.matches);
     }, function() {});
@@ -217,7 +234,7 @@
     keys.forEach(function(key) { delete state.asked[key]; delete state.matches[key]; });
     return zooGetJSON('/v1/explored-sites/match', {keys: JSON.stringify(keys)}).then(function(data) {
       keys.forEach(function(key) { state.asked[key] = true; });
-      Object.keys(data.matches || {}).forEach(function(key) { state.matches[key] = data.matches[key]; });
+      zooExploredTakeMatches(state, data.matches);
       zooExploredCacheWrite(state);
       zooPaintExplored(doc, state.matches);
       return keys.filter(function(key) { return state.matches[key]; }).length;

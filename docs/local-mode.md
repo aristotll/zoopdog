@@ -124,7 +124,8 @@ which hid what lay under it, is never used.
 
 **Hot reload and tolerance:** `?keys=[]` doubles as the version probe: the page polls it every minute and a new `version`
 (any plugin, engine, research note, alias or blacklist edit) drops the answers and asks again, so nothing needs a reload or
-a server restart. The answers are cached in the userscript manager's storage (`GM_getValue` / `GM_setValue`, key `zooExploredMatches`; the page's `localStorage`, which the search engine's scripts can read, only without them, and a copy an older build left there is removed) and painted at once; nothing is
+a server restart. The answers are cached in the userscript manager's storage (`GM_getValue` / `GM_setValue`, key `zooExploredMatches`; the page's `localStorage`, which the search engine's scripts can read, only without them, and a copy an older build left there is removed; it keeps the newest 1000 matches, an answer
+making its key newest, and a write that fails (quota, private mode) is logged once and counted by `zooReportOnce`) and painted at once; nothing is
 asked before the server has answered once; a failed first request is retried after 1.5/3/6/12/24 s (then every minute);
 results are repainted on DOM changes, every 2.5 s, and when the tab is shown again; the `/search` check is made at paint time;
 links are found under `#search`, `#rso`, `main` or `#main`; one odd result never stops the rest.
