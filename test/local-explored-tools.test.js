@@ -11,7 +11,8 @@ const source = fs.readFileSync(path.join(__dirname, '../scripts/userscript/local
 function node() {
   const listeners = {};
   return {
-    style: {}, hidden: false, children: [], className: '', title: '', textContent: '',
+    style: {}, hidden: false, children: [], className: '', title: '', textContent: '', attributes: {},
+    setAttribute(name, value) { this.attributes[name] = String(value); },
     appendChild(child) { this.children.push(child); },
     addEventListener(type, fn) { (listeners[type] || (listeners[type] = [])).push(fn); },
     fire(type, event) { (listeners[type] || []).forEach((fn) => fn(event || {})); }
@@ -101,4 +102,11 @@ test('decorate puts refresh and blacklist after a result title, once, and routes
   box.children[1].fire('click', click);
   assert.deepEqual(t.calls, [['refresh', 'result'], ['blacklist', 'result']]);
   assert.equal(t.tools.decorate({querySelector: () => null}), false, 'a headingless link gets none (the hover pill covers it)');
+});
+
+test('the symbol-only tool buttons carry an accessible name', () => {
+  const t = setup();
+  t.over(t.link('a'));
+  assert.deepEqual(t.pill().children.map((button) => [button.textContent, button.attributes['aria-label']]),
+    [['↻', 'Check again'], ['⛔', 'Blacklist site']]);
 });

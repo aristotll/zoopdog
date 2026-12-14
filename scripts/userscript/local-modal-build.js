@@ -62,7 +62,7 @@
     var nomIds = ZOO_MODAL_IDS.nom;
     return [
       '<div id="', nomIds.backdrop, '" class="zd-modal-backdrop" hidden>',
-      '<form id="', nomIds.form, '" class="zd-modal">',
+      '<form id="', nomIds.form, '" class="zd-modal" role="dialog" aria-labelledby="', nomIds.title, '">',
       '<h2 id="', nomIds.title, '">Add Ch\u1EEF N\u00F4m entry</h2>',
       '<p id="', nomIds.existingInfo, '" class="zd-modal-hint" hidden></p>',
       '<label>Vietnamese term',
@@ -74,7 +74,7 @@
       '<label>Ch\u1EEF N\u00F4m',
       '<span class="zd-field-row">',
       '<input id="', nomIds.nom, '" type="text" required list="', nomIds.suggestions, '">',
-      '<button type="button" id="', nomIds.nomRefresh, '" class="zd-field-button" title="Suggest in zoopdog dictionary order">\u21BB</button>',
+      '<button type="button" id="', nomIds.nomRefresh, '" class="zd-field-button" title="Suggest in zoopdog dictionary order" aria-label="Suggest Ch\u1EEF N\u00F4m">\u21BB</button>',
       '</span>',
       '<datalist id="', nomIds.suggestions, '"></datalist>',
       '</label>',
@@ -85,9 +85,9 @@
       '<label>Notes',
       '<span class="zd-field-row">',
       '<input id="', nomIds.explain, '" type="text">',
-      '<button type="button" id="', nomIds.notesRefresh, '" class="zd-field-button" title="Re-translate -- each click asks the next engine in turn">\u21BB</button>',
-      '<button type="button" id="', nomIds.notesClear, '" class="zd-field-button" title="Clear notes">\u2715</button>',
-      '<button type="button" id="', nomIds.notesStrip, '" class="zd-field-button" title="Remove punctuation from notes">!?</button>',
+      '<button type="button" id="', nomIds.notesRefresh, '" class="zd-field-button" title="Re-translate -- each click asks the next engine in turn" aria-label="Translate again">\u21BB</button>',
+      '<button type="button" id="', nomIds.notesClear, '" class="zd-field-button" title="Clear notes" aria-label="Clear notes">\u2715</button>',
+      '<button type="button" id="', nomIds.notesStrip, '" class="zd-field-button" title="Remove punctuation from notes" aria-label="Remove punctuation">!?</button>',
       '</span>',
       '</label>',
       '<button type="button" id="', nomIds.notesAll, '" class="zd-field-button zd-notes-all-button" title="Ask every engine at once, for reference">Refresh all</button>',
@@ -109,7 +109,7 @@
     var orderIds = ZOO_MODAL_IDS.order;
     return [
       '<div id="', orderIds.backdrop, '" class="zd-modal-backdrop" hidden>',
-      '<form id="', orderIds.form, '" class="zd-modal">',
+      '<form id="', orderIds.form, '" class="zd-modal" role="dialog" aria-labelledby="', orderIds.title, '">',
       '<h2 id="', orderIds.title, '">Set Ch\u1EEF N\u00F4m order</h2>',
       '<p class="zd-modal-hint">The rendering picked here leads the list, so it is the one shown as ruby.</p>',
       '<p id="', orderIds.existingInfo, '" class="zd-modal-hint" hidden></p>',
@@ -141,7 +141,7 @@
     var blIds = ZOO_MODAL_IDS.blacklist;
     return [
       '<div id="', blIds.backdrop, '" class="zd-modal-backdrop" hidden>',
-      '<form id="', blIds.form, '" class="zd-modal">',
+      '<form id="', blIds.form, '" class="zd-modal" role="dialog" aria-labelledby="', blIds.title, '">',
       '<h2 id="', blIds.title, '">Blacklist a site: no need to explore</h2>',
       '<p class="zd-modal-hint">Appended to book-translator\'s docs/explored_sites_blacklist.json; links to it are then shown in grey.</p>',
       '<label>Site (host or link; the registrable domain is stored)',
@@ -163,7 +163,7 @@
   function zooBuildModals() {
     if (document.getElementById(ZOO_MODAL_IDS.nom.backdrop)) return;
 
-    var toastHtml = '<div id="zoopdog-toast" class="zd-toast" hidden></div>';
+    var toastHtml = '<div id="zoopdog-toast" class="zd-toast" role="status" aria-live="polite" hidden></div>';
 
     var container = document.createElement('div');
     container.id = 'zoopdog-userscript-modals';

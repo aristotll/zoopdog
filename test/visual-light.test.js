@@ -32,8 +32,9 @@ function localModalsHtml() {
     escapeHtml(value) { return String(value); }
   });
   vm.runInContext(source, context);
-  return context.zooNomModalHtml() + context.zooOrderModalHtml() + context.zooBlacklistModalHtml() +
-    '<div id="zoopdog-toast" class="zd-toast" hidden></div>';
+  // The toast's markup is a literal inside zooBuildModals, which needs a real page to run.
+  const toastHtml = source.match(/var toastHtml = '([^']*)';/)[1];
+  return context.zooNomModalHtml() + context.zooOrderModalHtml() + context.zooBlacklistModalHtml() + toastHtml;
 }
 
 test('-local modals: every block the markup or the forms hide with `hidden` is really hidden', () => {
@@ -351,4 +352,22 @@ test('website: pages name their language, and the dialect toggles are real butto
   assert.deepEqual(pressed(), ['true', 'true', 'true']);
   toggles[0].click();
   assert.deepEqual(pressed(), ['false', 'true', 'true']);
+});
+
+test('-local modals: dialogs are labelled, symbol-only buttons are named, the toast is announced (X7)', () => {
+  const {JSDOM} = require('jsdom');
+  const document = new JSDOM(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`).window.document;
+  const dialogs = Array.from(document.querySelectorAll('form.zd-modal'));
+  assert.equal(dialogs.length, 3);
+  for (const form of dialogs) {
+    assert.equal(form.getAttribute('role'), 'dialog');
+    assert.ok(document.getElementById(form.getAttribute('aria-labelledby')).tagName === 'H2');
+  }
+  const unnamed = Array.from(document.querySelectorAll('button'))
+    .filter((button) => !/[A-Za-z]{2}/.test(button.textContent) && !button.getAttribute('aria-label'))
+    .map((button) => button.id);
+  assert.deepEqual(unnamed, []);
+  const toast = document.getElementById('zoopdog-toast');
+  assert.equal(toast.getAttribute('role'), 'status');
+  assert.equal(toast.getAttribute('aria-live'), 'polite');
 });

@@ -22,12 +22,14 @@
   // that moment, if any.
   /** @param {ZooExploredToolsDeps} deps @param {() => HTMLElement | null} anchorOf */
   function zooExploredToolButtons(deps, anchorOf) {
-    /** @param {string} label @param {string} title @param {(anchor: HTMLElement) => void} action */
-    function button(label, title, action) {
+    /** @param {string} label @param {string} name @param {string} title @param {(anchor: HTMLElement) => void} action */
+    function button(label, name, title, action) {
       var node = deps.doc.createElement('button');
       node.type = 'button';
       node.className = 'zd-explored-tools-button';
       node.title = title;
+      // The label is a symbol; screen readers get a name.
+      node.setAttribute('aria-label', name);
       node.textContent = label;
       node.addEventListener('mousedown', function(event) { event.stopPropagation(); });
       node.addEventListener('click', function(event) {
@@ -39,8 +41,8 @@
       return node;
     }
     return [
-      button('↻', 'Ask the server again: is this site explored? Colours the link when it is.', function(anchor) { deps.refresh(anchor); }),
-      button('⛔', 'Blacklist this site: no need to explore it', function(anchor) { deps.blacklist(anchor); })
+      button('↻', 'Check again', 'Ask the server again: is this site explored? Colours the link when it is.', function(anchor) { deps.refresh(anchor); }),
+      button('⛔', 'Blacklist site', 'Blacklist this site: no need to explore it', function(anchor) { deps.blacklist(anchor); })
     ];
   }
 
