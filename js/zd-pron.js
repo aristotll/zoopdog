@@ -47,10 +47,22 @@ Array.from(document.getElementsByClassName("button")).forEach((button) => {
   })
 })
 
+// What an empty input shows in every column, instead of three blank boxes.
+/** @param {string} what */
+const showEmptyHint = (what) => {
+  Array.from(document.getElementsByClassName("pron")).forEach(p => {
+    p.textContent = ""
+    var hint = document.createElement("p")
+    hint.classList.add("empty-hint")
+    hint.textContent = `Type Vietnamese text above to see its ${what}.`
+    p.appendChild(hint)
+  })
+}
+
 const pronounceMe = () => {
   var input = pageInput()
   if (!input.value.trim()) {
-    Array.from(document.getElementsByClassName("pron")).forEach(p => p.innerHTML = "&nbsp;")
+    showEmptyHint("pronunciation")
     return true
   }
 
@@ -76,7 +88,7 @@ const ZD_HOMOPHONES_SHOWN = 20
 const homophoneMe = () => {
   var input = pageInput()
   if (!input.value.trim()) {
-    Array.from(document.getElementsByClassName("pron")).forEach(p => p.innerHTML = "&nbsp;")
+    showEmptyHint("homophones")
     return true
   }
 
@@ -99,6 +111,7 @@ const homophoneMe = () => {
     if (typeof results === "number") {
       var warning = document.createElement("div")
       warning.classList.add("warning")
+      warning.textContent = "The number of results is too large to show."
       zdParentDiv.appendChild(warning)
     } else {
       var ipa = document.createElement("div")

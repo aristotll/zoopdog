@@ -116,6 +116,12 @@ html {
 #output-row .block .pron p.homophone {
   padding: 0 0 10px;
 }
+#output-row .block .pron p.empty-hint {
+  margin: 0 0 30px;
+  font-size: 12pt;
+  font-style: italic;
+  color: #4a4440;
+}
 #output-row .block .pron .show-all {
   margin: 0 0 20px;
   min-height: 32px;
@@ -152,7 +158,7 @@ html {
   padding: 10px 15px 5px;
   font-size: 14pt;
 }
-#output-row .block .pron .warning::after {
+#output-row .block .pron .warning {
   background: #8a3c66;
   color: #fff;
   text-align: right;
@@ -165,7 +171,6 @@ html {
   font-size: 12pt;
   font-weight: 800;
   box-sizing: content-box;
-  content: 'The number of results is too large to show.';
 }
 footer {
   z-index: 1;

@@ -136,6 +136,40 @@ a:hover {
   user-select: all;
   opacity: 0;
 }
+#container #dictionary-status {
+  display: inline-block;
+  margin: 8px auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4a4440;
+  background: #ece2d0;
+}
+#container #dictionary-status[data-state="ready-stale"] {
+  color: #7a5400;
+  background: #fff4d6;
+}
+#container #dictionary-status[data-state="unavailable"] {
+  color: #b3261e;
+  background: #fdecea;
+}
+#container #dictionary-retry {
+  margin: 0 0 8px;
+  min-height: 32px;
+  padding: 4px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  background: #26686c;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#container #dictionary-retry:hover {
+  background: #8a3c66;
+}
 #container #textcredit,
 #container #textfield,
 #container #instructions {

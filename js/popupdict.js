@@ -239,6 +239,7 @@ function startDictionary(db) {
       unavailable: `Dictionary unavailable. ${remedy}`
     }
     status.textContent = labels[readiness.state] || `Dictionary state: ${readiness.state}`
+    status.dataset.state = readiness.state // style.styl colours the line by state
     retry.hidden = !['ready-stale', 'unavailable'].includes(readiness.state)
   }
   const coordinator = zdDictionaryRuntime.createCoordinator({

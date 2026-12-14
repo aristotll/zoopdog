@@ -405,3 +405,42 @@ test('-local buttons: big enough to hit, AA text, and the Nôm explanation green
   assert.equal(cascaded(window, $('.zd-explored-tools-button'), 'min-width'), '24px');
   assertPairs(window, [['local action button', '.zd-local-btn'], ['Nôm explanation', '#zoopdog-nom-explain']]);
 });
+
+test('popup demo page: the dictionary state line is a pill coloured by state, readable in each', () => {
+  const window = builtPage('popupdict.html');
+  const status = window.document.getElementById('dictionary-status');
+  assert.equal(status.getAttribute('role'), 'status');
+  for (const state of ['ready-current', 'ready-stale', 'unavailable']) {
+    status.dataset.state = state;
+    assertPairs(window, [[state, '#dictionary-status']]);
+  }
+  assert.equal(cascaded(window, status, 'background-color'), '#fdecea');
+  assertPairs(window, [['retry button', '#dictionary-retry']]);
+});
+
+test('pronunciation and homophone pages: an empty input says what to do; "too many" is real text', async () => {
+  const window = await homophonesPage();
+  const input = window.document.getElementById('input');
+  input.value = '';
+  window.eval('homophoneMe()');
+  const hints = Array.from(window.document.querySelectorAll('.pron p.empty-hint')).map((p) => p.textContent);
+  assert.deepEqual(hints, Array(3).fill('Type Vietnamese text above to see its homophones.'));
+  assertPairs(window, [['empty hint', '.pron p.empty-hint']]);
+  input.value = 'ba ba ba ba ba ba ba ba ba ba ba ba ba ba';
+  window.eval('homophoneMe()');
+  const warning = window.document.querySelector('.pron .warning');
+  assert.equal(warning.textContent, 'The number of results is too large to show.');
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'css/pronunciation.css'), 'utf8'), /\.warning::after/);
+});
+
+test('frame and popup headwords keep clear of the pin and wrap; the guide opens in the same tab', () => {
+  const frame = builtPage('zd-extension/frame.html');
+  frame.document.getElementById('zoopdog-popup-body').innerHTML = '<div class="zd-definition"><h1>x</h1></div>';
+  const h1 = frame.document.querySelector('#zoopdog-popup-body h1');
+  assert.equal(cascaded(frame, h1, 'padding-right'), '28px');
+  assert.equal(cascaded(frame, h1, 'white-space'), 'normal');
+  const popup = documentWithCss(POPUP_HTML, ['scripts/userscript/popupdict.css']);
+  assert.equal(cascaded(popup, popup.document.querySelector('h1'), 'padding-right'), '22px');
+  const nav = builtPage('index.html').document.querySelector('nav a[href="pronguide.html"]');
+  assert.equal(nav.getAttribute('target'), null);
+});

@@ -26,7 +26,9 @@ html {
 #zoopdog-popup-body h1 {
   color: #26686c;
   margin: 5px 0 10px;
-  white-space: nowrap;
+  padding-right: 28px;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-weight: 800;
   font-size: 18pt;
 }

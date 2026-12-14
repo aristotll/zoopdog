@@ -107,6 +107,12 @@ body, html
         margin-bottom 30px
       p.homophone
         padding 0 0 10px
+      // Shown for an empty input (js/zd-pron.js showEmptyHint).
+      p.empty-hint
+        margin 0 0 30px
+        font-size 12pt
+        font-style italic
+        color $mutedtext
       // After the first 20 homophones (js/zd-pron.js homophoneMe).
       .show-all
         margin 0 0 20px
@@ -140,7 +146,7 @@ body, html
         border-radius 5px 5px 5px 5px
         padding 10px 15px 5px
         font-size 14pt
-      .warning::after
+      .warning
         background $plumtext
         color white
         text-align right
@@ -153,7 +159,6 @@ body, html
         font-size 12pt
         font-weight 800
         box-sizing content-box
-        content 'The number of results is too large to show.'
 
 footer
   z-index 1

@@ -1054,7 +1054,7 @@ test('website dictionary status renders success and stale states without assumin
   const source = fs.readFileSync(path.join(repoRoot, 'js/popupdict.js'), 'utf8');
   const start = source.indexOf('  const renderState =');
   const end = source.indexOf('  const coordinator =', start);
-  const status = {textContent: ''};
+  const status = {textContent: '', dataset: {}};
   const retry = {hidden: false};
   const context = vm.createContext({status, retry});
   vm.runInContext(source.slice(start, end) + '\nglobalThis.renderState = renderState;', context);
@@ -1064,6 +1064,7 @@ test('website dictionary status renders success and stale states without assumin
   context.renderState({state: 'ready-stale', error: {remedy: 'Retry now.'}});
   assert.equal(status.textContent, 'Using the previous dictionary. Retry now.');
   assert.equal(retry.hidden, false);
+  assert.equal(status.dataset.state, 'ready-stale', 'the state line is coloured by state (style.styl)');
 });
 
 test('reader retries a legacy metadata race when publication switches to an immutable generation', async () => {
@@ -1210,7 +1211,7 @@ async function startWebsiteDemo() {
   const source = fs.readFileSync(path.join(repoRoot, 'js/popupdict.js'), 'utf8');
   const listeners = {};
   const on = (owner) => (type, fn) => { (listeners[owner + ':' + type] || (listeners[owner + ':' + type] = [])).push(fn); };
-  const element = (owner) => ({style: {}, hidden: false, disabled: false, value: 'hanoi', addEventListener: on(owner)});
+  const element = (owner) => ({style: {}, dataset: {}, hidden: false, disabled: false, value: 'hanoi', addEventListener: on(owner)});
   const elements = {textfield: element('field'), 'dictionary-status': element('status'),
     'dictionary-retry': element('retry'), 'dialect-menu': element('menu'),
     'loading-message': element('loading'), instructions: element('instructions')};

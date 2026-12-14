@@ -28,7 +28,10 @@ html
   h1
     color $tealtext
     margin 5px 0 10px
-    white-space nowrap
+    // Room for the 📌 (fixed at the top right) and long compounds wrap instead of widening the frame to 700 px.
+    padding-right 28px
+    white-space normal
+    overflow-wrap anywhere
     font-weight 800
     font-size 18pt
   ul

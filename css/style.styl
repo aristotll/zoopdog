@@ -120,6 +120,36 @@ a
     -webkit-user-select auto
     user-select all
     opacity 0
+  // The dictionary state line: a quiet pill, amber/red when the dictionary is stale/unavailable.
+  #dictionary-status
+    display inline-block
+    margin 8px auto
+    padding 4px 12px
+    border-radius 999px
+    font-size 13px
+    line-height 1.5
+    color $mutedtext
+    background $lightneutral
+    &[data-state="ready-stale"]
+      color #7a5400
+      background #fff4d6
+    &[data-state="unavailable"]
+      color #b3261e
+      background #fdecea
+  #dictionary-retry
+    margin 0 0 8px
+    min-height 32px
+    padding 4px 14px
+    font inherit
+    font-size 13px
+    font-weight 800
+    color white
+    background $tealtext
+    border 0
+    border-radius 8px
+    cursor pointer
+    &:hover
+      background $plumtext
   #textcredit, #textfield, #instructions
     transition all 0.3s ease
   select
