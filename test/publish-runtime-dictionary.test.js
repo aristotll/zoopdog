@@ -159,3 +159,44 @@ test('a killed publisher leaves the previous immutable generation readable and p
     } finally { fs.rmSync(root, {recursive: true, force: true}); }
   }
 });
+
+test('the local build keeps only the newest dictionary payload and the one the previous metadata named', () => {
+  const {publishDictionaryAndMetadata} = require('../scripts/build-extension-vnedict-json');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zd-prune-'));
+  try {
+    const dictionary = path.join(dir, 'vnedict.json'), metadataFile = path.join(dir, 'vnedict.meta.json');
+    fs.writeFileSync(path.join(dir, 'vnedict.collisions.json'), '{}'); // not a payload: left alone
+    const published = ['first', 'second', 'third'].map((value) => {
+      const bytes = JSON.stringify([{key: value, headwords: [value], en: []}]);
+      const meta = buildMetadata(bytes);
+      const result = publishDictionaryAndMetadata(dictionary, bytes, metadataFile, JSON.stringify(meta), {prune: true});
+      return {bytes, meta, result};
+    });
+    const payloads = fs.readdirSync(dir).filter((name) => /^vnedict\.[0-9a-f]{64}\.json$/.test(name)).sort();
+    assert.deepEqual(payloads, [published[1].meta.payload, published[2].meta.payload].sort());
+    assert.equal(fs.readFileSync(path.join(dir, published[2].meta.payload), 'utf8'), published[2].bytes);
+    assert.ok(fs.existsSync(path.join(dir, 'vnedict.collisions.json')));
+    const last = published[2].result;
+    assert.deepEqual(last.removed, [published[0].meta.payload]);
+    assert.equal(last.keptBytes, Buffer.byteLength(published[1].bytes) + Buffer.byteLength(published[2].bytes));
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
+
+test('a static deployment still keeps every earlier revision payload', () => {
+  const {publishRuntimeDictionary} = require('../scripts/publish-runtime-dictionary');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zd-deploy-keep-'));
+  const target = path.join(root, 'target');
+  fs.mkdirSync(target);
+  try {
+    const generations = ['a', 'b', 'c'].map((value) => {
+      const source = path.join(root, value);
+      fs.mkdirSync(source);
+      const generation = makeGeneration(source, value);
+      publishRuntimeDictionary(source, target);
+      return generation;
+    });
+    for (const {meta, bytes} of generations) {
+      assert.equal(fs.readFileSync(path.join(target, meta.payload), 'utf8'), bytes);
+    }
+  } finally { fs.rmSync(root, {recursive: true, force: true}); }
+});

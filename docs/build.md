@@ -262,6 +262,10 @@ three current files. Deploy the immutable payload alongside the sidecar and reta
 deployed revision files: an in-flight reader may still hold the prior sidecar. Do not delete old
 payloads while clients or caches may reference them. A release asset set alone contains the
 current generation; a static hosting deployment must preserve older revision files itself.
+The local build itself keeps two generations in `zd-extension/js/`: after switching the sidecar it
+deletes every other `vnedict.<sha256>.json` except the new payload and the one the previous sidecar
+named, and prints how many payloads it kept and their total size. `publish-runtime-dictionary.js`
+does not prune.
 
 For a static server whose document tree is locally writable, build the runtime dictionary,
 then publish to its existing `zd-extension/js` directory with:

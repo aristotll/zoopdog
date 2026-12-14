@@ -170,15 +170,57 @@ function buildMetadata(dictionaryBytes) {
   };
 }
 
+const REVISION_PAYLOAD = /^vnedict\.[0-9a-f]{64}\.json$/;
+
+/** @param {string} metadataPath @returns {string | null} the payload the metadata on disk names, if any */
+function readPublishedPayload(metadataPath) {
+  try {
+    const payload = JSON.parse(fs.readFileSync(metadataPath, 'utf8')).payload;
+    return typeof payload === 'string' && REVISION_PAYLOAD.test(payload) ? payload : null;
+  } catch {
+    return null; // no metadata yet, or a legacy/corrupt one: it names nothing to keep
+  }
+}
+
+// Every revision leaves a ~10 MB immutable payload; without pruning they pile up in each checkout.
+// Keeps the payload just published and the one the previous metadata named (a client that read
+// the old pointer may still be fetching it); every other `vnedict.<64 hex>.json` beside the
+// metadata goes. Runs only after the new metadata is in place.
+/**
+ * @param {string} directory @param {string[]} keep payload file names
+ * @returns {{removed: string[], kept: string[], keptBytes: number}}
+ */
+function pruneRevisionPayloads(directory, keep) {
+  /** @type {string[]} */
+  const removed = [];
+  /** @type {string[]} */
+  const kept = [];
+  let keptBytes = 0;
+  for (const name of fs.readdirSync(directory).filter((file) => REVISION_PAYLOAD.test(file)).sort()) {
+    const file = path.join(directory, name);
+    if (keep.includes(name)) {
+      kept.push(name);
+      keptBytes += fs.statSync(file).size;
+    } else {
+      fs.rmSync(file, {force: true});
+      removed.push(name);
+    }
+  }
+  return {removed, kept, keptBytes};
+}
+
 // Write immutable revision-addressed bytes before switching metadata. New readers follow that
 // pointer; the legacy mutable dictionary remains for old clients, with rollback on metadata
 // write failure. Old clients can still observe the mutable file between the two renames.
+// `prune` (the local build sets it; a static deployment does not) then removes older payloads.
 /**
  * @param {string} dictionaryPath @param {string | Buffer} dictionaryBytes @param {string} metadataPath @param {string | Buffer} metadataBytes
- * @param {{write?: WriteFile}} [options]
+ * @param {{write?: WriteFile, prune?: boolean}} [options]
+ * @returns {ReturnType<typeof pruneRevisionPayloads> | null} what pruning removed and kept, when it ran
  */
-function publishDictionaryAndMetadata(dictionaryPath, dictionaryBytes, metadataPath, metadataBytes, {write = atomicWrite} = {}) {
+function publishDictionaryAndMetadata(dictionaryPath, dictionaryBytes, metadataPath, metadataBytes, {write = atomicWrite, prune = false} = {}) {
   const metadata = JSON.parse(String(metadataBytes));
+  const previousPayload = prune ? readPublishedPayload(metadataPath) : null;
   if (metadata.payload !== undefined) {
     const revision = crypto.createHash('sha256').update(dictionaryBytes).digest('hex');
     if (metadata.revision !== revision || metadata.payload !== `vnedict.${revision}.json`) {
@@ -203,6 +245,11 @@ function publishDictionaryAndMetadata(dictionaryPath, dictionaryBytes, metadataP
     }
     throw error;
   }
+  if (!prune || metadata.payload === undefined) {
+    return null;
+  }
+  const keep = [metadata.payload, ...(previousPayload ? [previousPayload] : [])];
+  return pruneRevisionPayloads(path.dirname(metadataPath), keep);
 }
 
 /**
@@ -233,15 +280,15 @@ function buildRuntimeDictionary({
   const report = buildCollisionReport(groups);
   const dictionaryBytes = serializeRuntimeDictionary(groups);
   const metadata = buildMetadata(dictionaryBytes);
-  publishDictionaryAndMetadata(
+  const pruned = publishDictionaryAndMetadata(
     dictionaryPath,
     dictionaryBytes,
     metadataPath,
     `${JSON.stringify(metadata, null, 2)}\n`,
-    write ? {write} : undefined
+    write ? {write, prune: true} : {prune: true}
   );
   (write || atomicWrite)(collisionsPath, `${JSON.stringify(report, null, 2)}\n`);
-  return {dictionaryPath, metadataPath, collisionsPath, metadata, report, merged, reordered};
+  return {dictionaryPath, metadataPath, collisionsPath, metadata, report, merged, reordered, pruned};
 }
 
 function main() {
@@ -250,6 +297,11 @@ function main() {
   console.log(`Built ${result.metadataPath}`);
   console.log(`Built ${result.collisionsPath}`);
   console.log(`Revision ${result.metadata.revision} (${result.metadata.entryCount} entries)`);
+  if (result.pruned) {
+    const {kept, keptBytes, removed} = result.pruned;
+    const megabytes = (keptBytes / 1e6).toFixed(1);
+    console.log(`Revision payloads kept: ${kept.length} (${megabytes} MB); removed ${removed.length} older`);
+  }
   if (result.merged) {
     console.log(`Merged ${result.merged} hand-maintained Chu Nom entries`);
   }
