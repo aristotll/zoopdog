@@ -111,6 +111,25 @@ async function withCjkPage(t, html, url, body, variant = VARIANTS[0]) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+test('a to-jyutping @require that did not load is reported once at start, and a loaded one is not', async (t) => {
+  const {JSDOM} = require('jsdom');
+  const source = buildUserscript(VARIANTS[0]).split('// ==/UserScript==')[1];
+  for (const loaded of [false, true]) {
+    const dom = new JSDOM('<body><p>hello</p></body>', {runScripts: 'outside-only', url: 'https://example.test/'});
+    const w = dom.window;
+    const warnings = [];
+    w.console.warn = (...args) => warnings.push(args.join(' '));
+    if (loaded) w.ToJyutping = {getJyutpingList: (text) => [...text].map((c) => [c, 'zik6'])};
+    try {
+      w.eval(source);
+      const missing = warnings.filter((line) => /to-jyutping \(@require\) did not load/.test(line));
+      assert.equal(missing.length, loaded ? 0 : 1, warnings.join('\n'));
+    } finally {
+      w.close();
+    }
+  }
+});
+
 test('rewriting a framework-owned text node keeps one ruby (jsdom behaviour)', async (t) => {
   await withCjkPage(t, '<body><span id="fw"></span></body>', 'https://www.youtube.com/', async (w, start) => {
     const holder = w.document.createTextNode('直播');

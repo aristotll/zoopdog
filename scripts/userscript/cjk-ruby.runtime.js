@@ -461,6 +461,12 @@ __ZOOPDOG_USERSCRIPT_COMMON__
     }
 
     function main() {
+        // The @require'd to-jyutping comes from a CDN; when the manager could not load it, say so once, because
+        // Jyutping then depends on loading the library again at run time (a Worker or a fetch the page may refuse).
+        if (!requiredLibrary()) {
+            console.warn('[Zoopdog CJK Ruby] to-jyutping (@require) did not load; Jyutping will try to load it ' +
+                'from the CDN at run time, which some pages refuse.');
+        }
         loadCache();
         window.addEventListener('pagehide', saveCache);
         if (mode === 'ruby') installStyle();
