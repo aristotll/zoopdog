@@ -169,6 +169,13 @@ hashes; preflight fails if inputs changed during the build. Its manifest records
 Node/compiler versions, input and output hashes, release versions, and whether optional
 chunom/font inputs were present. It is checked again before publishing and included as an asset.
 
+Each publish leaves a release behind, and installed copies only read the latest, so older
+`userscripts-*` releases are only storage (about 10 MB of dictionary each). After publishing,
+`release-userscripts.js` prints the `userscripts-<timestamp>` releases beyond the newest five that
+could go; `make prune-releases [KEEP=N]` prints the same list at any time, and `APPLY=1` deletes
+them with their tags (`gh release delete --cleanup-tag`). Without `APPLY=1` nothing is deleted.
+The release GitHub marks latest and releases with other tags are never chosen.
+
 Each builder writes two gitignored files: the release `zoopdog-*.user.js` (updates from GitHub, as
 above) and a `zoopdog-*-local.user.js` that updates from its own `file://` path on
 this machine instead — for `zoopdog-popupdict-local.user.js` that also means it is the only

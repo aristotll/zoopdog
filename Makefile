@@ -2,13 +2,15 @@ NODE ?= node
 ARCHIVE ?=
 FILE ?=
 DRY_RUN ?=
+KEEP ?=
+APPLY ?=
 TEXT ?=
 TERM ?=
 
 .DEFAULT_GOAL := help
 
 .PHONY: help \
-	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts minify-userscripts \
+	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts prune-releases minify-userscripts \
 	rebuild-local-userscripts rebuild-cycle-local-userscripts \
 	rebuild-extension-dict rebuild-extension-vnedict-json import-chunom-standard rebuild-realwords-lexicon nom-annotate nom-popup \
 	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast quality-metrics browser-smoke browser-perf
@@ -20,6 +22,7 @@ help:
 	@echo "make rebuild-userscripts"
 	@echo "make minify-userscripts  # minified release builds into dist/ (esbuild)"
 	@echo "make release-userscripts  # publish dist/*.user.js as a GitHub Release (DRY_RUN=1 to preview)"
+	@echo "make prune-releases       # list userscripts-* releases beyond the newest KEEP (default 5); APPLY=1 deletes them"
 	@echo "make rebuild-local-userscripts  # rebuild only the (Local) userscript variants"
 	@echo "make rebuild-cycle-local-userscripts  # watch user entries, rebuild (Local) on change; runs until stopped"
 	@echo "make rebuild-extension-dict           # regenerate db_src/vnedict.json from db_src/vnedict.txt"
@@ -60,6 +63,11 @@ release-userscripts:
 	$(MAKE) rebuild-userscripts rebuild-extension-vnedict-json
 	$(NODE) scripts/minify-userscripts.js
 	$(NODE) scripts/release-userscripts.js $(if $(DRY_RUN),--dry-run)
+
+# Read-only unless APPLY=1: lists the userscripts-* releases beyond the newest KEEP (default 5), and with
+# APPLY=1 deletes them and their tags (gh release delete --cleanup-tag). Needs `gh`.
+prune-releases:
+	$(NODE) scripts/release-userscripts.js --prune $(if $(KEEP),--keep $(KEEP)) $(if $(APPLY),--apply)
 
 # The (Local) variants are never committed (see .gitignore) and update from their own file on
 # this machine, so rebuilding just them skips writing the github-hosted variants needlessly.
