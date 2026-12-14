@@ -10,16 +10,40 @@
 //    pieces: [{text, from?, to?}]}      -- a piece with from/to sits over that sub-range (e.g. one
 //                                          syllable over its hanzi), one without over the whole word.
 // A label that would collide with an earlier one is lifted by a line (twice at most) instead of dropped.
+/**
+ * @typedef {{text: string, from?: number, to?: number}} ZdOverlayPiece
+ * @typedef {{under?: boolean, scale?: number, color?: string, family?: string, weight?: string,
+ *   pieces: ZdOverlayPiece[]}} ZdOverlayLayer
+ * @typedef {{start: number, end: number, layers: ZdOverlayLayer[], node?: Text,
+ *   onRemove?: (rec: ZdOverlayRecord) => void}} ZdOverlayRecord
+ * @typedef {{id?: string, documentAnchored?: boolean, onStats?: (stats: string) => void}} ZdOverlayOptions
+ * @typedef {{color?: string, family?: string, weight?: string}} ZdOverlayStyle
+ * @typedef {{text: string, size: number, style: ZdOverlayStyle, x: number, y: number}} ZdOverlayLabel
+ * @typedef {{l: number, r: number, t: number, b: number}} ZdOverlayBox
+ * @typedef {{vw: number, placed: ZdOverlayBox[], drawn: ZdOverlayLabel[], dropped: number}} ZdOverlayPass
+ * @typedef {{visible: boolean, size?: number, color?: string}} ZdOverlayParentInfo
+ * @typedef {{text?: string, display?: string, fontSize?: string, color?: string, family?: string,
+ *   weight?: string, transform?: string}} ZdOverlayWritten
+ */
+/** @param {Document} doc @param {Window} win @param {ZdOverlayOptions} [options] */
 function zdCreateOverlay(doc, win, options) {
-  options = options || {};
+  /** @type {ZdOverlayOptions} */
+  var opts = options || {};
+  /** @type {Set<ZdOverlayRecord>} */
   var records = new Set();
-  var nodes = new WeakMap();   // text node -> {text, records}
+  /** @type {WeakMap<Text, {text: string, records: ZdOverlayRecord[]}>} */
+  var nodes = new WeakMap();
+  /** @type {HTMLElement | null} */
   var host = null;
+  /** @type {ShadowRoot | null} */
   var layer = null;
+  /** @type {HTMLElement[]} */
   var pool = [];
   // What was last written to each pooled label (same index as `pool`) and to the host, so a layout
   // pass only touches the properties whose value changed, without reading styles back.
+  /** @type {ZdOverlayWritten[]} */
   var poolState = [];
+  /** @type {string | null} */
   var hostDisplay = null;
   var scheduled = false;
   var scheduleId = 0;
@@ -27,18 +51,20 @@ function zdCreateOverlay(doc, win, options) {
   var lastStats = '';
   var HAN_LIFT_LEVELS = 3;
 
+  /** @param {ZdOverlayRecord} rec */
   function removeRecord(rec) {
     records.delete(rec);
     if (typeof rec.onRemove === 'function') rec.onRemove(rec);
   }
 
+  // Returns the host, put (back) into the document.
   function ensureHost() {
-    if (host && host.isConnected) return;
+    if (host && host.isConnected) return host;
     if (!host) {
       host = doc.createElement('div');
-      host.id = options.id || 'zoopdog-overlay';
+      host.id = opts.id || 'zoopdog-overlay';
       host.setAttribute('aria-hidden', 'true');
-      host.style.cssText = options.documentAnchored
+      host.style.cssText = opts.documentAnchored
         ? 'all:initial;position:absolute;top:0;left:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:2147483645;'
         : 'all:initial;position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;' +
           'pointer-events:none;z-index:2147483645;contain:strict;';
@@ -50,6 +76,7 @@ function zdCreateOverlay(doc, win, options) {
     }
     // Translators and frameworks rebuild <body>; a layer that fell out of the document is put back.
     doc.documentElement.appendChild(host);
+    return host;
   }
 
   function schedule() {
@@ -62,6 +89,7 @@ function zdCreateOverlay(doc, win, options) {
     win.setTimeout(run, 250);
   }
 
+  /** @param {Text} node @param {string} text @param {ZdOverlayRecord[]} recs */
   function set(node, text, recs) {
     var known = nodes.get(node);
     if (known) known.records.forEach(removeRecord);
@@ -76,6 +104,7 @@ function zdCreateOverlay(doc, win, options) {
   // A text node that left the document loses its records and its remembered text. Keeping the text
   // would make the next scan of the same node, once a page puts it back (a cached view, a list that
   // re-attaches its rows), take it as already done and never draw its labels again.
+  /** @param {Text} node */
   function forgetNode(node) {
     var known = nodes.get(node);
     if (known) known.records.forEach(removeRecord);
@@ -93,6 +122,10 @@ function zdCreateOverlay(doc, win, options) {
   // `down` labels sit below their word, so a clash pushes them further down; lifting them would
   // push them back into the text they annotate (and into the next line's labels).
   // Only decided here: `pass.drawn` is written after every measurement is done (writeLabels).
+  /**
+   * @param {ZdOverlayPass} pass @param {string} text @param {number} cx @param {number} bottom
+   * @param {number} size @param {ZdOverlayStyle} style @param {boolean} [down]
+   */
   function placeLabel(pass, text, cx, bottom, size, style, down) {
     if (!text) return;
     // Wide (CJK/kana) glyphs are a full em, Latin about 0.55 em: a flat 0.5 em let neighbours overlap.
@@ -114,15 +147,17 @@ function zdCreateOverlay(doc, win, options) {
     }
     if (!box) { pass.dropped++; return; }
     pass.placed.push(box);
-    var x = cx + (options.documentAnchored ? (win.scrollX || 0) : 0);
-    var y = bottom + (options.documentAnchored ? (win.scrollY || 0) : 0);
+    var x = cx + (opts.documentAnchored ? (win.scrollX || 0) : 0);
+    var y = bottom + (opts.documentAnchored ? (win.scrollY || 0) : 0);
     pass.drawn.push({text: text, size: size, style: style, x: x, y: y});
   }
 
   // A text node's parent as the pass needs it: whether it is on screen and shown, and then its font
   // size and colour. The computed style is only read for a parent that is on screen.
+  /** @param {Element} parent @param {number} vw @param {number} vh @returns {ZdOverlayParentInfo} */
   function parentInfo(parent, vw, vh) {
     var box = parent.getBoundingClientRect();
+    /** @type {ZdOverlayParentInfo} */
     var info = {visible: false};
     if (box.width > 0 && box.height > 0 && box.bottom > -40 && box.top < vh + 40 &&
         box.right > 0 && box.left < vw) {
@@ -136,13 +171,14 @@ function zdCreateOverlay(doc, win, options) {
 
   // Writes the labels one pass decided into the pooled elements, touching only what changed, and
   // hides the pooled elements this pass did not need.
-  function writeLabels(drawn) {
+  /** @param {ShadowRoot} into @param {ZdOverlayLabel[]} drawn */
+  function writeLabels(into, drawn) {
     drawn.forEach(function(label, index) {
       var el = pool[index];
       if (!el) {
         el = doc.createElement('div');
         el.className = 'l';
-        layer.appendChild(el);
+        into.appendChild(el);
         pool.push(el);
         poolState.push({});
       }
@@ -153,7 +189,8 @@ function zdCreateOverlay(doc, win, options) {
       if (written.display !== '') { el.style.display = ''; written.display = ''; }
       var fontSize = label.size + 'px';
       if (written.fontSize !== fontSize) { el.style.fontSize = fontSize; written.fontSize = fontSize; }
-      if (written.color !== style.color) { el.style.color = style.color; written.color = style.color; }
+      var color = style.color || '';
+      if (written.color !== color) { el.style.color = color; written.color = color; }
       var family = style.family || '';
       if (written.family !== family) { el.style.fontFamily = family; written.family = family; }
       var weight = style.weight || '';
@@ -173,10 +210,10 @@ function zdCreateOverlay(doc, win, options) {
     if (!scheduled) return; // the frame or the timer already ran this round
     scheduled = false;
     try {
-      ensureHost();
+      var shown = ensureHost();
       var display = hidden ? 'none' : '';
       if (hostDisplay !== display) {
-        host.style.display = display;
+        shown.style.display = display;
         hostDisplay = display;
       }
       var vw = win.innerWidth;
@@ -185,9 +222,12 @@ function zdCreateOverlay(doc, win, options) {
       // Labels decided by this pass, in order. The pass reads (rects, computed styles) first and writes the
       // pooled labels afterwards: a read that follows a label write makes the browser bring style and layout up
       // to date again, which dominated scrolling on a long page (1.85 s of Range.getClientRects in 10 s).
+      /** @type {ZdOverlayPass} */
       var pass = {vw: vw, placed: [], drawn: [], dropped: 0};
       // One Range serves the whole pass; it is made only once a record actually needs measuring.
+      /** @type {Range | null} */
       var range = null;
+      /** @param {Text} node @param {number} from @param {number} to @returns {DOMRect | undefined} */
       var rectOf = function(node, from, to) {
         if (!range) range = doc.createRange();
         range.setStart(node, from);
@@ -196,6 +236,7 @@ function zdCreateOverlay(doc, win, options) {
       };
 
       records.forEach(function(rec) {
+        if (!rec.node) return;
         var node = rec.node;
         if (!node.isConnected) { forgetNode(node); return; }
         var known = nodes.get(node);
@@ -214,11 +255,12 @@ function zdCreateOverlay(doc, win, options) {
 
         var overOffset = 0;
         var underOffset = 0;
+        var fontSize = info.size || 16;
         rec.layers.forEach(function(item) {
-          var size = Math.max(9, info.size * (item.scale || 0.55));
+          var size = Math.max(9, fontSize * (item.scale || 0.55));
           var style = {color: item.color || info.color, family: item.family, weight: item.weight};
           item.pieces.forEach(function(piece) {
-            var r = piece.from == null ? first : rectOf(node, piece.from, piece.to);
+            var r = piece.from == null || piece.to == null ? first : rectOf(node, piece.from, piece.to);
             if (!r) return;
             var cx = r.left + r.width / 2;
             if (item.under) placeLabel(pass, piece.text, cx, r.bottom + underOffset + size * 1.15, size, style, true);
@@ -228,19 +270,21 @@ function zdCreateOverlay(doc, win, options) {
           else overOffset += size * 1.2;
         });
       });
-      writeLabels(pass.drawn);
+      writeLabels(/** @type {ShadowRoot} */ (layer), pass.drawn);
       lastStats = 'labels=' + pass.drawn.length + ' records=' + records.size + ' dropped=' + pass.dropped;
-      if (options.onStats) options.onStats(lastStats);
+      if (opts.onStats) opts.onStats(lastStats);
     } catch (error) {
-      console.warn('Zoopdog overlay: layout failed:', error && error.message);
+      console.warn('Zoopdog overlay: layout failed:', error instanceof Error ? error.message : error);
     }
   }
 
   return {
     set: set,
+    /** @param {Text} node */
     known: function(node) { return nodes.get(node); },
     clear: clear,
     schedule: schedule,
+    /** @param {boolean} value */
     setHidden: function(value) { hidden = !!value; schedule(); },
     onScroll: function() { schedule(); },
     size: function() { return records.size; }
