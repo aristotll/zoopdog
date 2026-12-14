@@ -68,6 +68,9 @@ const pronounceMe = () => {
   drawTonesAndGradients()
 }
 
+// How many homophones a column lists before its "Show all N" button.
+const ZD_HOMOPHONES_SHOWN = 20
+
 const homophoneMe = () => {
   var input = pageInput()
   if (!input.value.trim()) {
@@ -100,12 +103,28 @@ const homophoneMe = () => {
       ipa.classList.add("ipa")
       ipa.innerHTML = pronunciations[dialect].ipa
       zdParentDiv.appendChild(ipa)
-      results.forEach(homophone => {
+      // Written like the input (capitals, "gì?" not "gì ?"); the first ZD_HOMOPHONES_SHOWN only,
+      // with a button for the rest, so 179 results are not one 8 700 px column.
+      var formatted = formatHomophonesLike(input.value, results)
+      /** @param {string[]} list */
+      var appendHomophones = (list) => list.forEach(homophone => {
         var p = document.createElement("p")
         p.classList.add("homophone")
-        p.innerHTML = homophone
+        p.textContent = homophone
         zdParentDiv.appendChild(p)
       })
+      appendHomophones(formatted.slice(0, ZD_HOMOPHONES_SHOWN))
+      if (formatted.length > ZD_HOMOPHONES_SHOWN) {
+        var more = document.createElement("button")
+        more.type = "button"
+        more.classList.add("show-all")
+        more.textContent = `Show all ${formatted.length}`
+        more.addEventListener("click", function(){
+          more.remove()
+          appendHomophones(formatted.slice(ZD_HOMOPHONES_SHOWN))
+        })
+        zdParentDiv.appendChild(more)
+      }
       if (!total) { // to prevent bad layout if no results
         var p = document.createElement("p")
         p.classList.add("homophone")

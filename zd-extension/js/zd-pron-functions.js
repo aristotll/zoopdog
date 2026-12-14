@@ -14,3 +14,4 @@ const getHomophones           = ZDPronCore.getHomophones
 const getShortLongPairs       = ZDPronCore.getShortLongPairs
 const getMultiWordHomophones  = ZDPronCore.getMultiWordHomophones
 const numbersToWords          = ZDPronCore.numbersToWords
+const formatHomophonesLike    = ZDPronCore.formatHomophonesLike

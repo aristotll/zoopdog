@@ -137,8 +137,10 @@ test('website: dialect toggles, column headers and homophone badges reach 4.5:1'
   ]);
   const homophones = builtPage('homophones.html');
   const pron2 = homophones.document.querySelector('.pron');
-  pron2.innerHTML = '<div class="total">179 homophones</div><div class="ipa">ɣaːm˧˩</div><div class="warning"></div>';
-  assertPairs(homophones, [['result count', '.total'], ['IPA line', '.ipa'], ['too-many warning', '.warning']]);
+  pron2.innerHTML = '<div class="total">179 homophones</div><div class="ipa">ɣaːm˧˩</div><div class="warning"></div>' +
+    '<button type="button" class="show-all">Show all 179</button>';
+  assertPairs(homophones, [['result count', '.total'], ['IPA line', '.ipa'], ['too-many warning', '.warning'],
+    ['show-all button', '.show-all']]);
 });
 
 test('website: white phoneme letters reach 4.5:1 on every chip fill (generator and notation guide)', () => {
@@ -262,4 +264,44 @@ test('popup demo page: the hint mentions tapping, and the Shift pin line is hidd
   assert.match(pinHint.textContent, /Shift/);
   assert.equal(cascaded(window, pinHint, 'display', {media: (text) => /hover:\s*none/.test(text)}), 'none');
   assert.equal(cascaded(window, pinHint, 'display'), null, 'shown with a mouse');
+});
+
+// The homophone page with its real scripts, in jsdom (classic <script>s, so their top-level names are shared).
+function homophonesPage() {
+  const {JSDOM} = require('jsdom');
+  const html = fs.readFileSync(path.join(root, 'homophones.html'), 'utf8').replace(/<script\b[^>]*><\/script>/g, '');
+  const dom = new JSDOM(html, {runScripts: 'dangerously', pretendToBeVisual: true});
+  const {document} = dom.window;
+  for (const file of ['zd-extension/js/zd-pron-data.js', 'zd-extension/js/realwords.js', 'zd-extension/js/zd-pron-core.js',
+    'zd-extension/js/zd-pron-functions.js', 'zd-extension/js/zd-browser-runtime.js', 'js/zd-pron.js']) {
+    const script = document.createElement('script');
+    script.textContent = fs.readFileSync(path.join(root, file), 'utf8');
+    document.body.appendChild(script);
+  }
+  // The page starts on DOMContentLoaded (zdBrowserRuntime.runWhenReady), which jsdom fires next tick.
+  return new Promise((resolve) => {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => resolve(dom.window));
+    else resolve(dom.window);
+  });
+}
+
+test('homophones page: names keep their capitals, "?" stays attached, and long lists show 20 then "Show all"', async () => {
+  const window = await homophonesPage();
+  const column = window.document.querySelector('.block[dialect=saigon] .pron');
+  const lines = () => Array.from(column.querySelectorAll('p.homophone')).map((p) => p.textContent);
+  const total = Number(column.querySelector('.total').textContent.match(/\d+/)[0]);
+  assert.ok(total > 20, `the default sentence has many Sài Gòn homophones (${total})`);
+  assert.equal(lines().length, 20);
+  for (const line of lines()) {
+    assert.match(line, /^\p{Lu}\S* \p{Ll}\S* \S+ \S+\? \p{Lu}\S* \p{Lu}\S* \S+ \S+\?$/u, line);
+  }
+  const more = column.querySelector('button.show-all');
+  assert.equal(more.textContent, `Show all ${total}`);
+  more.click();
+  assert.equal(lines().length, total);
+  assert.equal(column.querySelector('button.show-all'), null);
+  // A short list has no button.
+  const hanoi = window.document.querySelector('.block[dialect=hanoi] .pron');
+  assert.ok(hanoi.querySelectorAll('p.homophone').length <= 20);
+  assert.equal(hanoi.querySelector('button.show-all'), null);
 });

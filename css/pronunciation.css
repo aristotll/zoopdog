@@ -113,6 +113,23 @@ html {
 #output-row .block .pron p.homophone {
   padding: 0 0 10px;
 }
+#output-row .block .pron .show-all {
+  margin: 0 0 20px;
+  min-height: 32px;
+  padding: 4px 14px;
+  font-family: "Fira Sans", sans-serif;
+  font-size: 12pt;
+  font-weight: 800;
+  color: #26686c;
+  background: #fff;
+  border: 2px solid #26686c;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#output-row .block .pron .show-all:hover {
+  color: #fff;
+  background: #26686c;
+}
 #output-row .block .pron .total {
   background: #4a4440;
   color: #f2ece1;

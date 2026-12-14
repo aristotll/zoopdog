@@ -41,7 +41,7 @@ module.exports = [
       'mouseInRects', 'generateCandidates', 'getWordAndContext', 'zdMostWords'
     ],
     'js/zd-pron.js': [
-      'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'zdBrowserRuntime'
+      'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'formatHomophonesLike', 'zdBrowserRuntime'
     ],
     'zd-extension/js/frame.js': ['Handlebars', 'zdPopupProtocol', 'zdGroupFrameSenses', 'pronunciationGuide', 'drawTonesAndGradients'],
     'zd-extension/js/highlighter.js': ['zdWordSpans'], // zd-words.js
