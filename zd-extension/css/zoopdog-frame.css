@@ -55,6 +55,11 @@ html {
   font-style: italic;
   margin-right: 4px;
 }
+#zoopdog-popup-body ul li.zoopdog-cjk-def {
+  font-size: 11pt;
+  line-height: 1.4;
+  word-break: keep-all;
+}
 .zd-definition:not(:last-child) ul {
   border-bottom: 1px solid #5bb1b7;
   padding-bottom: 20px !important;

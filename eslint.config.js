@@ -43,7 +43,7 @@ module.exports = [
     'js/zd-pron.js': [
       'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'zdBrowserRuntime'
     ],
-    'zd-extension/js/frame.js': ['Handlebars', 'zdPopupProtocol', 'pronunciationGuide', 'drawTonesAndGradients'],
+    'zd-extension/js/frame.js': ['Handlebars', 'zdPopupProtocol', 'zdGroupFrameSenses', 'pronunciationGuide', 'drawTonesAndGradients'],
     'zd-extension/js/highlighter.js': ['zdWordSpans'], // zd-words.js
     'zd-extension/js/showframe.js': ['zdPopupProtocol'],
     'zd-extension/js/zd-pron-core.js': [

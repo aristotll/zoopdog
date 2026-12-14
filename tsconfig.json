@@ -68,6 +68,7 @@
     "zd-extension/js/zd-pron-drawtones.js",
     "zd-extension/js/zd-pronguide.js",
     "js/zd-pron.js",
+    "zd-extension/js/zd-frame-senses.js",
     "zd-extension/js/frame.js",
     "zd-extension/js/highlighter.js",
     "zd-extension/js/showframe.js",

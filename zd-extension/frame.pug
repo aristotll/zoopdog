@@ -21,11 +21,15 @@ html
           <div class="zd-pronunciation">{{headwords.[0]}}</div>
           <ul>
             {{#each en}}
+              {{#if cjk}}
+              <li class="zoopdog-cjk-def" lang="vi-Hani">{{def}}</li>
+              {{else}}
               <li>
                 {{#if headword}}<span class="zoopdog-headword">{{headword}}</span>{{/if}}
                 {{#if pos}}<span class="zoopdog-pos">{{pos}}</span>{{/if}}
                 {{def}}
               </li>
+              {{/if}}
             {{/each}}
           </ul>
         </div>
@@ -36,4 +40,5 @@ html
     script(src="js/zd-pron-drawtones.js", defer)
     script(src="js/zd-pron-functions.js", defer)
     script(src="js/zd-popup-protocol.js", defer)
+    script(src="js/zd-frame-senses.js", defer)
     script(src="js/frame.js", defer)

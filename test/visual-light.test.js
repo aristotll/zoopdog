@@ -227,3 +227,29 @@ test('home page: the calls to action install the userscript or open the demo, no
     ['demo card title', '#get-started .cta-card:not(.primary) .cta-title']
   ]);
 });
+
+test('website popup frame: Hán/Nôm-only senses share one line after the English senses', () => {
+  const {zdGroupFrameSenses} = require('../zd-extension/js/zd-frame-senses');
+  const senses = [{def: '些', pos: ''}, {def: '嗟', pos: ''}, {def: 'we (inclusive)', pos: 'pron'},
+    {def: '咱 些', pos: ''}, {def: 'I, me', pos: ''}, {def: '𠊛', pos: '', headword: 'Ta'}];
+  assert.deepEqual(zdGroupFrameSenses(senses), [
+    {def: 'we (inclusive)', pos: 'pron'}, {def: 'I, me', pos: ''},
+    {def: '些 · 嗟 · 咱 · 𠊛', pos: '', cjk: true}
+  ]);
+  assert.deepEqual(zdGroupFrameSenses([{def: 'friend', pos: 'n'}]), [{def: 'friend', pos: 'n'}]);
+
+  // The template the frame really compiles (generated frame.html), fed what frame.js passes it.
+  const Handlebars = require('../zd-extension/js/lib/handlebars.min.js');
+  const html = fs.readFileSync(path.join(root, 'zd-extension/frame.html'), 'utf8');
+  const template = html.match(/<script id="zoopdog-popup-template" type="text\/x-handlebars-template">([\s\S]*?)<\/script>/)[1];
+  const frameSource = fs.readFileSync(path.join(root, 'zd-extension/js/frame.js'), 'utf8');
+  assert.match(frameSource, /en: zdGroupFrameSenses\(result\.en\)/);
+  const rendered = Handlebars.compile(template)({results: [{headwords: ['ta'], en: zdGroupFrameSenses(senses)}]});
+  const {JSDOM} = require('jsdom');
+  const items = Array.from(new JSDOM(rendered).window.document.querySelectorAll('li'));
+  assert.deepEqual(items.map((li) => li.textContent.replace(/\s+/g, ' ').trim()),
+    ['pron we (inclusive)', 'I, me', '些 · 嗟 · 咱 · 𠊛']);
+  assert.equal(items[2].className, 'zoopdog-cjk-def');
+  assert.equal(items[2].getAttribute('lang'), 'vi-Hani');
+  assert.match(html, /src="js\/zd-frame-senses\.js"[^>]*><\/script><script src="js\/frame\.js"|zd-frame-senses\.js[\s\S]*frame\.js/);
+});
