@@ -25,6 +25,7 @@ const entryDiff = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscr
 const modalGuard = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-modal-guard.js'), 'utf8');
 const exploredTools = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-explored-tools.js'), 'utf8');
 const aiSearch = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-ai-search.js'), 'utf8');
+const reportOnce = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'popup-report.js'), 'utf8');
 
 function element() {
   const listeners = {};
@@ -81,7 +82,7 @@ function createHarness(request) {
     GM_xmlhttpRequest: request,
     escapeHtml(value) { return String(value); }
   });
-  vm.runInContext(transport + '\n' + selectionTools + '\n' + modalGeometry + '\n' + entryDiff + '\n' + modalGuard + '\n' + exploredTools + '\n' + aiSearch + '\n' + runtime, context, {filename: runtimePath});
+  vm.runInContext(reportOnce + '\n' + transport + '\n' + selectionTools + '\n' + modalGeometry + '\n' + entryDiff + '\n' + modalGuard + '\n' + exploredTools + '\n' + aiSearch + '\n' + runtime, context, {filename: runtimePath});
   return {context, elements, add(id) { const node = element(); elements.set(id, node); return node; }};
 }
 
@@ -884,6 +885,46 @@ test('-local: __zoopdogLocalStats in the console reads the transport\'s state an
   assert.equal(stats.recent.length, 1);
   assert.equal(stats.recent[0].path, '/v1/zoopdog/lookup');
   assert.equal(stats.recent[0].outcome, 'ok');
+});
+
+function captureConsole(context) {
+  const logged = [];
+  context.console = {error: (...args) => logged.push(args.map(String).join(' ')), log() {}, warn() {}};
+  return logged;
+}
+
+test('zooReportOnce logs the first error of each tag with a [Zoopdog] prefix and counts the rest', () => {
+  const {context} = createHarness(() => {});
+  const logged = captureConsole(context);
+  assert.equal(context.zooReportOnce('selection bar', new Error('one')), 1);
+  assert.equal(context.zooReportOnce('selection bar', new Error('two')), 2);
+  assert.equal(context.zooReportOnce('explored cache write', new Error('quota')), 1);
+  assert.deepEqual(logged, ['[Zoopdog] selection bar: Error: one', '[Zoopdog] explored cache write: Error: quota']);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.zooReportedErrors)), {'selection bar': 2, 'explored cache write': 1});
+});
+
+test('a selection change that throws hides the bar and is reported once, not swallowed', () => {
+  const {context} = createHarness(() => {});
+  const logged = captureConsole(context);
+  context.ZOO_LOCAL_AVAILABLE = true;
+  let hidden = 0;
+  context.zooHideSelectionBar = () => { hidden += 1; };
+  context.window = {getSelection() { throw new Error('page replaced the node'); }};
+  context.zooHandleSelectionChange();
+  context.zooHandleSelectionChange();
+  assert.equal(hidden, 2);
+  assert.deepEqual(logged, ['[Zoopdog] selection bar: Error: page replaced the node']);
+});
+
+test('a failed explored-cache write is reported once and counted, and painting goes on', async () => {
+  const harness = createHarness(() => {});
+  const logged = captureConsole(harness.context);
+  harness.context.GM_getValue = () => '';
+  harness.context.GM_setValue = () => { throw new Error('QuotaExceededError'); };
+  harness.context.zooExploredCacheWrite({version: 'v1', matches: {'a.vn': {color: '#fff', label: 'y'}}});
+  harness.context.zooExploredCacheWrite({version: 'v2', matches: {}});
+  assert.deepEqual(logged, ['[Zoopdog] explored cache write: Error: QuotaExceededError']);
+  assert.equal(harness.context.zooReportedErrors['explored cache write'], 2);
 });
 
 test('order preview uses the same case-sensitive row as the confirmed save', async () => {

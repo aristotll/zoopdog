@@ -8,7 +8,7 @@
 // zooSelectionTools, zooTrimSelectionPunctuation, zooShowToast (local-modal.js), zooHttpRequest and
 // ZOO_LOCAL_AVAILABLE (local-server.js), zooDebounce (local-requests.js), zooOpenNomModal and
 // zooOpenNomOrderModal (local-nom-form.js, local-nom-order-form.js), isExcludedTarget (popup-targets.js) and zooSetHTML
-// (popup-render.js), zooBuildModals (local-modal-build.js).
+// (popup-render.js), zooBuildModals (local-modal-build.js) and zooReportOnce (popup-report.js).
 
   // -- selection toolbar --
   //
@@ -217,6 +217,7 @@
       // A selection too long for a Chữ Nôm entry is still worth reading aloud.
       zooShowSelectionBar(rect, text, text.length <= ZOO_SELECTION_MAX_CHARS);
     } catch (error) {
+      zooReportOnce('selection bar', error);
       zooHideSelectionBar();
     }
   }

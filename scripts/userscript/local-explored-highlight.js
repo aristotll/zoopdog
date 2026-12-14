@@ -6,7 +6,8 @@
 // Relies on shared-IIFE globals declared elsewhere:
 // the engine table and helpers (local-explored-engines.js), zooGetJSON (local-server.js),
 // zooDebounce (local-requests.js), zooExploredToolsCreate (local-explored-tools.js), zooShowToast
-// (local-modal.js) and zooOpenBlacklistModal / zooBuildModals (local-modal-build.js).
+// (local-modal.js), zooOpenBlacklistModal / zooBuildModals (local-modal-build.js) and zooReportOnce
+// (popup-report.js).
 
   // A result href is direct (https://site/...) or, on some layouts, google.com/url?q=<target>.
   function zooResultHost(href) {
@@ -127,7 +128,7 @@
         for (var m = 0; m < own.length; m++) {
           if (matches[own[m]]) { live.push(zooExploredBlock(anchors[j])); break; }
         }
-      } catch (error) { /* one odd result must not stop the rest */ }
+      } catch (error) { zooReportOnce('explored result', error); /* one odd result must not stop the rest */ }
     }
     for (var i = 0; i < anchors.length; i++) {
       try {
@@ -158,7 +159,7 @@
         block.title = entry.label;
         block.dataset.zooExplored = '1';
         painted++;
-      } catch (error) { /* one odd result must not stop the rest */ }
+      } catch (error) { zooReportOnce('explored result', error); /* one odd result must not stop the rest */ }
     }
     return painted;
   }
@@ -191,7 +192,7 @@
     try {
       if (typeof GM_setValue === 'function') GM_setValue(ZOO_EXPLORED_CACHE_KEY, raw);
       else localStorage.setItem(ZOO_EXPLORED_CACHE_KEY, raw);
-    } catch (error) { /* quota/private mode */ }
+    } catch (error) { zooReportOnce('explored cache write', error); /* quota or private mode: painting goes on */ }
   }
 
   // The page's match state: {version, matches, asked, loaded} -- the server's answers, the keys
@@ -255,7 +256,9 @@
         // The link's own host first; a name hint ("Tuổi Trẻ") is no host, so then the field starts empty.
         var host = keys.filter(function(key) { return /^[^\s]+\.[a-z]{2,}$/i.test(key); })[0] || '';
         tools.hide();
-        zooOpenBlacklistModal(host, function() { requery(keys).catch(function() {}); });
+        zooOpenBlacklistModal(host, function() {
+          requery(keys).catch(function(error) { zooReportOnce('explored refresh after blacklist', error); });
+        });
       }
     });
     return tools;
@@ -294,7 +297,9 @@
     var decorateAll = function() {
       var anchors = doc.querySelectorAll(ZOO_ENGINE.scope);
       for (var i = 0; i < anchors.length; i++) {
-        try { if (zooAnchorKeys(anchors[i]).length) tools.decorate(anchors[i]); } catch (error) { /* one odd result must not stop the rest */ }
+        try {
+          if (zooAnchorKeys(anchors[i]).length) tools.decorate(anchors[i]);
+        } catch (error) { zooReportOnce('explored link tools', error); /* one odd result must not stop the rest */ }
       }
     };
     var attempt = function(n) {

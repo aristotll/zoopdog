@@ -3,7 +3,8 @@
 // the dictionary does not have.
 // A fragment, not a standalone script: scripts/build-popupdict-userscript.js concatenates it into
 // the popup userscript's single IIFE (PUBLIC_RUNTIME_SOURCES), so it shares that scope. It relies
-// on these names declared elsewhere in the build: createZooNomReviewStore (nom-review-store.js),
+// on these names declared elsewhere in the build: createZooNomReviewStore (nom-review-store.js), zooReportOnce
+// (popup-report.js),
 // zdContainerBoundary (zd-words.js), escapeHtml (popup-render.js), isExcludedTarget
 // (popup-targets.js), zooLocal (popupdict.runtime.js: the local runtime's extension object,
 // null in the public build), and the GM_getValue/GM_setValue grants. Moved out of
@@ -503,6 +504,7 @@
       }
       zooShowNomReviewSelectionBar(rect, text, range.commonAncestorContainer);
     } catch (e) {
+      zooReportOnce('Nôm review selection bar', e);
       zooHideNomReviewSelectionBar();
     }
   }

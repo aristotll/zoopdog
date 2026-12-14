@@ -79,3 +79,20 @@ test('a flag whose storage write fails keeps the button pressable and says so', 
   assert.equal(save.text, 'Đã đánh dấu ✓');
   assert.equal(save.disabled, true);
 });
+
+test('a Nôm review selection change that throws hides the bar and is reported once', () => {
+  const report = fs.readFileSync(require('node:path').join(__dirname, '../scripts/userscript/popup-report.js'), 'utf8');
+  const start = source.indexOf('  function zooHandleNomReviewSelectionChange()');
+  const end = source.indexOf('  function zooWireNomReviewSelectionBar()');
+  const logged = [];
+  let hidden = 0;
+  const context = vm.createContext({Date, zooNomReviewBarPressedUntil: 0,
+    console: {error: (...args) => logged.push(args.map(String).join(' '))},
+    window: {getSelection() { throw new Error('node removed mid-gesture'); }},
+    zooHideNomReviewSelectionBar() { hidden += 1; }});
+  vm.runInContext(report + '\n' + source.slice(start, end), context);
+  context.zooHandleNomReviewSelectionChange();
+  context.zooHandleNomReviewSelectionChange();
+  assert.equal(hidden, 2);
+  assert.deepEqual(logged, ['[Zoopdog] Nôm review selection bar: Error: node removed mid-gesture']);
+});

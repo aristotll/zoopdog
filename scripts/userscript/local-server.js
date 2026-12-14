@@ -71,12 +71,12 @@
   // server is up rather than asking first. A real request that fails still
   // reports its own error normally (zooHttpRequest's onerror/ontimeout).
   function zooProbeLocalMode() {
-    // For bug reports: `__zoopdogLocalStats` in the console gives the breaker's state and the last 20
-    // requests' timings (paths only, never the words looked up). With a manager that runs the script in
+    // For bug reports: `__zoopdogLocalStats` in the console gives the breaker's state, the last 20
+    // requests' timings (paths only, never the words looked up) and the failures zooReportOnce counted. With a manager that runs the script in
     // its own sandbox, it is that sandbox's window, chosen in the console's context menu.
     Object.defineProperty(window, '__zoopdogLocalStats', {
       configurable: true,
-      get: function() { return zooHttpRequest.stats(); }
+      get: function() { return Object.assign(zooHttpRequest.stats(), {errors: Object.assign({}, zooReportedErrors)}); }
     });
     zooStartAiSearchHandoff();
     zooInstallMetaSoSourceBridge();
