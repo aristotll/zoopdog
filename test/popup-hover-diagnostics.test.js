@@ -202,7 +202,7 @@ test('the website mousemove handler coalesces moves per animation frame', () => 
   // The listener itself does no lookup work: it only records the latest point and requests a
   // frame, falling back to an immediate lookup when requestAnimationFrame is unavailable.
   assert.match(handler, /requestAnimationFrame/);
-  assert.match(handler, /if \(hover\.pendingFrame\) return/);
+  assert.match(handler, /if \(pendingFrame\) return/);
   assert.match(handler, /typeof window\.requestAnimationFrame !== 'function'/);
   assert.doesNotMatch(handler, /getWordAndContext|elementFromPoint/);
 });

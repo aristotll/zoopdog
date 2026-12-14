@@ -264,6 +264,7 @@ function initializePopupDictionary() {
     lookupReady = new Promise(resolve => { ready = resolve })
     resolveLookup = ready
     return coordinator.ensureReady({force}).then((readiness) => {
+      renderState(readiness)
       ready(readiness.state !== zdDictionaryRuntime.STATES.UNAVAILABLE)
       if (!force) dunzo()
     }, () => {
@@ -337,6 +338,11 @@ function initializePopupDictionary() {
 
   window.addEventListener('keydown', e => {
     if (e.key === 'Shift' || e.which === 16) toggleLock()
+  })
+
+  // Touch and pen have no hover.
+  textField.addEventListener('pointerup', function(e){
+    if (e.pointerType !== 'mouse') hoverAtPoint({x: e.clientX, y: e.clientY})
   })
 
   // mousemove can fire many times per frame and each lookup walks the DOM around the pointer, so

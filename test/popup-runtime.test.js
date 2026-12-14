@@ -808,7 +808,7 @@ test('browser entry points initialize additively and lookup sources use epochs',
     assert.match(source, /await\s+(?:window|self)\.popup\.inject\(\)[\s\S]*isCurrent\(/u, relativePath);
     const invalidOriginGuard = source.indexOf('if (!origin || !origin.word || !');
     assert.notEqual(invalidOriginGuard, -1, relativePath);
-    assert.match(source.slice(invalidOriginGuard, invalidOriginGuard + 300), /invalidateLookup\(hover\)/u, relativePath);
+    assert.match(source.slice(invalidOriginGuard, invalidOriginGuard + 300), /invalidateLookup\(\)/u, relativePath);
   }
 });
 

@@ -774,7 +774,7 @@ test('local transport rejects a 2xx answer that is not JSON as a bad response', 
     getTimeout: () => 100, send: options => {details = options;}});
   const pending = request('GET', '/v1/zoopdog/lookup', {context: 'chó'});
   details.onload({status: 200, responseText: '<html>proxy login</html>'});
-  await assert.rejects(pending, error => error.message === 'bad response (200)' && error.status === 200);
+  await assert.rejects(pending, error => /Invalid response.*check whether the change was saved/.test(error.message) && error.status === 200);
 });
 
 test('local transport reports the status of an error answer whose JSON body is null, not a timeout', async () => {
@@ -992,34 +992,35 @@ test('a selection change that throws hides the bar and is reported once, not swa
   assert.deepEqual(logged, ['[Zoopdog] selection bar: Error: page replaced the node']);
 });
 
-test('a failed explored-cache write is reported once and counted, and painting goes on', async () => {
+// The owner branch intentionally removed persistent explored-site storage: the server's
+// answers remain in this document and a manager quota failure cannot affect painting.
+test('explored answers paint without reading or writing manager storage', async () => {
   const harness = createHarness(() => {});
-  const logged = captureConsole(harness.context);
-  harness.context.GM_getValue = () => '';
-  harness.context.GM_setValue = () => { throw new Error('QuotaExceededError'); };
-  harness.context.zooExploredCacheWrite({version: 'v1', matches: {'a.vn': {color: '#fff', label: 'y'}}});
-  harness.context.zooExploredCacheWrite({version: 'v2', matches: {}});
-  assert.deepEqual(logged, ['[Zoopdog] explored cache write: Error: QuotaExceededError']);
-  assert.equal(harness.context.zooReportedErrors['explored cache write'], 2);
+  let writes = 0;
+  harness.context.GM_getValue = () => { throw new Error('unexpected read'); };
+  harness.context.GM_setValue = () => { writes++; throw new Error('QuotaExceededError'); };
+  const hit = googleResult('https://vdict.com/x');
+  harness.context.zooGetJSON = async () => ({version: 'v1', matches: {'vdict.com': {color: '#fff', label: 'verified'}}});
+  const state = {ticket: 0, epoch: 0, version: 'v1', pending: {}, retries: {}, asked: {}, matches: {}};
+  assert.equal(await harness.context.zooExploredRequery({querySelectorAll: () => [hit.anchor]}, state, ['vdict.com'], () => {}), 1);
+  assert.equal(hit.block.style.background, '#fff');
+  assert.equal(writes, 0);
 });
 
-test('the explored-site cache keeps the newest 1000 matches; an answer makes its key newest', () => {
+test('explored answers retain more than 1000 verified sites and update a repeated site', async () => {
   const harness = createHarness(() => {});
-  const stored = {};
-  harness.context.GM_getValue = (key, fallback) => (key in stored ? stored[key] : fallback);
-  harness.context.GM_setValue = (key, value) => { stored[key] = value; };
-  const limit = harness.context.ZOO_EXPLORED_CACHE_MAX_KEYS;
-  assert.equal(limit, 1000);
-  const state = {version: 'v1', matches: {}, asked: {}};
-  for (let i = 0; i < limit; i++) { state.matches['site' + i + '.vn'] = {color: '#c8f7c5', label: 'y'}; state.asked['site' + i + '.vn'] = true; }
-  harness.context.zooExploredTakeMatches(state, {'site0.vn': {color: '#fff', label: 'again'}, 'new1.vn': {color: '#fff', label: 'n'}, 'new2.vn': {color: '#fff', label: 'n'}});
-  harness.context.zooExploredCacheWrite(state);
-  const written = Object.keys(JSON.parse(stored.zooExploredMatches).matches);
-  assert.equal(written.length, limit);
-  assert.deepEqual(written.slice(0, 2), ['site3.vn', 'site4.vn'], 'the two oldest not answered again went');
-  assert.deepEqual(written.slice(-3), ['site0.vn', 'new1.vn', 'new2.vn']);
-  assert.equal('site1.vn' in state.asked, false, 'a dropped key is asked again when a page shows it');
-  assert.equal(state.asked['site3.vn'], true);
+  const keys = Array.from({length: 1002}, (_, i) => 'site' + i + '.vn');
+  let matches = Object.fromEntries(keys.map(key => [key, {color: '#fff', label: 'verified'}]));
+  harness.context.zooGetJSON = async () => ({version: 'v1', matches});
+  const state = {ticket: 0, epoch: 0, version: 'v1', pending: {}, retries: {}, asked: {}, matches: {}};
+  const doc = {querySelectorAll: () => []};
+  assert.equal(await harness.context.zooExploredRequery(doc, state, keys, () => {}), 1002);
+  assert.equal(Object.keys(state.matches).length, 1002);
+  matches = {[keys[0]]: {color: '#000', label: 'updated'}};
+  await harness.context.zooExploredRequery(doc, state, [keys[0]], () => {});
+  assert.equal(state.matches[keys[0]].label, 'updated');
+  assert.equal(state.matches[keys[1]].label, 'verified');
+  assert.equal(state.asked[keys[1]], true);
 });
 
 // A real DOM (jsdom) for the modal's document-level listeners, which the fake harness does not dispatch.
