@@ -16,8 +16,8 @@ body, html
 
 h1.main-header
   font-weight 800
-  background $darkneutral
-  color $verylightneutral
+  background $tealtext
+  color white
   padding 10px
   margin 10px
   display inline-block
@@ -35,12 +35,12 @@ p
 
 a
   text-decoration none
-  color $darkblue
+  color $bluetext
   font-weight 800
   transition color 0.3s ease
   &:hover
     transition none
-    color $lightred
+    color $plumtext
 
 #chrome-store-badge
   padding 10px
@@ -80,7 +80,7 @@ a
     background-size 70px 70px
     background-position right
     .key
-      background #bbb
+      background $mutedtext
       color white
       font-size 9pt
       font-weight bold
@@ -129,7 +129,7 @@ a
 
 nav
   position fixed
-  background #B6638F
+  background $plumtext
   width 100%
   top 0
   padding 10px
@@ -139,17 +139,18 @@ nav
   text-align center
   a
     font-family "Fira Sans", sans-serif
-    color $verylightred
+    color $verylightneutral
     font-weight 800
     margin 0 5px
     padding 2px 5px
     border-radius 5px 5px 5px 5px
     &:hover
-      color $darkred
+      color white
       padding 2px 5px
+      text-decoration underline
     &.active, &:active
-      color $darkred
-      background $verylightred
+      color $plumtext
+      background $verylightneutral
 
 footer
   width 100%

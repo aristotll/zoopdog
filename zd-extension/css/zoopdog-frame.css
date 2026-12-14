@@ -24,7 +24,7 @@ html {
   white-space: normal;
 }
 #zoopdog-popup-body h1 {
-  color: #5bb1b7;
+  color: #26686c;
   margin: 5px 0 10px;
   white-space: nowrap;
   font-weight: 800;
@@ -44,14 +44,14 @@ html {
   padding: 0;
 }
 #zoopdog-popup-body ul li .zoopdog-pos {
-  background: #b6638f;
+  background: #8a3c66;
   color: #fff;
   font-weight: bold;
   padding: 2px 4px;
   border-radius: 5px 5px 5px 5px;
 }
 #zoopdog-popup-body ul li .zoopdog-headword {
-  color: #5bb1b7;
+  color: #26686c;
   font-style: italic;
   margin-right: 4px;
 }

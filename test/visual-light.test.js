@@ -98,3 +98,79 @@ test('popup: host page rules for h1, ul, li, ::before and button do not restyle 
   const css = fs.readFileSync(path.join(userscriptDir, 'popupdict.css'), 'utf8');
   assert.match(css, /#zoopdog-userscript-popup-body :where\(h1, ul, li, span\)::before/);
 });
+
+const {contrastRatio, textColor, backgroundColor} = require('./support/css-cascade');
+
+/** Every [label, element] pair must reach `min` (4.5:1 for body-size text). */
+function assertPairs(window, pairs, min = 4.5) {
+  const failing = [];
+  for (const [label, selector] of pairs) {
+    const element = window.document.querySelector(selector);
+    assert.ok(element, `${label}: ${selector} is in the page`);
+    const ratio = elementContrast(window, element);
+    if (ratio < min) failing.push(`${label}: ${ratio.toFixed(2)}:1`);
+  }
+  assert.deepEqual(failing, []);
+}
+
+test('website: header, nav, links and key cap reach 4.5:1 (index, popupdict)', () => {
+  const index = builtPage('index.html');
+  index.document.querySelector('nav a').classList.add('active');
+  assertPairs(index, [
+    ['page title', 'h1.main-header'],
+    ['nav link', 'nav a:not(.active)'],
+    ['active nav link', 'nav a.active'],
+    ['footer link', 'footer a'],
+    ['subtitle emphasis', 'p.subtitle .emph']
+  ]);
+  const popupdict = builtPage('popupdict.html');
+  assertPairs(popupdict, [['Shift key cap', '#instructions .key'], ['nav link', 'nav a']]);
+});
+
+test('website: dialect toggles, column headers and homophone badges reach 4.5:1', () => {
+  const pron = builtPage('pronunciation.html');
+  pron.document.querySelector('#toggle-row .button').classList.add('on');
+  assertPairs(pron, [
+    ['inactive dialect toggle', '#toggle-row .button:not(.on)'],
+    ['active dialect toggle', '#toggle-row .button.on'],
+    ['dialect column header', '#output-row .block h1']
+  ]);
+  const homophones = builtPage('homophones.html');
+  const pron2 = homophones.document.querySelector('.pron');
+  pron2.innerHTML = '<div class="total">179 homophones</div><div class="ipa">ɣaːm˧˩</div><div class="warning"></div>';
+  assertPairs(homophones, [['result count', '.total'], ['IPA line', '.ipa'], ['too-many warning', '.warning']]);
+});
+
+test('website: white phoneme letters reach 4.5:1 on every chip fill (generator and notation guide)', () => {
+  const pron = builtPage('pronunciation.html');
+  const kinds = ['', 'short-vowel', 'long-vowel', 'long-consonant'];
+  const units = kinds.map((kind) => `<span class="phonemic-unit ${kind}">a</span>`).join('');
+  pron.document.querySelector('.pron').innerHTML =
+    `<div class="zoopdog-word"><span class="phonemes">${units}</span><span class="phonemes blank-bg">${units}</span></div>`;
+  const failing = [];
+  for (const kind of kinds) {
+    const suffix = kind ? `.${kind}` : '';
+    const fill = backgroundColor(pron, pron.document.querySelector(`.phonemes:not(.blank-bg) .phonemic-unit${suffix}`));
+    const letter = textColor(pron, pron.document.querySelector(`.phonemes.blank-bg .phonemic-unit${suffix}`));
+    const ratio = contrastRatio(letter, fill);
+    if (ratio < 4.5) failing.push(`${kind || 'consonant'}: ${ratio.toFixed(2)}:1`);
+  }
+  assert.deepEqual(failing, []);
+  const guide = builtPage('pronguide.html');
+  assertPairs(guide, [
+    ['legend chip', '#legend .single-phoneme'],
+    ['legend section header', '#legend h2'],
+    ['example highlight', '#legend .example-word .highlight']
+  ]);
+});
+
+test('website popup frame: headword, part of speech and alternate headword reach 4.5:1', () => {
+  const frame = builtPage('zd-extension/frame.html');
+  frame.document.getElementById('zoopdog-popup-body').innerHTML = '<div class="zd-definition"><h1>hạnh phúc</h1>' +
+    '<ul><li><span class="zoopdog-headword">Hạnh Phúc</span><span class="zoopdog-pos">adj</span> happy</li></ul></div>';
+  assertPairs(frame, [
+    ['headword', '#zoopdog-popup-body h1'],
+    ['part of speech', '.zoopdog-pos'],
+    ['alternate headword', '.zoopdog-headword']
+  ]);
+});

@@ -16,8 +16,8 @@ html {
 }
 h1.main-header {
   font-weight: 800;
-  background: #bfb5af;
-  color: #f2ece1;
+  background: #26686c;
+  color: #fff;
   padding: 10px;
   margin: 10px;
   display: inline-block;
@@ -38,13 +38,13 @@ p.subtitle .emph {
 }
 a {
   text-decoration: none;
-  color: #0685aa;
+  color: #05698a;
   font-weight: 800;
   transition: color 0.3s ease;
 }
 a:hover {
   transition: none;
-  color: #b6638f;
+  color: #8a3c66;
 }
 #chrome-store-badge {
   padding: 10px;
@@ -88,7 +88,7 @@ a:hover {
   background-position: right;
 }
 #container #instructions .key {
-  background: #bbb;
+  background: #4a4440;
   color: #fff;
   font-size: 9pt;
   font-weight: bold;
@@ -145,7 +145,7 @@ a:hover {
 }
 nav {
   position: fixed;
-  background: #b6638f;
+  background: #8a3c66;
   width: 100%;
   top: 0;
   padding: 10px;
@@ -156,20 +156,21 @@ nav {
 }
 nav a {
   font-family: "Fira Sans", sans-serif;
-  color: #e3c4d5;
+  color: #f2ece1;
   font-weight: 800;
   margin: 0 5px;
   padding: 2px 5px;
   border-radius: 5px 5px 5px 5px;
 }
 nav a:hover {
-  color: #9b2966;
+  color: #fff;
   padding: 2px 5px;
+  text-decoration: underline;
 }
 nav a.active,
 nav a:active {
-  color: #9b2966;
-  background: #e3c4d5;
+  color: #8a3c66;
+  background: #f2ece1;
 }
 footer {
   width: 100%;

@@ -48,19 +48,23 @@ html {
   margin: 0 3px;
   padding: 3px 10px;
   border-radius: 5px 5px 5px 5px;
-  color: #ece2d0;
+  border: 1px solid #4a4440;
+  background: #ece2d0;
+  color: #4a4440;
   font-family: "Fira Sans", sans-serif;
   display: inline-block;
   cursor: pointer;
 }
 #toggle-row .button.on {
-  background: #0685aa;
+  background: #05698a;
+  border-color: #05698a;
   color: #fff;
   font-weight: 800;
 }
 #toggle-row .button:hover {
   transition: none;
-  background: #5bb1b7;
+  background: #26686c;
+  border-color: #26686c;
   color: #fff;
 }
 #output-row {
@@ -79,8 +83,8 @@ html {
 #output-row .block h1 {
   text-align: center;
   margin: 0 5px;
-  background: #5bb1b7;
-  color: #96cdd1;
+  background: #26686c;
+  color: #fff;
   padding: 10px;
   border-radius: 10px 10px 0 0;
 }
@@ -105,7 +109,7 @@ html {
   padding: 0 0 10px;
 }
 #output-row .block .pron .total {
-  background: #bfb5af;
+  background: #4a4440;
   color: #f2ece1;
   border-radius: 5px 5px 5px 5px;
   position: absolute;
@@ -117,15 +121,15 @@ html {
 }
 #output-row .block .pron .ipa {
   font-family: "Charis SIL", "CharisSILW", "Lucida Grande", "Lucida Sans Unicode", "Arial Unicode MS", sans-serif;
-  background: #5bb1b7;
+  background: #26686c;
   color: #fff;
   border-radius: 5px 5px 5px 5px;
   padding: 10px 15px 5px;
   font-size: 14pt;
 }
 #output-row .block .pron .warning::after {
-  background: #b6638f;
-  color: #e3c4d5;
+  background: #8a3c66;
+  color: #fff;
   text-align: right;
   border-radius: 5px 5px 5px 5px;
   max-width: 80%;
