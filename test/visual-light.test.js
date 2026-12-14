@@ -444,3 +444,25 @@ test('frame and popup headwords keep clear of the pin and wrap; the guide opens 
   const nav = builtPage('index.html').document.querySelector('nav a[href="pronguide.html"]');
   assert.equal(nav.getAttribute('target'), null);
 });
+
+test('pronunciation: the plum tone line is drawn over a beige halo, so it reads across dark chips', () => {
+  const {JSDOM} = require('jsdom');
+  const dom = new JSDOM('<div class="zoopdog-word" tone="˧˧"><span class="phonemes"></span></div>', {runScripts: 'dangerously'});
+  const {window} = dom;
+  const strokes = [];
+  const recorder = new Proxy({}, {
+    get(target, name) {
+      if (name === 'stroke') return () => strokes.push([target.strokeStyle, target.lineWidth]);
+      if (name in target) return target[name];
+      return () => {};
+    },
+    set(target, name, value) { target[name] = value; return true; }
+  });
+  window.HTMLCanvasElement.prototype.getContext = () => recorder;
+  const script = window.document.createElement('script');
+  script.textContent = fs.readFileSync(path.join(root, 'zd-extension/js/zd-pron-drawtones.js'), 'utf8');
+  window.document.body.appendChild(script);
+  window.eval('drawTone(document.querySelector(".zoopdog-word"), "˧˧")');
+  assert.deepEqual(strokes.slice(0, 2), [['#F2ECE1', 5], ['#B6638F', 2]]);
+  assert.ok(contrastRatio([0xb6, 0x63, 0x8f], [0xf2, 0xec, 0xe1]) >= 3, 'graphics contrast of the line on its halo');
+});

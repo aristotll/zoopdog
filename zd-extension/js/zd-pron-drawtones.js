@@ -1,7 +1,7 @@
 const colors = {
   blue:    {light: "#5BB1B7", dark: "#0685AA", verylight: "#96CDD1"},
   red:     {light: "#B6638F", dark: "#9B2966"},
-  neutral: {light: "#ECE2D0", dark: "#BFB5AF"}
+  neutral: {light: "#ECE2D0", dark: "#BFB5AF", halo: "#F2ECE1"}
 }
 
 // A canvas laid over a `.zoopdog-word`, sized to it, for its tone contour.
@@ -159,6 +159,13 @@ const drawTone = (word, tone) => {
     yCoordAtMidpoint = (short) ? yCoords[levels[1]] : (.5 * .5 * yCoords[levels[0]]) + (2 * .5 * .5 * yCoords[levels[0]]) + (.5 * .5 * yCoords[levels[levels.length-1]])
   }
   ctx.lineCap = "round"
+  // A beige halo under the plum line, so the contour stays readable where it crosses the (dark)
+  // phoneme chips: plum on the halo is 3.45:1, plum straight on a chip was as low as 1.05:1.
+  var lineWidth = ctx.lineWidth
+  ctx.strokeStyle = colors.neutral.halo
+  ctx.lineWidth = lineWidth + 3
+  ctx.stroke()
+  ctx.lineWidth = lineWidth
   ctx.strokeStyle = colors.red.light
   ctx.stroke()
 
