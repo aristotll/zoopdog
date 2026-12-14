@@ -69,6 +69,11 @@ suggestion) only for keyboard focus. A mouse press keeps the text, and a late su
 does not blank a pointer-focused field: blanking under the caret left the browser's selection on
 the wrong character ("select 糖, delete" removed 蜜).
 
+A modal the reader typed in is not lost by accident: a click elsewhere on the page leaves it open,
+and Escape asks "Discard the unsaved changes in this form?" first (2026-12-14); an untouched modal
+closes on either. [ASSUMPTION: whether an open datalist popup takes Escape before the page sees it
+was not checked in a browser.]
+
 Save, Preview and Confirm handlers of both modals run through `zooGuard`: while the request is
 pending every action button of that modal is disabled (Cancel is not) and a second submit is
 ignored, so one press cannot send the same write twice. Mirror of `ReaderShared.modal.guard`.

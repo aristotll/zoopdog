@@ -141,10 +141,16 @@
         button.addEventListener('click', function() { zooCloseModal(backdrop.id); });
       });
     });
+    // Escape closes the open modals; one with edits asks first, because closing it loses them (the next
+    // open starts from the new term) -- the same protection the outside click below gives.
     document.addEventListener('keydown', function(event) {
       if (event.key !== 'Escape') return;
       document.querySelectorAll('.zd-modal-backdrop').forEach(function(backdrop) {
-        if (!backdrop.hidden) zooCloseModal(backdrop.id);
+        if (backdrop.hidden) return;
+        var panel = backdrop.querySelector('.zd-modal');
+        if (panel && panel.hasAttribute('data-zd-dirty') &&
+            !window.confirm('Discard the unsaved changes in this form?')) return;
+        zooCloseModal(backdrop.id);
       });
     });
     // The modals are click-through (pointer-events: none on the backdrop) so the

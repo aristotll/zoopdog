@@ -1012,6 +1012,42 @@ test('the explored-site cache keeps the newest 1000 matches; an answer makes its
   assert.equal(state.asked['site3.vn'], true);
 });
 
+// A real DOM (jsdom) for the modal's document-level listeners, which the fake harness does not dispatch.
+function modalDom(confirmAnswer) {
+  const {JSDOM} = require('jsdom');
+  const dom = new JSDOM(`<body><div id="m" class="zd-modal-backdrop"><form class="zd-modal"><input id="f">
+    <button type="button" data-zd-modal-cancel>Cancel</button></form></div></body>`, {runScripts: 'outside-only'});
+  const confirms = [];
+  dom.window.confirm = (message) => { confirms.push(message); return confirmAnswer; };
+  dom.window.eval('var ZOO_LOCAL_AVAILABLE = true; function zdCaretFromPoint() { return null; } function escapeHtml(v) { return String(v); }\n' +
+    [selectionTools, modalGeometry, entryDiff].join('\n') + '\n' +
+    fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-modal.js'), 'utf8'));
+  dom.window.zooBindModalDismiss();
+  const {document} = dom.window;
+  const escape = () => document.getElementById('f').dispatchEvent(new dom.window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  const type = () => document.getElementById('f').dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+  return {backdrop: document.getElementById('m'), confirms, escape, type};
+}
+
+test('Escape closes a modal nobody typed in, but asks first when it holds unsaved edits', () => {
+  const clean = modalDom(false);
+  clean.escape();
+  assert.equal(clean.backdrop.hidden, true);
+  assert.equal(clean.confirms.length, 0);
+
+  const kept = modalDom(false);
+  kept.type();
+  kept.escape();
+  assert.equal(kept.backdrop.hidden, false, 'the edits stay when the reader says no');
+  assert.equal(kept.confirms.length, 1);
+
+  const discarded = modalDom(true);
+  discarded.type();
+  discarded.escape();
+  assert.equal(discarded.backdrop.hidden, true);
+  assert.match(discarded.confirms[0], /unsaved/i);
+});
+
 test('order preview uses the same case-sensitive row as the confirmed save', async () => {
   const requests = [];
   const harness = createHarness(options => requests.push(options));
