@@ -4,19 +4,24 @@
 // Prints the code-quality counts the 2026-12-12 quality pass tracks
 // (docs/2026-12-12-quality-pass-plan.md), so a later pass can rerun them:
 //
-//   node scripts/quality-metrics.js [root] [--json]
+//   node scripts/quality-metrics.js [root] [--json] [--z8]
 //
 // `root` defaults to this checkout; pass an exported tree (`git archive <rev> | tar -x -C dir`,
-// with node_modules linked in) to measure an older revision. Z7 (defects fixed) and Z8 (test-fast
-// failures without a sibling book-translator checkout) are counted by hand; see the plan.
+// with node_modules linked in) to measure an older revision. Z7 (known defects open) is counted by
+// hand: the plan's defect lists are prose with no marker a script could count. Z8 (test-fast
+// failures without a sibling book-translator checkout) is measured only with `--z8`, because it
+// runs the fast tests (about a minute): in a `git archive HEAD` copy of `root` (committed files
+// only), with node_modules linked in and BOOK_TRANSLATOR_DIR unset. With `--z8` the exit status is
+// 1 when that run failed, so CI can use it as a gate.
 //
 // "Source files" are the tracked (or new, not ignored) .js files outside test/, the vendored
 // js/lib/ and zd-extension/js/lib/, and the repository root (eslint.config.js). The scans are
 // heuristics over comment- and string-blanked text, good for trends, not a parser.
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
-const {execFileSync} = require('node:child_process');
+const {execFileSync, spawnSync} = require('node:child_process');
 
 const LONG_FUNCTION_LINES = 80;
 const LARGE_FILE_LINES = 600;
@@ -255,19 +260,64 @@ function measure(root) {
   };
 }
 
-module.exports = {measure, blankLiterals, functionSpans, emptyCatchCount, topLevelHelperNames, unusedLibExports};
+/**
+ * The failure count in the summary of a `node --test` run (TAP `# fail N` or spec `ℹ fail N`; the
+ * last one wins), or null when the output has none.
+ * @param {string} output
+ */
+function testFailureCount(output) {
+  const counts = [...output.matchAll(/^(?:# |ℹ )fail (\d+)\s*$/gm)];
+  return counts.length ? Number(counts[counts.length - 1][1]) : null;
+}
+
+/**
+ * Z8: runs `scripts/test-fast.js` in a `git archive HEAD` copy of `root`, with `root`'s node_modules
+ * linked in and BOOK_TRANSLATOR_DIR unset, at most two test files at a time. `ok` is false when
+ * the run failed, also when it failed without a count (the count is then null).
+ * @param {string} root
+ * @returns {{label: string, value: number | null, ok: boolean, summary: string}}
+ */
+function testFastWithoutSibling(root) {
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-z8-'));
+  try {
+    const archive = path.join(copy, 'head.tar');
+    const tree = path.join(copy, 'tree');
+    fs.mkdirSync(tree);
+    execFileSync('git', ['archive', '--format=tar', '--output', archive, 'HEAD'], {cwd: root});
+    execFileSync('tar', ['-xf', archive, '-C', tree]);
+    if (fs.existsSync(path.join(root, 'node_modules'))) fs.symlinkSync(path.join(root, 'node_modules'), path.join(tree, 'node_modules'), 'dir');
+    const env = {...process.env};
+    delete env.BOOK_TRANSLATOR_DIR;
+    const run = spawnSync(process.execPath, ['scripts/test-fast.js', '--test-concurrency=2'], {cwd: tree, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
+    const output = `${run.stdout || ''}${run.stderr || ''}`;
+    const failures = testFailureCount(output);
+    const summary = (output.match(/^test-fast: .*$/m) || [''])[0];
+    return {label: 'test-fast failures in a `git archive HEAD` copy without BOOK_TRANSLATOR_DIR', value: failures,
+      ok: run.status === 0 && failures === 0, summary};
+  } finally {
+    fs.rmSync(copy, {recursive: true, force: true});
+  }
+}
+
+module.exports = {measure, blankLiterals, functionSpans, emptyCatchCount, topLevelHelperNames, unusedLibExports, testFailureCount, testFastWithoutSibling};
 
 if (require.main === module) {
   const args = process.argv.slice(2);
   const root = path.resolve(args.find((arg) => !arg.startsWith('--')) || path.join(__dirname, '..'));
+  /** @type {Record<string, {label: string, value: number | null, of?: number, items?: string[]}>} */
   const metrics = measure(root);
+  const z8 = args.includes('--z8') ? testFastWithoutSibling(root) : null;
+  if (z8) metrics.Z8 = {label: z8.label, value: z8.value};
   if (args.includes('--json')) {
     console.log(JSON.stringify(metrics, null, 2));
   } else {
     for (const [id, metric] of Object.entries(metrics)) {
-      const value = 'of' in metric ? `${metric.value} of ${metric.of}` : String(metric.value);
+      const shown = metric.value === null ? 'no count' : String(metric.value);
+      const value = 'of' in metric ? `${shown} of ${metric.of}` : shown;
       console.log(`${id}  ${value.padEnd(9)} ${metric.label}`);
       if (args.includes('--verbose') && 'items' in metric) for (const item of metric.items || []) console.log(`      ${item}`);
     }
+    if (z8 && z8.summary) console.log(`      ${z8.summary}`);
   }
+  if (z8 && !z8.ok) process.exitCode = 1;
 }

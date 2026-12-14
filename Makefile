@@ -38,7 +38,7 @@ help:
 	@echo "make lint              # ESLint bug rules on sources and on the built userscripts (in memory)"
 	@echo "make verify            # tests + syntax-check + type check + lint"
 	@echo "make test-fast         # tests that need no build, straight in the checkout (~15 s; not a substitute for verify)"
-	@echo "make quality-metrics   # code-quality counts Z1-Z6 of docs/2026-12-12-quality-pass-plan.md"
+	@echo "make quality-metrics   # code-quality counts Z1-Z6 of docs/2026-12-12-quality-pass-plan.md (Z8=1 adds Z8, ~1 min)"
 	@echo "make browser-smoke    # website and built userscripts in real Chromium via Playwright (not part of verify)"
 	@echo "make browser-perf     # load time, long tasks and heap of the built userscripts in real Chromium (not part of verify; ARGS='--runs 5 --json')"
 
@@ -147,7 +147,7 @@ test-fast:
 
 # Code-quality counts tracked by docs/2026-12-12-quality-pass-plan.md; VERBOSE=1 lists each item.
 quality-metrics:
-	$(NODE) scripts/quality-metrics.js $(if $(VERBOSE),--verbose)
+	$(NODE) scripts/quality-metrics.js $(if $(VERBOSE),--verbose) $(if $(Z8),--z8)
 
 # Needs Playwright with Chromium (resolved from the environment, not a dependency of this repo);
 # prints "skipped" without it, REQUIRE=1 makes that a failure. Builds the gitignored runtime

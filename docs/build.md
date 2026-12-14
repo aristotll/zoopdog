@@ -39,7 +39,12 @@ node --test test/*.test.js
 `make quality-metrics` (`scripts/quality-metrics.js`, `VERBOSE=1` to list each item) prints the
 code-quality counts Z1-Z6 of the quality-pass plan
 ([2026-12-12-quality-pass-plan.md](2026-12-12-quality-pass-plan.md)); pass it the root of an
-exported older revision to measure that one.
+exported older revision to measure that one. `make quality-metrics Z8=1` (`--z8`) adds Z8: it runs
+`scripts/test-fast.js` (two test files at a time) in a `git archive HEAD` copy, so only committed
+files count, with `node_modules` linked in and `BOOK_TRANSLATOR_DIR` unset, prints the failure
+count, and exits 1 when that run failed. It takes about a minute. CI runs it in the `metrics` job of
+`.github/workflows/verify.yml`, with an informational `scripts/bench-nom.js` step after it. Z7 (known
+defects open) stays a hand count: the plan's defect lists are prose with no marker to count.
 
 ## Fast tests and browser smoke
 
