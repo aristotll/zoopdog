@@ -24,7 +24,11 @@ Array.from(document.querySelectorAll("a[href^='#']")).forEach(anchor => {
     e.preventDefault()
     var heading = String(anchor.getAttribute("href")).slice(1)
       // every in-page link of the guide names one of its section headings
-      , target  = (heading === "consonants") ? 0 : /** @type {HTMLElement} */ (document.getElementById(heading)).offsetTop - 30
+      , section = document.getElementById(heading)
+    if (!section) return
+    const navHeight = anchor.closest("nav")?.getBoundingClientRect().height ?? 0
+    const target = heading === "consonants" ? 0
+      : section.getBoundingClientRect().top + window.scrollY - navHeight - 8
     doScrolling(target, 100)
     location.hash = `#${heading}`
     anchor.classList.add("active")

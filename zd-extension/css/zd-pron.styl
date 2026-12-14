@@ -147,6 +147,25 @@
       padding-top 20px
       width 40%
 
+@media (max-width: 640px)
+  body.notation-guide
+    height auto
+  #legend
+    margin-top 20px
+    dl
+      overflow-wrap anywhere
+      dd
+        margin-left 16px
+        margin-right 0
+        text-align left
+      label
+        float none
+        width auto
+        padding-top 10px
+    & > a[id]
+      display block
+      scroll-margin-top 105px
+
 // within popup
 .zd-pronunciation
   white-space nowrap

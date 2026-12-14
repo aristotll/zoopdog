@@ -129,6 +129,7 @@ a:hover {
 }
 #container #textfield {
   width: 100%;
+  box-sizing: border-box;
   margin: 0 auto;
   max-height: calc(100% - 150px);
   overflow-y: scroll;
@@ -320,5 +321,35 @@ nav a:focus-visible {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+@media (max-width: 640px) {
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 4px;
+    padding: 4px 6px;
+    height: auto;
+  }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    font-size: 0.875rem;
+    margin: 0;
+    padding: 4px 6px;
+    text-align: center;
+  }
+  nav a:hover {
+    padding: 4px 6px;
+  }
+  nav a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+  #container #instructions {
+    background-image: none;
   }
 }

@@ -29,9 +29,38 @@ const LARGE_FILE_LINES = 600;
 const GENERIC_HELPER_NAMES = new Set(['main', 'run', 'start', 'stop', 'fail']);
 
 /** @param {string} root @returns {string[]} */
+function projectFiles(root) {
+  let gitRoot;
+  try {
+    gitRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']
+    }).trim();
+  } catch (_error) {
+    // A Git archive deliberately has no .git directory.
+  }
+  if (gitRoot && fs.realpathSync(gitRoot) === fs.realpathSync(root)) {
+    return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      {cwd: root, encoding: 'utf8'}).split('\0').filter(Boolean);
+  }
+  const ignored = new Set(['.git', 'node_modules', 'dist', 'coverage', '.cache', '.claude', '.openidea']);
+  /** @type {string[]} */
+  const files = [];
+  /** @param {string} relative */
+  const walk = relative => {
+    for (const entry of fs.readdirSync(path.join(root, relative), {withFileTypes: true})) {
+      if (ignored.has(entry.name)) continue;
+      const file = relative ? relative + '/' + entry.name : entry.name;
+      if (entry.isDirectory()) walk(file);
+      else if (entry.isFile()) files.push(file);
+    }
+  };
+  walk('');
+  return files;
+}
+
+/** @param {string} root @returns {string[]} */
 function sourceFiles(root) {
-  const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {cwd: root, encoding: 'utf8'});
-  return listed.split('\n')
+  return projectFiles(root)
     .filter((file) => file.endsWith('.js') && file.includes('/') && !file.startsWith('test/') &&
       !/^(?:js|zd-extension\/js)\/lib\//.test(file) && fs.existsSync(path.join(root, file)))
     .sort();
@@ -211,8 +240,7 @@ function typeCheckedFiles(root, files) {
  * @param {string} root
  */
 function unusedLibExports(root) {
-  const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {cwd: root, encoding: 'utf8'});
-  const files = listed.split('\n').filter((file) => /\.(?:js|md|json|jsonc)$|(?:^|\/)Makefile$/.test(file) &&
+  const files = projectFiles(root).filter((file) => /\.(?:js|md|json|jsonc)$|(?:^|\/)Makefile$/.test(file) &&
     !/^(?:js|zd-extension\/js)\/lib\//.test(file) && !file.startsWith('docs/') && fs.existsSync(path.join(root, file)));
   const texts = new Map(files.map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
   const unused = [];
