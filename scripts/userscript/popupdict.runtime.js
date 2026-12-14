@@ -180,6 +180,9 @@ __ZOOPDOG_RUNTIME_SOURCES__
     var highlighter = null;
     var popup = null;
     var oldWord = null;
+    // The -local build's server lookup that has not answered yet ({word}), so a clear (scroll, resize,
+    // the pointer leaving) can drop its answer instead of showing it over a page that moved on.
+    var pendingServerLookup = null;
 
     function ensureUi() {
       if (popup) return;
@@ -205,6 +208,12 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
     function clearActiveResult() {
       cancelPendingHover();
+      if (pendingServerLookup) {
+        // Its answer will be dropped, so the word must not stay "current": the next move over it
+        // asks again instead of being taken as already shown.
+        pendingServerLookup = null;
+        oldWord = null;
+      }
       if (!popup) return;
       highlighter.off();
       popup.hide();
@@ -309,8 +318,13 @@ __ZOOPDOG_RUNTIME_SOURCES__
       var word = origin.word;
       if (ZOO_SERVER_LOOKUP && zooLocal) {
         // The -local build has no embedded dictionary: ask the reader server. The answer is shown
-        // only if the pointer is still on the same word (a later hover changed `oldWord`).
+        // only if it is still the latest lookup, nothing cleared the hover meanwhile (a scroll,
+        // resize or mouseout while the server was slow) and the pointer is on the same word.
+        var request = {word: word};
+        pendingServerLookup = request;
         zooLocal.lookup(origin.context, function(found) {
+          if (pendingServerLookup !== request) return;
+          pendingServerLookup = null;
           if (oldWord !== word) return;
           showLookup(found, origin, mouse);
         });

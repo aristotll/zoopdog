@@ -1364,3 +1364,27 @@ test('local build: a miss from the server shows nothing', async () => {
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(harness.lastHover, 'nolookup');
 });
+
+// Regression: the -local popup showed a slow server answer after a scroll, resize or mouseout had
+// already cleared the hover, so the popup appeared over a page the reader had moved on from.
+test('local build: a server answer that arrives after the hover was cleared is not shown', async () => {
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const harness = createPopupHarness({
+    localMode: true,
+    serverLookup: true,
+    holdServerAnswers: true,
+    serverAnswer: () => ({key: 'bạn', wordCount: 1, results: [[['bạn'], [['friend', '']]]]})
+  });
+  harness.pointerMove(5, 5);
+  assert.equal(harness.requests.length, 1);
+  harness.resize(800, 600);                 // clears the hover while the server is still thinking
+  harness.answerServer();
+  await settle();
+  assert.notEqual(harness.lastHover, 'shown', 'the late answer is dropped');
+
+  harness.pointerMove(5, 5);                // the same word is asked again, not taken as shown
+  assert.equal(harness.requests.length, 2);
+  harness.answerServer();
+  await settle();
+  assert.equal(harness.lastHover, 'shown');
+});
