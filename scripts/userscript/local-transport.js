@@ -59,16 +59,22 @@ function createZooLocalTransport(options) {
           onload: function(response) {
             /** @type {any} */
             var payload = {};
-            try { payload = JSON.parse(response.responseText || '{}'); } catch (parseError) { payload = {}; }
-            if (response.status >= 200 && response.status < 300) {
+            var parsed = true;
+            try { payload = JSON.parse(response.responseText || '{}'); } catch (parseError) { parsed = false; payload = {}; }
+            var ok = response.status >= 200 && response.status < 300;
+            if (ok && parsed) {
               settle(resolve, payload);
-            } else {
-              var failure = /** @type {Error & {status?: number, payload?: any}} */ (
-                new Error(payload.error || payload.message || ('request failed (' + response.status + ')')));
-              failure.status = response.status;
-              failure.payload = payload;
-              settle(reject, failure);
+              return;
             }
+            // A 2xx body that is not JSON is a broken answer, not an empty result; an error body may be
+            // any JSON (`null` included), so it is read defensively rather than thrown on.
+            var info = payload && typeof payload === 'object' ? payload : {};
+            var failure = /** @type {Error & {status?: number, payload?: any}} */ (new Error(ok
+              ? 'bad response (' + response.status + ')'
+              : info.error || info.message || ('request failed (' + response.status + ')')));
+            failure.status = response.status;
+            failure.payload = payload;
+            settle(reject, failure);
           },
           onerror: function() { settle(reject, new Error('request failed')); },
           ontimeout: function() { settle(reject, new Error('request timed out')); }

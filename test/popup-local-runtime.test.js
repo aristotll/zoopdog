@@ -684,6 +684,35 @@ test('local transport can run with an injected request adapter and preserves err
   await assert.rejects(pending, error => error.status === 409 && error.payload.confirm);
 });
 
+function loadTransport(extra = {}) {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'scripts/userscript/local-transport.js'), 'utf8');
+  const context = vm.createContext({Promise, Error, JSON, Object, Math, encodeURIComponent, setTimeout, clearTimeout, ...extra});
+  vm.runInContext(code, context);
+  return context;
+}
+
+test('local transport rejects a 2xx answer that is not JSON as a bad response', async () => {
+  let details;
+  const request = loadTransport().createZooLocalTransport({baseUrl: 'http://127.0.0.1:8770',
+    getTimeout: () => 100, send: options => {details = options;}});
+  const pending = request('GET', '/v1/zoopdog/lookup', {context: 'chó'});
+  details.onload({status: 200, responseText: '<html>proxy login</html>'});
+  await assert.rejects(pending, error => error.message === 'bad response (200)' && error.status === 200);
+});
+
+test('local transport reports the status of an error answer whose JSON body is null, not a timeout', async () => {
+  let details;
+  const request = loadTransport().createZooLocalTransport({baseUrl: 'http://127.0.0.1:8770',
+    getTimeout: () => 60_000, send: options => {details = options;}});
+  const pending = request('GET', '/v1/test');
+  details.onload({status: 503, responseText: 'null'});
+  const outcome = await Promise.race([pending.then(() => 'resolved', error => error),
+    new Promise(resolve => setTimeout(() => resolve('still pending'), 50))]);
+  assert.ok(outcome instanceof Error, String(outcome));
+  assert.equal(outcome.message, 'request failed (503)');
+  assert.equal(outcome.status, 503);
+});
+
 test('order preview uses the same case-sensitive row as the confirmed save', async () => {
   const requests = [];
   const harness = createHarness(options => requests.push(options));
