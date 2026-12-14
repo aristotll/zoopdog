@@ -221,6 +221,72 @@ test('an older candidate response cannot overwrite a newer term', async () => {
   }));
 });
 
+// The Nôm modal's server answers, by URL: the form, the notes draft, everything else (Refresh all) left pending.
+function nomModalHarness() {
+  const requests = [];
+  const harness = createHarness((options) => requests.push(options));
+  const ids = harness.context.ZOO_MODAL_IDS.nom;
+  Object.keys(ids).forEach((key) => harness.add(ids[key]));
+  harness.context.zooWireNomForm();
+  const pick = (vi, test) => requests.filter((request) => !request.answered && test(new URL(request.url)) &&
+    new URL(request.url).searchParams.get(new URL(request.url).pathname === '/v1/nom/form' ? 'vi' : 'text') === vi);
+  const answer = (list, respond) => list.forEach((request) => { request.answered = true; respond(request); });
+  return {
+    harness, ids, requests,
+    form: (vi, candidates) => answer(pick(vi, (url) => url.pathname === '/v1/nom/form'),
+      (request) => request.onload({status: 200, responseText: nomForm(candidates)})),
+    formFails: (vi) => answer(pick(vi, (url) => url.pathname === '/v1/nom/form'), (request) => request.onerror()),
+    notes: (vi, text) => answer(pick(vi, (url) => url.searchParams.get('kind') === 'nom-notes' && !url.searchParams.get('refresh')),
+      (request) => request.onload({status: 200, responseText: JSON.stringify({candidates: [text]})}))
+  };
+}
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('Nôm modal opened for A, then B before A answers: a term typed in A does not refresh over B, and B gets its notes', async () => {
+  const {mock} = test;
+  mock.timers.enable({apis: ['setTimeout']});
+  try {
+    const {harness, ids, form, notes} = nomModalHarness();
+    const vi = harness.elements.get(ids.vi);
+    harness.context.zooOpenNomModal('cũ');
+    vi.value = 'cũ kỹ';
+    vi.dispatch('input'); // a refresh for "cũ kỹ" is now waiting on its 400 ms debounce
+    harness.context.zooOpenNomModal('mới');
+    mock.timers.tick(400);
+    form('cũ', ['舊']); notes('cũ', 'old');
+    form('cũ kỹ', ['舊舊']); notes('cũ kỹ', 'very old');
+    form('mới', ['新']); notes('mới', 'new');
+    await settle();
+    assert.equal(vi.value, 'mới');
+    assert.equal(harness.elements.get(ids.nom).value, '新');
+    assert.equal(harness.elements.get(ids.explain).value, 'new');
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('Nôm modal: the Chữ Nôm refresh keeps the notes draft coming, and its failure for an old term stays silent', async () => {
+  const {harness, ids, requests, form, formFails, notes} = nomModalHarness();
+  harness.context.zooOpenNomModal('mới');
+  form('mới', ['新']);
+  await settle();
+  harness.elements.get(ids.nomRefresh).dispatch('click'); // ↻ before the notes draft has answered
+  notes('mới', 'new');
+  form('mới', ['新', '𣎏']);
+  await settle();
+  assert.equal(harness.elements.get(ids.explain).value, 'new', 'the notes draft still fills in');
+
+  harness.elements.get(ids.nomRefresh).dispatch('click'); // ↻ for "mới", then the modal moves on to "khác"
+  harness.context.zooOpenNomModal('khác');
+  formFails('mới');
+  await settle();
+  assert.equal(harness.elements.get(ids.status).hidden, true, 'no error from the old term in the new one');
+  form('khác', ['恪']); notes('khác', 'other');
+  await settle();
+  assert.equal(harness.elements.get(ids.nom).value, '恪');
+  assert.ok(requests.length > 0);
+});
+
 test('empty candidates stay empty while failures show recovery guidance and re-enable Notes', async () => {
   let request;
   const harness = createHarness((options) => { request = options; });

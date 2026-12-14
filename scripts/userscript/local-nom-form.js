@@ -10,7 +10,10 @@
 
   function zooWireNomForm() {
     var ids = ZOO_MODAL_IDS.nom;
-    var guard = zooCreateRaceGuard();
+    // Two guards: a newer term (refreshSuggestions) supersedes both answers of the older one, while the
+    // Chữ Nôm refresh button supersedes only the form answer, so the notes draft still fills in.
+    var formGuard = zooCreateRaceGuard();
+    var notesGuard = zooCreateRaceGuard();
     var nomInput = document.getElementById(ids.nom);
     var explainInput = document.getElementById(ids.explain);
     var nomEdits = zooTrackEdits(nomInput);
@@ -46,12 +49,13 @@
       var vi = document.getElementById(ids.vi).value.trim();
       if (!vi) return;
       // Toggle: the server names the order to ask for next (first click zoopdog, then default, ...).
-      var isCurrent = guard.begin();
+      var isCurrent = formGuard.begin();
       zooFetchNomForm(vi, stateFlags.nextOrder || 'zoopdog').then(function(form) {
         if (!isCurrent() || !form.candidates.length) return;
         applyNomForm(form);
         resetPreview();
       }, function() {
+        if (!isCurrent()) return;
         zooSetModalStatus(ids.status, zooLocalRequestRecoveryMessage(), true);
       });
     });
@@ -115,7 +119,8 @@
     }
 
     function refreshSuggestions(vi) {
-      var isCurrent = guard.begin();
+      var isCurrent = formGuard.begin();
+      var isCurrentNotes = notesGuard.begin();
       stateFlags.nextOrder = ''; // a new term starts in the default ranking
       document.getElementById(ids.title).textContent = 'Add Ch\u1EEF N\u00F4m entry';
       document.getElementById(ids.existingInfo).hidden = true;
@@ -147,12 +152,12 @@
         zooSetModalStatus(ids.status, zooLocalRequestRecoveryMessage(), true);
       });
       zooFetchSuggestions('nom-notes', vi).then(function(notesCandidates) {
-        if (!isCurrent()) return;
+        if (!isCurrentNotes()) return;
         if (!explainEdits.edited && notesCandidates.length) {
           explainInput.value = notesCandidates[0];
         }
       }, function() {
-        if (!isCurrent()) return;
+        if (!isCurrentNotes()) return;
         zooSetModalStatus(ids.status, zooLocalRequestRecoveryMessage(), true);
       });
     }
@@ -227,6 +232,8 @@
       refresh: refreshSuggestions,
       notesAll: notesAll,
       reset: function() {
+        // A term typed into the modal before it was reopened must not refresh over the new one.
+        refreshDebounced.cancel();
         nomEdits.reset();
         explainEdits.reset();
         stateFlags.isUpdate = false;
