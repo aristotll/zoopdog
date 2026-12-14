@@ -566,39 +566,6 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     return result
   }
 
-  /**
-   * getMultiWordHomophones answers lower-case word units joined by single spaces ("giảm giá là gì ?
-   * nguyễn hoàng là ai ?"). This writes each one back in the shape of `str`: a unit capitalised (or
-   * all capitals) in the source is capitalised the same way, and the text between units is the
-   * source's own ("gì?" keeps its question mark attached). A homophone whose unit count differs
-   * from the source's is returned as it is.
-   * @param {unknown} str @param {string[]} homophones @returns {string[]}
-   */
-  const formatHomophonesLike = (str, homophones) => {
-    var source     = (str === null || str === undefined) ? "" : String(str).normalize()
-      , units      = /** @type {string[]} */ ([])
-      , separators = /** @type {string[]} */ ([])
-      , cursor     = 0
-    for (const match of source.matchAll(wordUnitsRegex)) {
-      separators.push(source.slice(cursor, match.index))
-      units.push(match[0])
-      cursor = (match.index || 0) + match[0].length
-    }
-    /** @param {string} part @param {string} unit */
-    const caseLike = (part, unit) => {
-      var letters = unit.replace(/[^\p{L}]/gu, "")
-      if (!letters) return part
-      if (letters.length > 1 && letters === letters.toUpperCase()) return part.toUpperCase()
-      if (letters[0] !== letters[0].toLowerCase()) return part.charAt(0).toUpperCase() + part.slice(1)
-      return part
-    }
-    return homophones.map((homophone) => {
-      var parts = homophone.split(" ")
-      if (parts.length !== units.length) return homophone
-      return parts.map((part, i) => (i ? separators[i] : "") + caseLike(part, units[i])).join("")
-    })
-  }
-
   return {
     cleanUpNumbers,
     dissect,
@@ -611,8 +578,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     getShortLongPairs,
     getPermutations,
     howManyPossibilities,
-    getMultiWordHomophones,
-    formatHomophonesLike
+    getMultiWordHomophones
   }
 }
 

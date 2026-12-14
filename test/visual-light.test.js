@@ -273,7 +273,7 @@ function homophonesPage() {
   const html = fs.readFileSync(path.join(root, 'homophones.html'), 'utf8').replace(/<script\b[^>]*><\/script>/g, '');
   const dom = new JSDOM(html, {runScripts: 'dangerously', pretendToBeVisual: true});
   const {document} = dom.window;
-  for (const file of ['zd-extension/js/zd-pron-data.js', 'zd-extension/js/realwords.js', 'zd-extension/js/zd-pron-core.js',
+  for (const file of ['zd-extension/js/zd-pron-data.js', 'zd-extension/js/realwords.js', 'zd-extension/js/zd-pron-core.js', 'zd-extension/js/zd-pron-format.js',
     'zd-extension/js/zd-pron-functions.js', 'zd-extension/js/zd-browser-runtime.js', 'js/zd-pron.js']) {
     const script = document.createElement('script');
     script.textContent = fs.readFileSync(path.join(root, file), 'utf8');

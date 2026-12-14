@@ -51,7 +51,7 @@ module.exports = [
       'TENS_WORD', 'zoopdogSymbols', 'wordUnitsRegex', 'allPossibleRealWords'
     ],
     'zd-extension/js/zd-pron-drawtones.js': ['chroma'],
-    'zd-extension/js/zd-pron-functions.js': ['ZDPronCore'],
+    'zd-extension/js/zd-pron-functions.js': ['ZDPronCore', 'zdFormatHomophonesLike', 'wordUnitsRegex'],
     'zd-extension/js/zd-pronguide.js': ['pronunciationGuide', 'drawTonesAndGradients', 'zdBrowserRuntime']
   }).map(([file, names]) => ({
     files: [file],

@@ -65,6 +65,7 @@
     "zd-extension/js/zd-page-globals.d.ts",
     "zd-extension/js/zd-pron-core.js",
     "zd-extension/js/zd-pron-functions.js",
+    "zd-extension/js/zd-pron-format.js",
     "zd-extension/js/zd-pron-drawtones.js",
     "zd-extension/js/zd-pronguide.js",
     "js/zd-pron.js",

@@ -5,6 +5,9 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const core = require('../zd-extension/js/zd-pron-core').createPronunciationCore(
   require('../zd-extension/js/zd-pron-data'), require('../zd-extension/js/realwords').allPossibleRealWords);
+const {wordUnitsRegex} = require('../zd-extension/js/zd-pron-data');
+const {zdFormatHomophonesLike} = require('../zd-extension/js/zd-pron-format');
+const formatLike = (str, homophones) => zdFormatHomophonesLike(str, homophones, wordUnitsRegex);
 
 test('website adapters handle whitespace and recover for valid input', () => {
   const input = {value: '', addEventListener() {}};
@@ -20,7 +23,7 @@ test('website adapters handle whitespace and recover for valid input', () => {
   };
   const context = vm.createContext({document, window: {}, dialects: ['hanoi', 'quangnam', 'saigon'],
     pronunciationGuide: core.pronunciationGuide, getMultiWordHomophones: core.getMultiWordHomophones,
-    formatHomophonesLike: core.formatHomophonesLike,
+    formatHomophonesLike: (str, homophones) => zdFormatHomophonesLike(str, homophones, wordUnitsRegex),
     drawTonesAndGradients() {}, zdBrowserRuntime: {runWhenReady() {}}});
   vm.runInContext(fs.readFileSync(require.resolve('../js/zd-pron.js'), 'utf8'), context);
   for (const value of ['', '   ', '\t\n', '!!!', '0', '😀']) {
@@ -90,11 +93,11 @@ test('the pronunciation guide still renders when the URL fragment is not a valid
 
 test('homophones are written like the input: its capitals and its spacing around punctuation', () => {
   const input = 'Giảm giá là gì? Nguyễn Hoàng là ai?';
-  assert.deepEqual(core.formatHomophonesLike(input, ['giảm giá là dì ? nguyễn hoàng là ai ?']),
+  assert.deepEqual(formatLike(input, ['giảm giá là dì ? nguyễn hoàng là ai ?']),
     ['Giảm giá là dì? Nguyễn Hoàng là ai?']);
-  assert.deepEqual(core.formatHomophonesLike('HÀ NỘI, đẹp', ['hà nội , đẹp']), ['HÀ NỘI, đẹp']);
-  assert.deepEqual(core.formatHomophonesLike('Ba', ['bà']), ['Bà']);
+  assert.deepEqual(formatLike('HÀ NỘI, đẹp', ['hà nội , đẹp']), ['HÀ NỘI, đẹp']);
+  assert.deepEqual(formatLike('Ba', ['bà']), ['Bà']);
   // A shape the source does not have is left alone rather than guessed.
-  assert.deepEqual(core.formatHomophonesLike('ba ba', ['ba']), ['ba']);
-  assert.deepEqual(core.formatHomophonesLike(null, []), []);
+  assert.deepEqual(formatLike('ba ba', ['ba']), ['ba']);
+  assert.deepEqual(formatLike(null, []), []);
 });
