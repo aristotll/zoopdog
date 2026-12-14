@@ -53,8 +53,11 @@
  */
 var ZOO_LOCAL_STATS_LIMIT = 20;
 
-/** @param {ZooLocalTransportOptions} options @returns {ZooLocalTransport} */
-function createZooLocalTransport(options) {
+/**
+ * The breaker and the request log, apart from how a request is sent.
+ * @param {ZooLocalTransportOptions} options
+ */
+function createZooLocalBreaker(options) {
   var now = options.now || function() { return Date.now(); };
   var threshold = options.failureThreshold || 3;
   var cooldown = options.cooldownMs || 30000;
@@ -67,25 +70,112 @@ function createZooLocalTransport(options) {
   /** @type {ZooLocalRequestRecord[]} */
   var recent = [];
   /** @type {ZooLocalHealth} */
-  var reported = 'ok';
+  var announced = 'ok';
 
   /** @returns {ZooLocalHealth} */
   function health() {
     if (openUntil) return 'down';
     return failures || lastSlow ? 'slow' : 'ok';
   }
-  function report() {
+  function announce() {
     var next = health();
-    if (next === reported) return;
-    reported = next;
+    if (next === announced) return;
+    announced = next;
     if (options.onHealthChange) options.onHealthChange(next);
   }
-  /** @param {ZooLocalRequestRecord} record */
-  function remember(record) {
-    recent.push(record);
-    if (recent.length > ZOO_LOCAL_STATS_LIMIT) recent.shift();
-  }
 
+  return {
+    now: now,
+    health: health,
+    // Before sending: an Error to fail with while open, or whether this request is the one probe.
+    /** @returns {{probe: boolean} | Error} */
+    admit: function() {
+      if (!openUntil) return {probe: false};
+      var wait = openUntil - now();
+      if (wait <= 0 && !probing) {
+        probing = true; // the cooldown is over: this request is the one probe
+        return {probe: true};
+      }
+      skipped += 1;
+      var retry = Math.max(1, Math.ceil(Math.max(wait, 0) / 1000));
+      var down = /** @type {Error & {unreachable?: boolean}} */ (new Error(
+        'reader server unreachable (' + failures + ' failed requests); next try in ' + retry + ' s'));
+      down.unreachable = true;
+      return down;
+    },
+    // After a request: `outcome` is what it says about the server -- 'answered' (it replied, however),
+    // 'unreachable' (connection failure or timeout) or null (never sent).
+    /**
+     * @param {{method: string, path: string, started: number, probe: boolean, ownTimeout: boolean}} request
+     * @param {'answered' | 'unreachable' | null} outcome @param {string} label
+     */
+    settle: function(request, outcome, label) {
+      if (request.probe) probing = false;
+      if (!outcome) return;
+      var ms = now() - request.started;
+      recent.push({method: request.method, path: request.path, ms: ms, outcome: label, at: request.started});
+      if (recent.length > ZOO_LOCAL_STATS_LIMIT) recent.shift();
+      if (outcome === 'answered') {
+        failures = 0;
+        openUntil = 0;
+        lastSlow = !request.ownTimeout && ms > slowMs;
+      } else if (request.probe || !request.ownTimeout) {
+        failures += 1;
+        if (request.probe || failures >= threshold) openUntil = now() + cooldown;
+      }
+      announce();
+    },
+    /** @returns {ZooLocalStats} */
+    stats: function() {
+      return {
+        health: health(),
+        consecutiveFailures: failures,
+        retryInMs: openUntil ? Math.max(0, openUntil - now()) : 0,
+        skipped: skipped,
+        recent: recent.map(function(record) { return Object.assign({}, record); })
+      };
+    }
+  };
+}
+
+/** @param {string} baseUrl @param {string} path @param {Record<string, any> | null | undefined} params */
+function zooLocalRequestUrl(baseUrl, path, params) {
+  /** @type {string[]} */
+  var pairs = [];
+  if (params) {
+    Object.keys(params).forEach(function(key) {
+      var value = params[key];
+      if (value === undefined || value === null || value === '') return;
+      pairs.push(encodeURIComponent(key) + '=' + encodeURIComponent(value));
+    });
+  }
+  var query = pairs.join('&');
+  return baseUrl + path + (query ? (path.indexOf('?') === -1 ? '?' : '&') + query : '');
+}
+
+// What an answer means: the parsed payload, or the error to reject with and its log label.
+/** @param {{status: number, responseText?: string}} response @returns {{payload: any} | {error: Error, label: string}} */
+function zooReadLocalResponse(response) {
+  /** @type {any} */
+  var payload = {};
+  var parsed = true;
+  try { payload = JSON.parse(response.responseText || '{}'); } catch (parseError) { parsed = false; payload = {}; }
+  var ok = response.status >= 200 && response.status < 300;
+  if (ok && parsed) return {payload: payload};
+  // A 2xx body that is not JSON is a broken answer, not an empty result; an error body may be
+  // any JSON (`null` included), so it is read defensively rather than thrown on.
+  var info = payload && typeof payload === 'object' ? payload : {};
+  var failure = /** @type {Error & {status?: number, payload?: any}} */ (new Error(ok
+    ? 'bad response (' + response.status + ')'
+    : info.error || info.message || ('request failed (' + response.status + ')')));
+  failure.status = response.status;
+  failure.payload = payload;
+  return {error: failure, label: ok ? 'bad response' : 'http ' + response.status};
+}
+
+/** @param {ZooLocalTransportOptions} options @returns {ZooLocalTransport} */
+function createZooLocalTransport(options) {
+  var breaker = createZooLocalBreaker(options);
   /**
    * @param {string} method
    * @param {string} path
@@ -98,12 +188,9 @@ function createZooLocalTransport(options) {
     var limit = timeout || options.getTimeout();
     return new Promise(function(resolve, reject) {
       var settled = false;
-      var started = now();
-      var isProbe = false;
+      var record = {method: method, path: path, started: breaker.now(), probe: false, ownTimeout: Boolean(timeout)};
       /** @type {any} */
       var watchdog = null;
-      // `outcome` is what the request says about the server: 'answered' (it replied, however), 'unreachable'
-      // (connection failure or timeout) or null (never sent: a bad path, the breaker, no request API).
       /**
        * @param {(value: any) => void} callback @param {any} value
        * @param {'answered' | 'unreachable' | null} outcome @param {string} [label]
@@ -112,20 +199,7 @@ function createZooLocalTransport(options) {
         if (settled) return;
         settled = true;
         clearTimeout(watchdog);
-        if (outcome) {
-          var ms = now() - started;
-          remember({method: method, path: path, ms: ms, outcome: label || 'ok', at: started});
-          if (outcome === 'answered') {
-            failures = 0;
-            openUntil = 0;
-            lastSlow = !timeout && ms > slowMs;
-          } else if (isProbe || !timeout) {
-            failures += 1;
-            if (isProbe || failures >= threshold) openUntil = now() + cooldown;
-          }
-        }
-        if (isProbe) probing = false;
-        if (outcome) report();
+        breaker.settle(record, outcome, label || 'ok');
         callback(value);
       }
       // A path can come from the server (a Notes channel's action buttons); one that does not start with
@@ -134,57 +208,23 @@ function createZooLocalTransport(options) {
         settle(reject, new Error('invalid request path'), null);
         return;
       }
-      if (openUntil) {
-        var wait = openUntil - now();
-        if (wait > 0 || probing) {
-          skipped += 1;
-          var retry = Math.max(1, Math.ceil(Math.max(wait, 0) / 1000));
-          var down = /** @type {Error & {unreachable?: boolean}} */ (new Error(
-            'reader server unreachable (' + failures + ' failed requests); next try in ' + retry + ' s'));
-          down.unreachable = true;
-          settle(reject, down, null);
-          return;
-        }
-        probing = true; // the cooldown is over: this request is the one probe
-        isProbe = true;
+      var admitted = breaker.admit();
+      if (admitted instanceof Error) {
+        settle(reject, admitted, null);
+        return;
       }
-      /** @type {string[]} */
-      var pairs = [];
-      if (params) {
-        Object.keys(params).forEach(function(key) {
-          var value = params[key];
-          if (value === undefined || value === null || value === '') return;
-          pairs.push(encodeURIComponent(key) + '=' + encodeURIComponent(value));
-        });
-      }
-      var query = pairs.join('&');
-      var url = options.baseUrl + path + (query ? (path.indexOf('?') === -1 ? '?' : '&') + query : '');
+      record.probe = admitted.probe;
       watchdog = setTimeout(function() {
         settle(reject, new Error('request timed out'), 'unreachable', 'timed out');
       }, limit + 25);
       try {
         /** @type {ZooRequestDetails} */
         var details = {
-          method: method, url: url, timeout: limit,
+          method: method, url: zooLocalRequestUrl(options.baseUrl, path, params), timeout: limit,
           onload: function(response) {
-            /** @type {any} */
-            var payload = {};
-            var parsed = true;
-            try { payload = JSON.parse(response.responseText || '{}'); } catch (parseError) { parsed = false; payload = {}; }
-            var ok = response.status >= 200 && response.status < 300;
-            if (ok && parsed) {
-              settle(resolve, payload, 'answered');
-              return;
-            }
-            // A 2xx body that is not JSON is a broken answer, not an empty result; an error body may be
-            // any JSON (`null` included), so it is read defensively rather than thrown on.
-            var info = payload && typeof payload === 'object' ? payload : {};
-            var failure = /** @type {Error & {status?: number, payload?: any}} */ (new Error(ok
-              ? 'bad response (' + response.status + ')'
-              : info.error || info.message || ('request failed (' + response.status + ')')));
-            failure.status = response.status;
-            failure.payload = payload;
-            settle(reject, failure, 'answered', ok ? 'bad response' : 'http ' + response.status);
+            var answer = zooReadLocalResponse(response);
+            if ('error' in answer) settle(reject, answer.error, 'answered', answer.label);
+            else settle(resolve, answer.payload, 'answered');
           },
           onerror: function() { settle(reject, new Error('request failed'), 'unreachable', 'failed'); },
           ontimeout: function() { settle(reject, new Error('request timed out'), 'unreachable', 'timed out'); }
@@ -198,17 +238,5 @@ function createZooLocalTransport(options) {
     });
   }
 
-  return Object.assign(request, {
-    health: health,
-    /** @returns {ZooLocalStats} */
-    stats: function() {
-      return {
-        health: health(),
-        consecutiveFailures: failures,
-        retryInMs: openUntil ? Math.max(0, openUntil - now()) : 0,
-        skipped: skipped,
-        recent: recent.map(function(record) { return Object.assign({}, record); })
-      };
-    }
-  });
+  return Object.assign(request, {health: breaker.health, stats: breaker.stats});
 }
