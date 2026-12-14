@@ -330,3 +330,25 @@ test('fonts: the userscripts fetch no web font, and every Hán/Nôm surface name
   // The website's import names its scheme, so a page opened from file:// still gets the font.
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'css/style.css'), 'utf8'), /url\(["']?\/\//);
 });
+
+test('website: pages name their language, and the dialect toggles are real buttons with aria-pressed (X6, X7)', async () => {
+  for (const page of [...SITE_PAGES, 'zd-extension/frame.html']) {
+    assert.equal(builtPage(page).document.documentElement.getAttribute('lang'), 'en', page);
+  }
+  assert.equal(builtPage('popupdict.html').document.getElementById('textfield').getAttribute('lang'), 'vi');
+  assert.equal(builtPage('index.html').document.querySelector('p.subtitle').getAttribute('lang'), 'vi');
+  const demo = builtPage('popupdict.html').document;
+  assert.equal(demo.querySelector('label[for="dialect-menu"]').textContent, 'Show pronunciation in which dialect?');
+  assert.match(fs.readFileSync(path.join(root, 'zd-extension/frame.html'), 'utf8'), /<h1 lang="vi">/);
+
+  const window = await homophonesPage();
+  const toggles = Array.from(window.document.querySelectorAll('#toggle-row .button'));
+  assert.deepEqual(toggles.map((b) => [b.tagName, b.type, b.getAttribute('lang')]),
+    [['BUTTON', 'button', 'vi'], ['BUTTON', 'button', 'vi'], ['BUTTON', 'button', 'vi']]);
+  const pressed = () => toggles.map((b) => b.getAttribute('aria-pressed'));
+  assert.deepEqual(pressed(), ['true', 'false', 'true'], 'the page starts with Hà Nội and Sài Gòn on');
+  toggles[1].click();
+  assert.deepEqual(pressed(), ['true', 'true', 'true']);
+  toggles[0].click();
+  assert.deepEqual(pressed(), ['false', 'true', 'true']);
+});

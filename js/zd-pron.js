@@ -37,9 +37,11 @@ Array.from(document.getElementsByClassName("button")).forEach((button) => {
     if (button.classList.contains("on")) {
       if (document.querySelectorAll(".button.on").length === 1) return true // don't let the page go blank
       button.classList.remove("on")
+      button.setAttribute("aria-pressed", "false")
       shrinkOut(target)
     } else {
       button.classList.add("on")
+      button.setAttribute("aria-pressed", "true")
       growIn(target)
     }
   })

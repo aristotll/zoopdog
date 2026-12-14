@@ -1,7 +1,8 @@
 //- output: popupdict.html, pretty: false
 
 doctype html
-html
+//- The interface is English; Vietnamese text is marked lang="vi" where it appears.
+html(lang="en")
   head
     link(rel='stylesheet', type='text/css', href='css/style.css')
     link(rel='stylesheet', type='text/css', href='css/pace.css')
@@ -33,12 +34,12 @@ html
           span.key Shift
           | &nbsp;key once to pin the card for scrolling; the 📌 icon means it is pinned. Press Shift again to unpin and close it.
         div
-          | Show pronunciation in which dialect?
-          select#dialect-menu
+          label(for="dialect-menu") Show pronunciation in which dialect?
+          select#dialect-menu(lang="vi")
             option(value="hanoi") Hà Nội
             option(value="quangnam") Quảng Nam
-            option(value="saigon") Sài Gòn   
-      #textfield.textbox(spellcheck="false", contentEditable="true")
+            option(value="saigon") Sài Gòn
+      #textfield.textbox(lang="vi", spellcheck="false", contentEditable="true")
         | Buổi sáng khi thức dậy, ta biết rằng ta có hai mươi bốn giờ trước mặt để sống. Đó là một món quà quý giá. Ta sống như thế nào để có an lạc và hạnh phúc trong suốt hai mươi bốn giờ, mà người khác cũng nhờ đó mà có an lạc và hạnh phúc.
         br
         br

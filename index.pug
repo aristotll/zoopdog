@@ -1,7 +1,8 @@
 //- output: index.html, pretty: false
 
 doctype html
-html
+//- The interface is English; Vietnamese text is marked lang="vi" where it appears.
+html(lang="en")
   head
     link(rel='stylesheet', type='text/css', href='css/style.css')
     title Zoopdog, a Vietnamese-English popup dictionary
@@ -11,7 +12,7 @@ html
     include includes.pug
     #container
       #logo
-      p.subtitle
+      p.subtitle(lang="vi")
         | công cụ&nbsp;
         span.emph giúp đọc
         | &nbsp;cho người học tiếng Việt
