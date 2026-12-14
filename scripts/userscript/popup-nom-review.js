@@ -241,7 +241,8 @@
     panel.appendChild(heading);
 
     var list = document.createElement('ul');
-    list.style.cssText = 'margin:0;padding-left:1.25rem;';
+    // A long queue scrolls inside the panel, so the Export button stays near the top of the page.
+    list.style.cssText = 'margin:0;padding-left:1.25rem;max-height:50vh;overflow:auto;';
     queue.forEach(function(entry) {
       var item = document.createElement('li');
       item.textContent = entry.vi;
@@ -457,10 +458,10 @@
         }
       });
     button.className = 'zd-review-save'; button.disabled = queued;
-    var toggle = control(zooNomReviewCollapsed ? '＋' : '−', 'Thu gọn / mở rộng', function(el) {
+    var toggle = control(zooNomReviewCollapsed ? '+' : '−', 'Thu gọn / mở rộng', function(el) {
       zooNomReviewCollapsed = !zooNomReviewCollapsed;
       bar.setAttribute('data-collapsed', String(zooNomReviewCollapsed));
-      el.textContent = zooNomReviewCollapsed ? '＋' : '−';
+      el.textContent = zooNomReviewCollapsed ? '+' : '−';
       el.setAttribute('aria-expanded', String(!zooNomReviewCollapsed));
       zooPositionNomReviewBar(rect);
     });

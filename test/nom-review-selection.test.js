@@ -34,8 +34,11 @@ test('review controls stay stable, collapse, expand, and explicitly clear select
   assert.equal(bar.children[0], save);
   assert.ok(parseFloat(bar.style.left) <= 72);
   assert.ok(parseFloat(bar.style.top) <= 408);
+  assert.equal(bar.children[1].textContent, '−');
   bar.children[1].listeners.click(click);
   assert.equal(bar.attributes['data-collapsed'], 'true');
+  // ASCII plus: the same width as the minus, so the toggle does not jump between states.
+  assert.equal(bar.children[1].textContent, '+');
   bar.children[1].listeners.click(click);
   assert.equal(bar.attributes['data-collapsed'], 'false');
   bar.children[2].listeners.click(click);

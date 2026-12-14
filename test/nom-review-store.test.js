@@ -84,6 +84,26 @@ test('export retains the queue when the reader response is unreadable', async ()
   }
 });
 
+test('a long export queue scrolls inside the panel so the Export button stays reachable', () => {
+  const {JSDOM} = require('jsdom');
+  const dom = new JSDOM('<body></body>', {url: 'http://localhost/control', runScripts: 'outside-only'});
+  const window = dom.window;
+  const queue = Array.from({length: 50}, (_, i) => ({vi: 'từ ' + i, context: 'ngữ cảnh ' + i, ts: i}));
+  window.GM_getValue = () => JSON.stringify(queue);
+  window.GM_setValue = () => {};
+  try {
+    window.eval(fs.readFileSync(require.resolve('../scripts/userscript/nom-review-store.js'), 'utf8') +
+      fs.readFileSync(require.resolve('../scripts/userscript/popup-nom-review.js'), 'utf8') +
+      ';zooRenderNomReviewExportPanel(zooReadNomReviewQueue());');
+    const list = window.document.querySelector('#zoopdog-nom-review-export ul');
+    assert.equal(list.children.length, 50);
+    assert.equal(list.style.maxHeight, '50vh');
+    assert.equal(list.style.overflow, 'auto');
+  } finally {
+    window.close();
+  }
+});
+
 test('export retries after a lost response without losing new entries', async () => {
   const {JSDOM} = require('jsdom');
   const dom = new JSDOM('<body></body>', {url: 'http://localhost/control', runScripts: 'outside-only'});
