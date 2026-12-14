@@ -326,6 +326,42 @@ Not done, and why:
   that `popupdict-runtime.d.ts` declares the server answers.
 - Z4: the 35 empty catches are unchanged; round 10's reading of them still holds.
 
+### Round 12: the new features of docs/TODO.md (2026-12-14)
+
+Built from `docs/TODO.md` (each item there is now marked **Done (2026-12-14, round 12)** or says why
+not). Every behaviour change has a test that fails on the code before it. No relay endpoint, request
+path, payload, lock or the `#zoopdog_search` marker changed; the `-local` Nôm Confirm request is
+unchanged (no `revision`, as the owner asked).
+
+| TODO item | What was built | Where | Test |
+|---|---|---|---|
+| 1 (P1) + P3 disk cost | A local build keeps the new and the previous `vnedict.<sha256>.json` and deletes older ones; it prints how many it kept and their size. A static deploy never prunes. | `scripts/build-extension-vnedict-json.js` | `test/publish-runtime-dictionary.test.js` |
+| 3 (P1) | Circuit breaker: 3 consecutive connection failures or timeouts fail fast for 30 s with a clear error, then one probe; reset on success; `health()` ok/slow/down. Requests with their own long timeout (Refresh all) do not trip it. | `scripts/userscript/local-transport.js` | `test/popup-local-runtime.test.js` (fake send, fake timers) |
+| 4 (P1) | `--prune --keep N` (default 5) lists `userscripts-*` releases and deletes the oldest beyond N (never the latest) only with `--apply`; `make prune-releases`. | `scripts/release-userscripts.js`, `Makefile` | `test/release-version.test.js` (pure selection, mocked `gh`) |
+| 5 (P2) | A 2xx non-JSON answer rejects as `bad response (<status>)`; a JSON `null` error body no longer hangs until the watchdog. | `local-transport.js` | two transport tests |
+| 7 (P2) | The search button's 15 s timer releases only its own in-flight entry. | `local-requests.js` | fake-timer test |
+| 8 (P2) + P3 Z4 | `zooReportOnce(tag, error)` logs the first error per tag; used in the selection bar, the explored cache and the other catches that hid real failures. The empty catches left guard optional APIs, each with a comment. | new `scripts/userscript/popup-report.js` | three runtime tests |
+| P2 health + P3 timings | The selection bar shows "server slow" / "server down"; a toast says when requests pause and when the server is back; `window.__zoopdogLocalStats` gives the last 20 requests, the health and the error counts. | `local-selection-bar.js`, `local-server.js` | two harness tests |
+| P2 Nôm form refresh | Separate form and notes guards; the `nomRefresh` error path checks `isCurrent`; opening the modal cancels a pending `refreshDebounced`. | `local-nom-form.js` | two harness tests (word A, then B before A answers) |
+| P3 Escape | The test showed unsaved edits were lost; Escape on a dirty form now asks first. | `local-modal.js` | jsdom test |
+| P3 `action.path` | The transport refuses a path that does not start with `/`. | `local-transport.js` | transport test |
+| P2 corrupt review queue | The raw value is kept under a backup GM key, the queue starts empty, and it is reported once. | `nom-review-store.js`, `popup-nom-review.js` | `test/nom-review-store.test.js` |
+| P3 to-jyutping | A console warning at start when the `@require` did not load. | `cjk-ruby.runtime.js` | `test/cjk-ruby-userscript.test.js` |
+| P3 storage quota | The explored cache keeps the newest 1000 keys; a failed write is counted. | `local-explored-highlight.js` | runtime test |
+| P2 typing | `local-form-helpers.js` joins the type check (JSDoc only). | `tsconfig.json` | `tsc` |
+| 10 (P2) | `quality-metrics --z8` measures Z8; a `metrics` CI job gates on it and runs `bench-nom.js` as information. | `scripts/quality-metrics.js`, `.github/workflows/verify.yml` | `test/quality-metrics.test.js` |
+
+Not done, and why:
+- Item 2, the revision token on Nôm Confirm: the owner said "not yet".
+- Item 6, moving large tracked files to a release: needs the owner's decision per file.
+- Item 9, the to-jyutping integrity hash: computing it needs network access.
+- The `#zoopdog_search` nonce: a cross-repo contract, frozen here.
+- Making browser-smoke blocking: needs 20 CI runs of history.
+- The phase-4 items: awaiting owner review.
+- `og:image` over https: nothing in the repository shows `tabidots.io` serving https, and the host
+  cannot be checked from here, so `meta.pug` is unchanged.
+- Z7 stays a hand count: the defect lists in this file are prose with no marker a script could count.
+
 ## Cross-repo rule
 
 Local mode is a two-repo feature. None of these items change an endpoint,
@@ -660,3 +696,29 @@ whole repository.
 Still open: the revision token (above), the `#zoopdog_search` nonce and the to-jyutping integrity pin
 (as in round 8), a second TS program for the nom-ruby fragments, and the untyped fragments listed
 under "Round 11".
+
+### Round 12 (branch `claude/quality-pass`, 2026-12-14)
+
+| # | Metric | Baseline `4fe4f7a` | After round 11 | After round 12 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 16 of 106 | 15 of 107 | 76.6% |
+| Z2 | Functions over 80 lines | 30 | 10 | 10 | 66.7% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 35 | 30 | 25.0% |
+| Z5 | Duplicate helper groups | 10 | 3 | 3 | 70.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 0 | 0 | 100% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 79.8%, up from 78.0%; no metric got worse at the end of the round. Z1 counts the
+new fragment `popup-report.js`, which is type-checked from the start. Z4 went down because five
+catches that hid real failures now call `zooReportOnce`, so they are no longer empty; Z4 does not count
+`zooReportOnce` itself. Z8 is now printed by `make quality-metrics Z8=1` (a `git archive HEAD` copy, no
+`BOOK_TRANSLATOR_DIR`, two workers): 0 failures; the same run by hand gave 601 pass, 0 fail, 3
+skipped. `make verify`: 710 tests, 707 pass, 0 fail, 3 skipped.
+
+One commit in the middle of the round (`580fda7`, the circuit breaker) raised Z2 to 13 and Z5 to 4;
+the next commit on the transport (`d159a03`) split it and brought both back. Each commit was checked
+with the tests it touches, `tsc`, eslint and the userscript lint; `make verify` ran on the last one.
+
+Still open: see "Round 12" under "Work items" and `docs/TODO.md`.

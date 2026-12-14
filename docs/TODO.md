@@ -1,5 +1,7 @@
 # TODO: what to do next (2026-12-14)
 
+Round 12 (2026-12-14) did the items marked **Done**; the rest stay open with the reason noted.
+
 A forward-looking list from a scan of the whole repository after quality-pass round 11
 (`docs/2026-12-12-quality-pass-plan.md`). Every item says what and why, where, and a concrete first
 step. Each claim was checked in the code on branch `claude/quality-pass`; anything not checked is
@@ -41,6 +43,9 @@ Details follow, grouped by theme; the top 10 are numbered as above.
 - First step: after the metadata is written, delete `vnedict.<64 hex>.json` files other than the new
   revision and the one the previous metadata named (keep one generation for clients mid-load). Add a
   test that publishes three revisions into a temp dir and finds exactly two payloads left.
+- **Done (2026-12-14, round 12)**: `pruneRevisionPayloads` in `build-extension-vnedict-json.js` keeps the new and the previous
+  revision after each local build (a static deploy, `publish-runtime-dictionary.js`, never prunes);
+  tests in `test/publish-runtime-dictionary.test.js`.
 
 **4. P1: bound the userscript releases.**
 - What and why: `scripts/release-userscripts.js` creates a new release per publish, tagged
@@ -51,6 +56,9 @@ Details follow, grouped by theme; the top 10 are numbered as above.
 - First step: add a `--keep N` option (default 5) that lists `userscripts-*` releases with
   `gh release list` and deletes the oldest beyond N with `gh release delete --cleanup-tag`, behind a
   dry-run that prints what would go. Test the selection logic as a pure function.
+- **Done (2026-12-14, round 12)**: `selectReleasesToPrune` / `pruneOldReleases` in `release-userscripts.js`, `--prune`,
+  `--keep N` (default 5), dry run unless `--apply`, never the latest release; `make prune-releases`;
+  tests with a mocked `gh` in `test/release-version.test.js`.
 
 **6. P2: archive large tracked files that nothing builds from.**
 - What and why: the largest tracked files are `zd-extension/db_src/vnedict.json` (9.7 MB, a build
@@ -63,10 +71,12 @@ Details follow, grouped by theme; the top 10 are numbered as above.
 - First step: owner decision per file. For files marked unused or design-only, upload them as assets
   of one `archive-YYYY` release, record the asset name and sha256 in `docs/dictionary-data.md`, then
   remove them from the tree (history keeps them; no rewrite).
+- Not done in round 12: it needs the owner's decision per file.
 
 **P3: show the on-disk cost of a build.** `make verify` prints nothing about the bytes it leaves in
 `zd-extension/js/` and `dist/`. First step: have `build-extension-vnedict-json` print the total size of
 the payloads it keeps, so growth is visible in the log.
+ **Done (2026-12-14, round 12)**: the build prints `Revision payloads kept: N (X MB); removed M older`.
 
 ## Correctness
 
@@ -83,6 +93,7 @@ the payloads it keeps, so growth is visible in the log.
   stopped for that reason). Then keep `payload.revision` from the preview, send it on Confirm, clear
   it in `resetPreview`, and on 409 return to Preview with a message. Add a harness test where the
   server answers 409.
+- Not done in round 12: the owner said "not yet".
 
 **7. P2: release only the request's own in-flight entry.**
 - What and why: `zooOpenGoogleSearch` (`scripts/userscript/local-requests.js`) deletes
@@ -91,19 +102,27 @@ the payloads it keeps, so growth is visible in the log.
 - Where: `local-requests.js`, `release`.
 - First step: delete only when `zooSearchInFlight[key] === run`; add a fake-timer test with two
   requests for one key.
+- **Done (2026-12-14, round 12)**: `release` in `local-requests.js` deletes only its own entry; fake-timer test in
+  `test/popup-local-runtime.test.js`.
 
 **P2: the `-local` Nôm form's refresh paths.** The `nomRefresh` error path does not check `isCurrent`
 and shares its guard with `refreshSuggestions`, so it can drop the notes fill. `zooOpenNomModal` does
 not cancel a pending `refreshDebounced`. Where: `local-nom-form.js`. First step: a harness test that
 opens the modal for word A, then for word B before A's refresh answers, and expects B's notes.
+**Done (2026-12-14, round 12)**: separate form and notes guards, the `nomRefresh` error path checks `isCurrent`, and
+`reset` cancels `refreshDebounced` (`local-nom-form.js`); two harness tests. Confirm's request is
+unchanged.
 
 **P3: Escape closes a modal with unsaved edits.** [ASSUMPTION: not reproduced; a datalist popup may
 take the key first.] Where: `local-modal.js` (`zooBindModalDismiss`). First step: a test with a dirty
 field and an Escape keydown.
+**Done (2026-12-14, round 12)**: the test showed the edits were lost; Escape on a form with unsaved edits now asks
+before closing (`local-modal.js`). The datalist assumption is still untested in a real browser.
 
 **P3: check `action.path` from the server.** `-local` joins a server-supplied path to the base URL
 without checking that it starts with `/`. The server is trusted, so this is defensive only. First
 step: reject a path that does not start with `/` in the transport.
+**Done (2026-12-14, round 12)**: the transport rejects it as `invalid request path`; test added.
 
 ## Fault tolerance
 
@@ -116,6 +135,9 @@ step: reject a path that does not start with `/` in the transport.
 - First step: a small circuit breaker in the transport. After 3 consecutive connection failures or
   timeouts, fail fast for 30 s, then let one probe through, with the state readable by the UI. Test it
   with a fake `send`.
+- **Done (2026-12-14, round 12)**: `createZooLocalBreaker` in `local-transport.js` (3 failures, 30 s fail-fast, one
+  probe, reset on success, `health()` ok/slow/down); tests with a fake send and fake timers.
+  Request paths and payloads are unchanged.
 
 **5. P2: tell a bad answer from a timeout.**
 - What and why: in `local-transport.js` `onload`, a 2xx body that is not JSON resolves as `{}` (the
@@ -125,20 +147,28 @@ step: reject a path that does not start with `/` in the transport.
 - Where: `local-transport.js`, `onload`.
 - First step: reject 2xx non-JSON as `bad response (status)`, and read `payload && payload.error`.
   Add two transport tests.
+- **Done (2026-12-14, round 12)**: `zooReadLocalResponse` in `local-transport.js`; two transport tests.
 
 **P2: a corrupt Nôm review queue blocks flagging and export.** If the stored queue fails to parse or
 validate, `read()` in `scripts/userscript/nom-review-store.js` throws. Every flag then fails (the
 button says so since round 11), and the export panel only logs to the console and does not show, with
 no repair path. Where: `nom-review-store.js`, `popup-nom-review.js`. First step: on a parse failure, keep the raw value under a
 backup key, start an empty queue and say so once.
+**Done (2026-12-14, round 12)**: `createZooNomReviewStore` backs the raw value up under
+`zoopdog_nom_review_queue_corrupt_<time>`, starts empty and reports once (`popup-nom-review.js`);
+tests in `test/nom-review-store.test.js`.
 
 **P3: CDN failure for to-jyutping.** If the `@require` fails to load, the cjk-ruby Jyutping layer has no
 fallback message. [ASSUMPTION: the userscript manager's behaviour on a failed `@require` was not
 tested.] First step: check `typeof ToJyutping` at start and show one console warning.
+**Done (2026-12-14, round 12)**: `main()` in `cjk-ruby.runtime.js` warns once when the `@require` did not load; test
+in `test/cjk-ruby-userscript.test.js`. The manager's own behaviour is still untested.
 
 **P3: storage quota.** `zooExploredCacheWrite` (`local-explored-highlight.js`) drops a failed write
 silently, and the cache of explored-site matches has no visible size bound. [ASSUMPTION: growth was not
 measured.] First step: cap `matches` at a fixed number of keys (oldest out) and count failed writes.
+**Done (2026-12-14, round 12)**: `ZOO_EXPLORED_CACHE_MAX_KEYS` (1000) with oldest-out in `local-explored-highlight.js`;
+failed writes are counted by `zooReportOnce` (`window.__zoopdogLocalStats.errors`); tests added.
 
 ## Observability
 
@@ -149,13 +179,21 @@ measured.] First step: cap `matches` at a fixed number of keys (oldest out) and 
 - Where: those two functions; the 35 empty catches counted by Z4.
 - First step: a shared `zooReportOnce(tag, error)` that logs the first error per tag to the console
   with a `[Zoopdog]` prefix. Use it in these two places and count it in Z4.
+- **Done (2026-12-14, round 12)**: `zooReportOnce` in the new fragment `scripts/userscript/popup-report.js`, used in both
+  places and in the other catches that hid real failures. Z4 counts only empty catches, so a
+  `zooReportOnce` catch leaves Z4 because it is no longer empty, not because Z4 counts it.
 
 **P2: a health indicator for `-local`.** The reader cannot see whether the server is reachable. First
 step: once item 3 exists, show its state (ok, slow, down) in the existing toast or the selection bar.
+**Done (2026-12-14, round 12)**: the selection bar shows "server slow" / "server down" and a toast announces down and
+recovery (`local-selection-bar.js`); harness test.
 
 **P3: server request timings.** No `-local` request records how long it took. First step: keep the
 last 20 durations and failures in memory, readable from the console (`window.__zoopdogLocalStats` or
 the manager's menu) for bug reports.
+**Done (2026-12-14, round 12)**: the transport keeps the last 20 requests; `window.__zoopdogLocalStats` (a getter set in
+`local-server.js`) returns them with the health and error counts. [ASSUMPTION: in a manager that
+sandboxes `window`, the page console may not see it.]
 
 ## Metrics and CI
 
@@ -166,10 +204,14 @@ the manager's menu) for bug reports.
 - Where: `scripts/quality-metrics.js`, `.github/workflows/verify.yml`.
 - First step: add a CI job that runs `node scripts/test-fast.js` in a `git archive` copy with no
   `BOOK_TRANSLATOR_DIR` (Z8 as a gate), and print its failure count from `quality-metrics`.
+- **Done (2026-12-14, round 12)**: `quality-metrics --z8` (`make quality-metrics Z8=1`) and a `metrics` job in
+  `verify.yml` (Z8 as a gate, `bench-nom.js` informational); test in `test/quality-metrics.test.js`.
+  Z7 stays manual: the plan's defect lists have no machine-readable marker.
 
 **P2: browser smoke is informational.** `browser-smoke` in `verify.yml` is `continue-on-error: true`.
 First step: record its pass rate over the next 20 runs; make it blocking once it has had no flaky
 failure.
+Not done in round 12: needs 20 CI runs of history.
 
 **P2: type the rest.** Still outside `tsconfig.json`: `js/popupdict.js` (112 errors when probed),
 `local-modal.js`, `local-form-helpers.js`, `local-nom-form.js`, `local-nom-order-form.js`,
@@ -177,9 +219,13 @@ failure.
 `popupdict.runtime.js`, `cjk-ruby.runtime.js`, and the nom-ruby fragments, which need a second TS
 program because they share names with the popup fragments. First step: `local-form-helpers.js`, whose
 server answers are now declared in `popupdict-runtime.d.ts`.
+**Done (2026-12-14, round 12)** for `local-form-helpers.js` (in `tsconfig.json`, JSDoc added, no behaviour change). The
+other files listed are still open.
 
 **P3: Z4.** 35 empty catches. First step: after item 8, replace the catches that hide real failures
 with `zooReportOnce`; keep the ones that guard optional browser APIs, each with a comment.
+**Done (2026-12-14, round 12)**: Z4 35 -> 30. The empty catches left guard optional APIs (storage, frames being torn
+down, beacons, partial stream lines, best-effort runtime code), each with a comment.
 
 ## Completeness and security
 
@@ -191,15 +237,21 @@ with `zooReportOnce`; keep the ones that guard optional browser APIs, each with 
 - First step: the package is not in `node_modules`, so fetch `dist/index.js` once on a machine with
   network access, compute its sha256, append `#sha256=<base64>` (Tampermonkey and Violentmonkey
   check it) and assert it in the test. [ASSUMPTION: every manager the owner uses honours the hash.]
+- Not done in round 12: computing the hash needs network access.
 
 **P2: `#zoopdog_search` nonce.** The marker a page uses to talk to the search helper carries no
 per-session secret, so a page script can forge it. This has been open since round 8. It must not
 change without a matching change in book-translator. First step: write the cross-repo contract in
 `docs/local-mode.md` before any code.
+Not done in round 12: a cross-repo contract, frozen here.
 
 **P3: phase-4 items.** `docs/plans/performance-and-maintainability-review-2026-11.md` still has P1
 step 3 (`@resource` for the dictionary), P7 and M5 open, awaiting decisions. First step: owner review
 of that section.
+Not done in round 12: awaiting owner review.
 
 **P3: `og:image` over http.** The pages' `og:image` points to `http://tabidots.io`. First step: change it
 to https in `meta.pug` if the host serves it, and regenerate the pages.
+Not done in round 12: nothing in the repository shows `tabidots.io` serving https (every
+reference is `http://`, and there is no CNAME), and this machine cannot check the host, so the URL is
+unchanged.
