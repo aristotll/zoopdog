@@ -70,6 +70,8 @@ html {
 #output-row {
   display: -webkit-flex;
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 10px;
   background: #bfb5af;
   position: relative;
   z-index: 2;
@@ -79,6 +81,9 @@ html {
   transition: all 0.75s ease;
   opacity: 0;
   display: none;
+}
+#output-row .block.on {
+  min-width: 240px;
 }
 #output-row .block h1 {
   text-align: center;
@@ -150,4 +155,10 @@ footer > div {
 }
 footer:hover {
   z-index: 300000000;
+}
+@media (max-width: 700px) {
+  #main {
+    width: calc(100% - 16px);
+    margin: 16px auto;
+  }
 }

@@ -60,7 +60,8 @@ a:hover {
   background: #b6638f;
 }
 #container {
-  width: 500px;
+  width: calc(100% - 32px);
+  max-width: 500px;
   margin: 40px auto 20px;
   text-align: center;
   height: 100%;
@@ -97,7 +98,7 @@ a:hover {
   border-radius: 2px 2px 2px 2px;
 }
 #container #textfield {
-  width: 500px;
+  width: 100%;
   margin: 0 auto;
   max-height: calc(100% - 150px);
   overflow-y: scroll;
@@ -150,7 +151,13 @@ nav {
   top: 0;
   padding: 10px;
   left: 0;
-  height: 40px;
+  height: auto;
+  min-height: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  row-gap: 4px;
   z-index: 500000000;
   text-align: center;
 }
@@ -195,4 +202,39 @@ footer > div:hover {
 footer p {
   font-size: 12px;
   margin: 0.3em;
+}
+@media (max-width: 700px) {
+  body,
+  html {
+    height: auto;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  body > * {
+    flex-shrink: 0;
+  }
+  nav {
+    position: sticky;
+    padding: 6px 8px;
+  }
+  #container {
+    margin-top: 16px;
+  }
+  footer {
+    position: static;
+    order: 10;
+    margin-top: auto;
+  }
+  footer > div {
+    width: auto;
+    height: auto;
+    margin: 24px 8px 0;
+    padding: 4px 8px;
+  }
+  footer > div:hover {
+    height: auto;
+  }
 }

@@ -174,3 +174,42 @@ test('website popup frame: headword, part of speech and alternate headword reach
     ['alternate headword', '.zoopdog-headword']
   ]);
 });
+
+const SITE_PAGES = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html'];
+
+test('website: every page lays out at the device width and keeps zoom (X3, WCAG 1.4.4)', () => {
+  for (const page of SITE_PAGES) {
+    const window = builtPage(page);
+    const content = window.document.querySelector('meta[name="viewport"]').getAttribute('content');
+    assert.match(content, /width=device-width/, page);
+    assert.match(content, /initial-scale=1(?:\.0)?\b/, page);
+    assert.doesNotMatch(content, /user-scalable\s*=\s*(?:no|0)|maximum-scale/, page);
+  }
+});
+
+test('website: no fixed widths wider than a phone, wrapping nav and dialect columns (X2)', () => {
+  const index = builtPage('popupdict.html');
+  const $ = (window, selector) => window.document.querySelector(selector);
+  assert.equal(cascaded(index, $(index, '#container'), 'max-width'), '500px');
+  assert.doesNotMatch(cascaded(index, $(index, '#container'), 'width'), /^\d+px$/);
+  assert.equal(cascaded(index, $(index, '#textfield'), 'width'), '100%');
+  const nav = $(index, 'nav');
+  assert.equal(cascaded(index, nav, 'height'), 'auto');
+  assert.equal(cascaded(index, nav, 'flex-wrap'), 'wrap');
+  // On a phone the nav is in the page flow and the footer follows the content.
+  const phone = {media: (text) => /max-width:\s*700px/.test(text)};
+  assert.equal(cascaded(index, nav, 'position', phone), 'sticky');
+  assert.equal(cascaded(index, $(index, 'footer'), 'position', phone), 'static');
+  assert.equal(cascaded(index, $(index, 'footer'), 'order', phone), '10');
+
+  const pron = builtPage('pronunciation.html');
+  assert.equal(cascaded(pron, $(pron, '#output-row'), 'flex-wrap'), 'wrap');
+  const block = $(pron, '.block');
+  block.classList.add('on');
+  assert.equal(cascaded(pron, block, 'min-width'), '240px');
+  assert.equal(cascaded(pron, $(pron, '#main'), 'width', phone), 'calc(100% - 16px)');
+
+  const guide = builtPage('pronguide.html');
+  assert.equal(cascaded(guide, $(guide, '#legend'), 'max-width'), '600px');
+  assert.doesNotMatch(cascaded(guide, $(guide, '#legend'), 'width'), /^\d+px$/);
+});

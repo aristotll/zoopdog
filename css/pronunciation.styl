@@ -67,6 +67,9 @@ body, html
 #output-row
   display -webkit-flex
   display flex
+  // A column needs ~240 px; narrower screens stack the dialects instead of clipping the third.
+  flex-wrap wrap
+  row-gap 10px
   background $darkneutral
   position relative
   z-index 2
@@ -75,6 +78,8 @@ body, html
     transition all 0.75s ease
     opacity 0
     display none
+    &.on
+      min-width 240px
     h1
       text-align center
       margin 0 5px
@@ -136,3 +141,8 @@ footer
     background $verylightneutral
   &:hover
     z-index 300000000
+
+@media (max-width: 700px)
+  #main
+    width calc(100% - 16px)
+    margin 16px auto

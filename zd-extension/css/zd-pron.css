@@ -93,7 +93,8 @@
 }
 #legend {
   font-family: "Fira Sans", sans-serif;
-  width: 600px;
+  width: calc(100% - 24px);
+  max-width: 600px;
   margin: 50px auto 20px;
 }
 #legend h2 {

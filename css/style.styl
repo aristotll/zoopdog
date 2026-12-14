@@ -55,7 +55,8 @@ a
     background $lightred
 
 #container
-  width 500px
+  width calc(100% - 32px)
+  max-width 500px
   margin 40px auto 20px
   text-align center
   height 100%
@@ -88,7 +89,7 @@ a
       padding 4px
       border-radius 2px 2px 2px 2px
   #textfield
-    width 500px
+    width 100%
     margin 0 auto
     max-height: calc(100% - 150px)
     overflow-y scroll
@@ -134,7 +135,14 @@ nav
   top 0
   padding 10px
   left 0
-  height 40px
+  // Grows to however many lines the links take instead of spilling into the page.
+  height auto
+  min-height 40px
+  display flex
+  flex-wrap wrap
+  justify-content center
+  align-items center
+  row-gap 4px
   z-index 500000000
   text-align center
   a
@@ -172,3 +180,33 @@ footer
   p
     font-size 12px
     margin .3em
+
+// Phones (docs/2026-12-14-visual-review.md X2): the nav joins the page flow (sticky, so it still
+// stays on top) and may wrap to two lines without covering the content; the footer follows the
+// content instead of floating over it.
+@media (max-width: 700px)
+  // The footer comes first in the markup (includes.pug); a column body puts it after the content.
+  body, html
+    height auto
+  body
+    display flex
+    flex-direction column
+    min-height 100vh
+    & > *
+      flex-shrink 0
+  nav
+    position sticky
+    padding 6px 8px
+  #container
+    margin-top 16px
+  footer
+    position static
+    order 10
+    margin-top auto
+    & > div
+      width auto
+      height auto
+      margin 24px 8px 0
+      padding 4px 8px
+      &:hover
+        height auto
