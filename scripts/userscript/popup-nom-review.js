@@ -121,18 +121,22 @@
   // button that looks clickable but does nothing is worse than one that honestly can't be
   // pressed. It re-renders enabled again only if the term is later exported/cleared from the
   // queue and this popup is reopened.
+  // Returns whether the term is in the queue now (just added, or already there); false when the
+  // storage write failed, and the button (or an alert) says so.
   function zooQueueNomReview(vi, context, button) {
+    if (!vi) return false;
     try {
-      if (!zooNomReviewStore.add({ vi: vi, context: context || '', ts: Date.now() })) return;
+      zooNomReviewStore.add({ vi: vi, context: context || '', ts: Date.now() });
     } catch (error) {
       if (button) button.textContent = 'Lưu thất bại, thử lại';
       else window.alert('Không thể lưu hàng đợi Nôm: ' + error.message);
-      return;
+      return false;
     }
     if (button) {
       button.textContent = 'Đã đánh dấu ✓';
       button.disabled = true;
     }
+    return true;
   }
 
   function zooRenderNomReviewAction(vn) {
@@ -431,8 +435,8 @@
           // Never read an unbounded ancestor paragraph to capture context.
           var context = contextNode && contextNode.nodeType === 3
             ? contextNode.data.slice(0, ZOO_NOM_REVIEW_CONTEXT_MAX) : text;
-          zooQueueNomReview(text, context);
-          el.textContent = 'Đã đánh dấu ✓'; el.disabled = true;
+          // A failed write leaves the button saying so and pressable; the bar stays for a retry.
+          if (!zooQueueNomReview(text, context, el)) return;
           zooNomReviewBarPressedUntil = 0;
           window.setTimeout(function() {
             if (zooNomReviewCurrentText === text) zooDismissNomReviewSelection();

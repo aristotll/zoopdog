@@ -19,7 +19,7 @@ function harness() {
   const context = {document: {createElement: element, body: element()},
     window: {innerWidth: 320, innerHeight: 480, getSelection() { return {removeAllRanges() { cleared++; }}; }, setTimeout() {}},
     Date, NodeFilter: {SHOW_ALL: 0xffffffff}, ZOO_NOM_REVIEW_CONTEXT_MAX: 500,
-    zooIsNomReviewQueued() { return false; }, zooQueueNomReview() {}};
+    zooIsNomReviewQueued() { return false; }, zooQueueNomReview() { return true; }};
   vm.createContext(context);
   vm.runInContext(source.slice(source.indexOf('  var ZOO_NOM_REVIEW_SELECTION_MAX_CHARS'), source.indexOf('  function zooHandleNomReviewSelectionChange()')), context);
   return {context, elements, cleared: () => cleared};
@@ -55,4 +55,27 @@ test('selection traversal bounds element nodes as well as text nodes', () => {
   c.document.createTreeWalker = () => ({nextNode() { visits++; return {nodeType: 1}; }});
   assert.equal(c.zooNomReviewSelectionTooLong({startContainer: node, endContainer: {}, commonAncestorContainer: node, startOffset: 0, intersectsNode() { return true; }}, 120), true);
   assert.ok(visits <= 200);
+});
+
+// Regression: the bar's flag button caught a throw that zooQueueNomReview never let out (it reports a
+// failed GM storage write itself), so after a failed save it still read "Đã đánh dấu ✓", was disabled,
+// and the bar closed: the reader was told a term was queued that was not.
+test('a flag whose storage write fails keeps the button pressable and says so', () => {
+  const h = harness(), c = h.context;
+  const alerts = [];
+  c.window.alert = (message) => alerts.push(message);
+  c.zooNomReviewStore = {add() { throw new Error('quota'); }};
+  const queueSource = source.slice(source.indexOf('  function zooQueueNomReview('), source.indexOf('  function zooRenderNomReviewAction('));
+  vm.runInContext(queueSource, c);
+  c.zooShowNomReviewSelectionBar({left: 10, top: 100, bottom: 120}, 'không ghét', null);
+  const save = c.zooNomReviewSelectionBarEl.children[0];
+  save.listeners.click(click);
+  assert.notEqual(save.text, 'Đã đánh dấu ✓');
+  assert.equal(save.disabled, false);
+  assert.notEqual(c.zooNomReviewSelectionBarEl.style.display, 'none', 'the bar stays for a retry');
+
+  c.zooNomReviewStore = {add() { return true; }};
+  save.listeners.click(click);
+  assert.equal(save.text, 'Đã đánh dấu ✓');
+  assert.equal(save.disabled, true);
 });
