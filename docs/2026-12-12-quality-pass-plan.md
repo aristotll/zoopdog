@@ -290,6 +290,78 @@ Not done, and why:
 - Z5's last three groups are per-builder (`VARIANTS`, `buildUserscript`) or differ in meaning
   (`isCjkDefinition`: the runtime also checks that the sense has no part of speech).
 
+### Round 11: the fragments earlier rounds did not read (2026-12-14)
+
+A read of the code rounds 5-10 left unread: the `-local` fragments (`local-requests.js`,
+`local-form-helpers.js`, `local-modal.js`, `local-selection-bar.js`, both form files,
+`local-modal-build.js`), `overlay-labels.js`, `popupdict.runtime.js`, `popup-nom-review.js`,
+`cjk-ruby.runtime.js`'s matcher and `js/popupdict.js`, plus the website pages. Every fix has a test
+that failed on the code before it. No relay endpoint, payload, lock or the `#zoopdog_search` marker
+changed.
+
+| Severity | Finding | Fix | Test |
+|---|---|---|---|
+| Medium (lost labels) | Overlay mode (nom-ruby and cjk-ruby): a layout pass that found a text node out of the document dropped its records but kept its remembered text, so a node the page put back (a cached view, a re-attached list row) was skipped by the next scan and never labelled again. | `forgetNode` drops the records and the remembered text together. | `test/overlay-labels.test.js` "a text node taken out of the page and put back is annotated again" |
+| Low (race) | `-local` popup: a reader-server lookup answered after a scroll, resize or mouseout had cleared the hover was still shown, over a page the reader had moved on from. | A clear drops the pending lookup and forgets its word, so the next move asks again. | `test/popup-local-runtime.test.js` "local build: a server answer that arrives after the hover was cleared is not shown" |
+| Low (false success) | Public popup, Nôm review selection bar: the flag button caught a throw `zooQueueNomReview` never let out (it reports a failed GM storage write itself), so after a failed save it read "Đã đánh dấu ✓", was disabled and the bar closed. | `zooQueueNomReview` returns whether the term is queued; the bar passes its button, which says the save failed and stays pressable. | `test/nom-review-selection.test.js` "a flag whose storage write fails keeps the button pressable and says so" |
+| Low (stuck gesture) | `-local` selection bar: a link drag released outside the window never saw its `mouseup`, so every later mouse move went on selecting text from the old press. | A move with the primary button up ends the drag. | `test/popup-local-runtime.test.js` "a link drag released outside the window ends at the next move with the button up" |
+| Low (404) | Website: every page linked `images/favicon/manifest.json` (no such folder) and the manifest named its icons from the site root. | `meta.pug` links `img/favicon/manifest.json`, icon paths are relative to the manifest, pages regenerated. | `test/generated-site.test.js` "every local file the built pages and the web-app manifest name exists" |
+| Medium (lost update), **open** | `-local` Chữ Nôm and order modals: Confirm posts without the `revision` token the preview answered with. book-translator's reader sends it (`reader_nom.js`, `reader_nom_order.js`) and the server refuses a stale one with 409 (`scripts/reader/nom_revision.py`), but treats a missing one as a legacy client and skips the check. So an entry changed between Preview and Confirm (another tab, the reader, a page script editing the field without an `input` event) is overwritten with what the diff did not show. | Not changed: sending the token adds a field to the `-local` request, and this pass changes no payload. The fix is small (keep `payload.revision` from the preview, send it on Confirm, clear it in `resetPreview`, on 409 go back to Preview) and is listed in `docs/TODO.md`. | none |
+
+Metric work, honest only: `overlay-labels.js` (its record, layer and pass shapes as typedefs),
+`local-modal-build.js` and `local-requests.js` (the reader server's answers as interfaces in
+`popupdict-runtime.d.ts`) joined the type check, and `bench-nom.js`, annotated in `53d72a9` but never
+listed in `tsconfig.json`, was added (Z1 20 -> 16). `GM_xmlhttpRequest` is now declared as the managers
+implement it (it may return an abortable handle). The website demo's 239-line
+`initializePopupDictionary` became `openEntriesDatabase`, `startDictionary`, `wireDemoPage`,
+`wireHoverLookup`, `hoverAtPoint` and `showEntries` around one hover state object; a new end-to-end
+hover test passes on the old and the new code (Z2 11 -> 10).
+
+Not done, and why:
+- The revision token above (payload change; owner's call).
+- The nom-ruby fragments still need a second TS program (as in round 10).
+- `local-modal.js`, `local-form-helpers.js`, the two form files, `local-selection-bar.js`,
+  `local-explored-highlight.js`, `popup-nom-review.js`, `popupdict.runtime.js`, `cjk-ruby.runtime.js`
+  and `js/popupdict.js` stay untyped (59-112 errors each when probed); the -local ones are cheaper now
+  that `popupdict-runtime.d.ts` declares the server answers.
+- Z4: the 35 empty catches are unchanged; round 10's reading of them still holds.
+
+### Round 12: the new features of docs/TODO.md (2026-12-14)
+
+Built from `docs/TODO.md` (each item there is now marked **Done (2026-12-14, round 12)** or says why
+not). Every behaviour change has a test that fails on the code before it. No relay endpoint, request
+path, payload, lock or the `#zoopdog_search` marker changed; the `-local` Nôm Confirm request is
+unchanged (no `revision`, as the owner asked).
+
+| TODO item | What was built | Where | Test |
+|---|---|---|---|
+| 1 (P1) + P3 disk cost | A local build keeps the new and the previous `vnedict.<sha256>.json` and deletes older ones; it prints how many it kept and their size. A static deploy never prunes. | `scripts/build-extension-vnedict-json.js` | `test/publish-runtime-dictionary.test.js` |
+| 3 (P1) | Circuit breaker: 3 consecutive connection failures or timeouts fail fast for 30 s with a clear error, then one probe; reset on success; `health()` ok/slow/down. Requests with their own long timeout (Refresh all) do not trip it. | `scripts/userscript/local-transport.js` | `test/popup-local-runtime.test.js` (fake send, fake timers) |
+| 4 (P1) | `--prune --keep N` (default 5) lists `userscripts-*` releases and deletes the oldest beyond N (never the latest) only with `--apply`; `make prune-releases`. | `scripts/release-userscripts.js`, `Makefile` | `test/release-version.test.js` (pure selection, mocked `gh`) |
+| 5 (P2) | A 2xx non-JSON answer rejects as `bad response (<status>)`; a JSON `null` error body no longer hangs until the watchdog. | `local-transport.js` | two transport tests |
+| 7 (P2) | The search button's 15 s timer releases only its own in-flight entry. | `local-requests.js` | fake-timer test |
+| 8 (P2) + P3 Z4 | `zooReportOnce(tag, error)` logs the first error per tag; used in the selection bar, the explored cache and the other catches that hid real failures. The empty catches left guard optional APIs, each with a comment. | new `scripts/userscript/popup-report.js` | three runtime tests |
+| P2 health + P3 timings | The selection bar shows "server slow" / "server down"; a toast says when requests pause and when the server is back; `window.__zoopdogLocalStats` gives the last 20 requests, the health and the error counts. | `local-selection-bar.js`, `local-server.js` | two harness tests |
+| P2 Nôm form refresh | Separate form and notes guards; the `nomRefresh` error path checks `isCurrent`; opening the modal cancels a pending `refreshDebounced`. | `local-nom-form.js` | two harness tests (word A, then B before A answers) |
+| P3 Escape | The test showed unsaved edits were lost; Escape on a dirty form now asks first. | `local-modal.js` | jsdom test |
+| P3 `action.path` | The transport refuses a path that does not start with `/`. | `local-transport.js` | transport test |
+| P2 corrupt review queue | The raw value is kept under a backup GM key, the queue starts empty, and it is reported once. | `nom-review-store.js`, `popup-nom-review.js` | `test/nom-review-store.test.js` |
+| P3 to-jyutping | A console warning at start when the `@require` did not load. | `cjk-ruby.runtime.js` | `test/cjk-ruby-userscript.test.js` |
+| P3 storage quota | The explored cache keeps the newest 1000 keys; a failed write is counted. | `local-explored-highlight.js` | runtime test |
+| P2 typing | `local-form-helpers.js` joins the type check (JSDoc only). | `tsconfig.json` | `tsc` |
+| 10 (P2) | `quality-metrics --z8` measures Z8; a `metrics` CI job gates on it and runs `bench-nom.js` as information. | `scripts/quality-metrics.js`, `.github/workflows/verify.yml` | `test/quality-metrics.test.js` |
+
+Not done, and why:
+- Item 2, the revision token on Nôm Confirm: the owner said "not yet".
+- Item 6, moving large tracked files to a release: needs the owner's decision per file.
+- Item 9, the to-jyutping integrity hash: computing it needs network access.
+- The `#zoopdog_search` nonce: a cross-repo contract, frozen here.
+- Making browser-smoke blocking: needs 20 CI runs of history.
+- The phase-4 items: awaiting owner review.
+- `og:image` over https: nothing in the repository shows `tabidots.io` serving https, and the host
+  cannot be checked from here, so `meta.pug` is unchanged.
+- Z7 stays a hand count: the defect lists in this file are prose with no marker a script could count.
+
 ## Cross-repo rule
 
 Local mode is a two-repo feature. None of these items change an endpoint,
@@ -597,3 +669,86 @@ TS program for the nom-ruby fragments; Z1's other untyped `-local` fragments (`l
 `local-modal-build.js`, `local-requests.js`, the two form files, `local-form-helpers.js`,
 `local-explored-highlight.js`, `local-selection-bar.js`, `popup-nom-review.js`, 40-80 type errors
 each), `overlay-labels.js`, `popupdict.runtime.js`, `cjk-ruby.runtime.js` and `js/popupdict.js`.
+
+### Round 11 (branch `claude/quality-pass`, 2026-12-14)
+
+| # | Metric | Baseline `4fe4f7a` | After round 10 | After round 11 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 20 of 106 | 16 of 106 | 75.0% |
+| Z2 | Functions over 80 lines | 30 | 11 | 10 | 66.7% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 35 | 35 | 12.5% |
+| Z5 | Duplicate helper groups | 10 | 3 | 3 | 70.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 0 | 0 | 100% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 78.0%, up from 76.8%; no metric got worse. Z7 counts the baseline review's six
+defects; the revision-token finding of this round is open and listed under "Round 11" in "Work
+items" and in `docs/TODO.md`, not counted there. Z8: `node scripts/test-fast.js` in a `git archive
+HEAD` copy with no sibling: 574 pass, 0 fail, 3 skipped.
+
+Fixed this round (each test failed first; `make verify` passes): five defects, listed under "Round 11"
+in "Work items". Every commit passes on its own. `docs/TODO.md` is new: the forward-looking list
+(correctness, completeness, metrics, fault tolerance, observability, disk use) from a scan of the
+whole repository.
+
+Still open: the revision token (above), the `#zoopdog_search` nonce and the to-jyutping integrity pin
+(as in round 8), a second TS program for the nom-ruby fragments, and the untyped fragments listed
+under "Round 11".
+
+### Round 12 (branch `claude/quality-pass`, 2026-12-14)
+
+| # | Metric | Baseline `4fe4f7a` | After round 11 | After round 12 | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Z1 | Source JS files outside the type check | 64 of 92 | 16 of 106 | 15 of 107 | 76.6% |
+| Z2 | Functions over 80 lines | 30 | 10 | 10 | 66.7% |
+| Z3 | Source files over 600 LOC | 4 | 0 | 0 | 100% |
+| Z4 | Empty catch blocks | 40 | 35 | 30 | 25.0% |
+| Z5 | Duplicate helper groups | 10 | 3 | 3 | 70.0% |
+| Z6 | Unused `scripts/lib` exports | 19 | 0 | 0 | 100% |
+| Z7 | Known defects open | 6 | 0 | 0 | 100% |
+| Z8 | `test-fast` failures without the sibling | 20 | 0 | 0 | 100% |
+
+zoopdog score: mean 79.8%, up from 78.0%; no metric got worse at the end of the round. Z1 counts the
+new fragment `popup-report.js`, which is type-checked from the start. Z4 went down because five
+catches that hid real failures now call `zooReportOnce`, so they are no longer empty; Z4 does not count
+`zooReportOnce` itself. Z8 is now printed by `make quality-metrics Z8=1` (a `git archive HEAD` copy, no
+`BOOK_TRANSLATOR_DIR`, two workers): 0 failures; the same run by hand gave 601 pass, 0 fail, 3
+skipped. `make verify`: 710 tests, 707 pass, 0 fail, 3 skipped.
+
+One commit in the middle of the round (`580fda7`, the circuit breaker) raised Z2 to 13 and Z5 to 4;
+the next commit on the transport (`d159a03`) split it and brought both back. Each commit was checked
+with the tests it touches, `tsc`, eslint and the userscript lint; `make verify` ran on the last one.
+
+Still open: see "Round 12" under "Work items" and `docs/TODO.md`.
+
+### Visual round, light mode only (branch `claude/quality-pass`, 2026-12-14)
+
+**Owner decision (2026-12-14): light mode only.** zoopdog has no dark mode; no dark mode is planned
+(owner, 2026-12-14). No dark-mode work was made in zoopdog in this or any earlier round, so nothing
+had to be undone. Dark-page findings in `docs/2026-12-14-visual-review.md` are marked **By design:
+light mode only (owner, 2026-12-14)**.
+
+Every P1 of `docs/2026-12-14-visual-review.md` is **Fixed (2026-12-14)**, each with its commit in the
+review doc: `[hidden]` in the `-local` modals (`82367f6`); the popup's review button and host-CSS reset
+(`065fc85`); AA brand colour pairs, same hues darkened (X1, `7a22a74`, `065fc85`); phone layouts and a
+zoomable viewport (X2, X3, `6b2f88d`); the home page's userscript and demo cards (`7d9d41d`); the
+frame's one-line Hán/Nôm senses (`b0e213b`); tap lookup on `/popupdict.html` (`996c764`); homophone
+paging and capitals (`0c5825c`, moved to `zd-pron-format.js` in `73fcc6f`). The round-2 brainstorm is
+in the review doc ("Light-mode improvements, round 2"); done there: X4-X8 (`d025c38`, `0dfdef2`,
+`920d86f`, `d771709`) and the polish commits `3e8c466`, `22520c5`, `dd93a2d`, `7a1c6eb`. The
+contrast pairs are tested with a small cascade resolver (`test/support/css-cascade.js`, because
+jsdom's computed style ignores specificity) in `test/visual-light.test.js`; each new test failed on
+`b7932a4` first.
+
+Two commits left a test failing until a later commit: `0dfdef2` (a pug comment naming
+`js/zd-pron.js` ahead of its script tag broke the load-order test; fixed in `3e8c466`) and `920d86f`
+(the Trusted Types fallback parser rejected the new `role`/`aria-*` attributes; fixed in `d6ed1e8`).
+`0c5825c` took `zd-pron-core.js` over 600 lines (Z3 0 -> 1); `73fcc6f` moved the formatter out, so
+Z3 is 0 again. Metrics at the end: Z1 15 of 109, Z2 10, Z3 0, Z4 30, Z5 3, Z6 0 (no metric worse
+than after round 12; Z1's total grew by the two new type-checked files). `make verify` on `73fcc6f`:
+737 tests, 734 pass, 0 fail, 3 skipped.
+
+Still open (light mode): the round-2 rows marked open in the review doc and "Visual (light mode only)"
+in `docs/TODO.md`; the largest is moving the dark review bar and export panel to light classes.

@@ -140,7 +140,7 @@
             : !(ZOO_ENGINE.block && anchor.closest && anchor.closest(ZOO_ENGINE.block));
           blocks.set(block, {rank: rank, key: key, ai: ai});
         }
-      } catch (error) { /* one odd result must not stop the rest */ }
+      } catch (error) { zooReportOnce('explored result', error); /* one odd result must not stop the rest */ }
     }
     var painted = 0;
     blocks.forEach(function(winner, block) {
@@ -161,7 +161,7 @@
         block.title = entry.label;
         block.dataset.zooExplored = '1';
         painted++;
-      } catch (error) { /* one odd result must not stop the rest */ }
+      } catch (error) { zooReportOnce('explored result', error); /* one odd result must not stop the rest */ }
     });
     return painted;
   }
@@ -301,7 +301,7 @@
     var decorateAll = function() {
       var anchors = doc.querySelectorAll(ZOO_ENGINE.scope);
       for (var i = 0; i < anchors.length; i++) {
-        try { if (zooAnchorKeys(anchors[i]).length) tools.decorate(anchors[i]); } catch (error) { /* one odd result must not stop the rest */ }
+        try { if (zooAnchorKeys(anchors[i]).length) tools.decorate(anchors[i]); } catch (error) { zooReportOnce('explored result', error); /* one odd result must not stop the rest */ }
       }
     };
     var attempt = function(n) {

@@ -1,4 +1,4 @@
-@import url("//fonts.googleapis.com/css?family=Fira+Sans:300,300i,800");
+@import url("https://fonts.googleapis.com/css?family=Fira+Sans:300,300i,800");
 body,
 html {
   background: #f2ece1;
@@ -16,8 +16,8 @@ html {
 }
 h1.main-header {
   font-weight: 800;
-  background: #bfb5af;
-  color: #f2ece1;
+  background: #26686c;
+  color: #fff;
   padding: 10px;
   margin: 10px;
   display: inline-block;
@@ -38,29 +38,60 @@ p.subtitle .emph {
 }
 a {
   text-decoration: none;
-  color: #0685aa;
+  color: #05698a;
   font-weight: 800;
   transition: color 0.3s ease;
 }
 a:hover {
   transition: none;
-  color: #b6638f;
+  color: #8a3c66;
 }
-#chrome-store-badge {
-  padding: 10px;
+#get-started {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px auto;
+}
+#get-started .cta-card {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  text-align: left;
   border-radius: 10px 10px 10px 10px;
-  width: 226px;
-  height: 78px;
-  margin: 30px auto;
-  background: #0685aa;
-  transition: none;
-}
-#chrome-store-badge:hover {
+  border: 2px solid #26686c;
+  background: #fff;
+  color: #26686c;
   transition: background 0.3s ease;
-  background: #b6638f;
+}
+#get-started .cta-card:hover,
+#get-started .cta-card:focus-visible {
+  background: #ece2d0;
+  color: #26686c;
+}
+#get-started .cta-card.primary {
+  background: #26686c;
+  color: #fff;
+}
+#get-started .cta-card.primary:hover,
+#get-started .cta-card.primary:focus-visible {
+  background: #8a3c66;
+  border-color: #8a3c66;
+  color: #fff;
+}
+#get-started .cta-title {
+  font-size: 16px;
+  font-weight: 800;
+}
+#get-started .cta-text {
+  font-size: 13px;
+  font-weight: 300;
+  line-height: 1.4;
 }
 #container {
-  width: 500px;
+  width: calc(100% - 32px);
+  max-width: 500px;
   margin: 40px auto 20px;
   text-align: center;
   height: 100%;
@@ -88,7 +119,7 @@ a:hover {
   background-position: right;
 }
 #container #instructions .key {
-  background: #bbb;
+  background: #4a4440;
   color: #fff;
   font-size: 9pt;
   font-weight: bold;
@@ -97,13 +128,47 @@ a:hover {
   border-radius: 2px 2px 2px 2px;
 }
 #container #textfield {
-  width: 500px;
+  width: 100%;
   margin: 0 auto;
   max-height: calc(100% - 150px);
   overflow-y: scroll;
   -webkit-user-select: auto;
   user-select: all;
   opacity: 0;
+}
+#container #dictionary-status {
+  display: inline-block;
+  margin: 8px auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4a4440;
+  background: #ece2d0;
+}
+#container #dictionary-status[data-state="ready-stale"] {
+  color: #7a5400;
+  background: #fff4d6;
+}
+#container #dictionary-status[data-state="unavailable"] {
+  color: #b3261e;
+  background: #fdecea;
+}
+#container #dictionary-retry {
+  margin: 0 0 8px;
+  min-height: 32px;
+  padding: 4px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  background: #26686c;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#container #dictionary-retry:hover {
+  background: #8a3c66;
 }
 #container #textcredit,
 #container #textfield,
@@ -145,31 +210,38 @@ a:hover {
 }
 nav {
   position: fixed;
-  background: #b6638f;
+  background: #8a3c66;
   width: 100%;
   top: 0;
   padding: 10px;
   left: 0;
-  height: 40px;
+  height: auto;
+  min-height: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  row-gap: 4px;
   z-index: 500000000;
   text-align: center;
 }
 nav a {
   font-family: "Fira Sans", sans-serif;
-  color: #e3c4d5;
+  color: #f2ece1;
   font-weight: 800;
   margin: 0 5px;
   padding: 2px 5px;
   border-radius: 5px 5px 5px 5px;
 }
 nav a:hover {
-  color: #9b2966;
+  color: #fff;
   padding: 2px 5px;
+  text-decoration: underline;
 }
 nav a.active,
 nav a:active {
-  color: #9b2966;
-  background: #e3c4d5;
+  color: #8a3c66;
+  background: #f2ece1;
 }
 footer {
   width: 100%;
@@ -194,4 +266,59 @@ footer > div:hover {
 footer p {
   font-size: 12px;
   margin: 0.3em;
+}
+@media (max-width: 700px) {
+  body,
+  html {
+    height: auto;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  body > * {
+    flex-shrink: 0;
+  }
+  nav {
+    position: sticky;
+    padding: 6px 8px;
+  }
+  #container {
+    margin-top: 16px;
+  }
+  footer {
+    position: static;
+    order: 10;
+    margin-top: auto;
+  }
+  footer > div {
+    width: auto;
+    height: auto;
+    margin: 24px 8px 0;
+    padding: 4px 8px;
+  }
+  footer > div:hover {
+    height: auto;
+  }
+}
+@media (hover: none) {
+  #container #instructions .pin-hint {
+    display: none;
+  }
+}
+:focus-visible {
+  outline: 2px solid #05698a;
+  outline-offset: 2px;
+}
+nav a:focus-visible {
+  outline-color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

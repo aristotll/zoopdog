@@ -1,0 +1,170 @@
+'use strict';
+
+// A small author-style cascade for jsdom documents, for the visual tests (contrast pairs, `[hidden]`).
+// jsdom's getComputedStyle applies matching rules in source order and ignores specificity, so it
+// cannot answer "which rule wins"; this does: !important first, then specificity, then order.
+// Only screen rules with no media condition are read (the light, desktop cascade); `@media` blocks
+// are skipped unless the caller passes `media: (conditionText) => boolean`.
+
+const fs = require('node:fs');
+const path = require('node:path');
+const {JSDOM} = require('jsdom');
+
+const NAMED = {white: '#ffffff', black: '#000000', red: '#ff0000'};
+
+/** @param {string} list a selector list; commas inside parentheses do not split it */
+function splitSelectors(list) {
+  const parts = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of list) {
+    if (ch === '(') depth += 1;
+    if (ch === ')') depth -= 1;
+    if (ch === ',' && depth === 0) { parts.push(current.trim()); current = ''; } else current += ch;
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+/** Specificity [ids, classes/attributes/pseudo-classes, types] of one complex selector. */
+function specificity(selector) {
+  let s = selector.replace(/::?(?:before|after|placeholder|selection|first-line|first-letter)\b/g, ' ');
+  const counts = [0, 0, 0];
+  // :not()/:is()/:has() count their most specific argument; :where() counts nothing.
+  s = s.replace(/:where\([^()]*\)/g, ' ');
+  s = s.replace(/:(?:not|is|has)\(([^()]*)\)/g, (_match, inner) => {
+    const best = splitSelectors(inner).map(specificity).sort((a, b) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2])[0] || [0, 0, 0];
+    counts[0] += best[0]; counts[1] += best[1]; counts[2] += best[2];
+    return ' ';
+  });
+  s = s.replace(/\[[^\]]*\]/g, () => { counts[1] += 1; return ' '; });
+  s = s.replace(/#[\w-]+/g, () => { counts[0] += 1; return ' '; });
+  s = s.replace(/\.[\w-]+/g, () => { counts[1] += 1; return ' '; });
+  s = s.replace(/:[\w-]+(?:\([^)]*\))?/g, () => { counts[1] += 1; return ' '; });
+  for (const token of s.split(/[\s>+~]+/)) if (/^[a-z][\w-]*$/i.test(token)) counts[2] += 1;
+  return counts;
+}
+
+function compare(a, b) {
+  return (a.important - b.important) || (a.spec[0] - b.spec[0]) || (a.spec[1] - b.spec[1]) ||
+    (a.spec[2] - b.spec[2]) || (a.order - b.order);
+}
+
+/** @param {Window} window @param {{media?: (text: string) => boolean}} [options] */
+function styleRules(window, options = {}) {
+  const rules = [];
+  const visit = (list) => {
+    for (const rule of Array.from(list)) {
+      if (rule.style && rule.selectorText) rules.push(rule);
+      else if (rule.media && rule.cssRules && options.media && options.media(rule.media.mediaText)) visit(rule.cssRules);
+    }
+  };
+  for (const sheet of Array.from(window.document.styleSheets)) visit(sheet.cssRules);
+  return rules;
+}
+
+/**
+ * The winning author value of `property` on `element` (no inheritance), or null when no author
+ * rule sets it. `background-color` also reads the colour in a `background` shorthand.
+ */
+function cascaded(window, element, property, options = {}) {
+  let best = null;
+  let order = 0;
+  const consider = (style, spec) => {
+    order += 1;
+    for (const name of property === 'background-color' ? ['background', 'background-color'] : [property]) {
+      const value = style.getPropertyValue(name);
+      if (!value) continue;
+      const candidate = {value: value.trim(), important: style.getPropertyPriority(name) === 'important' ? 1 : 0, spec, order};
+      if (!best || compare(candidate, best) >= 0) best = candidate;
+    }
+  };
+  for (const rule of styleRules(window, options)) {
+    for (const selector of splitSelectors(rule.selectorText)) {
+      const plain = selector.replace(/::?(?:before|after)\b/g, '');
+      let matches = false;
+      try { matches = element.matches(plain); } catch { matches = false; }
+      if (matches) consider(rule.style, specificity(selector));
+    }
+  }
+  if (element.style && element.style.length) consider(element.style, [1000, 0, 0]);
+  return best ? best.value : null;
+}
+
+/** @param {string} value a CSS colour or a background shorthand; null when it names no opaque colour */
+function parseColor(value) {
+  if (!value) return null;
+  const hex = value.match(/#([0-9a-f]{6}|[0-9a-f]{3})\b/i);
+  if (hex) {
+    let h = hex[1];
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  }
+  const rgb = value.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/i);
+  if (rgb) return rgb[4] !== undefined && Number(rgb[4]) < 1 ? null : [1, 2, 3].map((i) => Number(rgb[i]));
+  for (const [name, hexValue] of Object.entries(NAMED)) if (new RegExp(`\\b${name}\\b`, 'i').test(value)) return parseColor(hexValue);
+  return null;
+}
+
+/** Text colour: the nearest author `color` up the tree (inherited), black by default. */
+function textColor(window, element, options) {
+  for (let node = element; node && node.nodeType === 1; node = node.parentElement) {
+    const color = parseColor(cascaded(window, node, 'color', options) || '');
+    if (color) return color;
+  }
+  return [0, 0, 0];
+}
+
+/** Background: the nearest opaque author background up the tree, white by default. */
+function backgroundColor(window, element, options) {
+  for (let node = element; node && node.nodeType === 1; node = node.parentElement) {
+    const color = parseColor(cascaded(window, node, 'background-color', options) || '');
+    if (color) return color;
+  }
+  return [255, 255, 255];
+}
+
+function luminance(rgb) {
+  const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** The WCAG ratio between an element's text colour and the background it sits on. */
+function elementContrast(window, element, options) {
+  return contrastRatio(textColor(window, element, options), backgroundColor(window, element, options));
+}
+
+/**
+ * A jsdom document of `html` with the given CSS files (paths from the repository root) inlined as
+ * <style> elements, in order. No script runs and nothing is fetched.
+ */
+function documentWithCss(html, cssFiles, root = path.join(__dirname, '..', '..')) {
+  const styles = cssFiles.map((file) => `<style>${fs.readFileSync(path.join(root, file), 'utf8')}</style>`).join('');
+  const dom = new JSDOM(`<!doctype html><html><head>${styles}</head><body>${html}</body></html>`);
+  return dom.window;
+}
+
+/** A built page (its generated .html) with the stylesheets it links, read from disk, inlined. */
+function builtPage(page, root = path.join(__dirname, '..', '..')) {
+  const html = fs.readFileSync(path.join(root, page), 'utf8');
+  const dom = new JSDOM(html);
+  const document = dom.window.document;
+  for (const link of Array.from(document.querySelectorAll('link[rel="stylesheet"]'))) {
+    const href = link.getAttribute('href') || '';
+    const file = path.join(root, path.dirname(page), href);
+    const style = document.createElement('style');
+    style.textContent = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/@import url\([^)]*\);?/g, '') : '';
+    link.replaceWith(style);
+  }
+  return dom.window;
+}
+
+module.exports = {
+  splitSelectors, specificity, cascaded, parseColor, textColor, backgroundColor,
+  contrastRatio, elementContrast, documentWithCss, builtPage
+};

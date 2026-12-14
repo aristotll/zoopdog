@@ -25,6 +25,7 @@ const entryDiff = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscr
 const modalGuard = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-modal-guard.js'), 'utf8');
 const exploredTools = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-explored-tools.js'), 'utf8');
 const aiSearch = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-ai-search.js'), 'utf8');
+const reportOnce = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'popup-report.js'), 'utf8');
 
 function element() {
   const listeners = {};
@@ -81,7 +82,7 @@ function createHarness(request) {
     GM_xmlhttpRequest: request,
     escapeHtml(value) { return String(value); }
   });
-  vm.runInContext(transport + '\n' + selectionTools + '\n' + modalGeometry + '\n' + entryDiff + '\n' + modalGuard + '\n' + exploredTools + '\n' + aiSearch + '\n' + runtime, context, {filename: runtimePath});
+  vm.runInContext(reportOnce + '\n' + transport + '\n' + selectionTools + '\n' + modalGeometry + '\n' + entryDiff + '\n' + modalGuard + '\n' + exploredTools + '\n' + aiSearch + '\n' + runtime, context, {filename: runtimePath});
   return {context, elements, add(id) { const node = element(); elements.set(id, node); return node; }};
 }
 
@@ -218,6 +219,72 @@ test('an older candidate response cannot overwrite a newer term', async () => {
     status: 200,
     responseText: request.url.includes('/v1/nom/form') ? nomForm([]) : '{"candidates":[]}'
   }));
+});
+
+// The Nôm modal's server answers, by URL: the form, the notes draft, everything else (Refresh all) left pending.
+function nomModalHarness() {
+  const requests = [];
+  const harness = createHarness((options) => requests.push(options));
+  const ids = harness.context.ZOO_MODAL_IDS.nom;
+  Object.keys(ids).forEach((key) => harness.add(ids[key]));
+  harness.context.zooWireNomForm();
+  const pick = (vi, test) => requests.filter((request) => !request.answered && test(new URL(request.url)) &&
+    new URL(request.url).searchParams.get(new URL(request.url).pathname === '/v1/nom/form' ? 'vi' : 'text') === vi);
+  const answer = (list, respond) => list.forEach((request) => { request.answered = true; respond(request); });
+  return {
+    harness, ids, requests,
+    form: (vi, candidates) => answer(pick(vi, (url) => url.pathname === '/v1/nom/form'),
+      (request) => request.onload({status: 200, responseText: nomForm(candidates)})),
+    formFails: (vi) => answer(pick(vi, (url) => url.pathname === '/v1/nom/form'), (request) => request.onerror()),
+    notes: (vi, text) => answer(pick(vi, (url) => url.searchParams.get('kind') === 'nom-notes' && !url.searchParams.get('refresh')),
+      (request) => request.onload({status: 200, responseText: JSON.stringify({candidates: [text]})}))
+  };
+}
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('Nôm modal opened for A, then B before A answers: a term typed in A does not refresh over B, and B gets its notes', async () => {
+  const {mock} = test;
+  mock.timers.enable({apis: ['setTimeout']});
+  try {
+    const {harness, ids, form, notes} = nomModalHarness();
+    const vi = harness.elements.get(ids.vi);
+    harness.context.zooOpenNomModal('cũ');
+    vi.value = 'cũ kỹ';
+    vi.dispatch('input'); // a refresh for "cũ kỹ" is now waiting on its 400 ms debounce
+    harness.context.zooOpenNomModal('mới');
+    mock.timers.tick(400);
+    form('cũ', ['舊']); notes('cũ', 'old');
+    form('cũ kỹ', ['舊舊']); notes('cũ kỹ', 'very old');
+    form('mới', ['新']); notes('mới', 'new');
+    await settle();
+    assert.equal(vi.value, 'mới');
+    assert.equal(harness.elements.get(ids.nom).value, '新');
+    assert.equal(harness.elements.get(ids.explain).value, 'new');
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('Nôm modal: the Chữ Nôm refresh keeps the notes draft coming, and its failure for an old term stays silent', async () => {
+  const {harness, ids, requests, form, formFails, notes} = nomModalHarness();
+  harness.context.zooOpenNomModal('mới');
+  form('mới', ['新']);
+  await settle();
+  harness.elements.get(ids.nomRefresh).dispatch('click'); // ↻ before the notes draft has answered
+  notes('mới', 'new');
+  form('mới', ['新', '𣎏']);
+  await settle();
+  assert.equal(harness.elements.get(ids.explain).value, 'new', 'the notes draft still fills in');
+
+  harness.elements.get(ids.nomRefresh).dispatch('click'); // ↻ for "mới", then the modal moves on to "khác"
+  harness.context.zooOpenNomModal('khác');
+  formFails('mới');
+  await settle();
+  assert.equal(harness.elements.get(ids.status).hidden, true, 'no error from the old term in the new one');
+  form('khác', ['恪']); notes('khác', 'other');
+  await settle();
+  assert.equal(harness.elements.get(ids.nom).value, '恪');
+  assert.ok(requests.length > 0);
 });
 
 test('empty candidates stay empty while failures show recovery guidance and re-enable Notes', async () => {
@@ -694,6 +761,303 @@ test('local transport can run with an injected request adapter and preserves err
   await assert.rejects(pending, error => error.status === 409 && error.payload.confirm);
 });
 
+function loadTransport(extra = {}) {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'scripts/userscript/local-transport.js'), 'utf8');
+  const context = vm.createContext({Promise, Error, JSON, Object, Math, encodeURIComponent, setTimeout, clearTimeout, ...extra});
+  vm.runInContext(code, context);
+  return context;
+}
+
+test('local transport rejects a 2xx answer that is not JSON as a bad response', async () => {
+  let details;
+  const request = loadTransport().createZooLocalTransport({baseUrl: 'http://127.0.0.1:8770',
+    getTimeout: () => 100, send: options => {details = options;}});
+  const pending = request('GET', '/v1/zoopdog/lookup', {context: 'chó'});
+  details.onload({status: 200, responseText: '<html>proxy login</html>'});
+  await assert.rejects(pending, error => error.message === 'bad response (200)' && error.status === 200);
+});
+
+test('local transport reports the status of an error answer whose JSON body is null, not a timeout', async () => {
+  let details;
+  const request = loadTransport().createZooLocalTransport({baseUrl: 'http://127.0.0.1:8770',
+    getTimeout: () => 60_000, send: options => {details = options;}});
+  const pending = request('GET', '/v1/test');
+  details.onload({status: 503, responseText: 'null'});
+  const outcome = await Promise.race([pending.then(() => 'resolved', error => error),
+    new Promise(resolve => setTimeout(() => resolve('still pending'), 50))]);
+  assert.ok(outcome instanceof Error, String(outcome));
+  assert.equal(outcome.message, 'request failed (503)');
+  assert.equal(outcome.status, 503);
+});
+
+test('local transport refuses a path that does not start with a slash and sends nothing', async () => {
+  const sent = [];
+  const request = loadTransport().createZooLocalTransport({baseUrl: 'http://127.0.0.1:8770',
+    getTimeout: () => 100, send: options => sent.push(options)});
+  for (const bad of ['evil.example/v1', '@evil.example/', '', undefined]) {
+    await assert.rejects(request('GET', bad, {x: 1}), /invalid request path/);
+  }
+  assert.equal(sent.length, 0);
+  request('GET', '/v1/suggest/channel', {on: 1});
+  assert.equal(sent.length, 1);
+  sent[0].onload({status: 200, responseText: '{}'});
+});
+
+// The circuit breaker: a fake `send` holds each request's callbacks, a fake clock drives the cooldown.
+function breakerTransport(extra = {}) {
+  const sent = [];
+  const clock = {t: 1_000_000};
+  const changes = [];
+  const request = loadTransport(extra.context).createZooLocalTransport({baseUrl: 'http://127.0.0.1:8770',
+    getTimeout: () => 8000, send: options => sent.push(options), now: () => clock.t,
+    onHealthChange: (health) => changes.push(health), ...extra.options});
+  const settled = (promise) => promise.then(() => 'ok', (error) => error.message);
+  return {request, sent, clock, changes, settled};
+}
+
+test('local transport fails fast for 30 s after 3 connection failures, then lets one probe through', async () => {
+  const {request, sent, clock, changes, settled} = breakerTransport();
+  for (let i = 0; i < 3; i++) {
+    const pending = settled(request('GET', '/v1/zoopdog/lookup', {context: 'chó'}));
+    sent.at(-1).onerror();
+    assert.equal(await pending, 'request failed');
+    assert.equal(request.health(), i < 2 ? 'slow' : 'down');
+  }
+  assert.deepEqual(changes, ['slow', 'down']);
+  const fast = await settled(request('GET', '/v1/zoopdog/lookup', {context: 'mèo'}));
+  assert.match(fast, /reader server unreachable \(3 failed requests\); next try in 30 s/);
+  assert.equal(sent.length, 3, 'nothing is sent while the breaker is open');
+  clock.t += 29_000;
+  assert.match(await settled(request('GET', '/v1/zoopdog/lookup')), /next try in 1 s/);
+  assert.equal(sent.length, 3);
+
+  clock.t += 1_000;
+  const probe = settled(request('GET', '/v1/zoopdog/lookup'));
+  assert.equal(sent.length, 4, 'the cooldown is over: one probe goes');
+  assert.match(await settled(request('GET', '/v1/zoopdog/lookup')), /unreachable/, 'only one probe at a time');
+  assert.equal(sent.length, 4);
+  sent[3].onload({status: 200, responseText: '{"results":[]}'});
+  assert.equal(await probe, 'ok');
+  assert.equal(request.health(), 'ok');
+  assert.deepEqual(changes, ['slow', 'down', 'ok']);
+  const after = settled(request('GET', '/v1/zoopdog/lookup'));
+  assert.equal(sent.length, 5, 'closed again: requests go through');
+  sent[4].onload({status: 200, responseText: '{}'});
+  assert.equal(await after, 'ok');
+  assert.equal(request.stats().skipped, 3);
+});
+
+test('local transport: a failed probe reopens the breaker; timeouts count; any server answer resets the count', async () => {
+  const {mock} = test;
+  mock.timers.enable({apis: ['setTimeout']});
+  try {
+    const {request, sent, clock, settled} = breakerTransport({context: {setTimeout, clearTimeout}});
+    // two failures, then an HTTP error (the server answered), then two failures: never three in a row
+    for (const outcome of ['error', 'timeout', 'http', 'error', 'watchdog']) {
+      const pending = settled(request('GET', '/v1/test'));
+      const details = sent.at(-1);
+      if (outcome === 'error') details.onerror();
+      else if (outcome === 'timeout') details.ontimeout();
+      else if (outcome === 'http') details.onload({status: 500, responseText: '{"error":"boom"}'});
+      else mock.timers.tick(8025); // the manager never calls back: the watchdog fires
+      await pending;
+    }
+    assert.equal(request.health(), 'slow');
+    assert.equal(request.stats().consecutiveFailures, 2);
+    const third = settled(request('GET', '/v1/test'));
+    sent.at(-1).ontimeout();
+    assert.equal(await third, 'request timed out');
+    assert.equal(request.health(), 'down');
+
+    clock.t += 30_000;
+    const probe = settled(request('GET', '/v1/test'));
+    sent.at(-1).onerror();
+    assert.equal(await probe, 'request failed');
+    assert.equal(request.health(), 'down');
+    assert.match(await settled(request('GET', '/v1/test')), /next try in 30 s/, 'a failed probe waits a full cooldown again');
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('local transport: a long-timeout channel request failing does not open the breaker; a slow answer reads as slow', async () => {
+  const {request, sent, clock, settled} = breakerTransport();
+  for (let i = 0; i < 4; i++) {
+    const pending = settled(request('GET', '/v1/suggest', {engine: '1'}, undefined, 75_000));
+    sent.at(-1).onerror();
+    await pending;
+  }
+  assert.equal(request.health(), 'ok');
+  const slow = settled(request('GET', '/v1/zoopdog/lookup'));
+  clock.t += 4_000;
+  sent.at(-1).onload({status: 200, responseText: '{}'});
+  await slow;
+  assert.equal(request.health(), 'slow');
+  const quick = settled(request('GET', '/v1/zoopdog/lookup'));
+  sent.at(-1).onload({status: 200, responseText: '{}'});
+  await quick;
+  assert.equal(request.health(), 'ok');
+});
+
+test('local transport keeps the last 20 request timings, with paths but not the words looked up', async () => {
+  const {request, sent, clock, settled} = breakerTransport();
+  for (let i = 0; i < 25; i++) {
+    const pending = settled(request('GET', '/v1/zoopdog/lookup', {context: 'tình cảm ' + i}));
+    clock.t += i;
+    if (i === 24) sent.at(-1).onload({status: 404, responseText: '{"error":"none"}'});
+    else sent.at(-1).onload({status: 200, responseText: '{}'});
+    await pending;
+  }
+  const {recent, health} = JSON.parse(JSON.stringify(request.stats()));
+  assert.equal(health, 'ok');
+  assert.equal(recent.length, 20);
+  assert.deepEqual(recent.map((record) => record.ms), Array.from({length: 20}, (_, i) => i + 5));
+  assert.deepEqual(recent.at(-1), {method: 'GET', path: '/v1/zoopdog/lookup', ms: 24, outcome: 'http 404', at: recent.at(-1).at});
+  assert.doesNotMatch(JSON.stringify(recent), /tình|context/);
+  request.stats().recent.length = 0;
+  assert.equal(request.stats().recent.length, 20, 'stats() hands out a copy');
+});
+
+test('-local: the selection bar and a toast show when the reader server is down, and when it is back', async () => {
+  let fail = true;
+  const harness = createHarness((options) => (fail ? options.onerror() : options.onload({status: 200, responseText: '{}'})));
+  const toast = harness.add('zoopdog-toast');
+  let built = 0;
+  harness.context.zooBuildModals = () => { built += 1; };
+  harness.context.document.body = {};
+  let clock = 5_000_000;
+  harness.context.Date = {now: () => clock};
+  const {context} = harness;
+  assert.equal(context.zooLocalHealthHtml(context.zooHttpRequest.stats()), '');
+  for (let i = 0; i < 3; i++) await context.zooGetJSON('/v1/zoopdog/lookup').catch(() => {});
+  assert.equal(toast.textContent, 'Reader server unreachable: requests paused for 30 s');
+  assert.equal(built, 1);
+  assert.match(context.zooLocalHealthHtml(context.zooHttpRequest.stats()), /zd-local-health-down" title="Reader server unreachable; next try in 30 s">server down</);
+  await assert.rejects(context.zooGetJSON('/v1/zoopdog/lookup'), /unreachable/);
+  clock += 30_000;
+  fail = false;
+  toast.textContent = '';
+  await context.zooGetJSON('/v1/zoopdog/lookup');
+  assert.equal(toast.textContent, 'Reader server reachable again');
+  assert.equal(context.zooLocalHealthHtml(context.zooHttpRequest.stats()), '');
+  fail = true;
+  toast.textContent = '';
+  await context.zooGetJSON('/v1/zoopdog/lookup').catch(() => {});
+  assert.equal(toast.textContent, '', 'one failure only makes it slow: no toast');
+  assert.match(context.zooLocalHealthHtml(context.zooHttpRequest.stats()), />server slow</);
+});
+
+test('-local: __zoopdogLocalStats in the console reads the transport\'s state and last requests', async () => {
+  const harness = createHarness((options) => options.onload({status: 200, responseText: '{}'}));
+  const {context} = harness;
+  context.window = {};
+  context.zooStartAiSearchHandoff = () => {};
+  context.zooInstallMetaSoSourceBridge = () => {};
+  context.zooStartExploredHighlight = () => {};
+  context.zooProbeLocalMode();
+  await context.zooGetJSON('/v1/zoopdog/lookup', {context: 'bạn'});
+  const stats = JSON.parse(JSON.stringify(context.window.__zoopdogLocalStats));
+  assert.equal(stats.health, 'ok');
+  assert.equal(stats.recent.length, 1);
+  assert.equal(stats.recent[0].path, '/v1/zoopdog/lookup');
+  assert.equal(stats.recent[0].outcome, 'ok');
+});
+
+function captureConsole(context) {
+  const logged = [];
+  context.console = {error: (...args) => logged.push(args.map(String).join(' ')), log() {}, warn() {}};
+  return logged;
+}
+
+test('zooReportOnce logs the first error of each tag with a [Zoopdog] prefix and counts the rest', () => {
+  const {context} = createHarness(() => {});
+  const logged = captureConsole(context);
+  assert.equal(context.zooReportOnce('selection bar', new Error('one')), 1);
+  assert.equal(context.zooReportOnce('selection bar', new Error('two')), 2);
+  assert.equal(context.zooReportOnce('explored cache write', new Error('quota')), 1);
+  assert.deepEqual(logged, ['[Zoopdog] selection bar: Error: one', '[Zoopdog] explored cache write: Error: quota']);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.zooReportedErrors)), {'selection bar': 2, 'explored cache write': 1});
+});
+
+test('a selection change that throws hides the bar and is reported once, not swallowed', () => {
+  const {context} = createHarness(() => {});
+  const logged = captureConsole(context);
+  context.ZOO_LOCAL_AVAILABLE = true;
+  let hidden = 0;
+  context.zooHideSelectionBar = () => { hidden += 1; };
+  context.window = {getSelection() { throw new Error('page replaced the node'); }};
+  context.zooHandleSelectionChange();
+  context.zooHandleSelectionChange();
+  assert.equal(hidden, 2);
+  assert.deepEqual(logged, ['[Zoopdog] selection bar: Error: page replaced the node']);
+});
+
+test('a failed explored-cache write is reported once and counted, and painting goes on', async () => {
+  const harness = createHarness(() => {});
+  const logged = captureConsole(harness.context);
+  harness.context.GM_getValue = () => '';
+  harness.context.GM_setValue = () => { throw new Error('QuotaExceededError'); };
+  harness.context.zooExploredCacheWrite({version: 'v1', matches: {'a.vn': {color: '#fff', label: 'y'}}});
+  harness.context.zooExploredCacheWrite({version: 'v2', matches: {}});
+  assert.deepEqual(logged, ['[Zoopdog] explored cache write: Error: QuotaExceededError']);
+  assert.equal(harness.context.zooReportedErrors['explored cache write'], 2);
+});
+
+test('the explored-site cache keeps the newest 1000 matches; an answer makes its key newest', () => {
+  const harness = createHarness(() => {});
+  const stored = {};
+  harness.context.GM_getValue = (key, fallback) => (key in stored ? stored[key] : fallback);
+  harness.context.GM_setValue = (key, value) => { stored[key] = value; };
+  const limit = harness.context.ZOO_EXPLORED_CACHE_MAX_KEYS;
+  assert.equal(limit, 1000);
+  const state = {version: 'v1', matches: {}, asked: {}};
+  for (let i = 0; i < limit; i++) { state.matches['site' + i + '.vn'] = {color: '#c8f7c5', label: 'y'}; state.asked['site' + i + '.vn'] = true; }
+  harness.context.zooExploredTakeMatches(state, {'site0.vn': {color: '#fff', label: 'again'}, 'new1.vn': {color: '#fff', label: 'n'}, 'new2.vn': {color: '#fff', label: 'n'}});
+  harness.context.zooExploredCacheWrite(state);
+  const written = Object.keys(JSON.parse(stored.zooExploredMatches).matches);
+  assert.equal(written.length, limit);
+  assert.deepEqual(written.slice(0, 2), ['site3.vn', 'site4.vn'], 'the two oldest not answered again went');
+  assert.deepEqual(written.slice(-3), ['site0.vn', 'new1.vn', 'new2.vn']);
+  assert.equal('site1.vn' in state.asked, false, 'a dropped key is asked again when a page shows it');
+  assert.equal(state.asked['site3.vn'], true);
+});
+
+// A real DOM (jsdom) for the modal's document-level listeners, which the fake harness does not dispatch.
+function modalDom(confirmAnswer) {
+  const {JSDOM} = require('jsdom');
+  const dom = new JSDOM(`<body><div id="m" class="zd-modal-backdrop"><form class="zd-modal"><input id="f">
+    <button type="button" data-zd-modal-cancel>Cancel</button></form></div></body>`, {runScripts: 'outside-only'});
+  const confirms = [];
+  dom.window.confirm = (message) => { confirms.push(message); return confirmAnswer; };
+  dom.window.eval('var ZOO_LOCAL_AVAILABLE = true; function zdCaretFromPoint() { return null; } function escapeHtml(v) { return String(v); }\n' +
+    [selectionTools, modalGeometry, entryDiff].join('\n') + '\n' +
+    fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-modal.js'), 'utf8'));
+  dom.window.zooBindModalDismiss();
+  const {document} = dom.window;
+  const escape = () => document.getElementById('f').dispatchEvent(new dom.window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  const type = () => document.getElementById('f').dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+  return {backdrop: document.getElementById('m'), confirms, escape, type};
+}
+
+test('Escape closes a modal nobody typed in, but asks first when it holds unsaved edits', () => {
+  const clean = modalDom(false);
+  clean.escape();
+  assert.equal(clean.backdrop.hidden, true);
+  assert.equal(clean.confirms.length, 0);
+
+  const kept = modalDom(false);
+  kept.type();
+  kept.escape();
+  assert.equal(kept.backdrop.hidden, false, 'the edits stay when the reader says no');
+  assert.equal(kept.confirms.length, 1);
+
+  const discarded = modalDom(true);
+  discarded.type();
+  discarded.escape();
+  assert.equal(discarded.backdrop.hidden, true);
+  assert.match(discarded.confirms[0], /unsaved/i);
+});
+
 test('order preview uses the same case-sensitive row as the confirmed save', async () => {
   const requests = [];
   const harness = createHarness(options => requests.push(options));
@@ -979,6 +1343,36 @@ test('the search button notes its term before the reader opens the AI search tab
   context.window = {location: {href: 'https://example.com/page'}, open() {}};
   await context.zooOpenGoogleSearch(' bánh mì ');
   assert.equal(JSON.parse(notedBeforeRequest).text, 'bánh mì');
+});
+
+test('the search button\'s 15 s timer frees only its own request, not a newer one for the same term', async () => {
+  const {mock} = test;
+  mock.timers.enable({apis: ['setTimeout']});
+  try {
+    const sent = [];
+    const {context} = createHarness((options) => sent.push(options));
+    context.window = {location: {href: 'https://example.com/page'}, open() {}};
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    const first = context.zooOpenGoogleSearch('ba');
+    sent[0].onload({status: 200, responseText: '{"opened":1}'});
+    await first;
+    mock.timers.tick(10_000);
+    const second = context.zooOpenGoogleSearch('ba');
+    assert.equal(sent.length, 2);
+    mock.timers.tick(5_000); // the first request's 15 s timer fires while the second is still in flight
+    await flush();
+    const third = context.zooOpenGoogleSearch('ba');
+    assert.equal(third, second, 'the third click joins the request in flight');
+    assert.equal(sent.length, 2, 'no duplicate request');
+    sent[1].onload({status: 200, responseText: '{"opened":1}'});
+    await second;
+    await flush();
+    context.zooOpenGoogleSearch('ba');
+    assert.equal(sent.length, 3, 'once settled, the next click asks again');
+    sent[2].onload({status: 200, responseText: '{"opened":1}'});
+  } finally {
+    mock.timers.reset();
+  }
 });
 
 function onEngine(context, hostname, pathname) {
@@ -1802,4 +2196,53 @@ test('explored result blocks prefer the title over auxiliary links, irrespective
   assert.equal(context.zooPaintExplored({querySelectorAll: () => [chipA, chipB]}, matches), 2);
   assert.equal(chipA.style.background, 'green');
   assert.equal(chipB.style.background, 'red');
+});
+
+// Regression: the -local popup showed a slow server answer after a scroll, resize or mouseout had
+// already cleared the hover, so the popup appeared over a page the reader had moved on from.
+test('local build: a server answer that arrives after the hover was cleared is not shown', async () => {
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const harness = createPopupHarness({
+    localMode: true,
+    serverLookup: true,
+    holdServerAnswers: true,
+    serverAnswer: () => ({key: 'bạn', wordCount: 1, results: [[['bạn'], [['friend', '']]]]})
+  });
+  harness.pointerMove(5, 5);
+  assert.equal(harness.requests.length, 1);
+  harness.resize(800, 600);                 // clears the hover while the server is still thinking
+  harness.answerServer();
+  await settle();
+  assert.notEqual(harness.lastHover, 'shown', 'the late answer is dropped');
+
+  harness.pointerMove(5, 5);                // the same word is asked again, not taken as shown
+  assert.equal(harness.requests.length, 2);
+  harness.answerServer();
+  await settle();
+  assert.equal(harness.lastHover, 'shown');
+});
+
+// Regression: a drag that started on an annotated word inside a link and was released outside the
+// window never saw its mouseup, so every later mouse move (button up) kept selecting text from the old
+// press point.
+test('a link drag released outside the window ends at the next move with the button up', () => {
+  const harness = createHarness(() => {});
+  const listeners = {};
+  harness.context.document.addEventListener = (type, listener) => {
+    (listeners[type] || (listeners[type] = [])).push(listener);
+  };
+  const selections = [];
+  harness.context.zooSelectionTools = {
+    annotationInLinkAt() { return {}; },
+    selectBetweenPoints(from, to) { selections.push([from.x, to.x]); }
+  };
+  harness.context.zooWireLinkDrag();
+  const fire = (type, event) => (listeners[type] || []).forEach((listener) => listener(event));
+  fire('mousedown', {button: 0, clientX: 10, clientY: 10, preventDefault() {}});
+  fire('mousemove', {buttons: 1, clientX: 40, clientY: 10});
+  assert.equal(selections.length, 1, 'a drag with the button held selects');
+  // ... the button is released outside the window: no mouseup arrives here.
+  fire('mousemove', {buttons: 0, clientX: 80, clientY: 10});
+  fire('mousemove', {buttons: 0, clientX: 120, clientY: 10});
+  assert.equal(selections.length, 1, 'moves with the button up select nothing more');
 });

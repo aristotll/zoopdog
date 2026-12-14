@@ -231,6 +231,7 @@ function initializePopupDictionary() {
       unavailable: `Dictionary unavailable. ${remedy}`
     }
     status.textContent = labels[readiness.state] || `Dictionary state: ${readiness.state}`
+    status.dataset.state = readiness.state
     retry.hidden = !['ready-stale', 'unavailable'].includes(readiness.state)
   }
   let resolveLookup

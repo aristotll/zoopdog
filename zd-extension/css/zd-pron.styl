@@ -1,5 +1,7 @@
 // out: zd-pron.css
 
+@import colors
+
 .zoopdog-word
   font-family "DejaVuSansMono-Regular", sans-serif
   position relative
@@ -23,8 +25,8 @@
   .phonemic-unit
     display inline
     vertical-align middle
-    background #BFB5AF
-    color #BFB5AF
+    background $chipgrey
+    color $chipgrey
     margin 0
     padding 0
     &:first-child
@@ -38,8 +40,8 @@
       padding-left 10px
       padding-right 10px
     &.short-vowel
-      background #5BB1B7
-      color #5BB1B7
+      background $chipteal
+      color $chipteal
     &.glide
       background #ECE2D0
       color #ECE2D0
@@ -50,8 +52,8 @@
     &.long-vowel, &.long-consonant
       padding-right 20px
     &.long-vowel
-      background #0685AA
-      color #0685AA
+      background $chipblue
+      color $chipblue
     &.long-consonant
       background #9B2966
       color #9B2966
@@ -78,13 +80,14 @@
 
 #legend
   font-family "Fira Sans", sans-serif
-  width 600px
+  width calc(100% - 24px)
+  max-width 600px
   margin 50px auto 20px
   h2
     text-align center
     margin 20px 5px 0
-    background #5BB1B7
-    color #96CDD1
+    background $tealtext
+    color white
     padding 10px
     border-radius 10px 10px 0 0
   dl
@@ -104,7 +107,7 @@
       font-size 14pt
       display inline-block
       vertical-align middle
-      background #BFB5AF
+      background $chipgrey
       color white
       margin 0 5px
       padding 0 5px
@@ -116,7 +119,7 @@
       &[audio]:hover
         transition none
         cursor pointer
-        background #0685AA
+        background $chipblue
       &:first-child
         margin-left 0px
     dt
@@ -128,7 +131,8 @@
       font-size 11pt
       margin-bottom 15px
       margin-right 20px
-      text-align justify
+      // Justified 11pt text leaves rivers of space on a phone.
+      text-align left
       line-height 1.5em
       .single-phoneme
         font-size 11pt

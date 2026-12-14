@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 
-const {blankLiterals, functionSpans, emptyCatchCount, topLevelHelperNames, unusedLibExports} = require('../scripts/quality-metrics');
+const {blankLiterals, functionSpans, emptyCatchCount, topLevelHelperNames, unusedLibExports, testFailureCount, testFastWithoutSibling} = require('../scripts/quality-metrics');
 
 test('braces and keywords inside comments, strings, templates and regexes are not code', () => {
   const code = blankLiterals([
@@ -77,6 +77,57 @@ test('an export named only in docs/ counts as unused; one a test or spec names d
     execFileSync('git', ['init', '-q'], {cwd: root});
     assert.deepEqual(unusedLibExports(root), ['scripts/lib/thing.js:noted']);
   } finally {
+    fs.rmSync(root, {recursive: true, force: true});
+  }
+});
+
+test('the failure count is the last TAP or spec summary line of a test run', () => {
+  assert.equal(testFailureCount('# pass 5\n# fail 0\n# pass 9\n# fail 2\n'), 2);
+  assert.equal(testFailureCount('\u2139 tests 4\n\u2139 fail 1\n'), 1);
+  assert.equal(testFailureCount('not ok 1 - fail 3 times\n'), null, 'only a summary line counts');
+});
+
+test('Z8 runs test-fast on the committed tree, with no BOOK_TRANSLATOR_DIR and two workers', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zd-quality-z8-'));
+  const previous = process.env.BOOK_TRANSLATOR_DIR;
+  try {
+    fs.mkdirSync(path.join(root, 'scripts'));
+    // A stand-in test-fast: one failure per thing that would make Z8 wrong.
+    fs.writeFileSync(path.join(root, 'scripts/test-fast.js'), [
+      "const fs = require('node:fs');",
+      'let fail = 0;',
+      'if (process.env.BOOK_TRANSLATOR_DIR) fail++;',
+      "if (fs.existsSync('uncommitted.txt')) fail++;",
+      "if (!process.argv.includes('--test-concurrency=2')) fail++;",
+      "console.log('# fail ' + fail);",
+      "console.log('test-fast: ran 1 test files');",
+      'process.exitCode = fail ? 1 : 0;'
+    ].join('\n'));
+    const git = (/** @type {string[]} */ ...args) => execFileSync('git', args, {cwd: root});
+    git('init', '-q');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'fixture');
+    fs.writeFileSync(path.join(root, 'uncommitted.txt'), 'not in HEAD\n');
+    process.env.BOOK_TRANSLATOR_DIR = root;
+    assert.deepEqual(testFastWithoutSibling(root), {
+      label: 'test-fast failures in a `git archive HEAD` copy without BOOK_TRANSLATOR_DIR', value: 0, ok: true,
+      summary: 'test-fast: ran 1 test files'
+    });
+
+    fs.writeFileSync(path.join(root, 'scripts/test-fast.js'), "console.log('# fail 3'); process.exitCode = 1;\n");
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-am', 'failing');
+    const failing = testFastWithoutSibling(root);
+    assert.equal(failing.value, 3);
+    assert.equal(failing.ok, false);
+
+    fs.writeFileSync(path.join(root, 'scripts/test-fast.js'), "throw new Error('crashed before any test');\n");
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-am', 'crashing');
+    const crashed = testFastWithoutSibling(root);
+    assert.equal(crashed.value, null);
+    assert.equal(crashed.ok, false, 'a run that crashed without a count is not a pass');
+  } finally {
+    if (previous === undefined) delete process.env.BOOK_TRANSLATOR_DIR;
+    else process.env.BOOK_TRANSLATOR_DIR = previous;
     fs.rmSync(root, {recursive: true, force: true});
   }
 });

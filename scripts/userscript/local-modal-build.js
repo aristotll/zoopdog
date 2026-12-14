@@ -12,39 +12,45 @@
   // The "blacklist" button next to an uncoloured Google link: the modal asks for the site (pre-filled with the link's
   // host, editable) and a reason (default "no search"), POSTs it, and tells the caller which answer to paint.
   var ZOO_BLACKLIST_DEFAULT_REASON = 'no search';
+  /** @type {((answer: ZooBlacklistAnswer) => void) | null} */
   var zooBlacklistDone = null;
 
+  // A field of a modal zooBuildModals made: it is in the page whenever this runs.
+  /** @param {string} id */
+  function zooModalField(id) { return /** @type {HTMLInputElement} */ (document.getElementById(id)); }
+
+  /** @param {string} host @param {(answer: ZooBlacklistAnswer) => void} [done] */
   function zooOpenBlacklistModal(host, done) {
     zooBuildModals();
     var ids = ZOO_MODAL_IDS.blacklist;
-    document.getElementById(ids.host).value = host || '';
-    document.getElementById(ids.reason).value = ZOO_BLACKLIST_DEFAULT_REASON;
+    zooModalField(ids.host).value = host || '';
+    zooModalField(ids.reason).value = ZOO_BLACKLIST_DEFAULT_REASON;
     zooSetModalStatus(ids.status, '');
     zooBlacklistDone = done || null;
     zooOpenModal(ids.backdrop);
-    var input = document.getElementById(ids.host);
+    var input = zooModalField(ids.host);
     if (input.focus) input.focus();
   }
 
   function zooWireBlacklistForm() {
     var ids = ZOO_MODAL_IDS.blacklist;
-    var formNode = document.getElementById(ids.form);
-    formNode.addEventListener('submit', zooUserSubmitOnly(formNode, zooGuard(function(event) {
+    var formNode = /** @type {HTMLFormElement} */ (document.getElementById(ids.form));
+    formNode.addEventListener('submit', zooUserSubmitOnly(formNode, zooGuard(function(/** @type {Event} */ event) {
       event.preventDefault();
-      var host = document.getElementById(ids.host).value.trim();
+      var host = zooModalField(ids.host).value.trim();
       if (!host) {
         zooSetModalStatus(ids.status, 'The site is required.', true);
         return undefined;
       }
-      var reason = document.getElementById(ids.reason).value.trim() || ZOO_BLACKLIST_DEFAULT_REASON;
+      var reason = zooModalField(ids.reason).value.trim() || ZOO_BLACKLIST_DEFAULT_REASON;
       zooSetModalStatus(ids.status, 'Saving...');
-      return zooPost('/v1/explored-sites/blacklist', {host: host, reason: reason}).then(function(data) {
+      return zooPost('/v1/explored-sites/blacklist', {host: host, reason: reason}).then(function(/** @type {ZooBlacklistAnswer} */ data) {
         zooCloseModal(ids.backdrop);
         zooShowToast('Blacklisted ' + data.domain + ': ' + data.reason);
         var done = zooBlacklistDone;
         zooBlacklistDone = null;
         if (done) done(data);
-      }, function(error) {
+      }, function(/** @type {Error & {payload?: {error?: string}}} */ error) {
         var payload = error.payload || {};
         zooSetModalStatus(ids.status, payload.error || error.message || 'Could not reach the reader server', true);
       });
@@ -56,7 +62,7 @@
     var nomIds = ZOO_MODAL_IDS.nom;
     return [
       '<div id="', nomIds.backdrop, '" class="zd-modal-backdrop" hidden>',
-      '<form id="', nomIds.form, '" class="zd-modal">',
+      '<form id="', nomIds.form, '" class="zd-modal" role="dialog" aria-labelledby="', nomIds.title, '">',
       '<h2 id="', nomIds.title, '">Add Ch\u1EEF N\u00F4m entry</h2>',
       '<p id="', nomIds.existingInfo, '" class="zd-modal-hint" hidden></p>',
       '<label>Vietnamese term',
@@ -68,7 +74,7 @@
       '<label>Ch\u1EEF N\u00F4m',
       '<span class="zd-field-row">',
       '<input id="', nomIds.nom, '" type="text" required list="', nomIds.suggestions, '">',
-      '<button type="button" id="', nomIds.nomRefresh, '" class="zd-field-button" title="Suggest in zoopdog dictionary order">\u21BB</button>',
+      '<button type="button" id="', nomIds.nomRefresh, '" class="zd-field-button" title="Suggest in zoopdog dictionary order" aria-label="Suggest Ch\u1EEF N\u00F4m">\u21BB</button>',
       '</span>',
       '<datalist id="', nomIds.suggestions, '"></datalist>',
       '</label>',
@@ -79,9 +85,9 @@
       '<label>Notes',
       '<span class="zd-field-row">',
       '<input id="', nomIds.explain, '" type="text">',
-      '<button type="button" id="', nomIds.notesRefresh, '" class="zd-field-button" title="Re-translate -- each click asks the next engine in turn">\u21BB</button>',
-      '<button type="button" id="', nomIds.notesClear, '" class="zd-field-button" title="Clear notes">\u2715</button>',
-      '<button type="button" id="', nomIds.notesStrip, '" class="zd-field-button" title="Remove punctuation from notes">!?</button>',
+      '<button type="button" id="', nomIds.notesRefresh, '" class="zd-field-button" title="Re-translate -- each click asks the next engine in turn" aria-label="Translate again">\u21BB</button>',
+      '<button type="button" id="', nomIds.notesClear, '" class="zd-field-button" title="Clear notes" aria-label="Clear notes">\u2715</button>',
+      '<button type="button" id="', nomIds.notesStrip, '" class="zd-field-button" title="Remove punctuation from notes" aria-label="Remove punctuation">!?</button>',
       '</span>',
       '</label>',
       '<button type="button" id="', nomIds.notesAll, '" class="zd-field-button zd-notes-all-button" title="Ask every engine at once, for reference">Refresh all</button>',
@@ -103,7 +109,7 @@
     var orderIds = ZOO_MODAL_IDS.order;
     return [
       '<div id="', orderIds.backdrop, '" class="zd-modal-backdrop" hidden>',
-      '<form id="', orderIds.form, '" class="zd-modal">',
+      '<form id="', orderIds.form, '" class="zd-modal" role="dialog" aria-labelledby="', orderIds.title, '">',
       '<h2 id="', orderIds.title, '">Set Ch\u1EEF N\u00F4m order</h2>',
       '<p class="zd-modal-hint">The rendering picked here leads the list, so it is the one shown as ruby.</p>',
       '<p id="', orderIds.existingInfo, '" class="zd-modal-hint" hidden></p>',
@@ -135,7 +141,7 @@
     var blIds = ZOO_MODAL_IDS.blacklist;
     return [
       '<div id="', blIds.backdrop, '" class="zd-modal-backdrop" hidden>',
-      '<form id="', blIds.form, '" class="zd-modal">',
+      '<form id="', blIds.form, '" class="zd-modal" role="dialog" aria-labelledby="', blIds.title, '">',
       '<h2 id="', blIds.title, '">Blacklist a site: no need to explore</h2>',
       '<p class="zd-modal-hint">Appended to book-translator\'s docs/explored_sites_blacklist.json; links to it are then shown in grey.</p>',
       '<label>Site (host or link; the registrable domain is stored)',
@@ -157,7 +163,7 @@
   function zooBuildModals() {
     if (document.getElementById(ZOO_MODAL_IDS.nom.backdrop)) return;
 
-    var toastHtml = '<div id="zoopdog-toast" class="zd-toast" hidden></div>';
+    var toastHtml = '<div id="zoopdog-toast" class="zd-toast" role="status" aria-live="polite" hidden></div>';
 
     var container = document.createElement('div');
     container.id = 'zoopdog-userscript-modals';

@@ -251,3 +251,50 @@ test('release uploads immutable staging bytes and refuses a changed or different
     }), /changed while preparing upload/);
   } finally { fs.rmSync(root, {recursive: true, force: true}); }
 });
+
+test('release pruning picks the userscripts-* releases beyond the newest N, never the latest or another tag', () => {
+  const {selectReleasesToPrune} = require('../scripts/release-userscripts');
+  const releases = [
+    {tagName: 'userscripts-20261201-090000'},
+    {tagName: 'userscripts-20261214-101500', isLatest: true},
+    {tagName: 'archive-2026'},
+    {tagName: 'userscripts-20261102-235959'},
+    {tagName: 'userscripts-20261210-000000'},
+    {tagName: 'userscripts-20261205-120000'},
+    {tagName: 'userscripts-2026-bad'}
+  ];
+  assert.deepEqual(selectReleasesToPrune(releases, 2),
+    ['userscripts-20261205-120000', 'userscripts-20261201-090000', 'userscripts-20261102-235959']);
+  assert.deepEqual(selectReleasesToPrune(releases, 5), []);
+  // an older release marked latest (a re-pointed latest) is kept even beyond N
+  assert.deepEqual(selectReleasesToPrune([...releases.slice(0, 1).map(r => ({...r, isLatest: true})),
+    {tagName: 'userscripts-20261214-101500'}], 1), []);
+  assert.throws(() => selectReleasesToPrune(releases, 0), /at least 1/);
+});
+
+test('release pruning parses --keep, defaults to 5, and deletes only with --apply', () => {
+  const {parseKeep, pruneOldReleases} = require('../scripts/release-userscripts');
+  assert.equal(parseKeep([]), 5);
+  assert.equal(parseKeep(['--prune', '--keep', '3']), 3);
+  assert.equal(parseKeep(['--keep=7']), 7);
+  assert.throws(() => parseKeep(['--keep']), /needs a number/);
+  assert.throws(() => parseKeep(['--keep', 'all']), /needs a number/);
+
+  const list = JSON.stringify(['20261214-101500', '20261213-000000', '20261212-000000', '20261211-000000']
+    .map((stamp, i) => ({tagName: `userscripts-${stamp}`, isLatest: i === 0})));
+  for (const apply of [false, true]) {
+    const calls = [];
+    const lines = [];
+    const gh = (args) => { calls.push(args); return args[0] === 'list' ? list : ''; };
+    const tags = pruneOldReleases({keep: 2, apply, gh, log: (line) => lines.push(line)});
+    assert.deepEqual(tags, ['userscripts-20261212-000000', 'userscripts-20261211-000000']);
+    assert.deepEqual(calls[0], ['list', '--limit', '1000', '--json', 'tagName,isLatest']);
+    if (apply) {
+      assert.deepEqual(calls.slice(1), tags.map((tag) => ['delete', tag, '--yes', '--cleanup-tag']));
+      assert.match(lines.join('\n'), /deleted userscripts-20261211-000000/);
+    } else {
+      assert.equal(calls.length, 1, 'a dry run only lists');
+      assert.match(lines.join('\n'), /dry run; --apply deletes them[\s\S]*would delete userscripts-20261212-000000/);
+    }
+  }
+});

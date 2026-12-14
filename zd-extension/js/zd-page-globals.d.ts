@@ -41,6 +41,11 @@ declare var zdWordSpans: typeof import('./zd-words').zdWordSpans;
 
 // zd-popup-protocol.js, in the popup frame and on the popup dictionary page.
 declare var zdPopupProtocol: typeof import('./zd-popup-protocol');
+// zd-pron-format.js, on the pages that show homophones.
+declare var zdFormatHomophonesLike: typeof import('./zd-pron-format').zdFormatHomophonesLike;
+
+// zd-frame-senses.js, in the popup frame (frame.pug).
+declare var zdGroupFrameSenses: typeof import('./zd-frame-senses').zdGroupFrameSenses;
 
 // handlebars.js (zd-extension/js/lib/handlebars.min.js), as frame.js uses it.
 declare var Handlebars: {compile(source: string): (context: object) => string};

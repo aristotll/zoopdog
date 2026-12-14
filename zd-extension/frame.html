@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <meta http-equiv="content-type" content="text/html;charset=UTF-8">
     <meta charset="utf-8">
@@ -15,15 +15,19 @@
     <script id="zoopdog-popup-template" type="text/x-handlebars-template">
       {{#each results}}
         <div class="zd-definition">
-          <h1>{{#each headwords}}{{this}}{{#unless @last}} / {{/unless}}{{/each}}</h1>
+          <h1 lang="vi">{{#each headwords}}{{this}}{{#unless @last}} / {{/unless}}{{/each}}</h1>
           <div class="zd-pronunciation">{{headwords.[0]}}</div>
           <ul>
             {{#each en}}
+              {{#if cjk}}
+              <li class="zoopdog-cjk-def" lang="vi-Hani">{{def}}</li>
+              {{else}}
               <li>
                 {{#if headword}}<span class="zoopdog-headword">{{headword}}</span>{{/if}}
                 {{#if pos}}<span class="zoopdog-pos">{{pos}}</span>{{/if}}
                 {{def}}
               </li>
+              {{/if}}
             {{/each}}
           </ul>
         </div>
@@ -35,6 +39,7 @@
     <script src="js/zd-pron-drawtones.js" defer></script>
     <script src="js/zd-pron-functions.js" defer></script>
     <script src="js/zd-popup-protocol.js" defer></script>
+    <script src="js/zd-frame-senses.js" defer></script>
     <script src="js/frame.js" defer></script>
   </body>
 </html>

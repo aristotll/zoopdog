@@ -69,6 +69,11 @@ suggestion) only for keyboard focus. A mouse press keeps the text, and a late su
 does not blank a pointer-focused field: blanking under the caret left the browser's selection on
 the wrong character ("select 糖, delete" removed 蜜).
 
+A modal the reader typed in is not lost by accident: a click elsewhere on the page leaves it open,
+and Escape asks "Discard the unsaved changes in this form?" first (2026-12-14); an untouched modal
+closes on either. [ASSUMPTION: whether an open datalist popup takes Escape before the page sees it
+was not checked in a browser.]
+
 Save, Preview and Confirm handlers of both modals run through `zooGuard`: while the request is
 pending every action button of that modal is disabled (Cancel is not) and a second submit is
 ignored, so one press cannot send the same write twice. Mirror of `ReaderShared.modal.guard`.
@@ -84,6 +89,21 @@ and the diff show what will be written.
 There is deliberately no automatic retry. A retry from the same invalidated userscript context
 can send duplicate server work without producing a usable callback, and it cannot safely reload
 or discard a user's unsaved edits. Reloading creates a fresh context under the user's control.
+
+When the server is stopped or busy, requests no longer pile up (2026-12-14). The transport
+(`local-transport.js`) is a circuit breaker: after 3 consecutive connection failures or timeouts
+it refuses requests at once for 30 s ("reader server unreachable (3 failed requests); next try in
+N s"), then lets one request through as a probe; a failed probe waits another 30 s, and any answer
+from the server (an HTTP error included) closes it. A Refresh-all channel request, which has its
+own 75 s timeout, is not counted against the server when it fails. The state is shown: the
+selection bar carries a "server slow" or "server down" marker (nothing while all is well), and a
+toast says once that the server is unreachable and once that it is back. A 2xx answer that is not
+JSON is rejected as `bad response (<status>)`, a path that does not start with `/` is refused
+before sending, and `__zoopdogLocalStats` in the console gives the breaker's state and the last 20
+requests (method, path without its query, milliseconds, outcome) for bug reports. With a
+manager that runs the script in its own sandbox, that is the sandbox's `window` (pick the
+script's context in the console) [ASSUMPTION: not checked in each manager]. No endpoint or
+payload changed.
 
 ## Google results: explored sites in another colour
 

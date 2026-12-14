@@ -39,7 +39,12 @@ node --test test/*.test.js
 `make quality-metrics` (`scripts/quality-metrics.js`, `VERBOSE=1` to list each item) prints the
 code-quality counts Z1-Z6 of the quality-pass plan
 ([2026-12-12-quality-pass-plan.md](2026-12-12-quality-pass-plan.md)); pass it the root of an
-exported older revision to measure that one.
+exported older revision to measure that one. `make quality-metrics Z8=1` (`--z8`) adds Z8: it runs
+`scripts/test-fast.js` (two test files at a time) in a `git archive HEAD` copy, so only committed
+files count, with `node_modules` linked in and `BOOK_TRANSLATOR_DIR` unset, prints the failure
+count, and exits 1 when that run failed. It takes about a minute. CI runs it in the `metrics` job of
+`.github/workflows/verify.yml`, with an informational `scripts/bench-nom.js` step after it. Z7 (known
+defects open) stays a hand count: the plan's defect lists are prose with no marker to count.
 
 ## Fast tests and browser smoke
 
@@ -236,6 +241,13 @@ lock. A failed deletion response is never retried, because another publisher may
    did not finish, preserve the tag and draft, inspect them separately, and choose a higher
    `RELEASE_VERSION` for a new publication instead of reusing the interrupted version.
 
+Each publish leaves a release behind, and installed copies only read the latest, so older
+`userscripts-*` releases are only storage (about 10 MB of dictionary each). After publishing,
+`release-userscripts.js` prints the `userscripts-<timestamp>` releases beyond the newest five that
+could go; `make prune-releases [KEEP=N]` prints the same list at any time, and `APPLY=1` deletes
+them with their tags (`gh release delete --cleanup-tag`). Without `APPLY=1` nothing is deleted.
+The release GitHub marks latest and releases with other tags are never chosen.
+
 Each builder writes two gitignored files: the release `zoopdog-*.user.js` (updates from GitHub, as
 above) and a `zoopdog-*-local.user.js` that updates from its own `file://` path on
 this machine instead — for `zoopdog-popupdict-local.user.js` that also means it is the only
@@ -329,6 +341,10 @@ three current files. Deploy the immutable payload alongside the sidecar and reta
 deployed revision files: an in-flight reader may still hold the prior sidecar. Do not delete old
 payloads while clients or caches may reference them. A release asset set alone contains the
 current generation; a static hosting deployment must preserve older revision files itself.
+The local build itself keeps two generations in `zd-extension/js/`: after switching the sidecar it
+deletes every other `vnedict.<sha256>.json` except the new payload and the one the previous sidecar
+named, and prints how many payloads it kept and their total size. `publish-runtime-dictionary.js`
+does not prune.
 
 For a static server whose document tree is locally writable, build the runtime dictionary,
 then publish to its existing `zd-extension/js` directory with:

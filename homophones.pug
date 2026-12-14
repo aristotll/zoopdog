@@ -1,7 +1,8 @@
 //- output: homophones.html, pretty: false
 
 doctype html
-html
+//- The interface is English; Vietnamese text is marked lang="vi" where it appears.
+html(lang="en")
   head
     link(rel='stylesheet', type='text/css', href='css/style.css')
     link(rel='stylesheet', type='text/css', href='css/pronunciation.css')
@@ -14,24 +15,26 @@ html
     include includes.pug
     #main
       #input-wrapper
-        textarea#input.textbox Giảm giá là gì? Nguyễn Hoàng là ai?
+        textarea#input.textbox(lang="vi") Giảm giá là gì? Nguyễn Hoàng là ai?
+      //- Real buttons (keyboard, screen readers); the page script keeps aria-pressed in step with .on.
       #toggle-row
-        .button(dialect="hanoi") Hà Nội
-        .button(dialect="quangnam") Quảng Nam
-        .button(dialect="saigon") Sài Gòn
+        button.button(type="button", dialect="hanoi", lang="vi", aria-pressed="false") Hà Nội
+        button.button(type="button", dialect="quangnam", lang="vi", aria-pressed="false") Quảng Nam
+        button.button(type="button", dialect="saigon", lang="vi", aria-pressed="false") Sài Gòn
       #output-row
         .block(dialect="hanoi")
-          h1 Hà Nội
+          h1(lang="vi") Hà Nội
           .pron.homophones
         .block(dialect="quangnam")
-          h1 Quảng Nam
+          h1(lang="vi") Quảng Nam
           .pron.homophones
         .block(dialect="saigon")
-          h1 Sài Gòn
+          h1(lang="vi") Sài Gòn
           .pron.homophones
     script(type="text/javascript", src="zd-extension/js/zd-pron-data.js", defer)
     script(type="text/javascript", src="zd-extension/js/realwords.js", defer)
     script(type="text/javascript", src="zd-extension/js/zd-pron-core.js", defer)
+    script(type="text/javascript", src="zd-extension/js/zd-pron-format.js", defer)
     script(type="text/javascript", src="zd-extension/js/zd-pron-functions.js", defer)
     script(type="text/javascript", src="zd-extension/js/zd-browser-runtime.js", defer)
     script(type="text/javascript", src="js/zd-pron.js", defer)

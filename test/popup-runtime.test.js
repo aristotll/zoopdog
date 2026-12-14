@@ -808,7 +808,7 @@ test('browser entry points initialize additively and lookup sources use epochs',
     assert.match(source, /await\s+(?:window|self)\.popup\.inject\(\)[\s\S]*isCurrent\(/u, relativePath);
     const invalidOriginGuard = source.indexOf('if (!origin || !origin.word || !');
     assert.notEqual(invalidOriginGuard, -1, relativePath);
-    assert.match(source.slice(invalidOriginGuard, invalidOriginGuard + 300), /invalidateLookup\(\)/u, relativePath);
+    assert.match(source.slice(invalidOriginGuard, invalidOriginGuard + 300), /invalidateLookup\(hover\)/u, relativePath);
   }
 });
 
@@ -1055,7 +1055,7 @@ test('website dictionary status renders success and stale states without assumin
   const source = fs.readFileSync(path.join(repoRoot, 'js/popupdict.js'), 'utf8');
   const start = source.indexOf('  const renderState =');
   const end = source.indexOf('  const coordinator =', start);
-  const status = {textContent: ''};
+  const status = {textContent: '', dataset: {}};
   const retry = {hidden: false};
   const context = vm.createContext({status, retry});
   vm.runInContext(source.slice(start, end) + '\nglobalThis.renderState = renderState;', context);
@@ -1065,6 +1065,7 @@ test('website dictionary status renders success and stale states without assumin
   context.renderState({state: 'ready-stale', error: {remedy: 'Retry now.'}});
   assert.equal(status.textContent, 'Using the previous dictionary. Retry now.');
   assert.equal(retry.hidden, false);
+  assert.equal(status.dataset.state, 'ready-stale', 'the state line is coloured by state (style.styl)');
 });
 
 test('reader retries a legacy metadata race when publication switches to an immutable generation', async () => {
@@ -1787,4 +1788,74 @@ test('the popup frame renders a populate message, ignores a rejected one, and to
   port.onmessage({data: {type: 'unlock', version: PROTOCOL_VERSION}});
   assert.equal(lockIcon.style.visibility, 'hidden');
   window.close();
+});
+
+// The website demo end to end, with the page, Dexie and the frame stubbed: a hover waits for the
+// dictionary, asks the store for the word and the phrases after it, and shows the longest match.
+// The website demo (js/popupdict.js) in a vm with its page stubbed; resolves once it has started.
+async function startWebsiteDemo() {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(repoRoot, 'js/popupdict.js'), 'utf8');
+  const listeners = {};
+  const on = (owner) => (type, fn) => { (listeners[owner + ':' + type] || (listeners[owner + ':' + type] = [])).push(fn); };
+  const element = (owner) => ({style: {}, dataset: {}, hidden: false, disabled: false, value: 'hanoi', addEventListener: on(owner)});
+  const elements = {textfield: element('field'), 'dictionary-status': element('status'),
+    'dictionary-retry': element('retry'), 'dialect-menu': element('menu'),
+    'loading-message': element('loading'), instructions: element('instructions')};
+  const textNode = {nodeType: 3};
+  const shown = [];
+  const queries = [];
+  const rows = [{key: 'con chó', headwords: ['con chó'], en: []}, {key: 'con', headwords: ['con'], en: []}];
+  class Dexie {
+    constructor() {
+      this.entries = {where: () => ({
+        startsWithIgnoreCase: (prefix) => ({uniqueKeys: async () => { queries.push(prefix); return ['con chó']; }}),
+        anyOfIgnoreCase: (candidates) => ({distinct: () => ({toArray: async () => { queries.push(candidates); return rows.slice(); }})})
+      })};
+    }
+    version() { return {stores() {}}; }
+  }
+  const context = vm.createContext({
+    console, setTimeout() {}, Array, Promise, TextEncoder, alert() {},
+    document: {readyState: 'complete', getElementById: (id) => elements[id], getElementsByClassName: () => [],
+      elementFromPoint: () => ({childNodes: [textNode]}), body: {append() {}}, createElement: () => ({classList: {add() {}}})},
+    navigator: {userAgent: 'Chrome'}, location: {protocol: 'https:'},
+    Pace: {on() {}}, Dexie,
+    zdBrowserRuntime: require('../zd-extension/js/zd-browser-runtime.js'),
+    zdDictionaryRuntime: {STATES, createDexieAdapter: () => ({}),
+      createCoordinator: () => ({ensureReady: async () => ({state: 'ready-current', entryCount: 2})})},
+    Highlighter: class { constructor() { this.highlights = []; } off() {} on(node, begin, words) { this.highlights = [{words}]; } },
+    ResultFrame: class { async inject() {} hide() {} async populate(results) { shown.push(results.map((row) => row.key)); } async show(rect) { shown.push(rect); } },
+    getWordAndContext: () => ({word: 'Con', context: 'Con chó chạy', node: textNode, begin: 0}),
+    generateCandidates: (context, words) => ['con chó', 'con'].slice(0, words),
+    zdMostWords: (keys) => keys.length + 1,
+    mouseInRects: () => false
+  });
+  context.window = context;
+  context.window.addEventListener = on('window');
+  vm.runInContext(source, context);
+  await new Promise((resolve) => setImmediate(resolve));
+  return {listeners, queries, shown, elements};
+}
+
+test('website demo: a hover over the text field shows the longest stored match', async () => {
+  const {listeners, queries, shown, elements} = await startWebsiteDemo();
+  listeners['field:mousemove'].forEach((fn) => fn({clientX: 5, clientY: 5}));
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(queries, ['Con ', ['con chó', 'con']]);
+  assert.deepEqual(shown, [['con chó', 'con'], {words: 2}], 'the two-word match is highlighted and shown');
+  assert.equal(elements['dictionary-status'].textContent, 'Dictionary ready (2 entries).');
+});
+
+// Touch screens have no hover (docs/2026-12-14-visual-review.md, /popupdict.html P1): a tap on the
+// text looks the word up the same way; a mouse's pointerup leaves it to mousemove.
+test('website demo: a tap on the text field shows the word, a mouse click adds nothing', async () => {
+  const demo = await startWebsiteDemo();
+  (demo.listeners['field:pointerup'] || []).forEach((fn) => fn({pointerType: 'mouse', clientX: 5, clientY: 5}));
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(demo.shown, []);
+  assert.ok(demo.listeners['field:pointerup'], 'the text field listens for taps');
+  demo.listeners['field:pointerup'].forEach((fn) => fn({pointerType: 'touch', clientX: 5, clientY: 5}));
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(demo.shown, [['con chó', 'con'], {words: 2}]);
 });

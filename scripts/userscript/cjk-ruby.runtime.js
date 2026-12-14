@@ -321,6 +321,8 @@ __ZOOPDOG_USERSCRIPT_COMMON__
 
     var STYLE = [
         '.zd-cjk-rt::before { content: attr(data-rt); }',
+        // The readings in the same plum as the nom-ruby layer, so they recede behind the hanzi (7.19:1 on white).
+        '.zd-cjk-rt { color: #8A3C66; }',
         // A label arrives after its ruby was inserted (batched, from the converter). Until then the rt
         // holds a non-breaking space, so the line already has its final height and the text does not
         // jump a second time when data-rt is set (the reload "blink" on chatgpt.com).
@@ -461,6 +463,12 @@ __ZOOPDOG_USERSCRIPT_COMMON__
     }
 
     function main() {
+        // The @require'd to-jyutping comes from a CDN; when the manager could not load it, say so once, because
+        // Jyutping then depends on loading the library again at run time (a Worker or a fetch the page may refuse).
+        if (!requiredLibrary()) {
+            console.warn('[Zoopdog CJK Ruby] to-jyutping (@require) did not load; Jyutping will try to load it ' +
+                'from the CDN at run time, which some pages refuse.');
+        }
         loadCache();
         window.addEventListener('pagehide', saveCache);
         if (mode === 'ruby') installStyle();

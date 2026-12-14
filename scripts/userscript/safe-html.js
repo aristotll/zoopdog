@@ -8,7 +8,7 @@
  */
 function zooBuildSafeFragment(doc, html) {
   var tags = ['div', 'h1', 'h2', 'ul', 'li', 'span', 'button', 'form', 'p', 'label', 'input', 'datalist'];
-  var attributes = ['id', 'class', 'type', 'title', 'aria-label', 'hidden', 'disabled', 'required', 'list', 'autocomplete', 'data-zd-action', 'data-zd-vi', 'data-zd-modal-cancel'];
+  var attributes = ['id', 'class', 'type', 'title', 'role', 'aria-label', 'aria-labelledby', 'aria-live', 'hidden', 'disabled', 'required', 'list', 'autocomplete', 'data-zd-action', 'data-zd-vi', 'data-zd-modal-cancel'];
   /** @type {Record<string, string>} */
   var entities = {'amp': '&', 'lt': '<', 'gt': '>', 'quot': '"', '#39': "'"};
   /** @param {string} text */

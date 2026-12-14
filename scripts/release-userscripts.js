@@ -4,6 +4,10 @@
 // (`make release-userscripts`). The @updateURL/@downloadURL in each script point at
 // releases/latest/download/<name>, so a new release is what makes installed copies update.
 // Needs the GitHub CLI (`gh`) authenticated for the repository. `--dry-run` prints the plan only.
+//
+// Every publish leaves a release behind (~10 MB of dictionary each); installed copies only ever read
+// the latest, so older `userscripts-*` releases are storage. `--prune [--keep N]` lists the ones beyond
+// the newest N (default 5) and, only with `--apply`, deletes them with their tags.
 
 'use strict';
 
@@ -29,6 +33,53 @@ const OPTIONAL_DATA_KEYS = ['chunomStandard'];
 // The base dictionary is gitignored (it is ~16 MB per edit) and lives only here: `make fetch-dictionary` and CI download it from the
 // latest release, so every release must carry the current file.
 const REQUIRED_DATA_KEYS = ['dictionary'];
+
+const RELEASE_TAG = /^userscripts-\d{8}-\d{6}$/;
+const DEFAULT_KEEP = 5;
+
+// The `userscripts-*` releases beyond the newest `keep`, newest first. The tag carries its timestamp
+// (`releaseTag`), so it orders them; the release GitHub marks latest is never chosen, and nor is any
+// other tag (a hand-made release is not this script's to delete).
+/** @param {{tagName: string, isLatest?: boolean}[]} releases @param {number} keep @returns {string[]} tags */
+function selectReleasesToPrune(releases, keep) {
+  if (!Number.isInteger(keep) || keep < 1) throw new Error(`--keep must be a whole number of at least 1, not ${keep}`);
+  return releases
+    .filter((release) => RELEASE_TAG.test(release.tagName))
+    .sort((a, b) => (a.tagName < b.tagName ? 1 : a.tagName > b.tagName ? -1 : 0))
+    .slice(keep)
+    .filter((release) => !release.isLatest)
+    .map((release) => release.tagName);
+}
+
+/** @param {string[]} argv @returns {number} */
+function parseKeep(argv) {
+  const index = argv.findIndex((arg) => arg === '--keep' || arg.startsWith('--keep='));
+  if (index === -1) return DEFAULT_KEEP;
+  const value = argv[index].includes('=') ? argv[index].slice('--keep='.length) : argv[index + 1];
+  if (!/^\d+$/.test(String(value))) throw new Error(`--keep needs a number, not ${value}`);
+  return Number(value);
+}
+
+/**
+ * Lists the releases beyond the newest `keep` and deletes them (with their tags) only when `apply` is set.
+ * @param {{keep: number, apply: boolean, gh: (args: string[]) => string, log?: (line: string) => void}} options
+ * @returns {string[]} the tags chosen
+ */
+function pruneOldReleases({keep, apply, gh, log = console.log}) {
+  const releases = JSON.parse(gh(['list', '--limit', '1000', '--json', 'tagName,isLatest']));
+  if (!Array.isArray(releases)) throw new Error('Unexpected answer from gh release list');
+  const tags = selectReleasesToPrune(releases, keep);
+  if (!tags.length) {
+    log(`Releases: nothing beyond the newest ${keep} to delete.`);
+    return tags;
+  }
+  log(`Releases beyond the newest ${keep}${apply ? ', deleting' : ' (dry run; --apply deletes them)'}:`);
+  for (const tag of tags) {
+    if (apply) gh(['delete', tag, '--yes', '--cleanup-tag']);
+    log(`  ${apply ? 'deleted' : 'would delete'} ${tag}`);
+  }
+  return tags;
+}
 
 /** @param {unknown} version */
 function assertVersion(version) {
@@ -279,7 +330,7 @@ function collectDictionaryAssets() {
 
 function main(argv = process.argv.slice(2)) {
   const dryRun = argv.includes('--dry-run');
-  if (!dryRun) assertCleanReleaseCheckout(repoPaths.rootDir);
+  if (!dryRun && !argv.includes('--prune')) assertCleanReleaseCheckout(repoPaths.rootDir);
   // Keep the tag lookup and release creation in the same repository.
   const repo = dryRun ? '' : githubOriginRepository(execFileSync('git',
     ['remote', 'get-url', 'origin'], {cwd: repoPaths.rootDir, encoding: 'utf8'}).trim());
@@ -288,6 +339,10 @@ function main(argv = process.argv.slice(2)) {
   const gh = args => execFileSync('gh', ['release', ...args, ...target], {
     encoding: 'utf8', cwd: repoPaths.rootDir, maxBuffer: 50 * 1024 * 1024
   });
+  if (argv.includes('--prune')) {
+    pruneOldReleases({keep: parseKeep(argv), apply: argv.includes('--apply'), gh});
+    return;
+  }
   const assets = collectUserscriptAssets();
   const dictionaryAssets = collectDictionaryAssets();
 
@@ -357,7 +412,7 @@ function finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnap
   );
 }
 
-module.exports = {releaseTag, publishRelease, withStagedAssets, githubOriginRepository, chooseReleaseVersion, stampReleaseAssets, readPublishedRelease, validateDictionaryPair, validateUserscriptHeader, main};
+module.exports = {selectReleasesToPrune, parseKeep, pruneOldReleases, releaseTag, publishRelease, withStagedAssets, githubOriginRepository, chooseReleaseVersion, stampReleaseAssets, readPublishedRelease, validateDictionaryPair, validateUserscriptHeader, main};
 
 if (require.main === module) {
   try {

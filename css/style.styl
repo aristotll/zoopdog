@@ -1,6 +1,6 @@
 // out: style.css
 
-@import url('//fonts.googleapis.com/css?family=Fira+Sans:300,300i,800')
+@import url('https://fonts.googleapis.com/css?family=Fira+Sans:300,300i,800')
 @import colors
 
 body, html
@@ -16,8 +16,8 @@ body, html
 
 h1.main-header
   font-weight 800
-  background $darkneutral
-  color $verylightneutral
+  background $tealtext
+  color white
   padding 10px
   margin 10px
   display inline-block
@@ -35,27 +35,52 @@ p
 
 a
   text-decoration none
-  color $darkblue
+  color $bluetext
   font-weight 800
   transition color 0.3s ease
   &:hover
     transition none
-    color $lightred
+    color $plumtext
 
-#chrome-store-badge
-  padding 10px
-  border-radius 10px 10px 10px 10px
-  width 226px
-  height 78px
-  margin 30px auto
-  background $darkblue
-  transition none
-  &:hover
+// The two calls to action of the home page: install the userscript, or try the demo page.
+#get-started
+  display flex
+  flex-wrap wrap
+  gap 12px
+  margin 24px auto
+  .cta-card
+    flex 1 1 200px
+    display flex
+    flex-direction column
+    gap 4px
+    padding 14px 16px
+    text-align left
+    border-radius 10px 10px 10px 10px
+    border 2px solid $tealtext
+    background white
+    color $tealtext
     transition background 0.3s ease
-    background $lightred
+    &:hover, &:focus-visible
+      background $lightneutral
+      color $tealtext
+    &.primary
+      background $tealtext
+      color white
+      &:hover, &:focus-visible
+        background $plumtext
+        border-color $plumtext
+        color white
+  .cta-title
+    font-size 16px
+    font-weight 800
+  .cta-text
+    font-size 13px
+    font-weight 300
+    line-height 1.4
 
 #container
-  width 500px
+  width calc(100% - 32px)
+  max-width 500px
   margin 40px auto 20px
   text-align center
   height 100%
@@ -80,7 +105,7 @@ a
     background-size 70px 70px
     background-position right
     .key
-      background #bbb
+      background $mutedtext
       color white
       font-size 9pt
       font-weight bold
@@ -88,13 +113,43 @@ a
       padding 4px
       border-radius 2px 2px 2px 2px
   #textfield
-    width 500px
+    width 100%
     margin 0 auto
     max-height: calc(100% - 150px)
     overflow-y scroll
     -webkit-user-select auto
     user-select all
     opacity 0
+  // The dictionary state line: a quiet pill, amber/red when the dictionary is stale/unavailable.
+  #dictionary-status
+    display inline-block
+    margin 8px auto
+    padding 4px 12px
+    border-radius 999px
+    font-size 13px
+    line-height 1.5
+    color $mutedtext
+    background $lightneutral
+    &[data-state="ready-stale"]
+      color #7a5400
+      background #fff4d6
+    &[data-state="unavailable"]
+      color #b3261e
+      background #fdecea
+  #dictionary-retry
+    margin 0 0 8px
+    min-height 32px
+    padding 4px 14px
+    font inherit
+    font-size 13px
+    font-weight 800
+    color white
+    background $tealtext
+    border 0
+    border-radius 8px
+    cursor pointer
+    &:hover
+      background $plumtext
   #textcredit, #textfield, #instructions
     transition all 0.3s ease
   select
@@ -129,27 +184,35 @@ a
 
 nav
   position fixed
-  background #B6638F
+  background $plumtext
   width 100%
   top 0
   padding 10px
   left 0
-  height 40px
+  // Grows to however many lines the links take instead of spilling into the page.
+  height auto
+  min-height 40px
+  display flex
+  flex-wrap wrap
+  justify-content center
+  align-items center
+  row-gap 4px
   z-index 500000000
   text-align center
   a
     font-family "Fira Sans", sans-serif
-    color $verylightred
+    color $verylightneutral
     font-weight 800
     margin 0 5px
     padding 2px 5px
     border-radius 5px 5px 5px 5px
     &:hover
-      color $darkred
+      color white
       padding 2px 5px
+      text-decoration underline
     &.active, &:active
-      color $darkred
-      background $verylightred
+      color $plumtext
+      background $verylightneutral
 
 footer
   width 100%
@@ -171,3 +234,53 @@ footer
   p
     font-size 12px
     margin .3em
+
+// Phones (docs/2026-12-14-visual-review.md X2): the nav joins the page flow (sticky, so it still
+// stays on top) and may wrap to two lines without covering the content; the footer follows the
+// content instead of floating over it.
+@media (max-width: 700px)
+  // The footer comes first in the markup (includes.pug); a column body puts it after the content.
+  body, html
+    height auto
+  body
+    display flex
+    flex-direction column
+    min-height 100vh
+    & > *
+      flex-shrink 0
+  nav
+    position sticky
+    padding 6px 8px
+  #container
+    margin-top 16px
+  footer
+    position static
+    order 10
+    margin-top auto
+    & > div
+      width auto
+      height auto
+      margin 24px 8px 0
+      padding 4px 8px
+      &:hover
+        height auto
+
+// A touch screen has no Shift key to pin the card with.
+@media (hover: none)
+  #container #instructions .pin-hint
+    display none
+
+// Keyboard focus is always visible (docs/2026-12-14-visual-review.md X8); :focus-visible leaves
+// mouse clicks alone. On the plum nav the ring is white.
+:focus-visible
+  outline 2px solid $bluetext
+  outline-offset 2px
+nav a:focus-visible
+  outline-color white
+
+// The site animates colours, the dialect columns (0.75 s) and the footer; a reader who asked the
+// system for less motion gets the end state at once.
+@media (prefers-reduced-motion: reduce)
+  *, *::before, *::after
+    transition-duration 0.01ms !important
+    animation-duration 0.01ms !important

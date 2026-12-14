@@ -27,8 +27,8 @@
 .zoopdog-word .phonemic-unit {
   display: inline;
   vertical-align: middle;
-  background: #bfb5af;
-  color: #bfb5af;
+  background: #7a716b;
+  color: #7a716b;
   margin: 0;
   padding: 0;
 }
@@ -46,8 +46,8 @@
   padding-right: 10px;
 }
 .zoopdog-word .phonemic-unit.short-vowel {
-  background: #5bb1b7;
-  color: #5bb1b7;
+  background: #317a80;
+  color: #317a80;
 }
 .zoopdog-word .phonemic-unit.glide {
   background: #ece2d0;
@@ -63,8 +63,8 @@
   padding-right: 20px;
 }
 .zoopdog-word .phonemic-unit.long-vowel {
-  background: #0685aa;
-  color: #0685aa;
+  background: #05607d;
+  color: #05607d;
 }
 .zoopdog-word .phonemic-unit.long-consonant {
   background: #9b2966;
@@ -93,14 +93,15 @@
 }
 #legend {
   font-family: "Fira Sans", sans-serif;
-  width: 600px;
+  width: calc(100% - 24px);
+  max-width: 600px;
   margin: 50px auto 20px;
 }
 #legend h2 {
   text-align: center;
   margin: 20px 5px 0;
-  background: #5bb1b7;
-  color: #96cdd1;
+  background: #26686c;
+  color: #fff;
   padding: 10px;
   border-radius: 10px 10px 0 0;
 }
@@ -123,7 +124,7 @@
   font-size: 14pt;
   display: inline-block;
   vertical-align: middle;
-  background: #bfb5af;
+  background: #7a716b;
   color: #fff;
   margin: 0 5px;
   padding: 0 5px;
@@ -137,7 +138,7 @@
 #legend dl .single-phoneme[audio]:hover {
   transition: none;
   cursor: pointer;
-  background: #0685aa;
+  background: #05607d;
 }
 #legend dl .single-phoneme:first-child {
   margin-left: 0px;
@@ -153,7 +154,7 @@
   font-size: 11pt;
   margin-bottom: 15px;
   margin-right: 20px;
-  text-align: justify;
+  text-align: left;
   line-height: 1.5em;
 }
 #legend dl dd .single-phoneme {

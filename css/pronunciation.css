@@ -44,28 +44,37 @@ html {
   margin: 0 10px 10px;
 }
 #toggle-row .button {
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
   transition: all 0.3s ease;
   margin: 0 3px;
   padding: 3px 10px;
   border-radius: 5px 5px 5px 5px;
-  color: #ece2d0;
+  border: 1px solid #4a4440;
+  background: #ece2d0;
+  color: #4a4440;
   font-family: "Fira Sans", sans-serif;
   display: inline-block;
   cursor: pointer;
 }
 #toggle-row .button.on {
-  background: #0685aa;
+  background: #05698a;
+  border-color: #05698a;
   color: #fff;
   font-weight: 800;
 }
 #toggle-row .button:hover {
   transition: none;
-  background: #5bb1b7;
+  background: #26686c;
+  border-color: #26686c;
   color: #fff;
 }
 #output-row {
   display: -webkit-flex;
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 10px;
   background: #bfb5af;
   position: relative;
   z-index: 2;
@@ -76,11 +85,14 @@ html {
   opacity: 0;
   display: none;
 }
+#output-row .block.on {
+  min-width: 240px;
+}
 #output-row .block h1 {
   text-align: center;
   margin: 0 5px;
-  background: #5bb1b7;
-  color: #96cdd1;
+  background: #26686c;
+  color: #fff;
   padding: 10px;
   border-radius: 10px 10px 0 0;
 }
@@ -104,8 +116,31 @@ html {
 #output-row .block .pron p.homophone {
   padding: 0 0 10px;
 }
+#output-row .block .pron p.empty-hint {
+  margin: 0 0 30px;
+  font-size: 12pt;
+  font-style: italic;
+  color: #4a4440;
+}
+#output-row .block .pron .show-all {
+  margin: 0 0 20px;
+  min-height: 32px;
+  padding: 4px 14px;
+  font-family: "Fira Sans", sans-serif;
+  font-size: 12pt;
+  font-weight: 800;
+  color: #26686c;
+  background: #fff;
+  border: 2px solid #26686c;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#output-row .block .pron .show-all:hover {
+  color: #fff;
+  background: #26686c;
+}
 #output-row .block .pron .total {
-  background: #bfb5af;
+  background: #4a4440;
   color: #f2ece1;
   border-radius: 5px 5px 5px 5px;
   position: absolute;
@@ -117,15 +152,15 @@ html {
 }
 #output-row .block .pron .ipa {
   font-family: "Charis SIL", "CharisSILW", "Lucida Grande", "Lucida Sans Unicode", "Arial Unicode MS", sans-serif;
-  background: #5bb1b7;
+  background: #26686c;
   color: #fff;
   border-radius: 5px 5px 5px 5px;
   padding: 10px 15px 5px;
   font-size: 14pt;
 }
-#output-row .block .pron .warning::after {
-  background: #b6638f;
-  color: #e3c4d5;
+#output-row .block .pron .warning {
+  background: #8a3c66;
+  color: #fff;
   text-align: right;
   border-radius: 5px 5px 5px 5px;
   max-width: 80%;
@@ -136,7 +171,6 @@ html {
   font-size: 12pt;
   font-weight: 800;
   box-sizing: content-box;
-  content: 'The number of results is too large to show.';
 }
 footer {
   z-index: 1;
@@ -146,4 +180,10 @@ footer > div {
 }
 footer:hover {
   z-index: 300000000;
+}
+@media (max-width: 700px) {
+  #main {
+    width: calc(100% - 16px);
+    margin: 16px auto;
+  }
 }

@@ -24,9 +24,11 @@ html {
   white-space: normal;
 }
 #zoopdog-popup-body h1 {
-  color: #5bb1b7;
+  color: #26686c;
   margin: 5px 0 10px;
-  white-space: nowrap;
+  padding-right: 28px;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-weight: 800;
   font-size: 18pt;
 }
@@ -44,16 +46,22 @@ html {
   padding: 0;
 }
 #zoopdog-popup-body ul li .zoopdog-pos {
-  background: #b6638f;
+  background: #8a3c66;
   color: #fff;
   font-weight: bold;
   padding: 2px 4px;
   border-radius: 5px 5px 5px 5px;
 }
 #zoopdog-popup-body ul li .zoopdog-headword {
-  color: #5bb1b7;
+  color: #26686c;
   font-style: italic;
   margin-right: 4px;
+}
+#zoopdog-popup-body ul li.zoopdog-cjk-def {
+  font-family: "Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB", serif;
+  font-size: 11pt;
+  line-height: 1.4;
+  word-break: keep-all;
 }
 .zd-definition:not(:last-child) ul {
   border-bottom: 1px solid #5bb1b7;

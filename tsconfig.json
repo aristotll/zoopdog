@@ -2,7 +2,7 @@
   // Type-checks the modules that need no heavy DOM typing, from their JSDoc annotations. Grow this
   // list one module at a time: a module joins only once it passes without `@ts-nocheck`.
   // Not yet covered: every runtime that is mostly DOM code (popupdict*.runtime.js, nom-ruby.runtime.js,
-  // cjk-ruby.runtime.js (its cjk-ruby-*.js fragments are covered), overlay-labels.js, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
+  // cjk-ruby.runtime.js (its cjk-ruby-*.js fragments are covered), the nom-ruby fragments, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -26,6 +26,8 @@
     "scripts/userscript/safe-html.js",
     "scripts/userscript/zd-userscript-common.js",
     "scripts/userscript/zd-add-style.js",
+    // The overlay label engine, inlined into both ruby runtimes; its record shape is a typedef there.
+    "scripts/userscript/overlay-labels.js",
     "scripts/userscript/local-metaso-sources.js",
     "scripts/userscript/local-ai-search.js",
     "scripts/userscript/local-explored-engines.js",
@@ -34,6 +36,10 @@
     "scripts/userscript/popupdict-runtime.d.ts",
     "scripts/userscript/local-server.js",
     "scripts/userscript/popupdict-local.runtime.js",
+    "scripts/userscript/local-modal-build.js",
+    "scripts/userscript/local-requests.js",
+    "scripts/userscript/local-form-helpers.js",
+    "scripts/userscript/popup-report.js",
     "scripts/userscript/popup-targets.js",
     "scripts/userscript/popup-shift-relay.js",
     "scripts/userscript/popup-highlighter.js",
@@ -59,9 +65,11 @@
     "zd-extension/js/zd-page-globals.d.ts",
     "zd-extension/js/zd-pron-core.js",
     "zd-extension/js/zd-pron-functions.js",
+    "zd-extension/js/zd-pron-format.js",
     "zd-extension/js/zd-pron-drawtones.js",
     "zd-extension/js/zd-pronguide.js",
     "js/zd-pron.js",
+    "zd-extension/js/zd-frame-senses.js",
     "zd-extension/js/frame.js",
     "zd-extension/js/highlighter.js",
     "zd-extension/js/showframe.js",
@@ -110,6 +118,7 @@
     "scripts/release-inputs.js",
     "scripts/test-fast.js",
     "scripts/test-isolated.js",
-    "scripts/user-nom-entries.js"
+    "scripts/user-nom-entries.js",
+    "scripts/bench-nom.js"
   ]
 }

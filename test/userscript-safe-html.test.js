@@ -69,4 +69,9 @@ test('the real local modal templates use only supported markup', () => {
   const html = vm.runInContext('zooNomModalHtml() + zooOrderModalHtml() + zooBlacklistModalHtml()', context) + toast[1];
   const fragment = parser()(fakeDocument(), html);
   assert.equal(fragment.children.length, 4);
+  // The dialog roles and names survive the fallback parser (the Trusted Types-denied path).
+  const nom = fragment.children[0];
+  const find = (node, pred) => pred(node) ? node : node.children.map(c => find(c, pred)).find(Boolean);
+  assert.ok(find(nom, n => n.attributes && n.attributes.role === 'dialog' && n.attributes['aria-labelledby']));
+  assert.equal(fragment.children[3].attributes['aria-live'], 'polite');
 });

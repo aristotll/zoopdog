@@ -32,7 +32,10 @@ function sendSize(ofWhat) {
 /** @param {{results: unknown[], dialect?: unknown}} message a validated `populate` message */
 function renderResults(message) {
   popupBody.style.width = '0px';
-  popupBody.innerHTML = myTemplate({results: message.results});
+  // English senses first, the Hán/Nôm-only ones joined on one line (zd-frame-senses.js).
+  const results = /** @type {{en: import('./zd-frame-senses').ZdFrameSense[]}[]} */ (message.results)
+    .map((result) => ({...result, en: zdGroupFrameSenses(result.en)}));
+  popupBody.innerHTML = myTemplate({results});
   // Falls back to Hanoi for an unrecognized dialect (a malformed or stale message) instead of
   // dereferencing `.zd` off `undefined`, matching the total-result contract the pronunciation
   // core now guarantees for every entry it does return.

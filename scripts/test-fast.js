@@ -43,7 +43,9 @@ function main() {
     : writeBookTranslatorFixture(fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-test-fast-book-translator-')));
   let result;
   try {
-    result = spawnSync(process.execPath, ['--test', ...fast.map((name) => path.join('test', name))],
+    // `--test-concurrency=N` given to this script is passed on (scripts/quality-metrics.js --z8 uses 2).
+    const passed = process.argv.slice(2).filter((arg) => /^--test-concurrency=\d+$/.test(arg));
+    result = spawnSync(process.execPath, ['--test', ...passed, ...fast.map((name) => path.join('test', name))],
       {cwd: root, stdio: 'inherit', env: fixture ? {...process.env, BOOK_TRANSLATOR_DIR: fixture} : process.env});
   } finally {
     if (fixture) fs.rmSync(fixture, {recursive: true, force: true});

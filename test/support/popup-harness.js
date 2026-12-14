@@ -62,6 +62,8 @@ function createPopupHarness({
   serverLookup = false,
   serverAnswer = () => null,
   serverAutoReply = true,
+  // Holds every server answer until the test calls `answerServer()`, as a slow reader server would.
+  holdServerAnswers = false,
   // A window with requestIdleCallback (callbacks are queued, never run by themselves); without it
   // the runtime's setTimeout fallback is what gets recorded.
   idleCallbacks = false
@@ -149,11 +151,14 @@ function createPopupHarness({
   }
 
   const requests = []; // every GM_xmlhttpRequest the runtime sent
+  const heldAnswers = [];
   sandbox.GM_xmlhttpRequest = (details) => {
     requests.push(details);
     if (!serverAutoReply) return;
     const query = new URL(details.url).searchParams;
-    details.onload({status: 200, responseText: JSON.stringify(serverAnswer(query.get('context')) || {})});
+    const answer = () => details.onload({status: 200, responseText: JSON.stringify(serverAnswer(query.get('context')) || {})});
+    if (holdServerAnswers) heldAnswers.push(answer);
+    else answer();
   };
   const context = vm.createContext(sandbox);
   const source = buildUserscript(dictionary, maxWords, readRuntimeSources(localMode), {
@@ -175,6 +180,8 @@ function createPopupHarness({
   return {
     calls,
     requests,
+    // Sends the held server answers (holdServerAnswers), oldest first.
+    answerServer() { heldAnswers.splice(0).forEach((answer) => answer()); },
     parsed,
     state,
     context,

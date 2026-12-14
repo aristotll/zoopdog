@@ -84,6 +84,26 @@ test('export retains the queue when the reader response is unreadable', async ()
   }
 });
 
+test('a long export queue scrolls inside the panel so the Export button stays reachable', () => {
+  const {JSDOM} = require('jsdom');
+  const dom = new JSDOM('<body></body>', {url: 'http://localhost/control', runScripts: 'outside-only'});
+  const window = dom.window;
+  const queue = Array.from({length: 50}, (_, i) => ({vi: 'từ ' + i, context: 'ngữ cảnh ' + i, ts: i}));
+  window.GM_getValue = () => JSON.stringify(queue);
+  window.GM_setValue = () => {};
+  try {
+    window.eval(fs.readFileSync(require.resolve('../scripts/userscript/nom-review-store.js'), 'utf8') +
+      fs.readFileSync(require.resolve('../scripts/userscript/popup-nom-review.js'), 'utf8') +
+      ';zooRenderNomReviewExportPanel(zooReadNomReviewQueue());');
+    const list = window.document.querySelector('#zoopdog-nom-review-export ul');
+    assert.equal(list.children.length, 50);
+    assert.equal(list.style.maxHeight, '50vh');
+    assert.equal(list.style.overflow, 'auto');
+  } finally {
+    window.close();
+  }
+});
+
 test('export retries after a lost response without losing new entries', async () => {
   const {JSDOM} = require('jsdom');
   const dom = new JSDOM('<body></body>', {url: 'http://localhost/control', runScripts: 'outside-only'});
@@ -118,4 +138,59 @@ test('export retries after a lost response without losing new entries', async ()
   } finally {
     window.close();
   }
+});
+
+test('an unreadable queue is backed up, then reset to empty and reported once; a read that throws is passed on', () => {
+  const context = vm.createContext({JSON, Array});
+  vm.runInContext(fs.readFileSync(require.resolve('../scripts/userscript/nom-review-store.js'), 'utf8'), context);
+  for (const corrupt of ['invalid', '{}', '[{"vi":42}]']) {
+    let value = corrupt;
+    const backups = [];
+    const resets = [];
+    const store = context.createZooNomReviewStore({
+      read: () => value, write: next => {value = next;},
+      backup: raw => { backups.push(raw); return 'backup-' + backups.length; }
+    }, (error, key) => resets.push(key));
+    assert.equal(store.add({vi: 'mới', context: '', ts: 1}), true);
+    assert.deepEqual(backups, [corrupt]);
+    assert.deepEqual(resets, ['backup-1']);
+    assert.deepEqual(JSON.parse(value).map(entry => entry.vi), ['mới']);
+    assert.equal(store.has('mới'), true);
+    assert.equal(resets.length, 1, 'said once: the queue is valid again');
+  }
+  // a backup that fails overwrites nothing
+  let value = 'invalid';
+  const failing = context.createZooNomReviewStore({read: () => value, write: next => {value = next;},
+    backup: () => { throw new Error('quota'); }});
+  assert.throws(() => failing.add({vi: 'mới', context: '', ts: 1}), /quota/);
+  assert.equal(value, 'invalid');
+  // a storage read that throws is not corruption
+  const unavailable = context.createZooNomReviewStore({read: () => { throw new Error('temporarily unavailable'); },
+    write() { throw new Error('must not write'); }, backup() { throw new Error('must not back up'); }});
+  assert.throws(() => unavailable.read(), /temporarily unavailable/);
+});
+
+test('the popup keeps an unreadable queue under its own GM key, says so once, and flagging works again', () => {
+  const path = require('node:path');
+  const read = name => fs.readFileSync(path.join(__dirname, '../scripts/userscript', name), 'utf8');
+  const popup = read('popup-nom-review.js');
+  const storage = {zoopdog_nom_review_queue: '[{"vi":'};
+  const logged = [];
+  const context = vm.createContext({JSON, Array, Object, Date,
+    console: {error: (...args) => logged.push(args.map(String).join(' '))},
+    GM_getValue: (key, fallback) => (key in storage ? storage[key] : fallback),
+    GM_setValue: (key, value) => { storage[key] = value; }});
+  vm.runInContext(read('popup-report.js') + '\n' + read('nom-review-store.js') + '\n' +
+    popup.slice(popup.indexOf('  var ZOO_NOM_REVIEW_QUEUE_KEY'), popup.indexOf('  function zooRenderNomReviewAction')), context);
+  const button = {textContent: '', disabled: false};
+  assert.equal(context.zooQueueNomReview('bạn', 'tình bạn', button), true);
+  assert.equal(button.textContent, 'Đã đánh dấu ✓');
+  const backupKeys = Object.keys(storage).filter(key => key.startsWith('zoopdog_nom_review_queue_corrupt_'));
+  assert.equal(backupKeys.length, 1);
+  assert.equal(storage[backupKeys[0]], '[{"vi":');
+  assert.deepEqual(JSON.parse(storage.zoopdog_nom_review_queue).map(entry => entry.vi), ['bạn']);
+  assert.equal(logged.length, 1);
+  assert.match(logged[0], /^\[Zoopdog\] hàng đợi Nôm không đọc được; bản gốc lưu ở GM key "zoopdog_nom_review_queue_corrupt_\d+"/);
+  assert.equal(context.zooQueueNomReview('mèo', '', null), true);
+  assert.equal(logged.length, 1);
 });

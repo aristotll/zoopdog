@@ -37,18 +37,32 @@ Array.from(document.getElementsByClassName("button")).forEach((button) => {
     if (button.classList.contains("on")) {
       if (document.querySelectorAll(".button.on").length === 1) return true // don't let the page go blank
       button.classList.remove("on")
+      button.setAttribute("aria-pressed", "false")
       shrinkOut(target)
     } else {
       button.classList.add("on")
+      button.setAttribute("aria-pressed", "true")
       growIn(target)
     }
   })
 })
 
+// What an empty input shows in every column, instead of three blank boxes.
+/** @param {string} what */
+const showEmptyHint = (what) => {
+  Array.from(document.getElementsByClassName("pron")).forEach(p => {
+    p.textContent = ""
+    var hint = document.createElement("p")
+    hint.classList.add("empty-hint")
+    hint.textContent = `Type Vietnamese text above to see its ${what}.`
+    p.appendChild(hint)
+  })
+}
+
 const pronounceMe = () => {
   var input = pageInput()
   if (!input.value.trim()) {
-    Array.from(document.getElementsByClassName("pron")).forEach(p => p.innerHTML = "&nbsp;")
+    showEmptyHint("pronunciation")
     return true
   }
 
@@ -68,10 +82,13 @@ const pronounceMe = () => {
   drawTonesAndGradients()
 }
 
+// How many homophones a column lists before its "Show all N" button.
+const ZD_HOMOPHONES_SHOWN = 20
+
 const homophoneMe = () => {
   var input = pageInput()
   if (!input.value.trim()) {
-    Array.from(document.getElementsByClassName("pron")).forEach(p => p.innerHTML = "&nbsp;")
+    showEmptyHint("homophones")
     return true
   }
 
@@ -94,18 +111,35 @@ const homophoneMe = () => {
     if (typeof results === "number") {
       var warning = document.createElement("div")
       warning.classList.add("warning")
+      warning.textContent = "The number of results is too large to show."
       zdParentDiv.appendChild(warning)
     } else {
       var ipa = document.createElement("div")
       ipa.classList.add("ipa")
       ipa.innerHTML = pronunciations[dialect].ipa
       zdParentDiv.appendChild(ipa)
-      results.forEach(homophone => {
+      // Written like the input (capitals, "gì?" not "gì ?"); the first ZD_HOMOPHONES_SHOWN only,
+      // with a button for the rest, so 179 results are not one 8 700 px column.
+      var formatted = formatHomophonesLike(input.value, results)
+      /** @param {string[]} list */
+      var appendHomophones = (list) => list.forEach(homophone => {
         var p = document.createElement("p")
         p.classList.add("homophone")
-        p.innerHTML = homophone
+        p.textContent = homophone
         zdParentDiv.appendChild(p)
       })
+      appendHomophones(formatted.slice(0, ZD_HOMOPHONES_SHOWN))
+      if (formatted.length > ZD_HOMOPHONES_SHOWN) {
+        var more = document.createElement("button")
+        more.type = "button"
+        more.classList.add("show-all")
+        more.textContent = `Show all ${formatted.length}`
+        more.addEventListener("click", function(){
+          more.remove()
+          appendHomophones(formatted.slice(ZD_HOMOPHONES_SHOWN))
+        })
+        zdParentDiv.appendChild(more)
+      }
       if (!total) { // to prevent bad layout if no results
         var p = document.createElement("p")
         p.classList.add("homophone")

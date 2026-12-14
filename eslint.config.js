@@ -41,9 +41,9 @@ module.exports = [
       'mouseInRects', 'generateCandidates', 'getWordAndContext', 'zdMostWords'
     ],
     'js/zd-pron.js': [
-      'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'zdBrowserRuntime'
+      'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'formatHomophonesLike', 'zdBrowserRuntime'
     ],
-    'zd-extension/js/frame.js': ['Handlebars', 'zdPopupProtocol', 'pronunciationGuide', 'drawTonesAndGradients'],
+    'zd-extension/js/frame.js': ['Handlebars', 'zdPopupProtocol', 'zdGroupFrameSenses', 'pronunciationGuide', 'drawTonesAndGradients'],
     'zd-extension/js/highlighter.js': ['zdWordSpans'], // zd-words.js
     'zd-extension/js/showframe.js': ['zdPopupProtocol'],
     'zd-extension/js/zd-pron-core.js': [
@@ -51,7 +51,7 @@ module.exports = [
       'TENS_WORD', 'zoopdogSymbols', 'wordUnitsRegex', 'allPossibleRealWords'
     ],
     'zd-extension/js/zd-pron-drawtones.js': ['chroma'],
-    'zd-extension/js/zd-pron-functions.js': ['ZDPronCore'],
+    'zd-extension/js/zd-pron-functions.js': ['ZDPronCore', 'zdFormatHomophonesLike', 'wordUnitsRegex'],
     'zd-extension/js/zd-pronguide.js': ['pronunciationGuide', 'drawTonesAndGradients', 'zdBrowserRuntime']
   }).map(([file, names]) => ({
     files: [file],

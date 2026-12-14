@@ -2,13 +2,15 @@ NODE ?= node
 ARCHIVE ?=
 FILE ?=
 DRY_RUN ?=
+KEEP ?=
+APPLY ?=
 TEXT ?=
 TERM ?=
 
 .DEFAULT_GOAL := help
 
 .PHONY: help \
-	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts release-local-repos fetch-dictionary minify-userscripts \
+	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts release-local-repos fetch-dictionary prune-releases minify-userscripts \
 	rebuild-local-userscripts rebuild-cycle-local-userscripts \
 	rebuild-extension-dict rebuild-extension-vnedict-json import-chunom-standard rebuild-realwords-lexicon nom-annotate nom-popup \
 	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast quality-metrics browser-smoke browser-perf
@@ -22,6 +24,7 @@ help:
 	@echo "make fetch-dictionary  # download the gitignored vnedict2.json from the pinned release (FORCE=1 replaces a local copy)"
 	@echo "make release-userscripts  # publish dist/*.user.js as a GitHub Release (DRY_RUN=1 to preview; PUBLISH_LOCAL_REPOS=1 opts into sibling publication)"
 	@echo "make release-local-repos  # explicitly publish sibling bulk data without making a userscript release"
+	@echo "make prune-releases       # list userscripts-* releases beyond the newest KEEP (default 5); APPLY=1 deletes them"
 	@echo "make rebuild-local-userscripts  # rebuild only the (Local) userscript variants"
 	@echo "make rebuild-cycle-local-userscripts  # watch user entries, rebuild (Local) on change; runs until stopped"
 	@echo "make rebuild-extension-dict           # regenerate db_src/vnedict.json from db_src/vnedict.txt"
@@ -71,6 +74,11 @@ endif
 # Separate, explicit bulk-only retry after a public release or by itself.
 release-local-repos:
 	$(NODE) scripts/release-local-repos.js $(if $(DRY_RUN),--dry-run)
+
+# Read-only unless APPLY=1: lists the userscripts-* releases beyond the newest KEEP (default 5), and with
+# APPLY=1 deletes them and their tags (gh release delete --cleanup-tag). Needs `gh`.
+prune-releases:
+	$(NODE) scripts/release-userscripts.js --prune $(if $(KEEP),--keep $(KEEP)) $(if $(APPLY),--apply)
 
 # The (Local) variants are never committed (see .gitignore) and update from their own file on
 # this machine, so rebuilding just them skips writing the github-hosted variants needlessly.
@@ -158,7 +166,7 @@ test-fast:
 
 # Code-quality counts tracked by docs/2026-12-12-quality-pass-plan.md; VERBOSE=1 lists each item.
 quality-metrics:
-	$(NODE) scripts/quality-metrics.js $(if $(VERBOSE),--verbose)
+	$(NODE) scripts/quality-metrics.js $(if $(VERBOSE),--verbose) $(if $(Z8),--z8)
 
 # Needs Playwright with Chromium (resolved from the environment, not a dependency of this repo);
 # prints "skipped" without it, REQUIRE=1 makes that a failure. Builds the gitignored runtime

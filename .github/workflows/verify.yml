@@ -24,7 +24,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - run: make verify
       - run: make check-openspec
-  # The deterministic fixtures and first-party website checks are independent of external media.
+  # Z8 of docs/2026-12-12-quality-pass-plan.md as a gate: the fast tests in a `git archive HEAD`
+  # copy with no book-translator checkout and BOOK_TRANSLATOR_DIR unset. The benchmark only prints
+  # (timings depend on the runner) and never fails the job.
+  metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: make quality-metrics Z8=1
+      - name: Benchmark (informational)
+        continue-on-error: true
+        run: |
+          make rebuild-nom-userscript rebuild-popupdict-userscript
+          node scripts/bench-nom.js
+  # Real-browser smoke test; informational until it has proven stable (does not block merges).
   browser-smoke:
     runs-on: ubuntu-latest
     steps:

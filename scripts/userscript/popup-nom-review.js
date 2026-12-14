@@ -3,7 +3,8 @@
 // the dictionary does not have.
 // A fragment, not a standalone script: scripts/build-popupdict-userscript.js concatenates it into
 // the popup userscript's single IIFE (PUBLIC_RUNTIME_SOURCES), so it shares that scope. It relies
-// on these names declared elsewhere in the build: createZooNomReviewStore (nom-review-store.js),
+// on these names declared elsewhere in the build: createZooNomReviewStore (nom-review-store.js), zooReportOnce
+// (popup-report.js),
 // zdContainerBoundary (zd-words.js), escapeHtml (popup-render.js), isExcludedTarget
 // (popup-targets.js), zooLocal (popupdict.runtime.js: the local runtime's extension object,
 // null in the public build), and the GM_getValue/GM_setValue grants. Moved out of
@@ -102,7 +103,16 @@
     write: function(value) {
       if (typeof GM_setValue !== 'function') throw new Error('GM_setValue không khả dụng');
       GM_setValue(ZOO_NOM_REVIEW_QUEUE_KEY, value);
+    },
+    // An unreadable queue is kept under its own key (never overwritten by a later one) before it is reset.
+    backup: function(raw) {
+      if (typeof GM_setValue !== 'function') throw new Error('GM_setValue không khả dụng');
+      var key = ZOO_NOM_REVIEW_QUEUE_KEY + '_corrupt_' + Date.now();
+      GM_setValue(key, raw);
+      return key;
     }
+  }, function(error, backupKey) {
+    zooReportOnce('hàng đợi Nôm không đọc được; bản gốc lưu ở GM key "' + backupKey + '", bắt đầu hàng đợi trống', error);
   });
 
   function zooReadNomReviewQueue() { return zooNomReviewStore.read(); }
@@ -121,18 +131,22 @@
   // button that looks clickable but does nothing is worse than one that honestly can't be
   // pressed. It re-renders enabled again only if the term is later exported/cleared from the
   // queue and this popup is reopened.
+  // Returns whether the term is in the queue now (just added, or already there); false when the
+  // storage write failed, and the button (or an alert) says so.
   function zooQueueNomReview(vi, context, button) {
+    if (!vi) return false;
     try {
-      if (!zooNomReviewStore.add({ vi: vi, context: context || '', ts: Date.now() })) return;
+      zooNomReviewStore.add({ vi: vi, context: context || '', ts: Date.now() });
     } catch (error) {
       if (button) button.textContent = 'Lưu thất bại, thử lại';
       else window.alert('Không thể lưu hàng đợi Nôm: ' + error.message);
-      return;
+      return false;
     }
     if (button) {
       button.textContent = 'Đã đánh dấu ✓';
       button.disabled = true;
     }
+    return true;
   }
 
   function zooRenderNomReviewAction(vn) {
@@ -227,7 +241,8 @@
     panel.appendChild(heading);
 
     var list = document.createElement('ul');
-    list.style.cssText = 'margin:0;padding-left:1.25rem;';
+    // A long queue scrolls inside the panel, so the Export button stays near the top of the page.
+    list.style.cssText = 'margin:0;padding-left:1.25rem;max-height:50vh;overflow:auto;';
     queue.forEach(function(entry) {
       var item = document.createElement('li');
       item.textContent = entry.vi;
@@ -431,8 +446,8 @@
           // Never read an unbounded ancestor paragraph to capture context.
           var context = contextNode && contextNode.nodeType === 3
             ? contextNode.data.slice(0, ZOO_NOM_REVIEW_CONTEXT_MAX) : text;
-          zooQueueNomReview(text, context);
-          el.textContent = 'Đã đánh dấu ✓'; el.disabled = true;
+          // A failed write leaves the button saying so and pressable; the bar stays for a retry.
+          if (!zooQueueNomReview(text, context, el)) return;
           zooNomReviewBarPressedUntil = 0;
           window.setTimeout(function() {
             if (zooNomReviewCurrentText === text) zooDismissNomReviewSelection();
@@ -443,10 +458,10 @@
         }
       });
     button.className = 'zd-review-save'; button.disabled = queued;
-    var toggle = control(zooNomReviewCollapsed ? '＋' : '−', 'Thu gọn / mở rộng', function(el) {
+    var toggle = control(zooNomReviewCollapsed ? '+' : '−', 'Thu gọn / mở rộng', function(el) {
       zooNomReviewCollapsed = !zooNomReviewCollapsed;
       bar.setAttribute('data-collapsed', String(zooNomReviewCollapsed));
-      el.textContent = zooNomReviewCollapsed ? '＋' : '−';
+      el.textContent = zooNomReviewCollapsed ? '+' : '−';
       el.setAttribute('aria-expanded', String(!zooNomReviewCollapsed));
       zooPositionNomReviewBar(rect);
     });
@@ -499,6 +514,7 @@
       }
       zooShowNomReviewSelectionBar(rect, text, range.commonAncestorContainer);
     } catch (e) {
+      zooReportOnce('Nôm review selection bar', e);
       zooHideNomReviewSelectionBar();
     }
   }

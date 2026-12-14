@@ -1,5 +1,7 @@
 
-@import url("https://fonts.googleapis.com/css?family=Fira+Sans:300,800");
+/* No web font is fetched: the popup runs on every site, so a font import would contact Google from each
+   host page and CSP-strict sites block it anyway. Fira Sans is used where it is installed, the
+   system UI font elsewhere (docs/2026-12-14-visual-review.md X4). */
 
 #zoopdog-userscript-popup {
   position: fixed;
@@ -21,7 +23,7 @@
   border-radius: 8px;
   box-shadow: 4px 4px 19px -2px rgba(0, 0, 0, 0.47);
   color: #000;
-  font-family: "Fira Sans", sans-serif;
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
   line-height: normal;
   touch-action: pan-x pan-y;
@@ -49,8 +51,41 @@
   white-space: normal;
 }
 
+/* Host pages style h1, ul, li and their ::before (bullets, upper-case headings, list-style: none).
+   :where() keeps this reset at the specificity of the id alone, so it beats host type and class
+   selectors while every rule of ours below still wins over it. */
+#zoopdog-userscript-popup-body :where(h1, ul, li, span) {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  font-style: normal;
+  line-height: inherit;
+  color: inherit;
+  text-transform: none;
+  text-align: left;
+  text-indent: 0;
+  text-shadow: none;
+  text-decoration: none;
+  letter-spacing: normal;
+  word-spacing: normal;
+  float: none;
+  position: static;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#zoopdog-userscript-popup-body :where(ul) { list-style: disc outside; }
+#zoopdog-userscript-popup-body :where(li) { display: list-item; list-style: inherit; }
+#zoopdog-userscript-popup-body :where(h1, ul, li, span)::before,
+#zoopdog-userscript-popup-body :where(h1, ul, li, span)::after {
+  content: none;
+}
+
 #zoopdog-userscript-popup-body h1 {
-  color: #5BB1B7;
+  color: #26686c;
   margin: 2px 0 2px;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -58,6 +93,9 @@
   font-size: 14pt;
   line-height: 1.2;
 }
+
+/* The 📌 sits at the top right of a pinned popup: keep the first headword clear of it. */
+#zoopdog-userscript-popup-body .zd-definition:first-child h1 { padding-right: 22px; }
 
 #zoopdog-userscript-popup-body ul {
   font-weight: 300;
@@ -75,7 +113,7 @@
 }
 
 #zoopdog-userscript-popup-body ul li .zoopdog-pos {
-  background: #B6638F;
+  background: #8A3C66;
   color: #fff;
   font-weight: bold;
   padding: 2px 4px;
@@ -85,15 +123,41 @@
 /* Shown only on a sense whose source headword differs from the heading's primary display
    form -- e.g. `ballet` under `ba lê` when the heading also shows `Ba Lê`. */
 #zoopdog-userscript-popup-body ul li .zoopdog-headword {
-  color: #6b8cae;
+  color: #4d6988;
   font-style: italic;
   margin-right: 4px;
 }
 
+/* Hán/Nôm forms: a Nôm-capable stack (X5) so Extension B characters are not tofu where a Nôm font is installed. */
 #zoopdog-userscript-popup-body ul li.zoopdog-cjk-def {
+  font-family: "Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB", serif;
   font-size: 11pt;
   line-height: 1.4;
   word-break: keep-all;
+}
+
+/* The non-local build's "+ Đánh dấu Nôm" button: `all: revert` drops whatever the host page gives
+   every button, then it gets the popup's own outline-button look. */
+#zoopdog-userscript-popup-body .zd-action-btn {
+  all: revert;
+  display: inline-block;
+  box-sizing: border-box;
+  margin: 6px 0 2px;
+  min-height: 28px;
+  padding: 4px 10px;
+  font: 600 12px/1.2 "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #26686c;
+  background: #fff;
+  border: 1px solid #26686c;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#zoopdog-userscript-popup-body .zd-action-btn:hover { background: #eaf4f4; }
+#zoopdog-userscript-popup-body .zd-action-btn:disabled {
+  color: #4a4440;
+  background: #ECE2D0;
+  border-color: #BFB5AF;
+  cursor: default;
 }
 
 #zoopdog-userscript-popup-body .zd-definition:not(:last-child) ul {
@@ -141,3 +205,10 @@
   text-overflow: ellipsis !important;
 }
 #zoopdog-nom-review-selection-bar button:disabled { opacity: .65 !important; }
+
+/* Keyboard focus is always visible (X8). */
+#zoopdog-userscript-popup :focus-visible,
+#zoopdog-nom-review-selection-bar button:focus-visible {
+  outline: 2px solid #0b62d0 !important;
+  outline-offset: 2px !important;
+}
