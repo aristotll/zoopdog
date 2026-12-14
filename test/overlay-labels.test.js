@@ -207,3 +207,32 @@ test('a clashing label under its word is pushed down, never up into the text', (
   assert.equal(labels.length, 2);
   assert.ok(y(labels[1]) > y(labels[0]), 'the second label sits lower');
 });
+
+// Regression: a text node that was out of the document during a layout pass lost its records but kept
+// its remembered text, so when the page put the same node back (a cached view, a re-attached list
+// row) the scan saw `known(node).text` equal to its text, skipped it, and its labels never came back.
+test('a text node taken out of the page and put back is annotated again', () => {
+  const frames = [];
+  const doc = {
+    createElement() { return {style: {}, isConnected: false, setAttribute() {}, attachShadow() { return {appendChild() {}}; }}; },
+    documentElement: {appendChild(el) { el.isConnected = true; }},
+    createRange() { return {setStart() {}, setEnd() {}, getClientRects() { return [{left: 10, width: 20, top: 30, bottom: 50}]; }}; }
+  };
+  const win = {innerWidth: 500, innerHeight: 500, requestAnimationFrame(fn) { frames.push(fn); }, setTimeout() {},
+    getComputedStyle() { return {fontSize: '16px', color: 'black'}; }};
+  const overlay = vm.runInNewContext(source + '\nzdCreateOverlay')(doc, win);
+  const parent = {getBoundingClientRect() { return {width: 100, height: 30, top: 20, bottom: 50, left: 0, right: 100}; }};
+  const node = {isConnected: true, nodeValue: 'bạn', parentElement: parent};
+  let removed = 0;
+  overlay.set(node, 'bạn', [{start: 0, end: 3, onRemove() { removed++; }, layers: [{pieces: [{text: '伴'}]}]}]);
+  frames.shift()();
+  assert.equal(overlay.size(), 1);
+
+  node.isConnected = false;
+  overlay.schedule();
+  frames.shift()();
+  assert.equal(overlay.size(), 0, 'the detached node has no records');
+  assert.equal(removed, 1);
+  node.isConnected = true;
+  assert.equal(overlay.known(node), undefined, 'the next scan of the node must annotate it again');
+});

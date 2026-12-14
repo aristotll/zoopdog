@@ -73,6 +73,15 @@ function zdCreateOverlay(doc, win, options) {
     schedule();
   }
 
+  // A text node that left the document loses its records and its remembered text. Keeping the text
+  // would make the next scan of the same node, once a page puts it back (a cached view, a list that
+  // re-attaches its rows), take it as already done and never draw its labels again.
+  function forgetNode(node) {
+    var known = nodes.get(node);
+    if (known) known.records.forEach(removeRecord);
+    nodes.delete(node);
+  }
+
   function clear() {
     Array.from(records).forEach(removeRecord);
     nodes = new WeakMap();
@@ -188,7 +197,7 @@ function zdCreateOverlay(doc, win, options) {
 
       records.forEach(function(rec) {
         var node = rec.node;
-        if (!node.isConnected) { removeRecord(rec); return; }
+        if (!node.isConnected) { forgetNode(node); return; }
         var known = nodes.get(node);
         if (!known || known.text !== node.nodeValue) return; // text changed: the next scan redoes it
         var parent = node.parentElement;
