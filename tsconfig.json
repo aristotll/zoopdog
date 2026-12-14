@@ -36,6 +36,7 @@
     "scripts/userscript/popupdict-runtime.d.ts",
     "scripts/userscript/local-server.js",
     "scripts/userscript/popupdict-local.runtime.js",
+    "scripts/userscript/local-modal-build.js",
     "scripts/userscript/popup-targets.js",
     "scripts/userscript/popup-shift-relay.js",
     "scripts/userscript/popup-highlighter.js",

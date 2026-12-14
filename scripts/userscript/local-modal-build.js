@@ -12,39 +12,45 @@
   // The "blacklist" button next to an uncoloured Google link: the modal asks for the site (pre-filled with the link's
   // host, editable) and a reason (default "no search"), POSTs it, and tells the caller which answer to paint.
   var ZOO_BLACKLIST_DEFAULT_REASON = 'no search';
+  /** @type {((answer: ZooBlacklistAnswer) => void) | null} */
   var zooBlacklistDone = null;
 
+  // A field of a modal zooBuildModals made: it is in the page whenever this runs.
+  /** @param {string} id */
+  function zooModalField(id) { return /** @type {HTMLInputElement} */ (document.getElementById(id)); }
+
+  /** @param {string} host @param {(answer: ZooBlacklistAnswer) => void} [done] */
   function zooOpenBlacklistModal(host, done) {
     zooBuildModals();
     var ids = ZOO_MODAL_IDS.blacklist;
-    document.getElementById(ids.host).value = host || '';
-    document.getElementById(ids.reason).value = ZOO_BLACKLIST_DEFAULT_REASON;
+    zooModalField(ids.host).value = host || '';
+    zooModalField(ids.reason).value = ZOO_BLACKLIST_DEFAULT_REASON;
     zooSetModalStatus(ids.status, '');
     zooBlacklistDone = done || null;
     zooOpenModal(ids.backdrop);
-    var input = document.getElementById(ids.host);
+    var input = zooModalField(ids.host);
     if (input.focus) input.focus();
   }
 
   function zooWireBlacklistForm() {
     var ids = ZOO_MODAL_IDS.blacklist;
-    var formNode = document.getElementById(ids.form);
-    formNode.addEventListener('submit', zooUserSubmitOnly(formNode, zooGuard(function(event) {
+    var formNode = /** @type {HTMLFormElement} */ (document.getElementById(ids.form));
+    formNode.addEventListener('submit', zooUserSubmitOnly(formNode, zooGuard(function(/** @type {Event} */ event) {
       event.preventDefault();
-      var host = document.getElementById(ids.host).value.trim();
+      var host = zooModalField(ids.host).value.trim();
       if (!host) {
         zooSetModalStatus(ids.status, 'The site is required.', true);
         return undefined;
       }
-      var reason = document.getElementById(ids.reason).value.trim() || ZOO_BLACKLIST_DEFAULT_REASON;
+      var reason = zooModalField(ids.reason).value.trim() || ZOO_BLACKLIST_DEFAULT_REASON;
       zooSetModalStatus(ids.status, 'Saving...');
-      return zooPost('/v1/explored-sites/blacklist', {host: host, reason: reason}).then(function(data) {
+      return zooPost('/v1/explored-sites/blacklist', {host: host, reason: reason}).then(function(/** @type {ZooBlacklistAnswer} */ data) {
         zooCloseModal(ids.backdrop);
         zooShowToast('Blacklisted ' + data.domain + ': ' + data.reason);
         var done = zooBlacklistDone;
         zooBlacklistDone = null;
         if (done) done(data);
-      }, function(error) {
+      }, function(/** @type {Error & {payload?: {error?: string}}} */ error) {
         var payload = error.payload || {};
         zooSetModalStatus(ids.status, payload.error || error.message || 'Could not reach the reader server', true);
       });

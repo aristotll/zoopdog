@@ -26,3 +26,18 @@ declare function zooWireSelectionBar(): void; // local-selection-bar.js
 declare function zooOpenNomModal(vi: string): void; // local-nom-form.js
 declare function zooOpenNomOrderModal(vi: string): void; // local-nom-order-form.js
 declare function zooStartExploredHighlight(doc?: Document, loc?: Location | null): Promise<boolean>; // local-explored-highlight.js
+
+// Read by local-modal-build.js from fragments not type-checked yet.
+/** The element ids of the three -local modals, by modal and part (local-modal.js). */
+declare var ZOO_MODAL_IDS: {nom: Record<string, string>, order: Record<string, string>, blacklist: Record<string, string>};
+/** What POST /v1/explored-sites/blacklist answers: the stored registrable domain and reason. */
+interface ZooBlacklistAnswer { domain: string; reason: string }
+declare function zooOpenModal(id: string): void; // local-modal.js
+declare function zooCloseModal(id: string): void; // local-modal.js
+declare function zooSetModalStatus(id: string, message: string, isError?: boolean): void; // local-modal.js
+declare function zooShowToast(message: string): void; // local-modal.js
+declare function zooBindModalDismiss(): void; // local-modal.js
+declare function zooMakeModalDraggable(modalId: string): void; // local-modal.js
+declare function zooMakeModalResizable(modalId: string): void; // local-modal.js
+declare function zooWireNomForm(): void; // local-nom-form.js
+declare function zooWireNomOrderForm(): void; // local-nom-order-form.js
