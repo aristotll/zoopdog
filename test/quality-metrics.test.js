@@ -80,3 +80,24 @@ test('an export named only in docs/ counts as unused; one a test or spec names d
     fs.rmSync(root, {recursive: true, force: true});
   }
 });
+
+test('archive inventory does not use the enclosing Git checkout', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const {execFileSync} = require('node:child_process');
+  const {unusedLibExports} = require('../scripts/quality-metrics');
+  const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'zoo-metrics-'));
+  try {
+    const root = path.join(outer, 'archive');
+    fs.mkdirSync(path.join(root, 'scripts/lib'), {recursive: true});
+    execFileSync('git', ['init', '-q', outer]);
+    fs.writeFileSync(path.join(root, 'scripts/lib/tiny.js'), 'module.exports = {fixture: 42};');
+    fs.writeFileSync(path.join(root, 'scripts/caller.js'), 'const {fixture} = require("./lib/tiny");');
+    assert.deepEqual(unusedLibExports(root), []);
+    fs.unlinkSync(path.join(root, 'scripts/caller.js'));
+    assert.deepEqual(unusedLibExports(root), ['scripts/lib/tiny.js:fixture']);
+  } finally {
+    fs.rmSync(outer, {recursive: true, force: true});
+  }
+});
