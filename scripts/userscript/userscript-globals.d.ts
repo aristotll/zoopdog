@@ -20,6 +20,7 @@ declare function GM_addStyle(css: string): unknown;
 declare function GM_getValue(key: string, fallback: string | null): unknown;
 declare function GM_setValue(key: string, value: string): void;
 declare var GM_info: {script: {name: string}};
+declare function GM_setClipboard(text: string): void;
 
 /** Trusted Types, as far as the userscripts use it: a policy has exactly the methods its rules define. */
 interface ZooTrustedTypeRules {

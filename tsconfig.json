@@ -38,6 +38,7 @@
     "scripts/userscript/popupdict-local.runtime.js",
     "scripts/userscript/local-modal-build.js",
     "scripts/userscript/local-requests.js",
+    "scripts/userscript/local-form-helpers.js",
     "scripts/userscript/popup-report.js",
     "scripts/userscript/popup-targets.js",
     "scripts/userscript/popup-shift-relay.js",

@@ -7,8 +7,14 @@
 // zooGetJSON (local-server.js), zooFetchNotesAll and ZOO_NOTES_ALL_REDRAW_MS (local-requests.js)
 // and zooSetModalStatus (local-modal.js).
 
+/** A datalist that matches anywhere in a rendering (zooWireContainingDatalist), with what it holds and its input. */
+/** @typedef {HTMLElement & {_containingCandidates?: string[], _containingInput?: HTMLInputElement}} ZooContainingDatalist */
+/** A field with an autofilled default; `_zooPointerFocus` is set while a mouse press focused it. */
+/** @typedef {HTMLInputElement & {_zooPointerFocus?: boolean}} ZooAutofillInput */
+
   // GM_setClipboard first (works on any page), then the async clipboard API,
   // then a hidden textarea + the legacy copy command for plain-HTTP pages.
+  /** @param {string} text @returns {Promise<void>} */
   function zooCopyText(text) {
     if (typeof GM_setClipboard === 'function') {
       GM_setClipboard(text);
@@ -34,6 +40,7 @@
 
   // The "Refresh all" list: one row per engine answer, with a Copy button for a translation and
   // the buttons the server put on a failing channel's row.
+  /** @param {HTMLElement} list @param {ZooNotesRow[]} rows */
   function zooRenderNotesAllRows(list, rows) {
     if (!rows.length) rows = [{ engines: [], text: '' }];
     list.textContent = '';
@@ -50,7 +57,7 @@
         copy.title = 'Copy this translation';
         copy.textContent = 'Copy';
         copy.addEventListener('click', function() {
-          zooCopyText(row.text).then(function() { copy.textContent = 'Copied'; }, function() { copy.textContent = 'Failed'; });
+          zooCopyText(String(row.text)).then(function() { copy.textContent = 'Copied'; }, function() { copy.textContent = 'Failed'; });
           setTimeout(function() { copy.textContent = 'Copy'; }, 1200);
         });
         li.appendChild(document.createTextNode(' '));
@@ -81,17 +88,22 @@
   // { run } so the modal that owns this button can also trigger it itself --
   // it auto-runs right after the modal opens (see zooOpenNomModal), without
   // making the modal's own show wait on it.
+  /**
+   * @param {HTMLButtonElement} button @param {HTMLElement} list @param {string} kind @param {() => string} getText
+   * @param {string} statusId @returns {{run: () => void, cancel: () => void}}
+   */
   function zooWireNotesAll(button, list, kind, getText, statusId) {
     // Closing the box that shows the answers cancels the ask (the modal backdrop gets `hidden`): the stream connection is
     // dropped and no further per-channel request is sent. The server stops the channels it has not started.
     // A cancelled run draws nothing more (late replies of channels already in flight included) and gives the button
     // back at once, so the box opened next for another word can run its own ask (review 2026-11-25, finding 2: the
     // old word's rows landed in the new word's list and the auto-run found the button still disabled).
+    /** @type {ZooNotesControl | null} */
     var control = null;
-    var backdrop = list.closest && list.closest('.zd-modal-backdrop');
+    var backdrop = /** @type {HTMLElement | null} */ (list.closest && list.closest('.zd-modal-backdrop'));
     if (backdrop && typeof MutationObserver === 'function') {
       new MutationObserver(function() {
-        if (backdrop.hidden) cancel();
+        if (backdrop && backdrop.hidden) cancel();
       }).observe(backdrop, { attributes: true, attributeFilter: ['hidden'] });
     }
     function cancel() {
@@ -105,6 +117,7 @@
       var text = getText();
       if (!text || button.disabled) return;
       button.disabled = true;
+      /** @type {ZooNotesControl} */
       var mine = control = { cancelled: false, abort: null, stop: null };
       list.hidden = false;
       list.textContent = '';
@@ -114,14 +127,17 @@
       // Streamed replies can arrive dozens of times a second; redrawing on each one made the list flicker. Drawn at most once
       // per ZOO_NOTES_ALL_REDRAW_MS (first reply at once, the latest rows after the pause); the final rows always replace it.
       var lastDraw = 0;
-      var latest = null;
+      /** @type {ZooNotesRow[]} */
+      var latest = [];
+      /** @type {ReturnType<typeof setTimeout> | null} */
       var timer = null;
       mine.stop = function() {
-        clearTimeout(timer);
+        if (timer !== null) clearTimeout(timer);
         timer = null;
         button.disabled = false;
       };
       function drawLatest() { timer = null; if (mine.cancelled) return; lastDraw = Date.now(); zooRenderNotesAllRows(list, latest); }
+      /** @param {ZooNotesRow[]} shown */
       function onRows(shown) {
         if (mine.cancelled) return;
         latest = shown;
@@ -129,8 +145,11 @@
         if (wait <= 0) drawLatest();
         else if (timer === null) timer = setTimeout(drawLatest, wait);
       }
-      zooFetchNotesAll(kind, text, onRows, mine).then(function(finalRows) { clearTimeout(timer); if (!mine.cancelled) zooRenderNotesAllRows(list, finalRows); }, function() {
-        clearTimeout(timer);
+      zooFetchNotesAll(kind, text, onRows, mine).then(function(finalRows) {
+        if (timer !== null) clearTimeout(timer);
+        if (!mine.cancelled) zooRenderNotesAllRows(list, finalRows);
+      }, function() {
+        if (timer !== null) clearTimeout(timer);
         if (mine.cancelled) return;
         list.textContent = '';
         zooSetModalStatus(statusId, zooLocalRequestRecoveryMessage(), true);
@@ -147,7 +166,9 @@
   // between two letters/digits ("don't", "well-known") is part of the word and
   // stays; every other punctuation mark (ASCII or CJK) is removed, and the
   // whitespace it leaves behind is collapsed.
+  /** @param {unknown} text @returns {string} */
   function zooStripPunctuation(text) {
+    /** @param {string | undefined} ch */
     function isWordChar(ch) { return !!ch && /[\p{L}\p{N}]/u.test(ch); }
     return String(text)
       .replace(/\p{P}/gu, function(mark, offset, whole) {
@@ -158,6 +179,7 @@
       .trim();
   }
 
+  /** @param {string} engine @param {boolean} ok */
   function zooNotesEngineMessage(engine, ok) {
     if (!engine) return ok ? 'Re-translated.' : 'Re-translate failed -- try again in a moment.';
     return ok
@@ -170,6 +192,7 @@
     return function() { return index++; };
   }
 
+  /** @param {HTMLElement} input */
   function zooTrackEdits(input) {
     var edited = false;
     input.addEventListener('input', function() { edited = true; });
@@ -181,25 +204,28 @@
     };
   }
 
+  /** @param {string} id @param {unknown[] | null | undefined} candidates */
   function zooFillDatalist(id, candidates) {
-    var datalist = document.getElementById(id);
+    var datalist = /** @type {ZooContainingDatalist | null} */ (document.getElementById(id));
     if (!datalist) return;
     var values = (candidates || []).map(String);
     datalist._containingCandidates = values;
     if (datalist.dataset.containingDatalist === 'true') {
-      zooRenderContainingDatalist(datalist, values, datalist._containingInput.value);
+      zooRenderContainingDatalist(datalist, values, datalist._containingInput ? datalist._containingInput.value : '');
       return;
     }
-    datalist.textContent = '';
+    var target = datalist;
+    target.textContent = '';
     values.forEach(function(value) {
       var option = document.createElement('option');
       option.value = value;
-      datalist.appendChild(option);
+      target.appendChild(option);
     });
   }
 
   // Browser datalists match prefixes only. The authoring picker instead
   // matches anywhere in each Chữ Nôm rendering, so 𠊛 finds 𥪝𠊛.
+  /** @param {unknown[] | null | undefined} candidates @param {unknown} query @returns {string[]} */
   function zooFilterContainingSuggestions(candidates, query) {
     var needle = String(query || '');
     return (candidates || []).map(String).filter(function(candidate) {
@@ -207,6 +233,7 @@
     });
   }
 
+  /** @param {HTMLElement} datalist @param {string[]} candidates @param {string} query */
   function zooRenderContainingDatalist(datalist, candidates, query) {
     var needle = String(query || '');
     var matches = zooFilterContainingSuggestions(candidates, query);
@@ -219,6 +246,7 @@
     });
   }
 
+  /** @param {HTMLInputElement} input @param {ZooContainingDatalist} datalist */
   function zooWireContainingDatalist(input, datalist) {
     datalist.dataset.containingDatalist = 'true';
     datalist._containingInput = input;
@@ -230,6 +258,7 @@
     });
   }
 
+  /** @param {HTMLInputElement} input @param {string} value */
   function zooSetAutofillDefault(input, value) {
     input.value = value;
     input.dataset.autofillDefault = value;
@@ -255,14 +284,16 @@
   // opened now or later -- always reflects the freshly-arrived, unfiltered
   // list; zooWireDatalistAutoClear's blur handler still restores the
   // default if nothing gets picked.
+  /** @param {ZooAutofillInput} input @param {string} value @param {() => boolean} isEdited */
   function zooSetAutofillDefaultLive(input, value, isEdited) {
     zooSetAutofillDefault(input, value);
     if (document.activeElement === input && !isEdited() && !input._zooPointerFocus) input.value = '';
   }
 
+  /** @param {Record<string, string>} ids */
   function zooClearNomGeneratedState(ids) {
     zooFillDatalist(ids.suggestions, []);
-    var nomInput = document.getElementById(ids.nom);
+    var nomInput = /** @type {HTMLInputElement} */ (document.getElementById(ids.nom));
     nomInput.value = '';
     delete nomInput.dataset.autofillDefault;
   }
@@ -275,6 +306,7 @@
   // pointing at its characters to select or edit them: blanking the text under the caret
   // (and again when a late suggestion refills it) left the browser's selection offsets on
   // the wrong character, so "select 糖, delete" removed 蜜. Pointer focus keeps the text.
+  /** @param {ZooAutofillInput} input @param {() => boolean} isEdited */
   function zooWireDatalistAutoClear(input, isEdited) {
     input.addEventListener('mousedown', function() { input._zooPointerFocus = true; });
     input.addEventListener('focus', function() {
@@ -287,6 +319,7 @@
     });
   }
 
+  /** @param {HTMLInputElement} input */
   function zooWirePickerAutoClear(input) {
     var valueBeforeFocus = '';
     input.addEventListener('focus', function() {
