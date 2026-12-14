@@ -49,6 +49,7 @@ const {
   synonymTokens,
   isRedundantVariant,
   coversDefinition,
+  coversDelimitedSense,
   posCompatible,
   isTokenCoveredByBundle,
   isEdgeWordOf,
@@ -101,8 +102,9 @@ function pickRicherSense(senses, matchIndices, def, pos) {
   let winnerPos = pos;
   for (const index of matchIndices) {
     const existing = senses[index];
-    const richnessWinner = synonymTokens(winnerDef).length;
-    const richnessExisting = synonymTokens(existing.def).length;
+    const delimited = coversDelimitedSense(winnerDef, existing.def) || coversDelimitedSense(existing.def, winnerDef);
+    const richnessWinner = synonymTokens(winnerDef, delimited).length;
+    const richnessExisting = synonymTokens(existing.def, delimited).length;
     const winnerWins = richnessWinner !== richnessExisting
       ? richnessWinner > richnessExisting
       : winnerDef.length > existing.def.length;
@@ -260,7 +262,8 @@ function verifyLossless(sourceEntries, groups) {
       const senseKey = definitionKey(def, pos);
       const suitable = actualList.filter((sense) =>
         (sense.headword || /** @type {GroupedEntry} */ (group).headwords[0]) === headword && (!pos || sense.pos === pos));
-      const reachable = suitable.some(sense => definitionKey(sense.def, sense.pos) === senseKey) ||
+      const reachable = suitable.some(sense => definitionKey(sense.def, sense.pos) === senseKey ||
+        coversDelimitedSense(sense.def, def)) ||
         (isAsciiText(def) && synonymTokens(def).every(token => suitable.some((sense) => {
           if (!isAsciiText(sense.def)) return false;
           const host = synonymTokens(sense.def);

@@ -552,3 +552,18 @@ test('a blank-POS bridge does not collapse independently tagged senses', () => {
     {def: 'read', pos: 'verb'}, {def: 'read', pos: 'noun'}
   ]);
 });
+
+test('folds complete semicolon-delimited synonyms without losing a distinct gloss or example', () => {
+  function defs(glosses) {
+    const [group] = groupEntries([{vn: 'mục', en: glosses.map(def => ({def, pos: ''}))}]);
+    return group.en.map(sense => sense.def);
+  }
+  assert.deepEqual(defs(['band, orchestra', 'band; orchestra']), ['band, orchestra']);
+  assert.deepEqual(defs(['Unhappy', 'unhappy; sad; not pleased']), ['unhappy; sad; not pleased']);
+  assert.deepEqual(defs(['happy; sad', 'happy; glad']), ['happy; sad', 'happy; glad']);
+  assert.deepEqual(defs(['friend', 'companion (old; friend; lover)']), ['friend', 'companion (old; friend; lover)']);
+  const example = ['large, big', 'a large and flat foot; large (and rough) feet'];
+  assert.deepEqual(defs(example), example);
+  const markers = ['friend', 'a companion [old; friend; lover]'];
+  assert.deepEqual(defs(markers), markers);
+});

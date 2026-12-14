@@ -27,10 +27,10 @@ function isAsciiText(str) {
 // on every comma blindly would tear that single note into two garbage fragments and silently
 // break every comparison against it -- worse, a fragment like "[CL for ears of corn" then looks
 // like it contains the real, unrelated sense "corn" as a plain word, which previously caused a
-// standalone "corn" sense to be wrongly folded away entirely. Only commas outside both `()` and
-// `[]` count as separators.
+// standalone "corn" sense to be wrongly folded away entirely. Only separators outside both
+// `()` and `[]` count. Include semicolons for exact bundle comparison only.
 /** @param {string} def */
-function synonymTokens(def) {
+function synonymTokens(def, includeSemicolons = false) {
   const tokens = [];
   let parenDepth = 0;
   let bracketDepth = 0;
@@ -45,7 +45,7 @@ function synonymTokens(def) {
     } else if (ch === ']') {
       bracketDepth = Math.max(0, bracketDepth - 1);
     }
-    if (ch === ',' && parenDepth === 0 && bracketDepth === 0) {
+    if ((ch === ',' || (includeSemicolons && ch === ';')) && parenDepth === 0 && bracketDepth === 0) {
       tokens.push(current.trim());
       current = '';
     } else {
@@ -438,6 +438,18 @@ function isFullyCoveredBundle(candidateTokens, hostTokens) {
     && candidateTokens.every((token) => isTokenCoveredByBundle(token, hostTokens));
 }
 
+// The expanded dictionary uses both separators. Only fold on complete tokens
+// across semicolons, since a following clause may be an example sentence.
+// Keep the more permissive phrase rules limited to the original comma bundles.
+/** @param {string} host @param {string} candidate */
+function coversDelimitedSense(host, candidate) {
+  if (!host.includes(';') && !candidate.includes(';')) return false;
+  if (!isAsciiText(host) || !isAsciiText(candidate)) return false;
+  const available = synonymTokens(host.toLowerCase(), true);
+  const required = synonymTokens(candidate.toLowerCase(), true);
+  return required.length > 0 && required.every(token => available.includes(token));
+}
+
 // True when some synonym token of `a` and some synonym token of `b` are the same gloss: modulo
 // case, a plural suffix, or multi-word phrase containment (see `isSynonymMatch`) -- e.g. "others"
 // is redundant with "other, different person, people" because "other" is one of its bundled
@@ -453,6 +465,7 @@ function isRedundantVariant(a, b) {
   if (!isAsciiText(a) || !isAsciiText(b)) {
     return false;
   }
+  if (coversDelimitedSense(a, b) || coversDelimitedSense(b, a)) return true;
   const tokensA = synonymTokens(a);
   const tokensB = synonymTokens(b);
   if (tokensA.length > 1 && tokensB.length > 1) {
@@ -472,8 +485,8 @@ function isRedundantVariant(a, b) {
 
 /** @param {string} host @param {string} candidate */
 function coversDefinition(host, candidate) {
+  if (host === candidate || coversDelimitedSense(host, candidate)) return true;
   const tokens = synonymTokens(candidate);
-  if (host === candidate) return true;
   if (!isAsciiText(host) || !isAsciiText(candidate)) return false;
   const hostTokens = synonymTokens(host);
   return tokens.every(token => isTokenCoveredByBundle(token, hostTokens) ||
@@ -495,6 +508,7 @@ module.exports = {
   synonymTokens,
   isRedundantVariant,
   coversDefinition,
+  coversDelimitedSense,
   posCompatible,
   isTokenCoveredByBundle,
   isEdgeWordOf,
