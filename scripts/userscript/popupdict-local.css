@@ -61,6 +61,10 @@
   font-family: "Fira Sans", sans-serif;
 }
 .zd-modal-backdrop[hidden] { display: none; }
+/* An author `display` beats the UA's `[hidden] { display: none }`, so the flex blocks the forms hide
+   (the diff list, the order word chips, the "Replace the stored spelling" row) stayed visible.
+   One rule for every hidden node of the modals, instead of one per class. */
+#zoopdog-userscript-modals [hidden] { display: none !important; }
 .zd-modal-backdrop * { box-sizing: border-box; }
 
 .zd-modal {
