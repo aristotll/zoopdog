@@ -713,6 +713,19 @@ test('local transport reports the status of an error answer whose JSON body is n
   assert.equal(outcome.status, 503);
 });
 
+test('local transport refuses a path that does not start with a slash and sends nothing', async () => {
+  const sent = [];
+  const request = loadTransport().createZooLocalTransport({baseUrl: 'http://127.0.0.1:8770',
+    getTimeout: () => 100, send: options => sent.push(options)});
+  for (const bad of ['evil.example/v1', '@evil.example/', '', undefined]) {
+    await assert.rejects(request('GET', bad, {x: 1}), /invalid request path/);
+  }
+  assert.equal(sent.length, 0);
+  request('GET', '/v1/suggest/channel', {on: 1});
+  assert.equal(sent.length, 1);
+  sent[0].onload({status: 200, responseText: '{}'});
+});
+
 test('order preview uses the same case-sensitive row as the confirmed save', async () => {
   const requests = [];
   const harness = createHarness(options => requests.push(options));

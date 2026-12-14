@@ -49,6 +49,12 @@ function createZooLocalTransport(options) {
           pairs.push(encodeURIComponent(key) + '=' + encodeURIComponent(value));
         });
       }
+      // A path can come from the server (a Notes channel's action buttons); one that does not start with
+      // `/` would be joined onto the port (`http://127.0.0.1:8770evil`), so it is refused before sending.
+      if (typeof path !== 'string' || path.charAt(0) !== '/') {
+        settle(reject, new Error('invalid request path'));
+        return;
+      }
       var query = pairs.join('&');
       var url = options.baseUrl + path + (query ? (path.indexOf('?') === -1 ? '?' : '&') + query : '');
       watchdog = setTimeout(function() { settle(reject, new Error('request timed out')); }, limit + 25);
