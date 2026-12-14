@@ -78,7 +78,8 @@
 
 #legend
   font-family "Fira Sans", sans-serif
-  width 600px
+  width 100%
+  max-width 600px
   margin 50px auto 20px
   h2
     text-align center
@@ -142,6 +143,25 @@
       display block
       padding-top 20px
       width 40%
+
+@media (max-width: 640px)
+  body.notation-guide
+    height auto
+  #legend
+    margin-top 20px
+    dl
+      overflow-wrap anywhere
+      dd
+        margin-left 16px
+        margin-right 0
+        text-align left
+      label
+        float none
+        width auto
+        padding-top 10px
+    & > a[id]
+      display block
+      scroll-margin-top 105px
 
 // within popup
 .zd-pronunciation
