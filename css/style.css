@@ -268,3 +268,8 @@ footer p {
     height: auto;
   }
 }
+@media (hover: none) {
+  #container #instructions .pin-hint {
+    display: none;
+  }
+}

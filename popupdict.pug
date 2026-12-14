@@ -26,8 +26,9 @@ html
       button#dictionary-retry(type="button", hidden) Retry dictionary
       #instructions
         div
-          | Hover over the text below or paste text of your own.
-          br
+          | Point at a word below (or tap it on a touch screen), or paste text of your own.
+        //- Keyboard only: hidden on touch screens (style.styl, hover: none).
+        div.pin-hint
           | Use the 
           span.key Shift
           | &nbsp;key once to pin the card for scrolling; the 📌 icon means it is pinned. Press Shift again to unpin and close it.

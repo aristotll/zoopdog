@@ -352,6 +352,12 @@ function wireHoverLookup(hover) {
     if (e.key === 'Shift' || e.which === 16) toggleLock()
   })
 
+  // Touch and pen have no hover: a tap looks the word under it up, as the userscript does.
+  textField.addEventListener('pointerup', function(e){
+    if (e.pointerType === 'mouse') return
+    hoverAtPoint(hover, {x: e.clientX, y: e.clientY})
+  })
+
   // mousemove can fire many times per frame and each lookup walks the DOM around the pointer, so
   // moves are coalesced: only the latest point is looked up, once per animation frame. The event
   // is not kept, just its coordinates. Without requestAnimationFrame the move runs immediately.

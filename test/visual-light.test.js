@@ -253,3 +253,13 @@ test('website popup frame: Hán/Nôm-only senses share one line after the Englis
   assert.equal(items[2].getAttribute('lang'), 'vi-Hani');
   assert.match(html, /src="js\/zd-frame-senses\.js"[^>]*><\/script><script src="js\/frame\.js"|zd-frame-senses\.js[\s\S]*frame\.js/);
 });
+
+test('popup demo page: the hint mentions tapping, and the Shift pin line is hidden on touch screens', () => {
+  const window = builtPage('popupdict.html');
+  const instructions = window.document.getElementById('instructions');
+  assert.match(instructions.textContent, /tap/i);
+  const pinHint = instructions.querySelector('.pin-hint');
+  assert.match(pinHint.textContent, /Shift/);
+  assert.equal(cascaded(window, pinHint, 'display', {media: (text) => /hover:\s*none/.test(text)}), 'none');
+  assert.equal(cascaded(window, pinHint, 'display'), null, 'shown with a mouse');
+});

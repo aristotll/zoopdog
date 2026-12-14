@@ -1204,7 +1204,8 @@ test('the popup frame renders a populate message, ignores a rejected one, and to
 
 // The website demo end to end, with the page, Dexie and the frame stubbed: a hover waits for the
 // dictionary, asks the store for the word and the phrases after it, and shows the longest match.
-test('website demo: a hover over the text field shows the longest stored match', async () => {
+// The website demo (js/popupdict.js) in a vm with its page stubbed; resolves once it has started.
+async function startWebsiteDemo() {
   const vm = require('node:vm');
   const source = fs.readFileSync(path.join(repoRoot, 'js/popupdict.js'), 'utf8');
   const listeners = {};
@@ -1246,10 +1247,27 @@ test('website demo: a hover over the text field shows the longest stored match',
   context.window.addEventListener = on('window');
   vm.runInContext(source, context);
   await new Promise((resolve) => setImmediate(resolve));
+  return {listeners, queries, shown, elements};
+}
 
+test('website demo: a hover over the text field shows the longest stored match', async () => {
+  const {listeners, queries, shown, elements} = await startWebsiteDemo();
   listeners['field:mousemove'].forEach((fn) => fn({clientX: 5, clientY: 5}));
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(queries, ['Con ', ['con chó', 'con']]);
   assert.deepEqual(shown, [['con chó', 'con'], {words: 2}], 'the two-word match is highlighted and shown');
   assert.equal(elements['dictionary-status'].textContent, 'Dictionary ready (2 entries).');
+});
+
+// Touch screens have no hover (docs/2026-12-14-visual-review.md, /popupdict.html P1): a tap on the
+// text looks the word up the same way; a mouse's pointerup leaves it to mousemove.
+test('website demo: a tap on the text field shows the word, a mouse click adds nothing', async () => {
+  const demo = await startWebsiteDemo();
+  (demo.listeners['field:pointerup'] || []).forEach((fn) => fn({pointerType: 'mouse', clientX: 5, clientY: 5}));
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(demo.shown, []);
+  assert.ok(demo.listeners['field:pointerup'], 'the text field listens for taps');
+  demo.listeners['field:pointerup'].forEach((fn) => fn({pointerType: 'touch', clientX: 5, clientY: 5}));
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(demo.shown, [['con chó', 'con'], {words: 2}]);
 });
