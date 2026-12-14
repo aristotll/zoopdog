@@ -9,14 +9,18 @@
 
   // -- suggestion / debounce / edit-tracking plumbing (mirrors shared/suggest.js) --
 
+  /**
+   * @template {any[]} A
+   * @param {(...args: A) => void} fn @param {number} wait
+   * @returns {((...args: A) => void) & {cancel: () => void}}
+   */
   function zooDebounce(fn, wait) {
-    var timer = null;
-    var wrapped = function() {
-      var args = arguments;
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    var timer;
+    var wrapped = Object.assign(function(/** @type {A} */ ...args) {
       clearTimeout(timer);
       timer = setTimeout(function() { fn.apply(null, args); }, wait);
-    };
-    wrapped.cancel = function() { clearTimeout(timer); };
+    }, {cancel: function() { clearTimeout(timer); }});
     return wrapped;
   }
 
@@ -30,6 +34,7 @@
     };
   }
 
+  /** @param {string} kind @param {string} text @returns {Promise<string[]>} */
   function zooFetchSuggestions(kind, text) {
     if (!text) return Promise.resolve([]);
     return zooGetJSON('/v1/suggest', { kind: kind, text: text }).then(function(data) {
@@ -41,7 +46,9 @@
   // (`/v1/nom/form`): candidates in the requested order, the prior entry, the modal title and
   // info text, and `next_order` -- the order the refresh button asks for next, so the toggle
   // between zoopdog order and the default ranking lives there and not here.
+  /** @param {string} text @param {string} [order] @returns {Promise<ZooNomForm>} */
   function zooFetchNomForm(text, order) {
+    /** @type {Record<string, string>} */
     var params = { vi: text };
     if (order) params.order = order;
     return zooGetJSON('/v1/nom/form', params).then(function(form) {
@@ -50,8 +57,13 @@
     });
   }
 
+  /**
+   * @param {string} kind @param {string} text @param {number} [engineIndex]
+   * @returns {Promise<{candidates: string[], engine: string}>}
+   */
   function zooFetchNotesRefresh(kind, text, engineIndex) {
     if (!text) return Promise.resolve({ candidates: [], engine: '' });
+    /** @type {Record<string, string>} */
     var params = { kind: kind, text: text, refresh: '1' };
     if (typeof engineIndex === 'number' && isFinite(engineIndex)) params.engine = String(engineIndex);
     return zooGetJSON('/v1/suggest', params).then(function(data) {
@@ -68,9 +80,11 @@
   // could not (`opened` 0) does the userscript open the server's finished `urls` itself.
   // Idempotent: a click on the same term while its open is in flight (or a double click) shares that one request;
   // the guard lets go after 15 s whatever the server does, so the button is never stuck.
+  /** @type {Record<string, Promise<void> | undefined>} */
   var zooSearchInFlight = {};
   // Only web links are opened: a javascript: or data: URL would run in a tab that inherits this
   // page's origin, whatever sent it.
+  /** @param {unknown} value */
   function zooWebUrl(value) {
     try {
       var parsed = new URL(String(value));
@@ -79,15 +93,17 @@
       return null;
     }
   }
+  /** @param {string} term @returns {Promise<void>} */
   function zooOpenGoogleSearch(term) {
     if (!term) return Promise.resolve();
     var key = term + '\n' + window.location.href;
-    if (zooSearchInFlight[key]) return zooSearchInFlight[key];
+    var inFlight = zooSearchInFlight[key];
+    if (inFlight) return inFlight;
     var release = function() { delete zooSearchInFlight[key]; };
     zooNoteAiSearchRequest(term);
     var run = zooPost('/v1/web-search/open', { q: term, from: window.location.href }).then(function(data) {
       return data && data.opened ? [] : ((data && data.urls) || []);
-    }, function() { return []; }).then(function(urls) {
+    }, function() { return []; }).then(function(/** @type {{url?: unknown}[]} */ urls) {
       urls.forEach(function(row) {
         var url = zooWebUrl(row && row.url);
         if (url) window.open(url, '_blank', 'noopener');
@@ -109,6 +125,7 @@
   var ZOO_NOTES_ALL_BASE_DELAY_MS = 1000;
   var ZOO_NOTES_ALL_CONCURRENCY = 5;
   var ZOO_NOTES_ALL_REDRAW_MS = 2000;
+  /** @param {ZooNotesRow[]} rows */
   function zooNotesAllWaiting(rows) {
     return rows.reduce(function(n, row) { return n + (row.pending ? row.engines.length : 0); }, 0);
   }
@@ -120,11 +137,16 @@
   // `control` ({cancelled, abort}) is how the box that shows the answers cancels the ask when it is closed: `abort()` drops the
   // connection (the server sees the closed socket and stops asking the channels it has not started) and the stream resolves
   // true so the caller does not fall back to per-channel requests. An abort nobody asked for resolves false (a cut connection).
+  /**
+   * @param {string} kind @param {string} text @param {(reply: ZooNotesReply) => void} take
+   * @param {ZooNotesControl} [control] @returns {Promise<boolean>}
+   */
   function zooStreamNotesAll(kind, text, take, control) {
     return new Promise(function(resolve) {
       if (typeof GM_xmlhttpRequest !== 'function') { resolve(false); return; }
       var seen = 0;
       var finished = false;
+      /** @param {string} responseText */
       function consume(responseText) {
         var end = responseText.lastIndexOf('\n');
         if (end < seen) return;
@@ -162,9 +184,15 @@
     });
   }
 
+  /**
+   * @param {string} kind @param {string} text @param {((rows: ZooNotesRow[]) => void) | null} [onRows]
+   * @param {ZooNotesControl} [control] @returns {Promise<ZooNotesRow[]>}
+   */
   function zooFetchNotesAll(kind, text, onRows, control) {
     if (!text) return Promise.resolve([]);
+    /** @type {ZooNotesRow[]} */
     var streamedRows = [];
+    /** @param {ZooNotesReply} reply */
     function takeStreamed(reply) {
       if (!reply || !reply.rows || (streamedRows.length && zooNotesAllWaiting(reply.rows) > zooNotesAllWaiting(streamedRows))) return;
       streamedRows = reply.rows;
@@ -175,8 +203,13 @@
     });
   }
 
+  /**
+   * @param {string} kind @param {string} text @param {((rows: ZooNotesRow[]) => void) | null} [onRows]
+   * @param {ZooNotesControl} [control] @returns {Promise<ZooNotesRow[]>}
+   */
   function zooFetchNotesAllPerChannel(kind, text, onRows, control) {
     function cancelled() { return Boolean(control && control.cancelled); }
+    /** @param {Record<string, string>} params @param {number} n @returns {Promise<any>} */
     function withRetry(params, n) {
       return zooGetJSON('/v1/suggest', params, params.engine === undefined ? undefined : ZOO_NOTES_ALL_TIMEOUT).catch(function(error) {
         if (cancelled() || n >= ZOO_NOTES_ALL_RETRIES) throw error;
@@ -185,13 +218,16 @@
         }).then(function() { return withRetry(params, n + 1); });
       });
     }
+    /** @returns {Record<string, string>} */
     function base() { return { kind: kind, text: text, refresh: 'all' }; }
     var listParams = base();
     listParams.engines = '1';
     return withRetry(listParams, 0).then(function(data) {
       var engines = data.engines || [];
       var session = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      /** @type {ZooNotesRow[]} */
       var rows = [];
+      /** @param {ZooNotesReply} reply */
       function take(reply) {
         // A reply of a channel that was already in flight when the box closed is not drawn.
         if (cancelled()) return;
@@ -203,6 +239,7 @@
       // Fallback only (no stream): at most ZOO_NOTES_ALL_CONCURRENCY channels in flight: a browser keeps 6 connections per host, and all of
       // them busy for 27 s (70 channels, measured 2026-11-07) made the quick fields of the modal show last.
       var nextChannel = 0;
+      /** @returns {Promise<void>} */
       function askNext() {
         if (nextChannel >= engines.length || cancelled()) return Promise.resolve();
         var index = nextChannel++;

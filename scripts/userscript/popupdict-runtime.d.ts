@@ -41,3 +41,19 @@ declare function zooMakeModalDraggable(modalId: string): void; // local-modal.js
 declare function zooMakeModalResizable(modalId: string): void; // local-modal.js
 declare function zooWireNomForm(): void; // local-nom-form.js
 declare function zooWireNomOrderForm(): void; // local-nom-order-form.js
+
+// The reader server's answers that local-requests.js reads.
+/** GET /v1/nom/form: what the Chữ Nôm modal shows for a term. */
+interface ZooNomForm {
+  candidates: string[]; next_order?: string; is_update?: boolean; title?: string; existing_info?: string;
+}
+/** One "Refresh all" row: the engines that gave `text`, or a failing channel with its buttons. */
+interface ZooNotesRow {
+  engines: string[]; label?: string; text?: string; message?: string; pending?: boolean;
+  skipped?: boolean; unsupported?: boolean;
+  actions?: {label: string, path: string, params?: Record<string, string>}[];
+}
+/** A cumulative "Refresh all" reply: every row over all channels so far. */
+interface ZooNotesReply { rows?: ZooNotesRow[] }
+/** How the box showing a "Refresh all" cancels it (local-form-helpers.js). */
+interface ZooNotesControl { cancelled: boolean; abort: (() => void) | null; stop: (() => void) | null }

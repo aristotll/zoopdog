@@ -10,8 +10,11 @@ interface GmRequestDetails {
   onload?: (response: {status: number, responseText: string}) => void;
   onerror?: () => void;
   ontimeout?: () => void;
+  onprogress?: (response: {responseText?: string}) => void;
+  onabort?: () => void;
 }
-declare function GM_xmlhttpRequest(details: GmRequestDetails): void;
+/** Tampermonkey and Violentmonkey answer with a handle that can abort the request; others with nothing. */
+declare function GM_xmlhttpRequest(details: GmRequestDetails): {abort(): void} | void;
 declare var GM: {xmlHttpRequest?: (details: GmRequestDetails) => void, addStyle?: (css: string) => unknown} | undefined;
 declare function GM_addStyle(css: string): unknown;
 declare function GM_getValue(key: string, fallback: string | null): unknown;
