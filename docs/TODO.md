@@ -78,6 +78,7 @@ the payloads it keeps, so growth is visible in the log.
   Preview and Confirm, for example in another tab or in the reader, is overwritten with what the diff
   did not show.
 - Where: `local-nom-form.js`, `local-nom-order-form.js`; contract in `docs/local-mode.md`.
+- Status (2026-12-14): the owner answered "not yet"; the code stays as it is until the owner asks.
 - First step: owner sign-off, because it adds a field to a `-local` request (the round-11 attempt was
   stopped for that reason). Then keep `payload.revision` from the preview, send it on Confirm, clear
   it in `resetPreview`, and on 409 return to Preview with a message. Add a harness test where the
