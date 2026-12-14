@@ -300,6 +300,12 @@
     }, true);
     document.addEventListener('mousemove', function(event) {
       if (!zooLinkDrag) return;
+      // A release outside the window never reaches this document, so a move with the button up
+      // ends the drag; otherwise every later move went on selecting text from the old press.
+      if (typeof event.buttons === 'number' && (event.buttons & 1) === 0) {
+        zooLinkDrag = null;
+        return;
+      }
       if (Math.abs(event.clientX - zooLinkDrag.x) < ZOO_LINK_DRAG_SLOP &&
           Math.abs(event.clientY - zooLinkDrag.y) < ZOO_LINK_DRAG_SLOP) {
         return;

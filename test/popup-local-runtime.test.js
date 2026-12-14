@@ -1388,3 +1388,28 @@ test('local build: a server answer that arrives after the hover was cleared is n
   await settle();
   assert.equal(harness.lastHover, 'shown');
 });
+
+// Regression: a drag that started on an annotated word inside a link and was released outside the
+// window never saw its mouseup, so every later mouse move (button up) kept selecting text from the old
+// press point.
+test('a link drag released outside the window ends at the next move with the button up', () => {
+  const harness = createHarness(() => {});
+  const listeners = {};
+  harness.context.document.addEventListener = (type, listener) => {
+    (listeners[type] || (listeners[type] = [])).push(listener);
+  };
+  const selections = [];
+  harness.context.zooSelectionTools = {
+    annotationInLinkAt() { return {}; },
+    selectBetweenPoints(from, to) { selections.push([from.x, to.x]); }
+  };
+  harness.context.zooWireLinkDrag();
+  const fire = (type, event) => (listeners[type] || []).forEach((listener) => listener(event));
+  fire('mousedown', {button: 0, clientX: 10, clientY: 10, preventDefault() {}});
+  fire('mousemove', {buttons: 1, clientX: 40, clientY: 10});
+  assert.equal(selections.length, 1, 'a drag with the button held selects');
+  // ... the button is released outside the window: no mouseup arrives here.
+  fire('mousemove', {buttons: 0, clientX: 80, clientY: 10});
+  fire('mousemove', {buttons: 0, clientX: 120, clientY: 10});
+  assert.equal(selections.length, 1, 'moves with the button up select nothing more');
+});
