@@ -726,6 +726,121 @@ test('local transport refuses a path that does not start with a slash and sends 
   sent[0].onload({status: 200, responseText: '{}'});
 });
 
+// The circuit breaker: a fake `send` holds each request's callbacks, a fake clock drives the cooldown.
+function breakerTransport(extra = {}) {
+  const sent = [];
+  const clock = {t: 1_000_000};
+  const changes = [];
+  const request = loadTransport(extra.context).createZooLocalTransport({baseUrl: 'http://127.0.0.1:8770',
+    getTimeout: () => 8000, send: options => sent.push(options), now: () => clock.t,
+    onHealthChange: (health) => changes.push(health), ...extra.options});
+  const settled = (promise) => promise.then(() => 'ok', (error) => error.message);
+  return {request, sent, clock, changes, settled};
+}
+
+test('local transport fails fast for 30 s after 3 connection failures, then lets one probe through', async () => {
+  const {request, sent, clock, changes, settled} = breakerTransport();
+  for (let i = 0; i < 3; i++) {
+    const pending = settled(request('GET', '/v1/zoopdog/lookup', {context: 'chó'}));
+    sent.at(-1).onerror();
+    assert.equal(await pending, 'request failed');
+    assert.equal(request.health(), i < 2 ? 'slow' : 'down');
+  }
+  assert.deepEqual(changes, ['slow', 'down']);
+  const fast = await settled(request('GET', '/v1/zoopdog/lookup', {context: 'mèo'}));
+  assert.match(fast, /reader server unreachable \(3 failed requests\); next try in 30 s/);
+  assert.equal(sent.length, 3, 'nothing is sent while the breaker is open');
+  clock.t += 29_000;
+  assert.match(await settled(request('GET', '/v1/zoopdog/lookup')), /next try in 1 s/);
+  assert.equal(sent.length, 3);
+
+  clock.t += 1_000;
+  const probe = settled(request('GET', '/v1/zoopdog/lookup'));
+  assert.equal(sent.length, 4, 'the cooldown is over: one probe goes');
+  assert.match(await settled(request('GET', '/v1/zoopdog/lookup')), /unreachable/, 'only one probe at a time');
+  assert.equal(sent.length, 4);
+  sent[3].onload({status: 200, responseText: '{"results":[]}'});
+  assert.equal(await probe, 'ok');
+  assert.equal(request.health(), 'ok');
+  assert.deepEqual(changes, ['slow', 'down', 'ok']);
+  const after = settled(request('GET', '/v1/zoopdog/lookup'));
+  assert.equal(sent.length, 5, 'closed again: requests go through');
+  sent[4].onload({status: 200, responseText: '{}'});
+  assert.equal(await after, 'ok');
+  assert.equal(request.stats().skipped, 3);
+});
+
+test('local transport: a failed probe reopens the breaker; timeouts count; any server answer resets the count', async () => {
+  const {mock} = test;
+  mock.timers.enable({apis: ['setTimeout']});
+  try {
+    const {request, sent, clock, settled} = breakerTransport({context: {setTimeout, clearTimeout}});
+    // two failures, then an HTTP error (the server answered), then two failures: never three in a row
+    for (const outcome of ['error', 'timeout', 'http', 'error', 'watchdog']) {
+      const pending = settled(request('GET', '/v1/test'));
+      const details = sent.at(-1);
+      if (outcome === 'error') details.onerror();
+      else if (outcome === 'timeout') details.ontimeout();
+      else if (outcome === 'http') details.onload({status: 500, responseText: '{"error":"boom"}'});
+      else mock.timers.tick(8025); // the manager never calls back: the watchdog fires
+      await pending;
+    }
+    assert.equal(request.health(), 'slow');
+    assert.equal(request.stats().consecutiveFailures, 2);
+    const third = settled(request('GET', '/v1/test'));
+    sent.at(-1).ontimeout();
+    assert.equal(await third, 'request timed out');
+    assert.equal(request.health(), 'down');
+
+    clock.t += 30_000;
+    const probe = settled(request('GET', '/v1/test'));
+    sent.at(-1).onerror();
+    assert.equal(await probe, 'request failed');
+    assert.equal(request.health(), 'down');
+    assert.match(await settled(request('GET', '/v1/test')), /next try in 30 s/, 'a failed probe waits a full cooldown again');
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('local transport: a long-timeout channel request failing does not open the breaker; a slow answer reads as slow', async () => {
+  const {request, sent, clock, settled} = breakerTransport();
+  for (let i = 0; i < 4; i++) {
+    const pending = settled(request('GET', '/v1/suggest', {engine: '1'}, undefined, 75_000));
+    sent.at(-1).onerror();
+    await pending;
+  }
+  assert.equal(request.health(), 'ok');
+  const slow = settled(request('GET', '/v1/zoopdog/lookup'));
+  clock.t += 4_000;
+  sent.at(-1).onload({status: 200, responseText: '{}'});
+  await slow;
+  assert.equal(request.health(), 'slow');
+  const quick = settled(request('GET', '/v1/zoopdog/lookup'));
+  sent.at(-1).onload({status: 200, responseText: '{}'});
+  await quick;
+  assert.equal(request.health(), 'ok');
+});
+
+test('local transport keeps the last 20 request timings, with paths but not the words looked up', async () => {
+  const {request, sent, clock, settled} = breakerTransport();
+  for (let i = 0; i < 25; i++) {
+    const pending = settled(request('GET', '/v1/zoopdog/lookup', {context: 'tình cảm ' + i}));
+    clock.t += i;
+    if (i === 24) sent.at(-1).onload({status: 404, responseText: '{"error":"none"}'});
+    else sent.at(-1).onload({status: 200, responseText: '{}'});
+    await pending;
+  }
+  const {recent, health} = JSON.parse(JSON.stringify(request.stats()));
+  assert.equal(health, 'ok');
+  assert.equal(recent.length, 20);
+  assert.deepEqual(recent.map((record) => record.ms), Array.from({length: 20}, (_, i) => i + 5));
+  assert.deepEqual(recent.at(-1), {method: 'GET', path: '/v1/zoopdog/lookup', ms: 24, outcome: 'http 404', at: recent.at(-1).at});
+  assert.doesNotMatch(JSON.stringify(recent), /tình|context/);
+  request.stats().recent.length = 0;
+  assert.equal(request.stats().recent.length, 20, 'stats() hands out a copy');
+});
+
 test('order preview uses the same case-sensitive row as the confirmed save', async () => {
   const requests = [];
   const harness = createHarness(options => requests.push(options));
