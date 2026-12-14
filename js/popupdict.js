@@ -174,8 +174,11 @@ const dunzo = () => {
   }, 2000)
 }
 
-function initializePopupDictionary() {
-
+// The demo's IndexedDB store. Schema v4: rows moved from one-per-source-headword ({vn, en}) to one
+// grouped row per normalized key ({key, headwords, en}); see zd-dictionary-runtime.js's
+// ZD_DICTIONARY_METADATA_SCHEMA_VERSION bump. `key` is the unique lookup identity; the
+// multi-entry `*headwords` index lets a prefix/exact search match any display variant.
+function openEntriesDatabase() {
   const db = new Dexie("entries")
   db.version(2).stores({
     entries: '++,vn,en',
@@ -184,41 +187,44 @@ function initializePopupDictionary() {
     entries: '++,vn,en',
     metadata: '&key',
   })
-  // Schema v4: rows moved from one-per-source-headword ({vn, en}) to one grouped row per
-  // normalized key ({key, headwords, en}); see zd-dictionary-runtime.js's
-  // ZD_DICTIONARY_METADATA_SCHEMA_VERSION bump. `key` is the unique lookup identity; the
-  // multi-entry `*headwords` index lets a prefix/exact search match any display variant.
   db.version(4).stores({
     entries: '&key,*headwords',
     metadata: '&key',
   })
+  return db
+}
 
+// A text file of the site, also from a page opened as file:// (where fetch is refused).
+const loadText = (url) => {
+  if (location.protocol === 'file:') {
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest()
+      request.open('GET', url)
+      request.onload = () => {
+        if (request.status === 0 || (request.status >= 200 && request.status < 300)) {
+          resolve(request.responseText)
+        } else {
+          reject(new Error(`HTTP ${request.status} loading ${url}`))
+        }
+      }
+      request.onerror = () => reject(new Error(`Unable to load ${url}`))
+      request.send()
+    })
+  }
+  return fetch(url).then((response) => {
+    if (!response.ok) throw new Error(`HTTP ${response.status} loading ${url}`)
+    return response.text()
+  })
+}
+
+// Installs or refreshes the dictionary in `db`, shows its state under the text field, and wires the
+// Retry button. `ready()` is the latest install's outcome, which every lookup waits for.
+function startDictionary(db) {
   const jsonURL = 'zd-extension/js/vnedict.json'
   const metadataURL = 'zd-extension/js/vnedict.meta.json'
   const status = document.getElementById('dictionary-status')
   const retry = document.getElementById('dictionary-retry')
 
-  const loadText = (url) => {
-    if (location.protocol === 'file:') {
-      return new Promise((resolve, reject) => {
-        const request = new XMLHttpRequest()
-        request.open('GET', url)
-        request.onload = () => {
-          if (request.status === 0 || (request.status >= 200 && request.status < 300)) {
-            resolve(request.responseText)
-          } else {
-            reject(new Error(`HTTP ${request.status} loading ${url}`))
-          }
-        }
-        request.onerror = () => reject(new Error(`Unable to load ${url}`))
-        request.send()
-      })
-    }
-    return fetch(url).then((response) => {
-      if (!response.ok) throw new Error(`HTTP ${response.status} loading ${url}`)
-      return response.text()
-    })
-  }
   const digest = (globalThis.crypto && globalThis.crypto.subtle) ? async (text) => {
     const bytes = new TextEncoder().encode(text)
     const result = await globalThis.crypto.subtle.digest('SHA-256', bytes)
@@ -266,7 +272,11 @@ function initializePopupDictionary() {
       return readiness
     })
   })
+  return {ready: () => dictionaryReady}
+}
 
+// The page around the text field: the Safari warning and what shows once Pace finished loading.
+function wireDemoPage() {
   if (!/Chrome|Firefox/.test(navigator.userAgent)) {
     alert("This demo page is not compatible with Safari.\nPlease use Chrome instead.")
   }
@@ -279,6 +289,12 @@ function initializePopupDictionary() {
     document.getElementById('loading-message').style.display = 'none'
     document.getElementById('instructions').style.display = 'block'
   })
+}
+
+function initializePopupDictionary() {
+  const db = openEntriesDatabase()
+  const dictionary = startDictionary(db)
+  wireDemoPage()
 
   window.highlighter = new Highlighter()
   window.popup = new ResultFrame('zd-extension/frame.html')
@@ -288,41 +304,48 @@ function initializePopupDictionary() {
     window.popup.dialect = dialectMenu.value
   })
   window.zoopdogIsOn = true
-  const lookupTasks = zdBrowserRuntime.createLatestTask()
-  const self = window
-  let oldWord = null
-  // Latest unprocessed mousemove point and its animation-frame request (see the mousemove handler).
-  let pendingMouse = null
-  let pendingFrame = 0
+  wireHoverLookup(createHover(db, dictionary))
+}
 
+// The hover lookup's state: the latest lookup task, the word it was for, and the latest
+// unprocessed mousemove point with its animation-frame request (see the mousemove handler).
+function createHover(db, dictionary) {
+  return {db, dictionary, lookupTasks: zdBrowserRuntime.createLatestTask(), oldWord: null, pendingMouse: null, pendingFrame: 0}
+}
+
+function invalidateLookup(hover) {
+  hover.pendingMouse = null
+  hover.lookupTasks.invalidate()
+  hover.oldWord = null
+}
+
+function hideResult() {
+  window.highlighter.off()
+  window.popup.hide()
+}
+
+function wireHoverLookup(hover) {
+  const self = window
   const toggleLock = () => {
     self.highlighter.toggleLock()
     self.popup.toggleLock()
   }
   self.popup.onToggleLock = toggleLock
-  const invalidateLookup = () => {
-    pendingMouse = null
-    lookupTasks.invalidate()
-    oldWord = null
-  }
 
   window.addEventListener('resize', function(e){
-    invalidateLookup()
-    self.highlighter.off()
-    self.popup.hide()
+    invalidateLookup(hover)
+    hideResult()
     self.highlighter.resize()
   })
 
   textField.addEventListener('scroll', function(e){
-    invalidateLookup()
-    self.highlighter.off()
-    self.popup.hide()
+    invalidateLookup(hover)
+    hideResult()
   })
 
   textField.addEventListener('mouseout', function(e){
-    invalidateLookup()
-    self.highlighter.off()
-    self.popup.hide()
+    invalidateLookup(hover)
+    hideResult()
   })
 
   window.addEventListener('keydown', e => {
@@ -335,83 +358,88 @@ function initializePopupDictionary() {
   textField.addEventListener('mousemove', function(e){
     const mouse = {x: e.clientX, y: e.clientY}
     if (typeof window.requestAnimationFrame !== 'function') {
-      hoverAtPoint(mouse)
+      hoverAtPoint(hover, mouse)
       return
     }
-    pendingMouse = mouse
-    if (pendingFrame) return
-    pendingFrame = window.requestAnimationFrame(() => {
-      const latest = pendingMouse
-      pendingFrame = 0
-      pendingMouse = null
-      if (latest) hoverAtPoint(latest)
+    hover.pendingMouse = mouse
+    if (hover.pendingFrame) return
+    hover.pendingFrame = window.requestAnimationFrame(() => {
+      const latest = hover.pendingMouse
+      hover.pendingFrame = 0
+      hover.pendingMouse = null
+      if (latest) hoverAtPoint(hover, latest)
     })
   })
+}
 
-  async function hoverAtPoint(mouse){
+async function hoverAtPoint(hover, mouse){
+  const self = window
 
-    if (self.popup.locked || !self.zoopdogIsOn) return true
+  if (self.popup.locked || !self.zoopdogIsOn) return true
 
-    if (self.highlighter.highlights.length && mouseInRects(mouse, self.highlighter.highlights)) return true
+  if (self.highlighter.highlights.length && mouseInRects(mouse, self.highlighter.highlights)) return true
 
-    var origin = getWordAndContext(mouse)
-    var el = document.elementFromPoint(mouse.x, mouse.y)
+  var origin = getWordAndContext(mouse)
+  var el = document.elementFromPoint(mouse.x, mouse.y)
 
-    if (!origin || !origin.word || !el) {
-      invalidateLookup()
-      self.highlighter.off()
-      self.popup.hide()
-      return true
-    }
-
-    self.highlighter.off()
-    self.popup.hide()
-
-    if (Array.from(el.childNodes).indexOf(origin.node) === -1) {
-      invalidateLookup()
-      return true
-    }
-    if (origin.word === oldWord) return true
-    oldWord = origin.word
-    const task = lookupTasks.begin()
-
-    var searchTerm = origin.word.replace(/[Đ\u00D0]/ug, "đ")
-
-    const readiness = await dictionaryReady
-    if (!lookupTasks.isCurrent(task)) return false
-    if (readiness.state === zdDictionaryRuntime.STATES.UNAVAILABLE) {
-      oldWord = null
-      return false
-    }
-
-    try {
-      const keysArray = await db.entries.where('headwords').startsWithIgnoreCase(`${searchTerm} `).uniqueKeys()
-      if (!lookupTasks.isCurrent(task)) return false
-      const candidates = generateCandidates(origin.context, zdMostWords(keysArray))
-      const results = await db.entries.where('headwords').anyOfIgnoreCase(candidates).distinct().toArray()
-      if (!lookupTasks.isCurrent(task)) return false
-      if (!results.length) {
-        oldWord = null
-        return false
-      }
-      results.sort((a, b) => b.headwords[0].split(' ').length - a.headwords[0].split(' ').length)
-      const numOfWordsToHighlight = results[0].headwords[0].split(' ').length
-      await self.popup.inject()
-      if (!lookupTasks.isCurrent(task)) return false
-      self.highlighter.on(origin.node, origin.begin, numOfWordsToHighlight)
-      await self.popup.populate(results)
-      if (!lookupTasks.isCurrent(task)) return false
-      if (self.highlighter.highlights.length) await self.popup.show(self.highlighter.highlights[0])
-      setTimeout(() => {
-        if (lookupTasks.isCurrent(task)) oldWord = null
-      }, 500)
-    } catch (error) {
-      if (lookupTasks.isCurrent(task)) oldWord = null
-      console.error('Dictionary lookup failed:', error)
-    }
-
+  if (!origin || !origin.word || !el) {
+    invalidateLookup(hover)
+    hideResult()
+    return true
   }
 
+  hideResult()
+
+  if (Array.from(el.childNodes).indexOf(origin.node) === -1) {
+    invalidateLookup(hover)
+    return true
+  }
+  if (origin.word === hover.oldWord) return true
+  hover.oldWord = origin.word
+  const task = hover.lookupTasks.begin()
+
+  const readiness = await hover.dictionary.ready()
+  if (!hover.lookupTasks.isCurrent(task)) return false
+  if (readiness.state === zdDictionaryRuntime.STATES.UNAVAILABLE) {
+    hover.oldWord = null
+    return false
+  }
+
+  try {
+    return await showEntries(hover, origin, task)
+  } catch (error) {
+    if (hover.lookupTasks.isCurrent(task)) hover.oldWord = null
+    console.error('Dictionary lookup failed:', error)
+  }
+}
+
+// Looks the hovered word and the words after it up in the store and shows the longest match;
+// false when nothing matched or a newer hover took over meanwhile.
+async function showEntries(hover, origin, task) {
+  const self = window
+  const {db, lookupTasks} = hover
+  var searchTerm = origin.word.replace(/[Đ\u00D0]/ug, "đ")
+  const keysArray = await db.entries.where('headwords').startsWithIgnoreCase(`${searchTerm} `).uniqueKeys()
+  if (!lookupTasks.isCurrent(task)) return false
+  const candidates = generateCandidates(origin.context, zdMostWords(keysArray))
+  const results = await db.entries.where('headwords').anyOfIgnoreCase(candidates).distinct().toArray()
+  if (!lookupTasks.isCurrent(task)) return false
+  if (!results.length) {
+    hover.oldWord = null
+    return false
+  }
+  results.sort((a, b) => b.headwords[0].split(' ').length - a.headwords[0].split(' ').length)
+  const numOfWordsToHighlight = results[0].headwords[0].split(' ').length
+  await self.popup.inject()
+  if (!lookupTasks.isCurrent(task)) return false
+  self.highlighter.on(origin.node, origin.begin, numOfWordsToHighlight)
+  await self.popup.populate(results)
+  if (!lookupTasks.isCurrent(task)) return false
+  if (self.highlighter.highlights.length) await self.popup.show(self.highlighter.highlights[0])
+  setTimeout(() => {
+    if (lookupTasks.isCurrent(task)) hover.oldWord = null
+  }, 500)
+  return true
 }
 
 zdBrowserRuntime.runWhenReady(document, initializePopupDictionary)
