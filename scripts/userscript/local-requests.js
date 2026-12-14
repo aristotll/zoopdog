@@ -99,7 +99,8 @@
     var key = term + '\n' + window.location.href;
     var inFlight = zooSearchInFlight[key];
     if (inFlight) return inFlight;
-    var release = function() { delete zooSearchInFlight[key]; };
+    // Only this run's own entry: a timer of an earlier run that settled sooner must not free a newer one.
+    var release = function() { if (zooSearchInFlight[key] === run) delete zooSearchInFlight[key]; };
     zooNoteAiSearchRequest(term);
     var run = zooPost('/v1/web-search/open', { q: term, from: window.location.href }).then(function(data) {
       return data && data.opened ? [] : ((data && data.urls) || []);

@@ -1157,6 +1157,36 @@ test('the search button notes its term before the reader opens the AI search tab
   assert.equal(JSON.parse(notedBeforeRequest).text, 'bánh mì');
 });
 
+test('the search button\'s 15 s timer frees only its own request, not a newer one for the same term', async () => {
+  const {mock} = test;
+  mock.timers.enable({apis: ['setTimeout']});
+  try {
+    const sent = [];
+    const {context} = createHarness((options) => sent.push(options));
+    context.window = {location: {href: 'https://example.com/page'}, open() {}};
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    const first = context.zooOpenGoogleSearch('ba');
+    sent[0].onload({status: 200, responseText: '{"opened":1}'});
+    await first;
+    mock.timers.tick(10_000);
+    const second = context.zooOpenGoogleSearch('ba');
+    assert.equal(sent.length, 2);
+    mock.timers.tick(5_000); // the first request's 15 s timer fires while the second is still in flight
+    await flush();
+    const third = context.zooOpenGoogleSearch('ba');
+    assert.equal(third, second, 'the third click joins the request in flight');
+    assert.equal(sent.length, 2, 'no duplicate request');
+    sent[1].onload({status: 200, responseText: '{"opened":1}'});
+    await second;
+    await flush();
+    context.zooOpenGoogleSearch('ba');
+    assert.equal(sent.length, 3, 'once settled, the next click asks again');
+    sent[2].onload({status: 200, responseText: '{"opened":1}'});
+  } finally {
+    mock.timers.reset();
+  }
+});
+
 function onEngine(context, hostname, pathname) {
   context.ZOO_ENGINE = context.zooSearchEngineFor({hostname, pathname});
   assert.ok(context.ZOO_ENGINE, hostname);
