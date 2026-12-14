@@ -239,3 +239,18 @@ footer
 @media (hover: none)
   #container #instructions .pin-hint
     display none
+
+// Keyboard focus is always visible (docs/2026-12-14-visual-review.md X8); :focus-visible leaves
+// mouse clicks alone. On the plum nav the ring is white.
+:focus-visible
+  outline 2px solid $bluetext
+  outline-offset 2px
+nav a:focus-visible
+  outline-color white
+
+// The site animates colours, the dialect columns (0.75 s) and the footer; a reader who asked the
+// system for less motion gets the end state at once.
+@media (prefers-reduced-motion: reduce)
+  *, *::before, *::after
+    transition-duration 0.01ms !important
+    animation-duration 0.01ms !important

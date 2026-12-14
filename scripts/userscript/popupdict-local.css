@@ -21,7 +21,8 @@
   border-radius: 6px;
   border: 1px solid #5BB1B7;
   background: #fff;
-  color: #2f7c81;
+  color: #26686c;
+  min-height: 28px;
   cursor: pointer;
 }
 
@@ -333,10 +334,23 @@
 .zd-notes-all-list { list-style: none; margin: 6px 0 0; padding: 0; font-size: 0.9em; color: #555; }
 .zd-notes-all-list li { padding: 2px 0; }
 .zd-notes-all-list strong { color: #333; font-weight: 600; }
-.zd-notes-all-copy { margin-left: 6px; padding: 0 6px; font-size: 0.85em; cursor: pointer; }
+.zd-notes-all-copy {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.4;
+  background: #fff;
+  color: #0b62d0;
+  border: 1px solid #dcdce0;
+  cursor: pointer;
+}
+.zd-notes-all-copy:hover { border-color: #0b62d0; background: #f2f7fd; }
 
 /* Notes field: green text, same as the book-translator reader dialogs. */
-#zoopdog-nom-explain { color: #1a8a3c; }
+#zoopdog-nom-explain { color: #1e7a3c; }
 
 /* Google results: the hover pill of an uncoloured link (refresh / blacklist). Fixed, so it never moves Google's layout. */
 .zd-explored-tools {
@@ -360,6 +374,8 @@
   text-decoration: none;
 }
 .zd-explored-tools-button {
+  min-width: 24px;
+  min-height: 24px;
   padding: 0 5px;
   border-radius: 5px;
   font-size: 11px;
@@ -372,3 +388,27 @@
   cursor: pointer;
 }
 .zd-explored-tools-button:hover { border-color: #0b62d0; background: #f2f7fd; }
+
+/* Touch screens: buttons a finger can hit (44 px for the popup and field buttons, 32 px for the
+   inline result tools, which sit in Google's title line). */
+@media (pointer: coarse) {
+  .zd-local-btn,
+  .zd-field-button,
+  .zd-modal-actions button { min-height: 44px; }
+  .zd-explored-tools-button { min-height: 32px; min-width: 32px; }
+}
+
+/* Keyboard focus is always visible (X8). */
+.zd-local-btn:focus-visible,
+.zd-field-button:focus-visible,
+.zd-modal-actions button:focus-visible,
+.zd-notes-all-copy:focus-visible,
+.zd-explored-tools-button:focus-visible,
+.zd-nom-order-word:focus-visible {
+  outline: 2px solid #0b62d0;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zd-toast { transition: none; }
+}

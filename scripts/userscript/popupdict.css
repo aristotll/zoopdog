@@ -202,3 +202,10 @@
   text-overflow: ellipsis !important;
 }
 #zoopdog-nom-review-selection-bar button:disabled { opacity: .65 !important; }
+
+/* Keyboard focus is always visible (X8). */
+#zoopdog-userscript-popup :focus-visible,
+#zoopdog-nom-review-selection-bar button:focus-visible {
+  outline: 2px solid #0b62d0 !important;
+  outline-offset: 2px !important;
+}

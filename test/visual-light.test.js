@@ -371,3 +371,37 @@ test('-local modals: dialogs are labelled, symbol-only buttons are named, the to
   assert.equal(toast.getAttribute('role'), 'status');
   assert.equal(toast.getAttribute('aria-live'), 'polite');
 });
+
+/** Every `:focus-visible` rule of a stylesheet's text, flattened to "selector { body }". */
+function focusRules(css) {
+  return Array.from(css.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^}]*)\}/g)).map((m) => `${m[1].trim()} {${m[2]}}`);
+}
+
+test('focus is visible and motion can be reduced, on the site and in the userscripts (X8)', () => {
+  const site = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
+  assert.ok(focusRules(site).some((rule) => /^:focus-visible \{[^}]*outline: 2px solid #05698a/.test(rule)), 'site focus ring');
+  assert.match(site, /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*transition-duration: 0\.01ms !important/);
+  const popup = fs.readFileSync(path.join(userscriptDir, 'popupdict.css'), 'utf8');
+  assert.ok(focusRules(popup).some((rule) => /#zoopdog-userscript-popup :focus-visible[\s\S]*outline: 2px solid/.test(rule)));
+  const local = fs.readFileSync(path.join(userscriptDir, 'popupdict-local.css'), 'utf8');
+  for (const selector of ['.zd-local-btn', '.zd-field-button', '.zd-modal-actions button', '.zd-explored-tools-button']) {
+    assert.ok(focusRules(local).some((rule) => rule.includes(`${selector}:focus-visible`) && /outline: 2px solid/.test(rule)), selector);
+  }
+  assert.match(local, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.zd-toast \{ transition: none; \}/);
+});
+
+test('-local buttons: big enough to hit, AA text, and the Nôm explanation green passes on the card', () => {
+  const html = '<div id="zoopdog-userscript-popup"><div class="zd-local-actions">' +
+    '<button class="zd-local-btn">Set order</button></div></div>' +
+    '<span class="zd-explored-inline"><button class="zd-explored-tools-button">↻</button></span>' +
+    `<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`;
+  const window = documentWithCss(html, ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']);
+  const $ = (selector) => window.document.querySelector(selector);
+  const coarse = {media: (text) => /pointer:\s*coarse/.test(text)};
+  assert.equal(cascaded(window, $('.zd-local-btn'), 'min-height'), '28px');
+  assert.equal(cascaded(window, $('.zd-local-btn'), 'min-height', coarse), '44px');
+  assert.equal(cascaded(window, $('.zd-field-button'), 'min-height', coarse), '44px');
+  assert.equal(cascaded(window, $('.zd-explored-tools-button'), 'min-height'), '24px');
+  assert.equal(cascaded(window, $('.zd-explored-tools-button'), 'min-width'), '24px');
+  assertPairs(window, [['local action button', '.zd-local-btn'], ['Nôm explanation', '#zoopdog-nom-explain']]);
+});

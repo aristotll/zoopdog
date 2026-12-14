@@ -273,3 +273,18 @@ footer p {
     display: none;
   }
 }
+:focus-visible {
+  outline: 2px solid #05698a;
+  outline-offset: 2px;
+}
+nav a:focus-visible {
+  outline-color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
