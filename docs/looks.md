@@ -1,7 +1,7 @@
 # Giao diện Zoopdog
 
 **Classic** vẫn là mặc định. **Reading Room** giữ nền giấy ấm và tiêu đề serif như trước.
-Bốn lựa chọn sau thay cả cách bố trí, không chỉ bảng màu:
+Năm lựa chọn sau thay cả cách bố trí, không chỉ bảng màu:
 
 | Look | Trên website | Trong thẻ từ điển và công cụ Zoopdog |
 | --- | --- | --- |
@@ -9,8 +9,9 @@ Bốn lựa chọn sau thay cả cách bố trí, không chỉ bảng màu:
 | Reading Desk | Trên desktop, hướng dẫn/dialect ở cạnh bản mẫu, bộ chọn phương ngữ ở cạnh kết quả, mục lục ở cạnh Notation Guide. Trên điện thoại các nhóm trở lại một cột. | Tách phần phát âm và nhóm thao tác bằng thanh nhỏ trong thẻ; không ép sidebar vào thẻ hẹp. |
 | Compact | Khoảng cách nhỏ hơn cho biểu mẫu, danh sách và kết quả; vẫn giữ vùng bấm lớn trên màn hình cảm ứng. | Định nghĩa và hộp thoại gọn hơn; không bỏ thao tác. |
 | Gallery | Thẻ lớn và thoáng hơn, khoảng cách rõ giữa các nhóm kết quả và phần hướng dẫn. | Từ đầu mục có khối riêng; hộp thoại và thẻ có khoảng cách rộng hơn. |
+| Ledger | Các lối vào, kết quả phương ngữ và mục hướng dẫn dùng hàng có đường kẻ; nhãn và nội dung nằm cạnh nhau trên desktop, xếp dọc trên màn hình hẹp. | Mục từ và nghĩa phân cách bằng đường kẻ; khung và thanh thao tác phẳng, không che màu âm tiết hay trạng thái. |
 
-Cả sáu chế độ dùng cùng nội dung, phím tắt, tác vụ và điều khiển. Màu có ý nghĩa riêng
+Cả bảy chế độ dùng cùng nội dung, phím tắt, tác vụ và điều khiển. Màu có ý nghĩa riêng
 (thanh điệu, loại âm, cảnh báo và dấu trên trang nguồn) không đổi theo Look.
 
 - Website: mục **Look** trên thanh điều hướng của Trang chủ, Popup Dictionary,

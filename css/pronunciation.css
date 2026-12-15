@@ -86,6 +86,7 @@ html {
   display: none;
 }
 #output-row .block.on {
+  display: inline-block;
   min-width: 240px;
 }
 #output-row .block h1 {

@@ -112,8 +112,8 @@ html.zd-look-site[data-app-look]:not([data-app-look="classic"]) #toggle-row .but
 }
 /* Phoneme/tone swatches and canvas colors encode linguistic data and stay unchanged. */
 
-/* Apply real layout changes only to the four new looks. DOM and keyboard order always stay intact. */
-html.zd-look-site:is([data-app-look="focus"], [data-app-look="reading-desk"], [data-app-look="compact"], [data-app-look="gallery"]) {
+/* Shared layout rules for looks that change geometry. Keep DOM and keyboard order intact. */
+html.zd-look-site:is([data-app-look="focus"], [data-app-look="reading-desk"], [data-app-look="compact"], [data-app-look="gallery"], [data-app-look="ledger"]) {
   /* Switch canvas geometry immediately. The base reduced-motion wildcard sets a short
      duration even on unanimated boxes, which can otherwise transition their widths. */
   :is(body, #main, #container, #legend) { transition-property: none; }
@@ -237,9 +237,7 @@ html.zd-look-site[data-app-look="focus"] {
 
   #get-started, #output-row { flex-direction: column; }
   #get-started .cta-card { flex: 0 1 auto; }
-  /* Toggling a dialect off leaves an inline width of zero for its animation. In a
-     stacked layout flex-grow no longer recovers its width when it is enabled again. */
-  #output-row .block.on { width: 100% !important; }
+  #output-row .block.on { width: 100%; }
   #input-wrapper::after { content: none; }
   #container #textfield { line-height: 1.85; }
 }
@@ -364,4 +362,89 @@ html.zd-look-site[data-large-type] :is(#textfield, .textbox, #legend dl, #output
 html.zd-look-site[data-large-type] :is(.zd-large-type, .zd-site-look select, #toggle-row .button) { min-block-size: 44px; }
 @media (pointer: coarse) {
   html.zd-look-site .zd-large-type { min-block-size: 44px; }
+}
+
+/* Ledger groups labels and data into ruled rows without moving either in the DOM. */
+html.zd-look-site[data-app-look="ledger"] {
+  --zd-canvas: 60rem;
+  --zd-card-space: 14px;
+  --zd-section-space: 22px;
+  --zd-stack-space: 12px;
+  --zd-radius: 0px;
+  --zd-editor-height: 124px;
+  --zd-logo-size: 92px;
+  --zd-ledger-label: clamp(10rem, 26%, 16rem);
+
+  #get-started {
+    display: grid;
+    gap: 0;
+    border-block-end: 1px solid var(--zd-look-edge);
+  }
+
+  #get-started .cta-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: baseline;
+    gap: 4px;
+    border-width: 1px 0 0;
+    background-color: transparent;
+    color: var(--zd-look-accent);
+  }
+
+  #get-started .cta-card:is(:hover, :focus-visible) { background-color: var(--zd-look-panel); }
+  #get-started .cta-text { color: var(--zd-look-ink); overflow-wrap: anywhere; }
+
+  #container :is(#instructions, #textfield) {
+    border-block: 1px solid var(--zd-look-edge);
+    border-radius: 0;
+  }
+  #container #instructions { background-image: none; }
+  #container #textfield { text-align: start; }
+
+  #input-wrapper::after { content: none; }
+  #toggle-row { justify-content: start; }
+  #output-row { flex-direction: column; gap: 0; border-block-end: 1px solid var(--zd-look-edge); }
+  #output-row .block { border-block-start: 1px solid var(--zd-look-edge); }
+  #output-row .block.on { width: 100%; }
+  #output-row .block h1 { text-align: start; font-size: 1.18rem; }
+  #output-row .block .pron { min-height: 0; }
+  #output-row .block .pron:not(.homophones) { padding-block-start: 26px; }
+  #output-row .block .pron .warning { position: static; }
+  #output-row .block .pron .empty-hint { color: var(--zd-look-muted); }
+  #output-row .block .homophones .total {
+    position: static;
+    display: inline-block;
+    margin-block-end: 8px;
+  }
+  #output-row .block .homophones { padding-block-start: var(--zd-card-space); }
+
+  #legend { max-width: 60rem; }
+  #legend h2 { border-radius: 0; }
+  #legend dl { display: grid; gap: 0; padding: 0; border-block-end: 1px solid var(--zd-look-edge); }
+  #legend dl > * { min-width: 0; margin: 0; padding: 8px 12px; }
+  #legend dl > dt { border-block-start: 1px solid var(--zd-look-edge); }
+  #legend dl > dt:not(.zd) { background-color: var(--zd-look-panel); }
+  #legend dl > :is(p, label) { grid-column: 1 / -1; }
+  #legend dl > label {
+    width: auto;
+    font-weight: 700;
+    color: var(--zd-look-accent);
+    background: var(--zd-look-panel);
+  }
+  #legend dl > :is(dt, dd) { overflow-wrap: anywhere; }
+
+  @media (max-width: 700px) {
+    /* The guide's sticky navigation can wrap to several rows with large touch controls. */
+    #legend a[id] { scroll-margin-top: 12rem; }
+  }
+
+  @media (min-width: 701px) {
+    #get-started .cta-card { grid-template-columns: var(--zd-ledger-label) minmax(0, 1fr); gap: 16px; }
+    #output-row .block { grid-template-columns: var(--zd-ledger-label) minmax(0, 1fr); }
+    #output-row .block.on { display: grid; }
+    #output-row .block h1 { align-content: start; }
+    #legend dl { grid-template-columns: var(--zd-ledger-label) minmax(0, 1fr); }
+    #legend dl > dt:not(:has(+ dd)), #legend dl > dd:not(dt + dd) { grid-column: 1 / -1; }
+    #legend dl > dt + dd { border-block-start: 1px solid var(--zd-look-edge); }
+  }
 }
