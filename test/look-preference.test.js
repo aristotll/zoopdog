@@ -27,7 +27,8 @@ test('one look registry synchronizes choices and falls back without resetting an
     controller.bind(a);
     controller.bind(b);
     assert.equal(a.value, 'classic');
-    assert.equal(a.options.length, 2);
+    assert.deepEqual(Array.from(a.options, option => option.value),
+      ['classic', 'reading-room', 'focus', 'reading-desk', 'compact', 'gallery']);
     a.value = 'reading-room';
     a.dispatchEvent(new window.Event('change'));
     assert.equal(b.value, 'reading-room');
@@ -35,10 +36,13 @@ test('one look registry synchronizes choices and falls back without resetting an
     a.dispatchEvent(new window.Event('change'));
     assert.equal(a.value, 'reading-room');
     assert.deepEqual(writes, ['reading-room']);
+    notify('gallery');
+    assert.equal(a.value, 'gallery');
+    assert.equal(b.value, 'gallery');
     notify(null);
     assert.equal(a.value, 'classic');
     assert.equal(b.value, 'classic');
-    assert.deepEqual(paints, ['classic', 'reading-room', 'classic']);
+    assert.deepEqual(paints, ['classic', 'reading-room', 'gallery', 'classic']);
   } finally {
     window.close();
   }
@@ -46,7 +50,9 @@ test('one look registry synchronizes choices and falls back without resetting an
 
 test('sandboxed card only accepts a well-formed look message', () => {
   const valid = {type: 'look', version: PROTOCOL_VERSION, look: 'reading-room'};
-  assert.equal(validateParentMessage(valid), true);
+  for (const look of ['reading-room', 'focus', 'reading-desk', 'compact', 'gallery']) {
+    assert.equal(validateParentMessage({...valid, look}), true);
+  }
   assert.equal(validateParentMessage({...valid, look: {style: 'reading-room'}}), false);
   assert.equal(validateParentMessage({...valid, look: 'room; color:hotpink'}), false);
   assert.equal(validateParentMessage({...valid, look: 'a'.repeat(33)}), false);

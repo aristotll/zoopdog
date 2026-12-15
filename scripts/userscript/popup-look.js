@@ -2,6 +2,8 @@
 // outside Zoopdog's own surfaces.
 /** @type {ReturnType<typeof zdLooks.create> | null} */
 let zooPopupLook = null;
+/** @type {(() => void) | null} */
+let zooReflowPopupLook = null;
 const ZOO_LOOK_KEY = 'app.look';
 const ZOO_LOOK_ROOTS = [
   'zoopdog-userscript-popup', 'zoopdog-userscript-modals', 'zoopdog-userscript-selection-bar',
@@ -29,14 +31,16 @@ function zooStartPopupLook() {
       const root = document.getElementById(name);
       if (root) zdLooks.paint(root, id);
     }
+    zooReflowPopupLook?.();
   });
 }
 
 /** @param {HTMLElement} root */
 function zooPaintPopupLook(root) { zdLooks.paint(root, zooPopupLook?.id); }
 
-/** @param {HTMLElement} popup */
-function zooBindPopupLook(popup) {
+/** @param {HTMLElement} popup @param {() => void} reflow */
+function zooBindPopupLook(popup, reflow) {
+  zooReflowPopupLook = reflow;
   zooStartPopupLook();
   zooPaintPopupLook(popup);
   const label = document.createElement('label');

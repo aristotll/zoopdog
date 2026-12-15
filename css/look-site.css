@@ -111,3 +111,230 @@ html.zd-look-site[data-app-look]:not([data-app-look="classic"]) #toggle-row .but
   background-color: var(--zd-look-accent);
 }
 /* Phoneme/tone swatches and canvas colors encode linguistic data and stay unchanged. */
+
+/* Apply real layout changes only to the four new looks. DOM and keyboard order always stay intact. */
+html.zd-look-site:is([data-app-look="focus"], [data-app-look="reading-desk"], [data-app-look="compact"], [data-app-look="gallery"]) {
+  /* Switch canvas geometry immediately. The base reduced-motion wildcard sets a short
+     duration even on unanimated boxes, which can otherwise transition their widths. */
+  :is(body, #main, #container, #legend) { transition-property: none; }
+
+  :is(#main, #container, #legend) {
+    width: min(var(--zd-canvas), calc(100% - 32px));
+    max-width: none;
+    height: auto;
+    margin: var(--zd-section-space) auto;
+  }
+
+  #container #logo {
+    width: var(--zd-logo-size);
+    height: var(--zd-logo-size);
+    margin: var(--zd-section-space) auto;
+  }
+
+  #container :is(#instructions, #textfield) {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #container #instructions {
+    padding: var(--zd-card-space);
+    background: var(--zd-look-panel);
+    border-radius: var(--zd-radius);
+  }
+
+  #container #textfield {
+    margin-top: var(--zd-stack-space);
+    max-height: min(60vh, 34rem);
+    padding: var(--zd-card-space);
+  }
+
+  #get-started {
+    gap: var(--zd-stack-space);
+    margin-block: var(--zd-section-space);
+  }
+
+  #get-started .cta-card {
+    padding: var(--zd-card-space);
+    border: 1px solid var(--zd-look-edge);
+    border-radius: var(--zd-radius);
+    color: var(--zd-look-accent);
+    background: var(--zd-look-card);
+    box-shadow: var(--zd-look-shadow);
+  }
+
+  #get-started .cta-card:is(:hover, :focus-visible) { background: var(--zd-look-panel); }
+  #get-started .cta-card.primary { color: var(--zd-look-card); background: var(--zd-look-accent); }
+
+  #input-wrapper #input {
+    width: 100%;
+    margin: 0;
+    min-height: var(--zd-editor-height);
+    padding: var(--zd-card-space);
+    border: 1px solid var(--zd-look-edge);
+    border-radius: var(--zd-radius);
+  }
+
+  #toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: var(--zd-stack-space) 0;
+  }
+
+  #toggle-row .button { min-height: 36px; margin: 0; border-color: var(--zd-look-edge); }
+  #toggle-row .button:not(:is(.on, :hover)) { background: var(--zd-look-card); }
+
+  #output-row { gap: var(--zd-stack-space); }
+
+  #output-row .block.on {
+    min-width: min(100%, 220px);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  #output-row .block h1 { margin: 0; border-radius: var(--zd-radius) var(--zd-radius) 0 0; }
+
+  #output-row .block .pron {
+    margin: 0;
+    padding: max(34px, var(--zd-card-space)) var(--zd-card-space) 0;
+    border-radius: 0 0 var(--zd-radius) var(--zd-radius);
+  }
+
+  #legend dl { margin-block: var(--zd-stack-space); border-radius: var(--zd-radius); }
+  #legend dd { overflow-wrap: anywhere; }
+
+  /* In the new looks, page content scrolls past the footer rather than underneath it. */
+  footer { position: static; margin-top: var(--zd-section-space); }
+  footer > div { height: auto; width: min(30rem, 96%); padding: 5px 8px; }
+  footer > div:hover { height: auto; }
+
+  @media (min-width: 701px) {
+    body:not(.notation-guide) {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      height: auto;
+    }
+    body:not(.notation-guide) > * { flex-shrink: 0; }
+    body:not(.notation-guide) footer { order: 10; margin-top: auto; }
+  }
+
+  @media (pointer: coarse) {
+    #toggle-row .button, #dictionary-retry, #dialect-menu, #output-row .show-all { min-height: 44px; }
+  }
+}
+
+html.zd-look-site[data-app-look="focus"] {
+  --zd-canvas: 39rem;
+  --zd-card-space: 16px;
+  --zd-section-space: 20px;
+  --zd-stack-space: 10px;
+  --zd-radius: 10px;
+  --zd-editor-height: 164px;
+  --zd-logo-size: 82px;
+
+  #get-started, #output-row { flex-direction: column; }
+  #get-started .cta-card { flex: 0 1 auto; }
+  /* Toggling a dialect off leaves an inline width of zero for its animation. In a
+     stacked layout flex-grow no longer recovers its width when it is enabled again. */
+  #output-row .block.on { width: 100% !important; }
+  #input-wrapper::after { content: none; }
+  #container #textfield { line-height: 1.85; }
+}
+
+html.zd-look-site[data-app-look="reading-desk"] {
+  --zd-canvas: 64rem;
+  --zd-card-space: 14px;
+  --zd-section-space: 20px;
+  --zd-stack-space: 12px;
+  --zd-radius: 8px;
+  --zd-editor-height: 146px;
+  --zd-logo-size: 106px;
+
+  #get-started { max-width: 52rem; }
+  #get-started .primary { flex-grow: 2; }
+
+  @media (min-width: 760px) {
+    #main {
+      display: grid;
+      grid-template-columns: 10rem minmax(0, 1fr);
+      gap: var(--zd-stack-space);
+      align-items: start;
+    }
+
+    #input-wrapper { grid-column: 1 / -1; }
+    #main #toggle-row {
+      flex-direction: column;
+      align-items: stretch;
+      margin: 0;
+      padding: 8px;
+      background: var(--zd-look-panel);
+      border-radius: var(--zd-radius);
+    }
+
+    /* The demo keeps its instructions/dialect control beside its text without changing tab order. */
+    #container:has(#textfield) {
+      display: grid;
+      grid-template-columns: clamp(12rem, 28%, 18rem) minmax(0, 1fr);
+      gap: var(--zd-stack-space);
+      align-items: start;
+    }
+    #container:has(#textfield) > :not(#instructions, #textfield) { grid-column: 1 / -1; }
+    #container #textfield { margin: 0; }
+
+    body.notation-guide {
+      display: grid;
+      grid-template-columns: clamp(11rem, 23%, 16rem) minmax(0, 1fr);
+      align-items: start;
+      gap: 16px;
+      width: min(66rem, calc(100% - 32px));
+      margin-inline: auto;
+    }
+    body.notation-guide nav {
+      flex-direction: column;
+      align-items: stretch;
+      text-align: start;
+      top: 16px;
+      border-radius: var(--zd-radius);
+      margin-block: var(--zd-section-space);
+      padding: 12px;
+    }
+    body.notation-guide nav .zd-site-look { flex-wrap: wrap; }
+    body.notation-guide #legend { width: 100%; margin-block: var(--zd-section-space); }
+    body.notation-guide #legend a[id] { scroll-margin-top: 12px; }
+  }
+}
+
+html.zd-look-site[data-app-look="compact"] {
+  --zd-canvas: 53rem;
+  --zd-card-space: 8px;
+  --zd-section-space: 10px;
+  --zd-stack-space: 6px;
+  --zd-radius: 5px;
+  --zd-editor-height: 94px;
+  --zd-logo-size: 58px;
+
+  #get-started .cta-card { gap: 2px; }
+  #output-row .block h1 { padding: 5px; font-size: 1.15rem; }
+  #output-row .block .pron { min-height: 78px; }
+  #legend dl { padding-block: 8px; }
+}
+
+html.zd-look-site[data-app-look="gallery"] {
+  --zd-canvas: 70rem;
+  --zd-card-space: clamp(14px, 2vw, 26px);
+  --zd-section-space: clamp(20px, 3vw, 38px);
+  --zd-stack-space: 16px;
+  --zd-radius: 18px;
+  --zd-editor-height: 154px;
+  --zd-logo-size: 134px;
+
+  #get-started { max-width: 52rem; }
+  #get-started .cta-card { min-height: 100px; justify-content: center; }
+  #container #textfield, #legend dl { box-shadow: var(--zd-look-shadow); }
+  #output-row .block h1 { padding: 14px; }
+  #legend { max-width: 54rem; }
+  #legend dl { padding-block: var(--zd-card-space); }
+}

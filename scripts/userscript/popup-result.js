@@ -19,7 +19,7 @@
     this.body.id = 'zoopdog-userscript-popup-body';
     this.container.appendChild(this.lockIcon);
     this.container.appendChild(this.body);
-    zooBindPopupLook(this.container);
+    zooBindPopupLook(this.container, () => this.keepLookInView());
     document.body.appendChild(this.container);
     this.locked = false;
     this.bindDrag();
@@ -83,6 +83,19 @@
     style.left = clampInto(left, view.left, view.left + view.width - box.width) + 'px';
     style.top = clampInto(top, view.top, view.top + view.height - box.height) + 'px';
     style.bottom = 'auto';
+  };
+
+  // Changing layout can grow a visible card after its placement. Pull its actual visual bounds
+  // back into the viewport, without moving the lookup target or saving a different pin position.
+  ResultPopup.prototype.keepLookInView = function() {
+    var style = this.container.style;
+    if (!this.container.isConnected || style.visibility !== 'visible') return;
+    var box = this.container.getBoundingClientRect();
+    var view = visibleViewport();
+    var left = clampInto(box.left, view.left, view.left + view.width - box.width);
+    var top = clampInto(box.top, view.top, view.top + view.height - box.height);
+    if (left !== box.left) style.left = (parseFloat(style.left) || 0) + left - box.left + 'px';
+    if (top !== box.top) style.top = (parseFloat(style.top) || 0) + top - box.top + 'px';
   };
 
   // The pin icon is the drag handle while the popup is locked; the spot is remembered.

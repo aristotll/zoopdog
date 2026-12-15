@@ -15,3 +15,72 @@
   --zd-look-heading: Georgia, "Times New Roman", serif;
   --zd-look-shadow: 0 4px 16px rgb(78 51 29 / 12%);
 }
+
+/* Class and ID prefixes are part of the isolation contract: these tokens also ship in userscripts. */
+:is(html.zd-look-site, html.zd-look-frame, #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export)[data-app-look="focus"] {
+  --zd-look-paper: #f0f5f4;
+  --zd-look-card: #fff;
+  --zd-look-edge: #678383;
+  --zd-look-ink: #1f3337;
+  --zd-look-accent: #21615c;
+  --zd-look-focus: #21615c;
+  --zd-look-muted: #3e585a;
+  --zd-look-panel: #dcebe6;
+  --zd-look-nav: #e0ede9;
+  --zd-look-nav-ink: #214541;
+  --zd-look-heading: system-ui, sans-serif;
+  --zd-look-shadow: 0 2px 10px rgb(31 51 55 / 9%);
+}
+
+:is(html.zd-look-site, html.zd-look-frame, #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export)[data-app-look="reading-desk"] {
+  --zd-look-paper: #ebf0f7;
+  --zd-look-card: #fff;
+  --zd-look-edge: #6d85a2;
+  --zd-look-ink: #172c46;
+  --zd-look-accent: #284c7a;
+  --zd-look-focus: #284c7a;
+  --zd-look-muted: #3e5470;
+  --zd-look-panel: #dae5f3;
+  --zd-look-nav: #d9e5f4;
+  --zd-look-nav-ink: #253e63;
+  --zd-look-heading: Georgia, "Times New Roman", serif;
+  --zd-look-shadow: 0 3px 14px rgb(36 59 89 / 10%);
+}
+
+:is(html.zd-look-site, html.zd-look-frame, #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export)[data-app-look="compact"] {
+  --zd-look-paper: #f4f4f1;
+  --zd-look-card: #fff;
+  --zd-look-edge: #767c71;
+  --zd-look-ink: #262c26;
+  --zd-look-accent: #3a5638;
+  --zd-look-focus: #3a5638;
+  --zd-look-muted: #4c564a;
+  --zd-look-panel: #e6e9e1;
+  --zd-look-nav: #e4e8df;
+  --zd-look-nav-ink: #31452e;
+  --zd-look-heading: system-ui, sans-serif;
+  --zd-look-shadow: none;
+}
+
+:is(html.zd-look-site, html.zd-look-frame, #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export)[data-app-look="gallery"] {
+  --zd-look-paper: #f8f1f7;
+  --zd-look-card: #fffafd;
+  --zd-look-edge: #997589;
+  --zd-look-ink: #36293a;
+  --zd-look-accent: #703556;
+  --zd-look-focus: #703556;
+  --zd-look-muted: #62445d;
+  --zd-look-panel: #efe0ec;
+  --zd-look-nav: #eddeeb;
+  --zd-look-nav-ink: #58314c;
+  --zd-look-heading: Georgia, "Times New Roman", serif;
+  --zd-look-shadow: 0 6px 20px rgb(85 46 73 / 10%);
+}

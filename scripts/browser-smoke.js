@@ -18,7 +18,7 @@ const http = require('node:http');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {checkDictionaryMigration, checkDictionaryTabs, checkLocalPopup} = require('./browser-fixtures');
-const {checkWebsiteLooks, checkWebsiteFrameLook, checkUserscriptLook} = require('./browser-look');
+const {checkWebsiteLooks, checkWebsiteLayouts, checkWebsiteFrameLook, checkUserscriptLook} = require('./browser-look');
 const {loadPlaywright, GM_SHIM} = require('./lib/playwright');
 
 const root = path.resolve(__dirname, '..');
@@ -165,6 +165,7 @@ async function main() {
     }
 
     await checkWebsiteLooks({browser, base, check});
+    await checkWebsiteLayouts({browser, base, check});
     {
       const {page, context} = await newPage();
       await checkUserscriptLook({page, newPageUrl: base + '/__zoopdog_look_fixture__', script: scripts.popup, hover, check});
