@@ -1,0 +1,112 @@
+/* Shared control. Allow the existing links and new preference to wrap together on narrow screens. */
+nav:has(.zd-site-look:not([hidden])) {
+  position: sticky;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 8px;
+  min-height: 40px;
+  height: auto;
+  padding: 3px 8px;
+}
+
+nav:has(.zd-site-look:not([hidden])) a { margin: 0; }
+nav:has(.zd-site-look:not([hidden])) ~ #container { margin-top: 0; }
+nav:has(.zd-site-look:not([hidden])) ~ #main { margin-top: 5px; }
+nav:has(.zd-site-look:not([hidden])) ~ #legend { margin-top: 10px; }
+nav:has(.zd-site-look:not([hidden])) ~ #legend a[id] { scroll-margin-top: 100px; }
+
+.zd-site-look:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--zd-look-nav-ink, #1a0d15);
+  font-weight: 800;
+}
+
+.zd-site-look select {
+  font: inherit;
+  color: var(--zd-look-ink, #251b20);
+  background: var(--zd-look-card, #fff);
+  border: 1px solid var(--zd-look-edge, #735266);
+  border-radius: 6px;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 2px 5px;
+}
+
+.zd-site-look select:focus-visible {
+  outline: 2px solid var(--zd-look-focus, #30233b);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  nav:has(.zd-site-look:not([hidden])) a { line-height: 1.3; }
+  nav:has(.zd-site-look:not([hidden])) ~ #legend { width: min(600px, 100%); }
+  nav:has(.zd-site-look:not([hidden])) ~ #container, #container #textfield { max-width: 100%; }
+}
+
+@media (max-width: 540px) {
+  /* Keep the existing decoration from sitting behind wrapped dictionary instructions. */
+  #container #instructions { background-image: none; }
+}
+
+@media (pointer: coarse) {
+  .zd-site-look select { min-height: 44px; }
+}
+
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) {
+  background-color: var(--zd-look-paper);
+  color: var(--zd-look-ink);
+}
+
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) :is(body, #output-row) { background-color: var(--zd-look-paper); }
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) a { color: var(--zd-look-accent); }
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) a:hover { color: var(--zd-look-ink); }
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) nav {
+  background-color: var(--zd-look-nav);
+  box-shadow: inset 0 -1px var(--zd-look-edge);
+}
+
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) nav a { color: var(--zd-look-nav-ink); }
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) nav a:is(:hover,:active,.active) {
+  background-color: var(--zd-look-card);
+  color: var(--zd-look-ink);
+}
+
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) :is(h1.main-header, #legend h2, #output-row .block h1) {
+  background-color: var(--zd-look-panel);
+  color: var(--zd-look-accent);
+  font-family: var(--zd-look-heading);
+}
+
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) :is(.textbox, #input-wrapper #input, #output-row .block .pron, #legend dl, #zoopdog-popup) {
+  background-color: var(--zd-look-card);
+  color: var(--zd-look-ink);
+  box-shadow: var(--zd-look-shadow);
+}
+
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) .textbox { border-color: var(--zd-look-edge); }
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) :is(a,button,.textbox):focus-visible {
+  outline: 2px solid var(--zd-look-focus);
+  outline-offset: 2px;
+}
+
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) :is(footer > div, p.subtitle .emph, #output-row .block .pron .total) {
+  color: var(--zd-look-ink);
+  background-color: var(--zd-look-panel);
+}
+
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) :is(#chrome-store-badge, #container #instructions .key) {
+  color: var(--zd-look-card);
+  background-color: var(--zd-look-accent);
+}
+
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) #toggle-row .button { color: var(--zd-look-muted); }
+html.zd-look-site[data-app-look]:not([data-app-look="classic"]) #toggle-row .button:is(.on,:hover) {
+  color: var(--zd-look-card);
+  background-color: var(--zd-look-accent);
+}
+/* Phoneme/tone swatches and canvas colors encode linguistic data and stay unchanged. */

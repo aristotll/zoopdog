@@ -16,6 +16,7 @@ async function checkLocalPopup({newPage, hover, check, localPopup, gmShim}) {
       '<p id="current" style="margin:40px">bạn thân</p></body>');
     await page.addScriptTag({content: gmShim + [
       'window.fixtureLookups = [];',
+      'window.GM_getValue = function(key, fallback) { return fallback; };',
       'window.GM_xmlhttpRequest = function(options) {',
       '  var request = new URL(options.url);',
       '  if (request.pathname === "/v1/zoopdog/lookup") {',
@@ -46,6 +47,12 @@ async function checkLocalPopup({newPage, hover, check, localPopup, gmShim}) {
     check('local popup ignores a late same-word response from another location',
       pendingOld && pendingCurrent && /current local definition/.test(result) && !/obsolete local definition/.test(result),
       result);
+    const popup = page.locator('#zoopdog-userscript-popup');
+    const menu = popup.getByRole('combobox', {name: 'Look'});
+    await menu.selectOption('reading-room');
+    check('local popup uses the shared Look switch for its own card',
+      await popup.evaluate(el => el.dataset.appLook === 'reading-room'
+        && el.ownerDocument.defaultView.getComputedStyle(el).backgroundColor === 'rgb(255, 251, 244)'));
     check('local popup had no page errors', errors.length === 0, errors.join(' | '));
   } finally {
     await context.close();

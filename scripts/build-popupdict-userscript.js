@@ -35,6 +35,8 @@ const PUBLIC_RUNTIME_SOURCES = [
   // Shared word primitives, inlined ahead of the runtime that calls them. The popup shows no
   // auto-generated pronunciation, so the pron/chroma code is deliberately not embedded.
   'zd-extension/js/zd-words.js',
+  'zd-extension/js/zd-looks.js',
+  'scripts/userscript/popup-look.js',
   'scripts/userscript/popup-shift-relay.js',
   'scripts/userscript/nom-review-store.js',
   'scripts/userscript/safe-html.js',
@@ -183,9 +185,12 @@ function writeLocalDictionary(dictionary, maxWords) {
 function buildUserscript(dictionary, maxWords, runtimeSources, variant) {
   // Only the -local build asks the server; `variant.serverLookup === false` embeds the dictionary anyway (tests).
   const serverLookup = variant.localMode && variant.serverLookup !== false;
-  const css = variant.localMode
-    ? readRuntime('popupdict.css') + '\n' + readRuntime('popupdict-local.css')
-    : readRuntime('popupdict.css');
+  const css = [
+    readRuntime('popupdict.css'),
+    variant.localMode ? readRuntime('popupdict-local.css') : '',
+    fs.readFileSync(path.join(rootDir, 'css/look-tokens.css'), 'utf8'),
+    fs.readFileSync(path.join(rootDir, 'css/look-popup.css'), 'utf8')
+  ].join('\n');
   const updateUrl = variant.localMode
     ? repoPaths.localFileUrl(variant.targetKey)
     : repoPaths.releaseUrl(variant.targetKey);

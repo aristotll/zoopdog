@@ -31,6 +31,10 @@ function fakeElement(tagName = 'DIV') {
       node.children.push(child);
       return child;
     },
+    replaceChildren(...children) {
+      node.children = [];
+      children.forEach(child => node.appendChild(child));
+    },
     setAttribute() {},
     getAttribute() { return null; },
     closest() { return null; },
@@ -83,7 +87,7 @@ function createPopupHarness({
   const document = {
     body,
     documentElement: {clientWidth: 800, children: []},
-    createElement: fakeElement,
+    createElement(tagName) { return Object.assign(fakeElement(tagName), {ownerDocument: document}); },
     createTextNode: (data) => ({nodeType: 3, data}),
     getElementById: () => null,
     getElementsByTagName: () => [fakeElement('HEAD')],

@@ -1,0 +1,17 @@
+/* Palette shared by Zoopdog surfaces only. No site-wide styling in userscript builds. */
+:is(html.zd-look-site, html.zd-look-frame, #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export)[data-app-look="reading-room"] {
+  --zd-look-paper: #f7efe3;
+  --zd-look-card: #fffbf4;
+  --zd-look-edge: #a88d70;
+  --zd-look-ink: #30261e;
+  --zd-look-accent: #775039;
+  --zd-look-focus: #88532c;
+  --zd-look-muted: #6c5141;
+  --zd-look-panel: #ebdac5;
+  --zd-look-nav: #ead8c2;
+  --zd-look-nav-ink: #513727;
+  --zd-look-heading: Georgia, "Times New Roman", serif;
+  --zd-look-shadow: 0 4px 16px rgb(78 51 29 / 12%);
+}

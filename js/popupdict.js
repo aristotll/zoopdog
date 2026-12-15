@@ -293,6 +293,12 @@ function initializePopupDictionary() {
 
   window.highlighter = new Highlighter()
   window.popup = new ResultFrame('zd-extension/frame.html')
+  // The sandbox has an opaque origin and cannot read our storage. Send only the look ID
+  // over the existing bound MessagePort, including when the iframe is first opened.
+  window.popup.getLook = () => zdSiteLook.id
+  document.addEventListener('zd:look-change', () => {
+    if (window.popup.port) void window.popup.send({type: 'look', look: zdSiteLook.id})
+  })
   const dialectMenu = document.getElementById('dialect-menu')
   window.popup.dialect = dialectMenu.value
   dialectMenu.addEventListener('change', () => {

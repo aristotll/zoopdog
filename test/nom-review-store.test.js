@@ -72,7 +72,9 @@ test('export retains the queue when the reader response is unreadable', async ()
   window.GM_setValue = (_key, next) => { value = next; };
   window.fetch = async () => ({ok: true, json: async () => { throw new Error('invalid JSON'); }});
   try {
-    window.eval(fs.readFileSync(require.resolve('../scripts/userscript/nom-review-store.js'), 'utf8') +
+    window.eval(fs.readFileSync(require.resolve('../zd-extension/js/zd-looks.js'), 'utf8') +
+      fs.readFileSync(require.resolve('../scripts/userscript/popup-look.js'), 'utf8') +
+      fs.readFileSync(require.resolve('../scripts/userscript/nom-review-store.js'), 'utf8') +
       fs.readFileSync(require.resolve('../scripts/userscript/popup-nom-review.js'), 'utf8') +
       ';zooRenderNomReviewExportPanel(zooReadNomReviewQueue());');
     window.document.querySelector('button').click();
@@ -121,7 +123,9 @@ test('export retries after a lost response without losing new entries', async ()
     return {ok: true, json: async () => ({added: batch.length, already_present: 0, total: batch.length})};
   };
   try {
-    window.eval(fs.readFileSync(require.resolve('../scripts/userscript/nom-review-store.js'), 'utf8') +
+    window.eval(fs.readFileSync(require.resolve('../zd-extension/js/zd-looks.js'), 'utf8') +
+      fs.readFileSync(require.resolve('../scripts/userscript/popup-look.js'), 'utf8') +
+      fs.readFileSync(require.resolve('../scripts/userscript/nom-review-store.js'), 'utf8') +
       fs.readFileSync(require.resolve('../scripts/userscript/popup-nom-review.js'), 'utf8') +
       ';zooRenderNomReviewExportPanel(zooReadNomReviewQueue());');
     const button = window.document.querySelector('button');

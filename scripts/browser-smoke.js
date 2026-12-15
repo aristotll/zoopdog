@@ -18,6 +18,7 @@ const http = require('node:http');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {checkDictionaryMigration, checkDictionaryTabs, checkLocalPopup} = require('./browser-fixtures');
+const {checkWebsiteLooks, checkWebsiteFrameLook, checkUserscriptLook} = require('./browser-look');
 const {loadPlaywright, GM_SHIM} = require('./lib/playwright');
 
 const root = path.resolve(__dirname, '..');
@@ -39,6 +40,12 @@ function serveRepo() {
       relative = decodeURIComponent(new URL(request.url, 'http://localhost').pathname).replace(/^\/+/, '') || 'index.html';
     } catch (error) {
       response.writeHead(400).end();
+      return;
+    }
+    if (relative === '__zoopdog_look_fixture__') {
+      response.writeHead(200, {'Content-Type': MIME['.html']}).end(
+        '<!doctype html><html><body style="background:#d6e4fb"><p id="fixture-vn" style="margin:40px;font-size:28px">bạn bè</p></body></html>'
+      );
       return;
     }
     const file = path.resolve(root, relative);
@@ -157,6 +164,13 @@ async function main() {
       return failures.length ? 1 : 0;
     }
 
+    await checkWebsiteLooks({browser, base, check});
+    {
+      const {page, context} = await newPage();
+      await checkUserscriptLook({page, newPageUrl: base + '/__zoopdog_look_fixture__', script: scripts.popup, hover, check});
+      await context.close();
+    }
+
     // 1. The website pages load without uncaught errors.
     for (const name of websitePages) {
       const {page, errors, context} = await newPage();
@@ -171,6 +185,7 @@ async function main() {
     {
       const {page, errors, context} = await newPage();
       await page.goto(`${base}/popupdict.html`, {waitUntil: 'load'});
+      await page.getByRole('combobox', {name: 'Look'}).selectOption('reading-room');
       let status = '';
       try {
         await page.waitForFunction(() => /^Dictionary (ready|refreshed)/.test(
@@ -191,6 +206,7 @@ async function main() {
         return !!frame && frame.getBoundingClientRect().width > 0 && frame.getBoundingClientRect().height > 0;
       }, null, {timeout: 10000}).then(() => true, () => false);
       check('popupdict.html shows the popup frame on hover', shown);
+      if (shown) await checkWebsiteFrameLook({page, check});
       check('popupdict.html had no page errors', errors.length === 0, errors.join(' | '));
       await context.close();
     }

@@ -2,13 +2,16 @@
 
 doctype html
 //- The interface is English; Vietnamese text is marked lang="vi" where it appears.
-html(lang="en")
+html.zd-look-site(lang="en")
   head
+    include look-head.pug
     link(rel='stylesheet', type='text/css', href='css/style.css')
     link(rel='stylesheet', type='text/css', href='css/pronunciation.css')
     link(rel='stylesheet', type='text/css', href='zd-extension/css/zd-pron.css')
     link(rel='stylesheet', type='text/css', href='zd-extension/css/fonts/fonts.css')
     title Zoopdog homophone generator for Vietnamese
+    link(rel='stylesheet', href='css/look-tokens.css')
+    link(rel='stylesheet', href='css/look-site.css')
     include meta.pug
     
   body

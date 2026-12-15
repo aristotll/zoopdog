@@ -19,6 +19,7 @@ function harness() {
   const context = {document: {createElement: element, body: element()},
     window: {innerWidth: 320, innerHeight: 480, getSelection() { return {removeAllRanges() { cleared++; }}; }, setTimeout() {}},
     Date, NodeFilter: {SHOW_ALL: 0xffffffff}, ZOO_NOM_REVIEW_CONTEXT_MAX: 500,
+    zooPaintPopupLook() {},
     zooIsNomReviewQueued() { return false; }, zooQueueNomReview() { return true; }};
   vm.createContext(context);
   vm.runInContext(source.slice(source.indexOf('  var ZOO_NOM_REVIEW_SELECTION_MAX_CHARS'), source.indexOf('  function zooHandleNomReviewSelectionChange()')), context);

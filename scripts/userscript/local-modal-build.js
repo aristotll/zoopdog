@@ -167,6 +167,7 @@
 
     var container = document.createElement('div');
     container.id = 'zoopdog-userscript-modals';
+    zooPaintPopupLook(container);
     zooSetHTML(container, zooNomModalHtml() + zooOrderModalHtml() + zooBlacklistModalHtml() + toastHtml);
     document.body.appendChild(container);
     container.addEventListener('mousedown', function(event) { event.stopPropagation(); });

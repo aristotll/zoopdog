@@ -16,6 +16,7 @@ interface GmRequestDetails {
 /** Tampermonkey and Violentmonkey answer with a handle that can abort the request; others with nothing. */
 declare function GM_xmlhttpRequest(details: GmRequestDetails): {abort(): void} | void;
 declare var GM: {xmlHttpRequest?: (details: GmRequestDetails) => void, addStyle?: (css: string) => unknown} | undefined;
+declare function GM_addValueChangeListener(key: string, callback: () => void): unknown;
 declare function GM_addStyle(css: string): unknown;
 declare function GM_getValue(key: string, fallback: string | null): unknown;
 declare function GM_setValue(key: string, value: string): void;

@@ -39,6 +39,8 @@ class ResultFrame {
     /** @type {MessagePort | null} */
     this.port = null;
     this.dialect = 'hanoi';
+    /** @type {(() => string) | null} website look for this sandboxed iframe */
+    this.getLook = null;
     /** @type {(() => void) | null} called when the frame asks to toggle the lock (Shift) */
     this.onToggleLock = null;
     /** @type {PinPosition | null} */
@@ -60,6 +62,10 @@ class ResultFrame {
       '*',
       [channel.port2]
     );
+    if (this.getLook) {
+      const message = {type: 'look', version: zdPopupProtocol.PROTOCOL_VERSION, look: this.getLook()};
+      if (zdPopupProtocol.validateParentMessage(message)) port.postMessage(message);
+    }
   }
 
   /** @param {any} message what the frame posted; validated before use */
@@ -123,7 +129,7 @@ class ResultFrame {
     return this.injected;
   }
 
-  /** @param {{type: string, results?: unknown[], dialect?: string}} message a parent message without its version */
+  /** @param {{type: string, results?: unknown[], dialect?: string, look?: string}} message a parent message without its version */
   send(message) {
     const envelope = {...message, version: zdPopupProtocol.PROTOCOL_VERSION};
     if (!zdPopupProtocol.validateParentMessage(envelope)) return Promise.resolve(false);

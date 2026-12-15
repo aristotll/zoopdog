@@ -230,6 +230,7 @@
   function zooRenderNomReviewExportPanel(queue) {
     var panel = document.createElement('section');
     panel.id = 'zoopdog-nom-review-export';
+    zooPaintPopupLook(panel);
     panel.style.cssText = 'background:#1f1f24;border:1px solid #33333b;border-radius:1rem;' +
       'padding:1rem;margin:1rem auto;max-width:30rem;display:grid;gap:0.75rem;' +
       'color:#f2f2f5;font:1.15rem/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;';
@@ -367,6 +368,7 @@
     if (zooNomReviewSelectionBarEl) return zooNomReviewSelectionBarEl;
     var bar = document.createElement('div');
     bar.id = 'zoopdog-nom-review-selection-bar';
+    zooPaintPopupLook(bar);
     bar.setAttribute('role', 'toolbar');
     bar.setAttribute('aria-label', 'Đánh dấu Nôm');
     bar.setAttribute('translate', 'no');

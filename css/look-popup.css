@@ -1,0 +1,72 @@
+/* Shared dictionary-card skin, loaded inside the sandbox or scoped to the owned popup ID. */
+html.zd-look-frame[data-app-look]:not([data-app-look="classic"]) body,
+#zoopdog-userscript-popup[data-app-look]:not([data-app-look="classic"]),
+#zoopdog-userscript-modals[data-app-look]:not([data-app-look="classic"]) .zd-modal,
+#zoopdog-userscript-selection-bar[data-app-look]:not([data-app-look="classic"]) {
+  background-color: var(--zd-look-card);
+  color: var(--zd-look-ink);
+}
+
+:is(html.zd-look-frame[data-app-look]:not([data-app-look="classic"]) #zoopdog-popup-body,
+    #zoopdog-userscript-popup[data-app-look]:not([data-app-look="classic"]) #zoopdog-userscript-popup-body) h1,
+#zoopdog-userscript-modals[data-app-look]:not([data-app-look="classic"]) .zd-modal h2 {
+  font-family: var(--zd-look-heading);
+  color: var(--zd-look-accent);
+}
+
+:is(html.zd-look-frame[data-app-look]:not([data-app-look="classic"]) #zoopdog-popup-body,
+    #zoopdog-userscript-popup[data-app-look]:not([data-app-look="classic"]) #zoopdog-userscript-popup-body) .zoopdog-pos {
+  background-color: var(--zd-look-accent);
+  color: var(--zd-look-card);
+}
+
+:is(html.zd-look-frame[data-app-look]:not([data-app-look="classic"]) #zoopdog-popup-body,
+    #zoopdog-userscript-popup[data-app-look]:not([data-app-look="classic"]) #zoopdog-userscript-popup-body) .zoopdog-headword {
+  color: var(--zd-look-muted);
+}
+
+:is(#zoopdog-userscript-popup, #zoopdog-userscript-selection-bar)[data-app-look]:not([data-app-look="classic"]) .zd-local-btn {
+  background-color: var(--zd-look-card);
+  color: var(--zd-look-accent);
+  border-color: var(--zd-look-edge);
+}
+
+/* The two Nôm review surfaces set inline colors. Their markup is generated only by the popup. */
+:is(#zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export)[data-app-look]:not([data-app-look="classic"]) {
+  background: var(--zd-look-card) !important;
+  color: var(--zd-look-ink) !important;
+  border-color: var(--zd-look-edge) !important;
+}
+
+#zoopdog-nom-review-export[data-app-look]:not([data-app-look="classic"]) :is(h1, li > div) { color: var(--zd-look-muted) !important; }
+
+#zoopdog-userscript-popup .zd-popup-look {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 5px;
+  font: 600 11px/1.3 system-ui, sans-serif;
+  color: var(--zd-look-muted, #493a30);
+}
+
+#zoopdog-userscript-popup .zd-popup-look select {
+  appearance: auto;
+  min-height: 24px;
+  max-width: 100%;
+  padding: 1px 3px;
+  font: inherit;
+  color: var(--zd-look-ink, #291e17);
+  background: var(--zd-look-card, #fff);
+  border: 1px solid var(--zd-look-edge, #8c7c66);
+  border-radius: 4px;
+}
+
+#zoopdog-userscript-popup .zd-popup-look select:focus-visible {
+  outline: 2px solid var(--zd-look-focus, #392c1d);
+  outline-offset: 1px;
+}
+
+@media (pointer: coarse) {
+  #zoopdog-userscript-popup .zd-popup-look select { min-height: 44px; }
+}

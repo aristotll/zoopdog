@@ -2,10 +2,13 @@
 
 doctype html
 //- The interface is English; Vietnamese text is marked lang="vi" where it appears.
-html(lang="en")
+html.zd-look-site(lang="en")
   head
+    include look-head.pug
     link(rel='stylesheet', type='text/css', href='css/style.css')
     link(rel='stylesheet', type='text/css', href='css/pace.css')
+    link(rel='stylesheet', href='css/look-tokens.css')
+    link(rel='stylesheet', href='css/look-site.css')
     include meta.pug
     script(src='zd-extension/js/lib/dexie.min.js', defer)
     script(src='zd-extension/js/lib/handlebars.min.js', defer)
