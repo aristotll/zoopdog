@@ -22,7 +22,7 @@ nav:has(.zd-site-look:not([hidden])) ~ #legend a[id] { scroll-margin-top: 100px;
   align-items: center;
   gap: 6px;
   font-size: 0.8125rem;
-  color: var(--zd-look-nav-ink, #291621);
+  color: var(--zd-look-nav-ink, #1a0d15);
   font-weight: 800;
 }
 

@@ -4,6 +4,21 @@ const websitePages = ['index.html', 'popupdict.html', 'pronunciation.html', 'hom
 const paper = 'rgb(247, 239, 227)';
 const card = 'rgb(255, 251, 244)';
 const rootLook = (page) => page.locator('html').getAttribute('data-app-look');
+async function lookLabelContrast(menu) {
+  return menu.evaluate(select => {
+    const label = select.closest('label');
+    const style = getComputedStyle(label);
+    const background = getComputedStyle(label.closest('nav')).backgroundColor;
+    const luminance = (color) => {
+      const channels = color.match(/[0-9]+/gu).map(value => Number(value) / 255)
+        .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    };
+    const values = [luminance(style.color), luminance(background)].sort((a,b) => b-a);
+    return (values[0] + 0.05) / (values[1] + 0.05);
+  });
+}
+
 
 async function checkWebsiteLooks({browser, base, check}) {
   const context = await browser.newContext({viewport: {width: 390, height: 844}});
@@ -15,12 +30,15 @@ async function checkWebsiteLooks({browser, base, check}) {
     await page.goto(base + '/index.html');
     const menu = page.getByRole('combobox', {name: 'Look'});
     check('fresh site defaults to Classic', await menu.inputValue() === 'classic' && await rootLook(page) === 'classic');
+    const classicContrast = await lookLabelContrast(menu);
     // Exercise the real native select with keyboard, not only setter calls.
     await menu.focus();
     await menu.press('End');
     check('website Look is operable by keyboard', await menu.inputValue() === 'reading-room'
       && await menu.evaluate(el => el === document.activeElement
         && getComputedStyle(el).outlineStyle !== 'none'));
+    check('new Look label meets 4.5:1 contrast in both styles',
+      classicContrast >= 4.5 && await lookLabelContrast(menu) >= 4.5);
     for (const name of websitePages) {
       await page.goto(base + '/' + name);
       const valid = await page.evaluate(({paper}) =>
