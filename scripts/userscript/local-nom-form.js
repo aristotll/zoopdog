@@ -56,9 +56,10 @@
         if (!isCurrent() || !form.candidates.length) return;
         applyNomForm(form);
         resetPreview();
+        if (form.stale) zooSetModalStatus(ids.status, zooNomStaleMessage(), true);
       }, function() {
         if (!isCurrent()) return;
-        zooSetModalStatus(ids.status, zooLocalRequestRecoveryMessage(), true);
+        zooSetModalStatus(ids.status, zooNomFailedMessage(), true);
       });
     });
 
@@ -148,10 +149,11 @@
         if (!isCurrent()) return;
         applyNomForm(form);
         resetPreview();
+        if (form.stale) zooSetModalStatus(ids.status, zooNomStaleMessage(), true);
       }, function() {
         if (!isCurrent()) return;
         zooClearNomGeneratedState(ids);
-        zooSetModalStatus(ids.status, zooLocalRequestRecoveryMessage(), true);
+        zooSetModalStatus(ids.status, zooNomFailedMessage(), true);
       });
       zooFetchSuggestions('nom-notes', vi).then(function(notesCandidates) {
         if (!isCurrentNotes()) return;

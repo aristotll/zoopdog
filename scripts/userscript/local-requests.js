@@ -34,10 +34,14 @@
     };
   }
 
+  // `nom-notes` is a live machine-translation call that can take longer than the shared 8 s limit. A request
+  // with its own timeout never counts toward the breaker, so a slow draft cannot open it and lock out the
+  // cheap /v1/nom/form request that fills the Chu Nom suggestions.
+  var ZOO_SUGGEST_TIMEOUT = 30000;
   /** @param {string} kind @param {string} text @returns {Promise<string[]>} */
   function zooFetchSuggestions(kind, text) {
     if (!text) return Promise.resolve([]);
-    return zooGetJSON('/v1/suggest', { kind: kind, text: text }).then(function(data) {
+    return zooGetJSON('/v1/suggest', { kind: kind, text: text }, ZOO_SUGGEST_TIMEOUT).then(function(data) {
       return data.candidates || [];
     });
   }
@@ -46,15 +50,46 @@
   // (`/v1/nom/form`): candidates in the requested order, the prior entry, the modal title and
   // info text, and `next_order` -- the order the refresh button asks for next, so the toggle
   // between zoopdog order and the default ranking lives there and not here.
+  // Error tolerance: the answer is cheap (milliseconds) so a failure is a hiccup, not a verdict.
+  // A failed ask is retried (ZOO_NOM_FORM_DELAYS_MS, which also outlasts a server restart and a breaker
+  // cooldown that other requests opened), it has its own timeout so it never trips the breaker itself,
+  // and the last good answer per (term, order) is kept in memory: when every retry fails the form
+  // shows that one (`stale: true`) instead of an empty suggestion list.
+  var ZOO_NOM_FORM_TIMEOUT = 15000;
+  var ZOO_NOM_FORM_DELAYS_MS = [400, 1500, 4000];
+  var ZOO_NOM_FORM_EMPTY_RETRIES = 2;
+  /** @type {Record<string, ZooNomForm>} */
+  var zooNomFormCache = {};
   /** @param {string} text @param {string} [order] @returns {Promise<ZooNomForm>} */
   function zooFetchNomForm(text, order) {
     /** @type {Record<string, string>} */
     var params = { vi: text };
     if (order) params.order = order;
-    return zooGetJSON('/v1/nom/form', params).then(function(form) {
-      if (!form || !Array.isArray(form.candidates)) throw new Error('bad /v1/nom/form answer');
-      return form;
-    });
+    var key = (order || '') + '\n' + text;
+    /** @param {number} attempt @returns {Promise<ZooNomForm>} */
+    function attemptAsk(attempt) {
+      return zooGetJSON('/v1/nom/form', params, ZOO_NOM_FORM_TIMEOUT).then(function(form) {
+        if (!form || !Array.isArray(form.candidates)) throw new Error('bad /v1/nom/form answer');
+        if (form.candidates.length) { zooNomFormCache[key] = form; return form; }
+        // Not filled: an empty list is retried a couple of times (the server may still be loading its
+        // data, or restarting); after that it is a genuine "no candidates" and is returned as it is.
+        if (attempt >= ZOO_NOM_FORM_EMPTY_RETRIES) return form;
+        return new Promise(function(resolve) { setTimeout(resolve, ZOO_NOM_FORM_DELAYS_MS[attempt]); })
+          .then(function() { return attemptAsk(attempt + 1); })
+          .then(function(again) { return again.candidates.length ? again : form; });
+      }).catch(function(error) {
+        // An answered refusal (a 4xx such as "vi is required") is a verdict, not a hiccup.
+        if (error && typeof error.status === 'number' && error.status < 500) throw error;
+        if (attempt >= ZOO_NOM_FORM_DELAYS_MS.length) {
+          var kept = zooNomFormCache[key];
+          if (kept) return Object.assign({}, kept, { stale: true });
+          throw error;
+        }
+        return new Promise(function(resolve) { setTimeout(resolve, ZOO_NOM_FORM_DELAYS_MS[attempt]); })
+          .then(function() { return attemptAsk(attempt + 1); });
+      });
+    }
+    return attemptAsk(0);
   }
 
   /**

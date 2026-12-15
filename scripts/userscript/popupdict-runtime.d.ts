@@ -47,6 +47,8 @@ declare function zooWireNomOrderForm(): void; // local-nom-order-form.js
 /** GET /v1/nom/form: what the Chữ Nôm modal shows for a term. */
 interface ZooNomForm {
   candidates: string[]; next_order?: string; is_update?: boolean; title?: string; existing_info?: string;
+  /** set by the client when every retry failed and the last good answer for the term is shown */
+  stale?: boolean;
 }
 /** One "Refresh all" row: the engines that gave `text`, or a failing channel with its buttons. */
 interface ZooNotesRow {

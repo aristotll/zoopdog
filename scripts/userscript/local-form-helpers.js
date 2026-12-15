@@ -298,6 +298,14 @@
     delete nomInput.dataset.autofillDefault;
   }
 
+  function zooNomStaleMessage() {
+    return 'The reader server did not answer; showing the suggestions from the last successful lookup. Press \u21BB to retry.';
+  }
+
+  function zooNomFailedMessage() {
+    return 'No Ch\u1EEF N\u00F4m suggestions yet (the reader server did not answer after retries). Press \u21BB next to the field to try again, or type the characters.';
+  }
+
   function zooLocalRequestRecoveryMessage() {
     return 'Unable to contact the local reader server. Reload the page and try again.';
   }

@@ -235,6 +235,14 @@ there is nothing to hand-sync in this file except the rendering of a new field.
   the "Refresh all" list just draws. Each row has a finished `label` (`"edge, google"`, `"ALL"`, or
   `"pair not supported: papago"` for an `unsupported` row: engines that do not offer the pair). Engines whose
   silence is expected (youdao, mirai, weblio: pairs they never answer) are left out of `rows`.
+  Since 2026-12-16 a sentence or an answer in another script is an `outlier` row with the label
+  `"unusual: mymemory"`, after the others; the runtime draws it like any row (label and text verbatim). The
+  server also reduces explanations and dictionary answers to their glosses and never shows a reading no
+  channel said (book-translator `docs/superpowers/specs/2026-12-16-notes-merge-strategy-design.md`).
+  Rows are grouped by meaning (book-translator `scripts/notes_senses.py`): two unrelated one-word answers no
+  longer share a row. A row of several wordings carries `variants` (`[{text, engines}]`, most channels
+  first) and each answered row `votes`; the runtime does not draw them yet and must not derive anything
+  from them on its own (display logic stays on the server).
   `translations` (the raw per-engine list) stays for old clients.
 - Every preview reply (`preview=1`) carries `diff` — `{changed, rows}` with the character-level
   narrowing already done (`scripts/entry_diff.py`); `zooRenderEntryDiff` only draws segments.
