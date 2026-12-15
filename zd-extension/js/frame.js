@@ -52,6 +52,9 @@ function handleParentMessage(message) {
   if (!zdPopupProtocol.validateParentMessage(message)) return;
   if (message.type === 'populate') {
     renderResults(message);
+  } else if (message.type === 'look') {
+    zdLooks.paint(document.documentElement, message.look);
+    if (popupBody.hasChildNodes()) sendSize(popupBody);
   } else if (message.type === 'lock') {
     lockIcon.style.visibility = 'visible';
   } else if (message.type === 'unlock') {

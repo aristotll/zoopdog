@@ -62,6 +62,11 @@ function validateParentMessage(message) {
   if (message.type === 'lock' || message.type === 'unlock') {
     return hasOnlyKeys(message, ['type', 'version']);
   }
+  if (message.type === 'look') {
+    return hasOnlyKeys(message, ['look', 'type', 'version'])
+      && typeof message.look === 'string'
+      && /^[a-z][a-z0-9-]{0,31}$/u.test(message.look);
+  }
   if (message.type !== 'populate'
       || !hasOnlyKeys(message, ['dialect', 'results', 'type', 'version'])
       || !ALLOWED_DIALECTS.includes(message.dialect)

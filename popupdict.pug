@@ -1,10 +1,13 @@
 //- output: popupdict.html, pretty: false
 
 doctype html
-html
+html.zd-look-site
   head
+    include look-head.pug
     link(rel='stylesheet', type='text/css', href='css/style.css')
     link(rel='stylesheet', type='text/css', href='css/pace.css')
+    link(rel='stylesheet', href='css/look-tokens.css')
+    link(rel='stylesheet', href='css/look-site.css')
     include meta.pug
     script(src='zd-extension/js/lib/dexie.min.js', defer)
     script(src='zd-extension/js/lib/handlebars.min.js', defer)

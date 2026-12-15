@@ -19,6 +19,7 @@
     this.body.id = 'zoopdog-userscript-popup-body';
     this.container.appendChild(this.lockIcon);
     this.container.appendChild(this.body);
+    zooBindPopupLook(this.container);
     document.body.appendChild(this.container);
     this.locked = false;
     this.bindDrag();

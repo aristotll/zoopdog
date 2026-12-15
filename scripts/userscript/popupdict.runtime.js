@@ -6,6 +6,7 @@
 // @match       *://*/*
 // @grant       GM_addStyle
 // @grant       GM_setValue
+// @grant       GM_addValueChangeListener
 // @grant       GM_getValue__ZOOPDOG_LOCAL_GRANTS__
 // @run-at      document-idle
 // @version     __ZOOPDOG_VERSION__
@@ -168,6 +169,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
     zooPopupStarted = true;
 
     zdAddStyle("__ZOOPDOG_CSS__");
+    zooStartPopupLook();
     if (zooLocal) {
       zooLocal.probe();
       zooLocal.wireSelectionBar();

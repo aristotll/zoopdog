@@ -1,10 +1,13 @@
 //- output: index.html, pretty: false
 
 doctype html
-html
+html.zd-look-site
   head
+    include look-head.pug
     link(rel='stylesheet', type='text/css', href='css/style.css')
     title Zoopdog, a Vietnamese-English popup dictionary
+    link(rel='stylesheet', href='css/look-tokens.css')
+    link(rel='stylesheet', href='css/look-site.css')
     include meta.pug
 
   body

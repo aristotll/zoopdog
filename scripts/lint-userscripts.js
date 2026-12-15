@@ -20,6 +20,7 @@ const cjkBuilder = require('./build-cjk-ruby-userscript');
 const GREASEMONKEY_GLOBALS = {
   GM: 'readonly',
   GM_addStyle: 'readonly',
+  GM_addValueChangeListener: 'readonly',
   GM_getValue: 'readonly',
   GM_info: 'readonly',
   GM_setValue: 'readonly',

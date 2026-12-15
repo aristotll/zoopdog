@@ -60,6 +60,7 @@
     var bar = document.createElement('div');
     bar.id = 'zoopdog-userscript-selection-bar';
     bar.className = 'zd-selection-bar';
+    zooPaintPopupLook(bar);
     bar.hidden = true;
     bar.addEventListener('mousedown', function(event) { event.stopPropagation(); });
     document.body.appendChild(bar);
