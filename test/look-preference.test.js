@@ -58,3 +58,36 @@ test('sandboxed card only accepts a well-formed look message', () => {
   assert.equal(validateParentMessage({...valid, look: 'a'.repeat(33)}), false);
   assert.equal(validateParentMessage({...valid, unexpected: true}), false);
 });
+
+test('Large Type persists independently and validates a single Boolean before it crosses into the sandbox', () => {
+  const {window} = new JSDOM('<label>Look</label><label>Look</label>', {runScripts: 'outside-only'});
+  try {
+    const root = window.document.documentElement;
+    const looks = window.eval(registry + '\nzdLooks;');
+    looks.paint(root, 'reading-desk');
+    let updates;
+    const writes = [];
+    const size = looks.createSize({
+      read: () => false,
+      write: value => writes.push(value),
+      subscribe: receive => { updates = receive; }
+    }, enabled => looks.paintSize(root, enabled));
+    const labels = window.document.querySelectorAll('label');
+    size.mountAfter(labels[0]);
+    size.mountAfter(labels[1]);
+    const [first, second] = window.document.querySelectorAll('button');
+    first.click();
+    assert.equal(size.enabled, true);
+    assert.equal(second.getAttribute('aria-pressed'), 'true');
+    assert.equal(root.hasAttribute('data-large-type'), true);
+    assert.equal(root.dataset.appLook, 'reading-desk');
+    updates(false);
+    assert.equal(root.hasAttribute('data-large-type'), false);
+    assert.equal(first.getAttribute('aria-pressed'), 'false');
+    assert.deepEqual(writes, [true]);
+    const message = {type: 'text-size', version: PROTOCOL_VERSION, large: true};
+    assert.equal(validateParentMessage(message), true);
+    assert.equal(validateParentMessage({...message, large: 'true'}), false);
+    assert.equal(validateParentMessage({...message, host: 'no'}), false);
+  } finally { window.close(); }
+});

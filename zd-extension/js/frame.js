@@ -58,6 +58,9 @@ function handleParentMessage(message) {
   } else if (message.type === 'look') {
     zdLooks.paint(document.documentElement, message.look);
     if (popupBody.hasChildNodes()) sendSize(popupBody);
+  } else if (message.type === 'text-size') {
+    zdLooks.paintSize(document.documentElement, message.large);
+    if (popupBody.hasChildNodes()) sendSize(popupBody);
   } else if (message.type === 'lock') {
     lockIcon.style.visibility = 'visible';
   } else if (message.type === 'unlock') {

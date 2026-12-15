@@ -48,3 +48,8 @@ giao diện đang mở; không lưu sang lần mở sau.
 
 Có thể đặt `ZOOPDOG_LOOK_SCREENSHOTS` trỏ vào thư mục ngoài repo để bộ smoke test ghi
 ảnh desktop (1100 px), điện thoại (390 px) và thẻ userscript với dữ liệu thử.
+
+**Large Type** is a separate toggle next to Look. It enlarges the website reading
+areas and dictionary cards and makes key controls easier to tap without changing
+the selected Look. The website remembers this size per browser profile; each
+installed popup userscript remembers its own setting in the script manager.

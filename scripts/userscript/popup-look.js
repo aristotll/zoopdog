@@ -2,9 +2,12 @@
 // outside Zoopdog's own surfaces.
 /** @type {ReturnType<typeof zdLooks.create> | null} */
 let zooPopupLook = null;
+/** @type {ReturnType<typeof zdLooks.createSize> | null} */
+let zooPopupType = null;
 /** @type {(() => void) | null} */
 let zooReflowPopupLook = null;
 const ZOO_LOOK_KEY = 'app.look';
+const ZOO_TYPE_KEY = 'app.text-size';
 const ZOO_LOOK_ROOTS = [
   'zoopdog-userscript-popup', 'zoopdog-userscript-modals', 'zoopdog-userscript-selection-bar',
   'zoopdog-nom-review-selection-bar', 'zoopdog-nom-review-export'
@@ -33,10 +36,30 @@ function zooStartPopupLook() {
     }
     zooReflowPopupLook?.();
   });
+  const readSize = () => typeof GM_getValue === 'function' && GM_getValue(ZOO_TYPE_KEY, '') === 'large';
+  zooPopupType = zdLooks.createSize({
+    read: readSize,
+    write(enabled) { if (typeof GM_setValue === 'function') GM_setValue(ZOO_TYPE_KEY, enabled ? 'large' : ''); },
+    subscribe(receive) {
+      if (typeof GM_addValueChangeListener !== 'function') return;
+      GM_addValueChangeListener(ZOO_TYPE_KEY, () => {
+        try { receive(readSize()); } catch { /* keep current text size */ }
+      });
+    }
+  }, enabled => {
+    for (const name of ZOO_LOOK_ROOTS) {
+      const root = document.getElementById(name);
+      if (root) zdLooks.paintSize(root, enabled);
+    }
+    zooReflowPopupLook?.();
+  });
 }
 
 /** @param {HTMLElement} root */
-function zooPaintPopupLook(root) { zdLooks.paint(root, zooPopupLook?.id); }
+function zooPaintPopupLook(root) {
+  zdLooks.paint(root, zooPopupLook?.id);
+  zdLooks.paintSize(root, zooPopupType?.enabled ?? false);
+}
 
 /** @param {HTMLElement} popup @param {() => void} reflow */
 function zooBindPopupLook(popup, reflow) {
@@ -50,4 +73,5 @@ function zooBindPopupLook(popup, reflow) {
   label.appendChild(select);
   zooPopupLook?.bind(select);
   popup.appendChild(label);
+  zooPopupType?.mountAfter(label);
 }

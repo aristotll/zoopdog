@@ -133,6 +133,23 @@ async function checkWebsiteLayouts({browser, base, check}) {
             await page.screenshot({path: path.join(evidence, `${name.replace('.html', '')}-${look}-${width}.png`)});
           }
         }
+        const size = page.getByRole('button', {name: 'Large Type'});
+        const beforeFont = await page.locator('html').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        await size.press('Space');
+        const sized = await page.evaluate(async () => {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const {scrollWidth} = document.documentElement;
+          const font = parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return {scrollWidth, width: innerWidth, font, big: document.documentElement.hasAttribute('data-large-type')};
+        });
+        check(`${name} Large Type combines with Gallery without overflow at ${width}px`,
+          await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'gallery'
+          && sized.big && sized.scrollWidth <= sized.width && sized.font > beforeFont,
+          JSON.stringify({...sized, beforeFont, pressed: await size.getAttribute('aria-pressed')}));
+        await page.reload();
+        check(`${name} restores its typography independently at ${width}px`,
+          await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'gallery');
+        await size.click();
         const hasRail = !['index.html'].includes(name);
         check(`${name} changes density and lays its desktop rail out responsively at ${width}px`,
           measures.focus.panel !== measures.compact.panel
@@ -199,6 +216,14 @@ async function checkWebsiteFrameLook({page, check}) {
   if (innerFrame) {
     await innerFrame.waitForFunction(() => document.documentElement.dataset.appLook === 'reading-room', null, {timeout: 5000});
   }
+  const size = page.getByRole('button', {name: 'Large Type'});
+  await size.click();
+  const textSizeReceived = innerFrame && await innerFrame.waitForFunction(
+    () => document.documentElement.hasAttribute('data-large-type'), null, {timeout: 5000});
+  check('sandboxed popup receives Large Type without changing its Look', !!textSizeReceived
+    && await html.getAttribute('data-app-look') === 'reading-room');
+  await size.click();
+  if (innerFrame) await innerFrame.waitForFunction(() => !document.documentElement.hasAttribute('data-large-type'));
   check('sandboxed website popup inherits and updates the look without un-sandboxing',
     initial === 'reading-room' && !!innerFrame
     && await page.locator('#zoopdog-popup').getAttribute('sandbox') === 'allow-scripts'
@@ -245,6 +270,23 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
     const evidence = process.env.ZOOPDOG_LOOK_SCREENSHOTS;
     if (evidence) await popup.screenshot({path: path.join(evidence, `userscript-${look}.png`)});
   }
+  const size = popup.getByRole('button', {name: 'Large Type'});
+  const before = await popup.locator('#zoopdog-userscript-popup-body h1').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  await size.click();
+  const after = await popup.locator('#zoopdog-userscript-popup-body h1').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  check('userscript Large Type enlarges only the popup, persists through manager storage, and retains its look',
+    after > before && await size.getAttribute('aria-pressed') === 'true'
+    && await popup.getAttribute('data-app-look') === 'gallery'
+    && await page.locator('html').getAttribute('data-large-type') === null
+    && await page.evaluate(() => sessionStorage.getItem('gm:app.text-size') === 'large'
+      && localStorage.getItem('app.text-size') === null));
+  await load();
+  check('userscript restores Large Type and its Look from manager storage on navigation',
+    await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'gallery');
+  await size.press('Space');
+  await load();
+  check('userscript can reset typography without resetting its Look',
+    await size.getAttribute('aria-pressed') === 'false' && await menu.inputValue() === 'gallery');
   await menu.selectOption('compact');
   await popup.evaluate(el => {
     const box = el.getBoundingClientRect();
