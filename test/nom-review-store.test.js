@@ -93,6 +93,7 @@ test('a long export queue scrolls inside the panel so the Export button stays re
   const queue = Array.from({length: 50}, (_, i) => ({vi: 'từ ' + i, context: 'ngữ cảnh ' + i, ts: i}));
   window.GM_getValue = () => JSON.stringify(queue);
   window.GM_setValue = () => {};
+  window.zooPaintPopupLook = () => {}; // popup-look.js paints the panel; its colours are tested in the browser smoke
   try {
     window.eval(fs.readFileSync(require.resolve('../scripts/userscript/nom-review-store.js'), 'utf8') +
       fs.readFileSync(require.resolve('../scripts/userscript/popup-nom-review.js'), 'utf8') +

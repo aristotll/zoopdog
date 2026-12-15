@@ -308,6 +308,7 @@ function initializePopupDictionary() {
   const lookupTasks = zdBrowserRuntime.createLatestTask()
   const self = window
   let oldWord = null
+  let oldOrigin = null
   // Latest unprocessed mousemove point and its animation-frame request (see the mousemove handler).
   let pendingMouse = null
   let pendingFrame = 0
@@ -321,6 +322,7 @@ function initializePopupDictionary() {
     pendingMouse = null
     lookupTasks.invalidate()
     oldWord = null
+    oldOrigin = null
   }
 
   window.addEventListener('resize', function(e){
@@ -348,7 +350,10 @@ function initializePopupDictionary() {
 
   // Touch and pen have no hover.
   textField.addEventListener('pointerup', function(e){
-    if (e.pointerType !== 'mouse') hoverAtPoint({x: e.clientX, y: e.clientY})
+    if (e.pointerType !== 'mouse') {
+      invalidateLookup()
+      hoverAtPoint({x: e.clientX, y: e.clientY})
+    }
   })
 
   // mousemove can fire many times per frame and each lookup walks the DOM around the pointer, so
@@ -386,15 +391,18 @@ function initializePopupDictionary() {
       return true
     }
 
-    self.highlighter.off()
-    self.popup.hide()
-
     if (Array.from(el.childNodes).indexOf(origin.node) === -1) {
       invalidateLookup()
+      self.highlighter.off()
+      self.popup.hide()
       return true
     }
-    if (origin.word === oldWord) return true
+    if (origin.word === oldWord && oldOrigin && origin.node === oldOrigin.node &&
+        origin.begin === oldOrigin.begin && origin.context === oldOrigin.context) return true
+    self.highlighter.off()
+    self.popup.hide()
     oldWord = origin.word
+    oldOrigin = origin
     const task = lookupTasks.begin()
 
     var searchTerm = origin.word.replace(/[Đ\u00D0]/ug, "đ")

@@ -22,7 +22,8 @@ nav:has(.zd-site-look:not([hidden])) ~ #legend a[id] { scroll-margin-top: 100px;
   align-items: center;
   gap: 6px;
   font-size: 0.8125rem;
-  color: var(--zd-look-nav-ink, #1a0d15);
+  /* Classic nav is $plumtext (#8A3C66) on this branch: white like its links (7.19:1); dark ink was 2.5:1. */
+  color: var(--zd-look-nav-ink, #fff);
   font-weight: 800;
 }
 
@@ -38,7 +39,7 @@ nav:has(.zd-site-look:not([hidden])) ~ #legend a[id] { scroll-margin-top: 100px;
 }
 
 .zd-site-look select:focus-visible {
-  outline: 2px solid var(--zd-look-focus, #30233b);
+  outline: 2px solid var(--zd-look-focus, #fff); /* white on the plum nav, as for nav links */
   outline-offset: 2px;
 }
 

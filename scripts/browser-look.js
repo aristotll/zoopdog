@@ -32,8 +32,10 @@ async function checkWebsiteLooks({browser, base, check}) {
     check('fresh site defaults to Classic', await menu.inputValue() === 'classic' && await rootLook(page) === 'classic');
     const classicContrast = await lookLabelContrast(menu);
     // Exercise the real native select with keyboard, not only setter calls.
+    // Type-ahead, not End: on macOS a closed native select ignores End/arrows (they open the popup there),
+    // so End passed on Linux and failed every later check on a Mac (retest 2026-12-15).
     await menu.focus();
-    await menu.press('End');
+    await menu.press('R');
     check('website Look is operable by keyboard', await menu.inputValue() === 'reading-room'
       && await menu.evaluate(el => el === document.activeElement
         && getComputedStyle(el).outlineStyle !== 'none'));

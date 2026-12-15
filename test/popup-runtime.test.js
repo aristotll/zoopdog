@@ -1793,7 +1793,7 @@ test('the popup frame renders a populate message, ignores a rejected one, and to
 // The website demo end to end, with the page, Dexie and the frame stubbed: a hover waits for the
 // dictionary, asks the store for the word and the phrases after it, and shows the longest match.
 // The website demo (js/popupdict.js) in a vm with its page stubbed; resolves once it has started.
-async function startWebsiteDemo() {
+async function startWebsiteDemo(options = {}) {
   const vm = require('node:vm');
   const source = fs.readFileSync(path.join(repoRoot, 'js/popupdict.js'), 'utf8');
   const listeners = {};
@@ -1804,6 +1804,8 @@ async function startWebsiteDemo() {
     'loading-message': element('loading'), instructions: element('instructions')};
   const textNode = {nodeType: 3};
   const shown = [];
+  const hidden = [];
+  const highlighted = [];
   const queries = [];
   const rows = [{key: 'con chó', headwords: ['con chó'], en: []}, {key: 'con', headwords: ['con'], en: []}];
   class Dexie {
@@ -1817,25 +1819,26 @@ async function startWebsiteDemo() {
   }
   const context = vm.createContext({
     console, setTimeout() {}, Array, Promise, TextEncoder, alert() {},
-    document: {readyState: 'complete', getElementById: (id) => elements[id], getElementsByClassName: () => [],
-      elementFromPoint: () => ({childNodes: [textNode]}), body: {append() {}}, createElement: () => ({classList: {add() {}}})},
+    document: {readyState: 'complete', getElementById: (id) => elements[id], getElementsByClassName: () => [], addEventListener() {},
+      elementFromPoint: () => ({childNodes: options.nodes || [textNode]}), body: {append() {}}, createElement: () => ({classList: {add() {}}})},
     navigator: {userAgent: 'Chrome'}, location: {protocol: 'https:'},
     Pace: {on() {}}, Dexie,
     zdBrowserRuntime: require('../zd-extension/js/zd-browser-runtime.js'),
     zdDictionaryRuntime: {STATES, createDexieAdapter: () => ({}),
       createCoordinator: () => ({ensureReady: async () => ({state: 'ready-current', entryCount: 2})})},
-    Highlighter: class { constructor() { this.highlights = []; } off() {} on(node, begin, words) { this.highlights = [{words}]; } },
-    ResultFrame: class { async inject() {} hide() {} async populate(results) { shown.push(results.map((row) => row.key)); } async show(rect) { shown.push(rect); } },
-    getWordAndContext: () => ({word: 'Con', context: 'Con chó chạy', node: textNode, begin: 0}),
+    Highlighter: class { constructor() { this.highlights = []; } off() {} on(node, begin, words) { highlighted.push({node, begin}); this.highlights = [{words}]; } },
+    ResultFrame: class { async inject() {} hide() { hidden.push(true); } async populate(results) { shown.push(results.map((row) => row.key)); } async show(rect) { shown.push(rect); } },
+    getWordAndContext: options.originAt || (() => ({word: 'Con', context: 'Con chó chạy', node: textNode, begin: 0})),
     generateCandidates: (context, words) => ['con chó', 'con'].slice(0, words),
     zdMostWords: (keys) => keys.length + 1,
     mouseInRects: () => false
   });
   context.window = context;
   context.window.addEventListener = on('window');
+  if (options.requestAnimationFrame) context.window.requestAnimationFrame = options.requestAnimationFrame;
   vm.runInContext(source, context);
   await new Promise((resolve) => setImmediate(resolve));
-  return {listeners, queries, shown, elements};
+  return {listeners, queries, shown, elements, highlighted, hidden};
 }
 
 test('website demo: a hover over the text field shows the longest stored match', async () => {
@@ -1858,4 +1861,42 @@ test('website demo: a tap on the text field shows the word, a mouse click adds n
   demo.listeners['field:pointerup'].forEach((fn) => fn({pointerType: 'touch', clientX: 5, clientY: 5}));
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(demo.shown, [['con chó', 'con'], {words: 2}]);
+});
+
+
+test('website demo: touch supersedes an older queued mouse move', async () => {
+  const nodes = [{}, {}];
+  let frame;
+  const demo = await startWebsiteDemo({nodes, requestAnimationFrame: fn => { frame = fn; return 1; },
+    originAt: point => ({word: point.x === 1 ? 'Old' : 'Con', context: 'Con chó chạy', node: nodes[point.x === 1 ? 0 : 1], begin: 0})});
+  demo.listeners['field:mousemove'][0]({clientX: 1, clientY: 5});
+  demo.listeners['field:pointerup'][0]({pointerType: 'touch', clientX: 2, clientY: 5});
+  frame();
+  for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(demo.queries[0], 'Con ');
+  assert.equal(demo.highlighted.at(-1).node, nodes[1]);
+});
+
+test('website demo: the same word at a different text offset is looked up again', async () => {
+  const node = {};
+  const demo = await startWebsiteDemo({nodes: [node], originAt: point => ({word: 'Con', context: 'Con chó chạy', node, begin: point.x})});
+  demo.listeners['field:mousemove'][0]({clientX: 1, clientY: 5});
+  for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve));
+  demo.listeners['field:mousemove'][0]({clientX: 2, clientY: 5});
+  for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(demo.highlighted.map(item => item.begin), [1, 2]);
+});
+
+
+test('website demo: the same word in another node is looked up and repeated moves retain its popup', async () => {
+  const nodes = [{}, {}];
+  const demo = await startWebsiteDemo({nodes, originAt: point => ({word: 'Con', context: 'Con chó chạy', node: nodes[point.x - 1], begin: 0})});
+  const move = x => demo.listeners['field:mousemove'][0]({clientX: x, clientY: 5});
+  const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)); };
+  move(1); await settle();
+  move(2); await settle();
+  assert.deepEqual(demo.highlighted.map(item => item.node), nodes);
+  const hides = demo.hidden.length;
+  move(2); await settle();
+  assert.equal(demo.hidden.length, hides, 'a repeated move must not hide the visible result');
 });
