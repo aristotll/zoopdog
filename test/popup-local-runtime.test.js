@@ -976,6 +976,32 @@ function captureConsole(context) {
   return logged;
 }
 
+test('-local lookup: a server that cannot answer (dictionary not built) is said once in the console, the hover shows nothing', async () => {
+  const notBuilt = '{"error":"popup_local_dictionary.json not found: run `make rebuild-local-userscripts` in zoopdog"}';
+  const {context} = createHarness((options) => options.onload({status: 503, responseText: notBuilt}));
+  const logged = captureConsole(context);
+  const answers = [];
+  for (let i = 0; i < 2; i++) await new Promise((resolve) => context.zooServerLookup('chó mèo', (found) => { answers.push(found); resolve(); }));
+  assert.deepEqual(answers, [null, null]);
+  assert.equal(logged.length, 1, logged.join('\n'));
+  assert.match(logged[0], /^\[Zoopdog\] reader-server lookup: .*make rebuild-local-userscripts/);
+});
+
+test('-local lookup sends at most the 2000 characters of context the server reads', async () => {
+  const urls = [];
+  const {context} = createHarness((options) => { urls.push(options.url); options.onload({status: 200, responseText: '{}'}); });
+  const long = 'chó '.repeat(1500);
+  await new Promise((resolve) => context.zooServerLookup(long, resolve));
+  const sent = new URL(urls[0]).searchParams.get('context');
+  assert.equal(sent, long.slice(0, 2000));
+  await new Promise((resolve) => context.zooServerLookup('chó mèo', resolve));
+  assert.equal(new URL(urls[1]).searchParams.get('context'), 'chó mèo');
+  // An Extension B character across the cut is left out whole rather than halved.
+  const astral = 'a'.repeat(1999) + '𠬠' + ' một';
+  await new Promise((resolve) => context.zooServerLookup(astral, resolve));
+  assert.equal(new URL(urls[2]).searchParams.get('context'), 'a'.repeat(1999));
+});
+
 test('zooReportOnce logs the first error of each tag with a [Zoopdog] prefix and counts the rest', () => {
   const {context} = createHarness(() => {});
   const logged = captureConsole(context);
