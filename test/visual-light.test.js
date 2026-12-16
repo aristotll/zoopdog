@@ -9,33 +9,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const vm = require('node:vm');
 const {cascaded, elementContrast, documentWithCss, builtPage} = require('./support/css-cascade');
+const {localModalsHtml} = require('./support/local-modals-html');
 
 const root = path.join(__dirname, '..');
 const userscriptDir = path.join(root, 'scripts', 'userscript');
-
-// The three -local modals' markup, as zooBuildModals writes it (the fragments run in a vm, as in
-// test/popup-local-runtime.test.js; only the markup builders are called).
-function localModalsHtml() {
-  const names = ['popup-report.js', 'local-transport.js', 'local-selection.js', 'local-modal-geometry.js',
-    'local-entry-diff.js', 'local-modal-guard.js', 'local-explored-tools.js', 'local-ai-search.js',
-    'local-server.js', 'local-explored-engines.js', 'local-explored-highlight.js', 'local-requests.js',
-    'local-form-helpers.js', 'local-modal.js', 'local-selection-bar.js', 'local-nom-form.js',
-    'local-nom-order-form.js', 'local-modal-build.js', 'popupdict-local.runtime.js'];
-  const source = names.map((name) => fs.readFileSync(path.join(userscriptDir, name), 'utf8')).join('\n');
-  const context = vm.createContext({
-    Promise, JSON, Error, Object, String, Array, Math, Date, isFinite, clearTimeout, setTimeout, URL, atob,
-    setInterval() { return 0; },
-    document: {getElementById() { return null; }, addEventListener() {}, querySelectorAll() { return []; }},
-    GM_xmlhttpRequest() {},
-    escapeHtml(value) { return String(value); }
-  });
-  vm.runInContext(source, context);
-  // The toast's markup is a literal inside zooBuildModals, which needs a real page to run.
-  const toastHtml = source.match(/var toastHtml = '([^']*)';/)[1];
-  return context.zooNomModalHtml() + context.zooOrderModalHtml() + context.zooBlacklistModalHtml() + toastHtml;
-}
 
 test('-local modals: every block the markup or the forms hide with `hidden` is really hidden', () => {
   const window = documentWithCss(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`,

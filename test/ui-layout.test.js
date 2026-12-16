@@ -1,0 +1,55 @@
+'use strict';
+
+// UI styles round (docs/2026-12-16-ui-styles.md, owner 2026-12-16): the layout may change, the UI
+// elements may not. The inventory test pins every control, id, label and link of the website pages
+// and of the -local modals to test/fixtures/ui-element-inventory.json, recorded before the round's
+// layout refinements; the other tests check those refinements in the resolved cascade
+// (test/support/css-cascade.js). Regenerate the fixture with ZD_WRITE_UI_INVENTORY=1 only when a
+// change of elements was meant (and agreed by the owner).
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const {JSDOM} = require('jsdom');
+const {localModalsHtml} = require('./support/local-modals-html');
+
+const root = path.join(__dirname, '..');
+const FIXTURE = path.join(__dirname, 'fixtures', 'ui-element-inventory.json');
+const SITE_PAGES = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html',
+  'zd-extension/frame.html'];
+const CONTROLS = 'a, button, input, select, option, textarea, label, h1, h2, nav, [id], [role], [aria-label], [title]';
+const ATTRIBUTES = ['id', 'href', 'type', 'name', 'for', 'role', 'aria-label', 'aria-pressed', 'title', 'dialect',
+  'value', 'placeholder', 'hidden', 'disabled'];
+
+/** One line per control, heading, labelled or id'd element: tag, the attributes above, its own text. */
+function inventory(document) {
+  return Array.from(document.body.querySelectorAll(CONTROLS)).map((element) => {
+    const parts = [element.tagName.toLowerCase()];
+    for (const name of ATTRIBUTES) if (element.hasAttribute(name)) parts.push(`${name}=${element.getAttribute(name)}`);
+    const text = element.textContent.replace(/\s+/g, ' ').trim();
+    if (text) parts.push(`"${text.slice(0, 120)}"`);
+    return parts.join(' ');
+  });
+}
+
+function currentInventory() {
+  const result = {};
+  for (const page of SITE_PAGES) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    result[page] = inventory(new JSDOM(html).window.document);
+  }
+  result['-local modals'] = inventory(new JSDOM(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`).window.document);
+  return result;
+}
+
+test('the website pages and the -local modals keep exactly the same elements, ids, labels and links', () => {
+  const current = currentInventory();
+  if (process.env.ZD_WRITE_UI_INVENTORY === '1') fs.writeFileSync(FIXTURE, JSON.stringify(current, null, 2) + '\n');
+  const recorded = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+  assert.deepEqual(Object.keys(current), Object.keys(recorded));
+  for (const key of Object.keys(recorded)) assert.deepEqual(current[key], recorded[key], key);
+  // The inventory is not trivially empty: the pages' controls are in it.
+  assert.ok(recorded['pronunciation.html'].some((line) => line.startsWith('button type=button') && line.includes('dialect=saigon')));
+  assert.ok(recorded['-local modals'].some((line) => line.startsWith('button') && line.includes('type=submit')));
+});
