@@ -64,5 +64,44 @@ const zdLooks = (() => {
       }
     };
   }
-  return Object.freeze({isKnown, paint, create});
+  /** @param {HTMLElement} root @param {boolean} enabled */
+  function paintSize(root, enabled) { root.toggleAttribute('data-large-type', enabled); }
+
+  /**
+   * @param {{read: () => unknown, write: (enabled: boolean) => void, subscribe?: (receive: (value: unknown) => void) => void}} storage
+   * @param {(enabled: boolean) => void} apply
+   */
+  function createSize(storage, apply) {
+    /** @type {Set<HTMLButtonElement>} */
+    const buttons = new Set();
+    let enabled = false;
+    /** @param {unknown} value */
+    function refresh(value) {
+      enabled = value === true;
+      apply(enabled);
+      for (const button of buttons) button.setAttribute('aria-pressed', String(enabled));
+    }
+    try { enabled = storage.read() === true; } catch { /* storage is optional */ }
+    refresh(enabled);
+    try { storage.subscribe?.(refresh); } catch { /* can still change this document */ }
+    return {
+      get enabled() { return enabled; },
+      /** @param {HTMLElement} anchor */
+      mountAfter(anchor) {
+        const button = anchor.ownerDocument.createElement('button');
+        button.type = 'button';
+        button.className = 'zd-large-type';
+        button.textContent = 'Large Type';
+        button.setAttribute('aria-pressed', String(enabled));
+        button.addEventListener('click', () => {
+          refresh(!enabled);
+          try { storage.write(enabled); } catch { /* keep current document usable */ }
+        });
+        buttons.add(button);
+        anchor.after(button);
+      }
+    };
+  }
+
+  return Object.freeze({isKnown, paint, create, paintSize, createSize});
 })();

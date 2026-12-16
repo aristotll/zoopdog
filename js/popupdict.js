@@ -294,8 +294,12 @@ function initializePopupDictionary() {
   window.highlighter = new Highlighter()
   window.popup = new ResultFrame('zd-extension/frame.html')
   // The sandbox has an opaque origin and cannot read our storage. Send only the look ID
-  // over the existing bound MessagePort, including when the iframe is first opened.
+  // and size flag over the existing bound MessagePort, including when the iframe is first opened.
   window.popup.getLook = () => zdSiteLook.id
+  window.popup.getLargeType = () => zdSiteSize.enabled
+  document.addEventListener('zd:text-size-change', () => {
+    if (window.popup.port) void window.popup.send({type: 'text-size', large: zdSiteSize.enabled})
+  })
   document.addEventListener('zd:look-change', () => {
     if (window.popup.port) void window.popup.send({type: 'look', look: zdSiteLook.id})
   })

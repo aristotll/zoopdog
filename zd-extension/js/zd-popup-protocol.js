@@ -67,6 +67,9 @@ function validateParentMessage(message) {
       && typeof message.look === 'string'
       && /^[a-z][a-z0-9-]{0,31}$/u.test(message.look);
   }
+  if (message.type === 'text-size') {
+    return hasOnlyKeys(message, ['large', 'type', 'version']) && typeof message.large === 'boolean';
+  }
   if (message.type !== 'populate'
       || !hasOnlyKeys(message, ['dialect', 'results', 'type', 'version'])
       || !ALLOWED_DIALECTS.includes(message.dialect)

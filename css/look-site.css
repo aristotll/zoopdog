@@ -338,3 +338,30 @@ html.zd-look-site[data-app-look="gallery"] {
   #legend { max-width: 54rem; }
   #legend dl { padding-block: var(--zd-card-space); }
 }
+
+/* Large Type increases the owned site's typography without changing its Look. */
+html.zd-look-site .zd-large-type {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-block-size: 32px;
+  border: 1px solid var(--zd-look-edge, GrayText);
+  border-radius: 6px;
+  background: var(--zd-look-card, Field);
+  color: var(--zd-look-ink, FieldText);
+  padding: 3px 7px;
+  font: 700 .8125rem/1.3 system-ui, sans-serif;
+  cursor: pointer;
+  white-space: normal;
+}
+html.zd-look-site .zd-large-type[aria-pressed="true"] { border-width: 2px; }
+html.zd-look-site .zd-large-type:focus-visible { outline: 2px solid var(--zd-look-focus, Highlight); outline-offset: 2px; }
+html.zd-look-site[data-large-type] { font-size: 112.5%; }
+html.zd-look-site[data-large-type] :is(#textfield, .textbox, #legend dl, #output-row .pron) {
+  font-size: 1.08rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+html.zd-look-site[data-large-type] :is(.zd-large-type, .zd-site-look select, #toggle-row .button) { min-block-size: 44px; }
+@media (pointer: coarse) {
+  html.zd-look-site .zd-large-type { min-block-size: 44px; }
+}

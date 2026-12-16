@@ -398,6 +398,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
     }
 
     function scheduleHover(event) {
+      if (insidePopup(event.target)) { cancelPendingHover(); return; }
       if (typeof window.requestAnimationFrame !== 'function') {
         mainListener(event, false);
         return;
@@ -446,7 +447,8 @@ __ZOOPDOG_RUNTIME_SOURCES__
     // flipping every few hundred ms while the pointer sat on one word, which
     // is the flicker. Leaving the word, or the window, still clears.
     window.addEventListener('mouseout', function(event) {
-      if (Date.now() - lastTouchTime <= 700) return;
+      // Moving from the word into an interactive control in its result is not a dismissal.
+      if (insidePopup(event.relatedTarget) || Date.now() - lastTouchTime <= 700) return;
       var point = getEventPoint(event);
       if (point && highlighter && highlighter.highlights.length && mouseInRects(point, highlighter.highlights)) {
         return;
@@ -466,6 +468,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
     function clickListener(event) {
       cancelPendingHover();
+      if (insidePopup(event.target)) return true;
       if (Date.now() - lastTouchTime < 700) {
         return true;
       }
@@ -500,6 +503,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
       window.addEventListener('pointerup', function(event) {
         cancelPendingHover();
+        if (insidePopup(event.target)) return;
         if (event.pointerType === 'touch') {
           lastTouchTime = Date.now();
         }

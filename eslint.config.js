@@ -37,6 +37,7 @@ module.exports = [
   ...Object.entries({
     'js/popupdict.js': [
       'zdSiteLook',
+      'zdSiteSize',
       'Dexie', 'Pace', 'Highlighter', 'ResultFrame', 'zdBrowserRuntime', 'zdDictionaryRuntime',
       // zd-words.js
       'mouseInRects', 'generateCandidates', 'getWordAndContext', 'zdMostWords'

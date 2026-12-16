@@ -36,6 +36,8 @@ function fakeElement(tagName = 'DIV') {
       children.forEach(child => node.appendChild(child));
     },
     setAttribute() {},
+    toggleAttribute() {},
+    after(child) { this.parentNode?.appendChild(child); },
     getAttribute() { return null; },
     closest() { return null; },
     contains() { return false; },
