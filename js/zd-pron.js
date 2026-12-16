@@ -1,24 +1,43 @@
 const isHomophonesPage = (document.getElementsByClassName("homophones").length) ? true : false
 
+// A dialect can be reversed before its previous transition has completed.
+const dialectAnimations = new WeakMap()
+
+/** @param {HTMLElement} el @returns {(callback: () => void, delay: number) => void} */
+const nextDialectAnimation = (el) => {
+  const generation = Symbol()
+  dialectAnimations.set(el, generation)
+  return (callback, delay) => {
+    window.setTimeout(function(){
+      if (dialectAnimations.get(el) === generation) callback()
+    }, delay)
+  }
+}
+
 /** @param {HTMLElement} el a dialect's `.block` */
 const shrinkOut = (el) => {
+  const later = nextDialectAnimation(el)
+  // Keep the row in its current layout long enough to animate out.
+  el.style.display = getComputedStyle(el).display
   el.classList.remove("on")
   el.style.opacity = '0'
-  window.setTimeout(function(){
+  later(function(){
     el.style.flex = '0.000001'
     el.style.width = '0'
   }, 10)
-  window.setTimeout(function(){ el.style.display = "none" }, 750)
+  later(function(){ el.style.display = "none" }, 750)
 }
 
 /** @param {HTMLElement} el a dialect's `.block` */
 const growIn = (el) => {
+  const later = nextDialectAnimation(el)
   el.classList.add("on")
   el.style.visibility = "visible"
-  if (el.style.display !== "inline-block") el.style.display = "inline-block"
-  window.setTimeout(function(){ el.style.flex = '1' }, 10)
-  window.setTimeout(function(){ el.style.opacity = '1' }, 200)
-  if (!isHomophonesPage) window.setTimeout(drawTonesAndGradients, 300) // avoid drawing errors
+  el.style.removeProperty('display')
+  el.style.removeProperty('width')
+  later(function(){ el.style.flex = '1' }, 10)
+  later(function(){ el.style.opacity = '1' }, 200)
+  if (!isHomophonesPage) later(drawTonesAndGradients, 300)
 }
 
 // The page and its dialect names are fixed (pronunciation.pug, homophones.pug), so every lookup

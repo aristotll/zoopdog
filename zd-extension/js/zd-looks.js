@@ -8,7 +8,8 @@ const zdLooks = (() => {
     Object.freeze({id: 'focus', label: 'Focus'}),
     Object.freeze({id: 'reading-desk', label: 'Reading Desk'}),
     Object.freeze({id: 'compact', label: 'Compact'}),
-    Object.freeze({id: 'gallery', label: 'Gallery'})
+    Object.freeze({id: 'gallery', label: 'Gallery'}),
+    Object.freeze({id: 'ledger', label: 'Ledger'})
   ]);
   const defaultId = options[0].id;
 

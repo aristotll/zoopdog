@@ -167,3 +167,39 @@ html.zd-look-frame[data-app-look]:not([data-app-look="classic"]) body,
 @media (pointer: coarse) {
   #zoopdog-userscript-popup .zd-large-type { min-block-size: 44px; }
 }
+
+/* The same flat rows in the sandboxed card and both independently stored userscripts. */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-app-look="ledger"]
+:is(#zoopdog-popup-body, #zoopdog-userscript-popup-body) .zd-definition {
+  h1 { border-block-end: 1px solid var(--zd-look-edge); padding-block-end: 6px; }
+  ul { line-height: 1.55; }
+  li { margin-block: 0; padding-block: 5px; overflow-wrap: anywhere; }
+  li + li { border-block-start: 1px solid var(--zd-look-edge); }
+  &:not(:last-child) ul { border-color: var(--zd-look-edge); }
+}
+
+#zoopdog-userscript-popup[data-app-look="ledger"] {
+  border-radius: 0;
+  box-shadow: none;
+  border: 1px solid var(--zd-look-edge);
+
+  :is(.zd-local-actions, .zd-popup-look) {
+    border-block-start: 1px solid var(--zd-look-edge);
+    flex-wrap: wrap;
+    padding-block-start: 5px;
+  }
+}
+
+#zoopdog-userscript-modals[data-app-look="ledger"] .zd-modal {
+  min-width: min(336px, 90vw);
+  border-radius: 0;
+  h2 { border-color: var(--zd-look-edge); }
+}
+:is(#zoopdog-userscript-selection-bar, #zoopdog-nom-review-selection-bar)[data-app-look="ledger"] {
+  border-radius: 0 !important;
+}
+#zoopdog-nom-review-export[data-app-look="ledger"] li {
+  margin-block: 0 !important;
+  border-radius: 0 !important;
+  border-block-end: 1px solid var(--zd-look-edge);
+}

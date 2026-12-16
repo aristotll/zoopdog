@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const layoutLooks = ['focus', 'reading-desk', 'compact', 'gallery'];
+const layoutLooks = ['focus', 'reading-desk', 'compact', 'gallery', 'ledger'];
 const websitePages = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html'];
 const paper = 'rgb(247, 239, 227)';
 const card = 'rgb(255, 251, 244)';
@@ -133,6 +133,30 @@ async function checkWebsiteLayouts({browser, base, check}) {
             await page.screenshot({path: path.join(evidence, `${name.replace('.html', '')}-${look}-${width}.png`)});
           }
         }
+        const ledger = await page.evaluate(() => {
+          const pair = document.querySelector('#get-started .cta-card > span, #output-row .block.on > h1, #legend dl > dt, #container #textfield');
+          if (!pair) return null;
+          if (pair.id === 'textfield') return {rule: getComputedStyle(pair).borderTopWidth !== '0px'};
+          const one = pair.getBoundingClientRect();
+          const two = pair.nextElementSibling.getBoundingClientRect();
+          return {
+            rule: getComputedStyle(pair.matches('dt') ? pair : pair.parentElement).borderTopWidth !== '0px',
+            sideBySide: two.left >= one.right - 1 && two.bottom > one.top && two.top < one.bottom,
+            stacked: two.top >= one.bottom - 1
+          };
+        });
+        check(`${name} Ledger uses ruled rows with responsive label placement at ${width}px`,
+          !!ledger?.rule && (name === 'popupdict.html' || (width === 1100 ? ledger.sideBySide : ledger.stacked)),
+          JSON.stringify(ledger));
+        if (name === 'pronguide.html' && width === 390) {
+          await page.getByRole('link', {name: 'Length', exact: true}).click();
+          check('Ledger guide links clear the wrapped sticky navigation on mobile', await page.evaluate(() => {
+            const nav = document.querySelector('nav');
+            const target = document.querySelector('#length + h2');
+            return location.hash === '#length' && target.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom;
+          }));
+        }
+
         const size = page.getByRole('button', {name: 'Large Type'});
         const beforeFont = await page.locator('html').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
         await size.press('Space');
@@ -142,13 +166,13 @@ async function checkWebsiteLayouts({browser, base, check}) {
           const font = parseFloat(getComputedStyle(document.documentElement).fontSize);
           return {scrollWidth, width: innerWidth, font, big: document.documentElement.hasAttribute('data-large-type')};
         });
-        check(`${name} Large Type combines with Gallery without overflow at ${width}px`,
-          await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'gallery'
+        check(`${name} Large Type combines with Ledger without overflow at ${width}px`,
+          await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'ledger'
           && sized.big && sized.scrollWidth <= sized.width && sized.font > beforeFont,
           JSON.stringify({...sized, beforeFont, pressed: await size.getAttribute('aria-pressed')}));
         await page.reload();
         check(`${name} restores its typography independently at ${width}px`,
-          await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'gallery');
+          await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'ledger');
         await size.click();
         const hasRail = !['index.html'].includes(name);
         check(`${name} changes density and lays its desktop rail out responsively at ${width}px`,
@@ -161,6 +185,7 @@ async function checkWebsiteLayouts({browser, base, check}) {
       }
 
       await page.goto(base + '/pronunciation.html');
+      await menu.selectOption('gallery');
       const input = page.locator('#input');
       await input.fill('Xin chào');
       const saigon = page.getByRole('button', {name: 'Sài Gòn'});
@@ -176,12 +201,28 @@ async function checkWebsiteLayouts({browser, base, check}) {
       await saigon.click();
       await saigon.click();
       // Wait for the app’s existing off animation to finish before turning it back on.
-      await page.waitForFunction(() => document.querySelector('#output-row .block[dialect="saigon"]').style.display === 'none');
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('#output-row .block[dialect="saigon"]')).display === 'none');
       await saigon.click();
       const restored = await page.locator('#output-row .block[dialect="saigon"]').evaluate(block =>
         Math.abs(block.getBoundingClientRect().width - block.parentElement.getBoundingClientRect().width) < 1);
       check(`Focus restores full-width dialect results when a dialect is turned back on at ${width}px`,
         restored && await saigon.getAttribute('aria-pressed') === 'true');
+
+      const dialect = page.locator('#output-row .block[dialect="saigon"]');
+      await menu.selectOption('ledger');
+      await saigon.evaluate(button => { button.click(); button.click(); });
+      // Cross the previous hide's timeout, not just the new show animation.
+      await page.waitForTimeout(800);
+      const ledgerVisible = await dialect.isVisible() && await saigon.getAttribute('aria-pressed') === 'true';
+      await menu.selectOption('classic');
+      check(`rapid off/on leaves dialect visible when Ledger is switched to Classic at ${width}px`,
+        ledgerVisible && await dialect.isVisible() && await saigon.getAttribute('aria-pressed') === 'true');
+      await saigon.click();
+      await dialect.waitFor({state: 'hidden'});
+      await menu.selectOption('ledger');
+      check(`Ledger preserves disabled dialects and input across Look changes at ${width}px`,
+        !await dialect.isVisible() && await saigon.getAttribute('aria-pressed') === 'false'
+        && await input.inputValue() === 'Xin chào');
     } finally {
       await context.close();
     }
@@ -210,7 +251,9 @@ async function checkWebsiteFrameLook({page, check}) {
     }
     check(`sandboxed popup follows the parent’s ${look} layout while open`, !!innerFrame
       && await html.getAttribute('data-app-look') === look
-      && await frame.locator('#zoopdog-popup-body h1').count() > 0);
+      && await frame.locator('#zoopdog-popup-body h1').count() > 0
+      && (look !== 'ledger' || await frame.locator('#zoopdog-popup-body h1').first()
+        .evaluate(el => getComputedStyle(el).borderBottomWidth === '1px')));
   }
   await menu.selectOption('reading-room');
   if (innerFrame) {
@@ -266,6 +309,8 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
     });
     check(`userscript ${look} keeps its own visible card in bounds and leaves the host unchanged`, fits
       && await popup.getAttribute('data-app-look') === look && await rootLook(page) === null
+      && (look !== 'ledger' || await popup.locator('h1').first()
+        .evaluate(el => getComputedStyle(el).borderBottomWidth === '1px'))
       && await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor) === hostBefore);
     const evidence = process.env.ZOOPDOG_LOOK_SCREENSHOTS;
     if (evidence) await popup.screenshot({path: path.join(evidence, `userscript-${look}.png`)});
@@ -276,17 +321,17 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
   const after = await popup.locator('#zoopdog-userscript-popup-body h1').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
   check('userscript Large Type enlarges only the popup, persists through manager storage, and retains its look',
     after > before && await size.getAttribute('aria-pressed') === 'true'
-    && await popup.getAttribute('data-app-look') === 'gallery'
+    && await popup.getAttribute('data-app-look') === 'ledger'
     && await page.locator('html').getAttribute('data-large-type') === null
     && await page.evaluate(() => sessionStorage.getItem('gm:app.text-size') === 'large'
       && localStorage.getItem('app.text-size') === null));
   await load();
   check('userscript restores Large Type and its Look from manager storage on navigation',
-    await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'gallery');
+    await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'ledger');
   await size.press('Space');
   await load();
   check('userscript can reset typography without resetting its Look',
-    await size.getAttribute('aria-pressed') === 'false' && await menu.inputValue() === 'gallery');
+    await size.getAttribute('aria-pressed') === 'false' && await menu.inputValue() === 'ledger');
   await menu.selectOption('compact');
   await popup.evaluate(el => {
     const box = el.getBoundingClientRect();

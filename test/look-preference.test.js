@@ -28,7 +28,7 @@ test('one look registry synchronizes choices and falls back without resetting an
     controller.bind(b);
     assert.equal(a.value, 'classic');
     assert.deepEqual(Array.from(a.options, option => option.value),
-      ['classic', 'reading-room', 'focus', 'reading-desk', 'compact', 'gallery']);
+      ['classic', 'reading-room', 'focus', 'reading-desk', 'compact', 'gallery', 'ledger']);
     a.value = 'reading-room';
     a.dispatchEvent(new window.Event('change'));
     assert.equal(b.value, 'reading-room');
@@ -36,13 +36,13 @@ test('one look registry synchronizes choices and falls back without resetting an
     a.dispatchEvent(new window.Event('change'));
     assert.equal(a.value, 'reading-room');
     assert.deepEqual(writes, ['reading-room']);
-    notify('gallery');
-    assert.equal(a.value, 'gallery');
-    assert.equal(b.value, 'gallery');
+    notify('ledger');
+    assert.equal(a.value, 'ledger');
+    assert.equal(b.value, 'ledger');
     notify(null);
     assert.equal(a.value, 'classic');
     assert.equal(b.value, 'classic');
-    assert.deepEqual(paints, ['classic', 'reading-room', 'gallery', 'classic']);
+    assert.deepEqual(paints, ['classic', 'reading-room', 'ledger', 'classic']);
   } finally {
     window.close();
   }
@@ -50,7 +50,7 @@ test('one look registry synchronizes choices and falls back without resetting an
 
 test('sandboxed card only accepts a well-formed look message', () => {
   const valid = {type: 'look', version: PROTOCOL_VERSION, look: 'reading-room'};
-  for (const look of ['reading-room', 'focus', 'reading-desk', 'compact', 'gallery']) {
+  for (const look of ['reading-room', 'focus', 'reading-desk', 'compact', 'gallery', 'ledger']) {
     assert.equal(validateParentMessage({...valid, look}), true);
   }
   assert.equal(validateParentMessage({...valid, look: {style: 'reading-room'}}), false);
