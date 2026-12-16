@@ -200,3 +200,30 @@ test('a static deployment still keeps every earlier revision payload', () => {
     }
   } finally { fs.rmSync(root, {recursive: true, force: true}); }
 });
+
+test('a rebuild that produces the same revision still keeps the generation before it', () => {
+  const {publishDictionaryAndMetadata} = require('../scripts/build-extension-vnedict-json');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zd-prune-same-'));
+  try {
+    const dictionary = path.join(dir, 'vnedict.json'), metadataFile = path.join(dir, 'vnedict.meta.json');
+    const generation = (value) => {
+      const bytes = JSON.stringify([{key: value, headwords: [value], en: []}]);
+      return {bytes, meta: buildMetadata(bytes)};
+    };
+    const publish = ({bytes, meta}) => publishDictionaryAndMetadata(dictionary, bytes, metadataFile, JSON.stringify(meta), {prune: true});
+    const [a, b, c] = ['a', 'b', 'c'].map(generation);
+    publish(a);
+    // A stray older payload, older than `a` on disk, as a checkout from before pruning has.
+    const stray = generation('stray');
+    fs.writeFileSync(path.join(dir, stray.meta.payload), stray.bytes);
+    fs.utimesSync(path.join(dir, stray.meta.payload), new Date(1000), new Date(1000));
+    fs.utimesSync(path.join(dir, a.meta.payload), new Date(2000), new Date(2000));
+    publish(b);
+    const again = publish(b); // nothing changed: the previous metadata names b itself
+    const payloads = () => fs.readdirSync(dir).filter((name) => /^vnedict\.[0-9a-f]{64}\.json$/.test(name)).sort();
+    assert.deepEqual(payloads(), [a.meta.payload, b.meta.payload].sort(), 'b and the generation before it');
+    assert.deepEqual(again.removed, []);
+    publish(c);
+    assert.deepEqual(payloads(), [b.meta.payload, c.meta.payload].sort());
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
