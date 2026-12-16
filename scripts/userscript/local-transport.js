@@ -122,7 +122,8 @@ function createZooLocalBreaker(options) {
       if (request.probe) probing = false;
       if (!outcome) return;
       var ms = now() - request.started;
-      recent.push({method: request.method, path: request.path, ms: ms, outcome: label, at: request.started});
+      // A path may carry its own query (a server-made action); only the part before `?` is kept.
+      recent.push({method: request.method, path: request.path.split('?')[0], ms: ms, outcome: label, at: request.started});
       if (recent.length > ZOO_LOCAL_STATS_LIMIT) recent.shift();
       if (outcome === 'answered') {
         failures = 0;

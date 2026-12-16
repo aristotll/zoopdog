@@ -923,6 +923,11 @@ test('local transport keeps the last 20 request timings, with paths but not the 
   assert.doesNotMatch(JSON.stringify(recent), /tình|context/);
   request.stats().recent.length = 0;
   assert.equal(request.stats().recent.length, 20, 'stats() hands out a copy');
+  // A path that carries its own query (a server-made Notes action) is logged without it.
+  const action = settled(request('GET', '/v1/suggest?channel=deepl&text=t%C3%ACnh', {disabled: '1'}));
+  sent.at(-1).onload({status: 200, responseText: '{}'});
+  await action;
+  assert.equal(request.stats().recent.at(-1).path, '/v1/suggest');
 });
 
 test('-local: the selection bar and a toast show when the reader server is down, and when it is back', async () => {
