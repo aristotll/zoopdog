@@ -54,6 +54,30 @@
 var ZOO_LOCAL_STATS_LIMIT = 20;
 
 /**
+ * Tells `onHealthChange` when the health differs from what it was last told. The listener draws on a
+ * third-party page; whatever it throws must not stop the request it rode in on from settling (that
+ * promise would hang, its watchdog already cleared), so a throw is logged once and swallowed.
+ * @param {((health: ZooLocalHealth) => void) | undefined} onHealthChange
+ * @returns {(health: ZooLocalHealth) => void}
+ */
+function createZooHealthAnnouncer(onHealthChange) {
+  /** @type {ZooLocalHealth} */
+  var announced = 'ok';
+  var listenerFailed = false;
+  return function(next) {
+    if (next === announced) return;
+    announced = next;
+    if (!onHealthChange) return;
+    try {
+      onHealthChange(next);
+    } catch (error) {
+      if (!listenerFailed && typeof console !== 'undefined') console.error('[Zoopdog] reader-server health listener:', error);
+      listenerFailed = true;
+    }
+  };
+}
+
+/**
  * The breaker and the request log, apart from how a request is sent.
  * @param {ZooLocalTransportOptions} options
  */
@@ -69,29 +93,14 @@ function createZooLocalBreaker(options) {
   var skipped = 0;
   /** @type {ZooLocalRequestRecord[]} */
   var recent = [];
-  /** @type {ZooLocalHealth} */
-  var announced = 'ok';
-  var listenerFailed = false;
+  var tell = createZooHealthAnnouncer(options.onHealthChange);
 
   /** @returns {ZooLocalHealth} */
   function health() {
     if (openUntil) return 'down';
     return failures || lastSlow ? 'slow' : 'ok';
   }
-  function announce() {
-    var next = health();
-    if (next === announced) return;
-    announced = next;
-    if (!options.onHealthChange) return;
-    // The listener draws on a third-party page; whatever it throws must not stop the request it rode
-    // in on from settling (its promise would hang, with the watchdog already cleared). Logged once.
-    try {
-      options.onHealthChange(next);
-    } catch (error) {
-      if (!listenerFailed && typeof console !== 'undefined') console.error('[Zoopdog] reader-server health listener:', error);
-      listenerFailed = true;
-    }
-  }
+  function announce() { tell(health()); }
 
   return {
     now: now,
