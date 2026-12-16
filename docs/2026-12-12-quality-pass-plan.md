@@ -752,3 +752,18 @@ than after round 12; Z1's total grew by the two new type-checked files). `make v
 
 Still open (light mode): the round-2 rows marked open in the review doc and "Visual (light mode only)"
 in `docs/TODO.md`; the largest is moving the dark review bar and export panel to light classes.
+
+### UI styles round (2026-12-16)
+
+Owner, 2026-12-16: "brainstorm more ui styles. The layout cn be changed e.g. Button sidplH but the ui
+elements cannot"; light mode only. zoopdog has no style picker, so none was added: four styles
+(`paper`, `crisp`, `compact`, `soft`) are preview stylesheets outside the repository, rendered in the
+review harness; palettes, type, button display, spacing, per-page layout and contrast are in
+`docs/2026-12-16-ui-styles.md`. In the repository only layout refinements of the current look:
+`test/ui-layout.test.js` pins the element inventory of the site pages, the frame and the `-local`
+modals (`8e2c674`, fixture recorded at `e6a2b34`, unchanged); mascot gutter, homophone count in the
+flow, 44 px touch toggles (`36e3b5b`); `-local` modals at full width on phones with Cancel and Confirm
+sharing the row (`72460aa`); "Confirm update" displayed as the main action (`3b459ff`). Ideas that
+need a new or removed element are under "Needs owner OK" in `docs/TODO.md`.
+`make verify`: 743 tests, 740 pass, 0 fail, 3 skipped. Metrics unchanged: Z1 15 of 109, Z2 10, Z3 0,
+Z4 30, Z5 3, Z6 0.

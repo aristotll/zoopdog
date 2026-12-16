@@ -115,7 +115,7 @@ the Retry button exist; the popup shows the pronunciation chips under the headwo
 | P1 **Fixed (2026-12-14, 6b2f88d, 996c764)** | Phone: `#textfield` is 500 px and `#container` 500 px, so the text is cut on the right and the Shift/pin instructions are irrelevant on touch | `style.styl` #container/#textfield | Fluid widths (X2); hide the Shift line on `(hover: none)` | S |
 | P2 | Loading state is a 11pt unstyled line plus Pace's thin bar; nothing says how big the download is (the full `vnedict.json`) or that it is a one-time cost | `popupdict.pug` #loading-message, `pace.css` | A card with a determinate progress bar (bytes loaded from the XHR/fetch), "Downloading the dictionary (≈ N MB, once)" | M |
 | P2 **Fixed (2026-12-14, 3e8c466)** | Status line and Retry button are unstyled and centred above left-aligned instructions; the error ("Dictionary unavailable. Retry loading the dictionary data.") repeats "Retry" next to a Retry button | `popupdict.pug`, `js/popupdict.js:233` renderState | Style as a status pill (`--zd-danger` text on `#fdecea`) with the button inside; drop the remedy sentence when the button is shown | S |
-| P2 | The mascot background image under `#instructions` overlaps the instruction text ("the 📌 icon") | `style.styl` #instructions background | Put the mascot in its own float/flex column or `padding-right: 80px` | S |
+| P2 **Fixed (2026-12-16, 36e3b5b)** | The mascot background image under `#instructions` overlaps the instruction text ("the 📌 icon") | `style.styl` #instructions background | Put the mascot in its own float/flex column or `padding-right: 80px` | S |
 | P2 **Fixed (2026-12-14, 7a22a74)** | Popup headword `#5BB1B7` on `#F2ECE1` 2.12:1; POS badge white on `#B6638F` 4.06:1 | `zoopdog-frame.styl` | Tokens `--zd-teal`, `--zd-plum` | S |
 | P3 **Fixed (2026-12-14, 0dfdef2)** | The dialect `<select>` is unlabeled (text "Show pronunciation in which dialect?" is not a `<label for>`) | `popupdict.pug` | `label(for="dialect-menu")` | S |
 | P3 | `alert()` for Safari on load ("not compatible with Safari") is blocking and dated | `js/popupdict.js:279-281` wireDemoPage | Inline notice, or remove if Safari now works | S |
@@ -163,7 +163,7 @@ sentence with Hà Nội and Sài Gòn on: 8 and 179 results; `many` = a name sen
 | --- | --- | --- | --- | --- |
 | P1 **Fixed (2026-12-14, 0c5825c)** | 179 results are one unpaginated column 8 700 px tall; results are lower-cased with a space before `?` ("giảm giá là gì ? nguyễn hoàng là ai ?"), so names lose their capitals | `js/zd-pron.js` homophoneMe; `getMultiWordHomophones` output | Show the first 20 with "Show all 179"; keep the input's capitalisation and punctuation spacing when joining | M |
 | P1 **Fixed (2026-12-14, 6b2f88d)** | Same non-wrapping three-column row as `/pronunciation.html` | `pronunciation.styl` #output-row | Same fix | S |
-| P2 | The `.total` badge is absolutely positioned at `top:10px; right:10px` and overlaps the IPA box in narrow columns; white on `#BFB5AF` is 2.01:1 | `pronunciation.styl` .total | Put the count in the column header ("Sài Gòn · 179") | S |
+| P2 **Fixed (2026-12-16, 36e3b5b; contrast 7a22a74)** | The `.total` badge is absolutely positioned at `top:10px; right:10px` and overlaps the IPA box in narrow columns; white on `#BFB5AF` is 2.01:1 | `pronunciation.styl` .total | Put the count in the column header ("Sài Gòn · 179") | S |
 | P2 **Fixed (2026-12-14, 3e8c466)** | "Too many" is a CSS `::after` text ("The number of results is too large to show."), invisible to screen readers and untranslatable | `pronunciation.styl` .warning::after | Real text node from `homophoneMe` | S |
 | P3 | Each result is a plain `<p>`; the differing syllables are not marked, so comparing 179 near-identical lines is hard | `js/zd-pron.js` | Wrap syllables that differ from the input in `<mark>` | M |
 
@@ -223,7 +223,7 @@ segments marked, `new`/`locked` badges), a sticky key row in the diff, drag and 
 | --- | --- | --- | --- | --- |
 | P1 **Fixed (2026-12-14, 82367f6)** | **`hidden` does not hide three blocks**, because author `display` beats the UA `[hidden]{display:none}`: the empty diff list (`.zd-entry-diff-list { display:flex }`, bordered grey box) shows under every form before a preview; the order modal's word chips row (`.zd-nom-order-words { display:flex }`) shows empty; the "Replace the stored spelling…" checkbox row (`.zd-modal label.zd-modal-checkbox-row { display:flex }`) shows for **new** entries too, where it does nothing | `popupdict-local.css:107,128,199,219` vs `local-modal-build.js:81,117`; `local-nom-form.js:27,34` and `local-entry-diff.js:68` set `.hidden` | One rule: `#zoopdog-userscript-modals [hidden] { display: none !important; }` (the file already does this one by one for `.zd-selection-bar`, `.zd-modal-backdrop`, `.zd-toast`, `.zd-explored-tools`: lines 41, 63, 318, 342) | S |
 | P2 | The modal has no backdrop (`pointer-events:none`, transparent) and no `role="dialog"`, `aria-modal`, `aria-labelledby`; focus is not moved into it or trapped, Escape is the only way back | `local-modal-build.js:64,111,143`, `popupdict-local.css:53` | `role="dialog" aria-modal="true" aria-labelledby=<title id>`; focus the first empty field on open, return focus on close; optional `background: rgba(0,0,0,.18)` (keep `pointer-events:none` on it if the page must stay usable) | S |
-| P2 | On a 390 px phone the modal is `max-width: 90vw` but `min-width: 336px` plus 26 px side padding; the Notes row (input + ↻ ✕ !? buttons) and the diff list (`min-width: min(480px, 78vw)`) leave the input ~150 px wide | `popupdict-local.css:71,226` | `@media (max-width: 480px) { .zd-modal { min-width: 0; width: calc(100vw - 16px); padding: 16px } .zd-entry-diff-list { min-width: 0 } }`; move ✕ and !? into a small "…" menu | S |
+| P2 **Fixed (2026-12-16, 72460aa)** | On a 390 px phone the modal is `max-width: 90vw` but `min-width: 336px` plus 26 px side padding; the Notes row (input + ↻ ✕ !? buttons) and the diff list (`min-width: min(480px, 78vw)`) leave the input ~150 px wide | `popupdict-local.css:71,226` | `@media (max-width: 480px) { .zd-modal { min-width: 0; width: calc(100vw - 16px); padding: 16px } .zd-entry-diff-list { min-width: 0 } }`; move ✕ and !? into a small "…" menu | S |
 | P2 **Fixed (2026-12-14, d771709)** | "Copy" buttons in the Refresh-all list are unstyled native buttons next to styled field buttons | `popupdict-local.css:325` .zd-notes-all-copy | Reuse `.zd-field-button` sizing | S |
 | P2 **Fixed (2026-12-14, d025c38)** | Hán/Nôm in the diff lines and inputs use the host/UA font: Ext-B renderings (𢝙) are tofu on systems without a Nôm font; only the order pick input names Nom Na Tong | `popupdict-local.css:217,267` | `--zd-font-han` on `.zd-entry-diff-list ins, del`, `#…-nom`, datalist inputs (X5) | S |
 | P3 **Fixed (2026-12-14, d771709)** | The Nôm explanation line `#zoopdog-nom-explain` is green `#1a8a3c` on the `#fbfbfc` card (4.28:1) | `popupdict-local.css:328` | `#1e7a3c` (5.0:1) | S |
@@ -334,7 +334,7 @@ with the commit, or open.
 | 1 | Tap does nothing; hint says "Hover" (P1) | `js/popupdict.js`, `popupdict.pug` | `pointerup` lookup for touch; "Point at (or tap)"; Shift line hidden on `(hover: none)` | S | Done (`996c764`) |
 | 2 | Dictionary status line and Retry button are unstyled and centred; the error repeats "Retry" | `popupdict.pug`, `js/popupdict.js` renderState | Status pill (`#4a4440` on `#ECE2D0`; error `#b3261e` on `#fdecea`, `role="status"`); Retry styled as the site button | S | Done (`3e8c466`) |
 | 3 | Dialect `<select>` has no `<label>` | `popupdict.pug` | `label(for="dialect-menu")` | S | Done (`0dfdef2`) |
-| 4 | The mascot background under `#instructions` runs under the text | `style.styl` #instructions | `padding-right: 80px` so text never sits on the image | S | open |
+| 4 | The mascot background under `#instructions` runs under the text | `style.styl` #instructions | `padding-right: 80px` so text never sits on the image | S | Done (`36e3b5b`, 2026-12-16) |
 | 5 | Loading has no size/progress ("Downloading dictionary database. Please wait...") | `popupdict.pug`, `pace.css` | Say the size once ("≈ 10 MB, once; later visits are instant"); determinate bar later | S/M | open |
 | 6 | Safari `alert()` on load | `js/popupdict.js:279` | Inline notice instead of a blocking alert | S | open |
 
@@ -364,7 +364,7 @@ with the commit, or open.
 | --- | --- | --- | --- | --- | --- |
 | 1 | 179 lower-cased results in one column, `gì ?` spacing (P1) | `js/zd-pron.js`, `zd-pron-core.js` | First 20 + "Show all N"; input's capitals and punctuation | M | Done (`0c5825c`) |
 | 2 | "Too many" message is CSS `::after` text (not read aloud, not selectable) | `pronunciation.styl` .warning::after | A real text node from `homophoneMe` | S | Done (`3e8c466`) |
-| 3 | Count badge overlaps the IPA box in narrow columns | `pronunciation.styl` .total | Count in the column flow (static, above the IPA) | S | open |
+| 3 | Count badge overlaps the IPA box in narrow columns | `pronunciation.styl` .total | Count in the column flow (static, above the IPA) | S | Done (`36e3b5b`, 2026-12-16) |
 | 4 | Differing syllables are not marked | `js/zd-pron.js` | `<mark>` the syllables that differ from the input | M | open |
 
 ### `/pronguide.html`
@@ -403,7 +403,7 @@ with the commit, or open.
 | 4 | "Copy" buttons are native grey next to styled buttons | `popupdict-local.css` .zd-notes-all-copy | Small outline buttons like `.zd-field-button` | S | Done (`d771709`) |
 | 5 | Nôm explanation green `#1a8a3c` is 4.28:1 | `popupdict-local.css` | `#1e7a3c` (5.20:1) | S | Done (`d771709`) |
 | 6 | Hán/Nôm in diff and inputs in the host font | `popupdict-local.css` | S2 stack | S | Done (`d025c38`) |
-| 7 | Phone: modal min-width 336 px + notes row of four buttons | `popupdict-local.css` | `@media (max-width: 480px)` full-width modal, `min-width: 0` diff | S | open |
+| 7 | Phone: modal min-width 336 px + notes row of four buttons | `popupdict-local.css` | `@media (max-width: 480px)` full-width modal, `min-width: 0` diff | S | Done (`72460aa`, 2026-12-16); the "…" menu for ✕ and !? would remove elements: needs owner OK |
 
 ### Explored highlights
 

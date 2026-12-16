@@ -294,3 +294,12 @@ the pin (`3e8c466`); a beige halo under the tone line (`22520c5`); AA plum ruby 
   text; modals on phones and `aria-modal`; explored text badges; nom-ruby skips site chrome;
   pronunciation negative margin, canvas redraw on resize and the one-layer letters.
 - Shared: one visual language and the spacing/type steps (S7, S8).
+
+**Needs owner OK (UI styles round, 2026-12-16).** The owner's rule for that round: the layout may change,
+the UI elements may not. These ideas from `docs/2026-12-16-ui-styles.md` add, remove or hide an element
+or change behaviour, so they were not built:
+- A style picker offering the four preview styles (`paper`, `crisp`, `compact`, `soft`): a new control;
+  zoopdog has none today. Previews and contact sheets are outside the repository.
+- `-local` modals: move the Notes row's ✕ and !? into a "…" menu (adds a menu, hides two buttons).
+- `-local` modals: a dimming backdrop and `aria-modal` (the page stays usable behind the modal on purpose).
+- `/homophones.html`: `<mark>` the syllables that differ from the input (new marked-up content).
