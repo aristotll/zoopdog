@@ -498,5 +498,7 @@ The `(Local)` popup userscript embeds no dictionary (it was ~6 MB of script text
 (`{key, wordCount, results}`; `{}` for no match) only if the pointer is still on the same word. The server reads
 `zd-extension/db_src/popup_local_dictionary.json` (`{maxWords, dictionary}`, git-ignored), written by
 `make rebuild-local-userscripts` next to the userscript and found through the server's `--nom-data` directory; it reloads
-the file when it changes and answers `503` while the file is missing. The public (GitHub-hosted) build is unchanged and
-still embeds the whole dictionary. The route and its tests live in book-translator (`scripts/reader/popup_lookup.py`).
+the file when it changes and answers `503` while the file is missing. A hover the server cannot answer shows nothing;
+the first such failure is written once to the console with the server's reason (`[Zoopdog] reader-server lookup: ...`,
+e.g. the `503` above). The `context` sent is at most the first 2000 characters, the part the server reads
+(`MAX_CONTEXT_CHARS`). The public (GitHub-hosted) build is unchanged and still embeds the whole dictionary. The route and its tests live in book-translator (`scripts/reader/popup_lookup.py`).
