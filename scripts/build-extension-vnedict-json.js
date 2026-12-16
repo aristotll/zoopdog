@@ -182,9 +182,23 @@ function readPublishedPayload(metadataPath) {
   }
 }
 
+// The generation before `current`: the payload the previous metadata named, or, when that names
+// nothing or `current` itself (a rebuild that changed nothing), the newest other payload on disk.
+/** @param {string} directory @param {string} current @param {string | null} previousPayload @returns {string | null} */
+function previousGeneration(directory, current, previousPayload) {
+  if (previousPayload && previousPayload !== current) return previousPayload;
+  let newest = null, newestTime = -Infinity;
+  for (const name of fs.readdirSync(directory)) {
+    if (name === current || !REVISION_PAYLOAD.test(name)) continue;
+    const time = fs.statSync(path.join(directory, name)).mtimeMs;
+    if (time > newestTime) { newest = name; newestTime = time; }
+  }
+  return newest;
+}
+
 // Every revision leaves a ~10 MB immutable payload; without pruning they pile up in each checkout.
-// Keeps the payload just published and the one the previous metadata named (a client that read
-// the old pointer may still be fetching it); every other `vnedict.<64 hex>.json` beside the
+// Keeps the payload just published and the generation before it (previousGeneration: a client that
+// read the old pointer may still be fetching it); every other `vnedict.<64 hex>.json` beside the
 // metadata goes. Runs only after the new metadata is in place.
 /**
  * @param {string} directory @param {string[]} keep payload file names
@@ -248,8 +262,9 @@ function publishDictionaryAndMetadata(dictionaryPath, dictionaryBytes, metadataP
   if (!prune || metadata.payload === undefined) {
     return null;
   }
-  const keep = [metadata.payload, ...(previousPayload ? [previousPayload] : [])];
-  return pruneRevisionPayloads(path.dirname(metadataPath), keep);
+  const directory = path.dirname(metadataPath);
+  const previous = previousGeneration(directory, metadata.payload, previousPayload);
+  return pruneRevisionPayloads(directory, [metadata.payload, ...(previous ? [previous] : [])]);
 }
 
 /**

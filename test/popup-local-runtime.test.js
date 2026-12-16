@@ -899,6 +899,23 @@ test('local transport: a long-timeout channel request failing does not open the 
   assert.equal(request.health(), 'ok');
 });
 
+test('local transport: a health listener that throws still lets the request settle, and is reported once', async () => {
+  const logged = [];
+  const {request, sent, settled} = breakerTransport({
+    context: {console: {error: (...args) => logged.push(args.map(String).join(' '))}},
+    options: {onHealthChange: () => { throw new Error('toast broke'); }}
+  });
+  for (let i = 0; i < 3; i++) {
+    const pending = settled(request('GET', '/v1/zoopdog/lookup'));
+    assert.doesNotThrow(() => sent.at(-1).onerror(), 'the throw does not reach the manager callback');
+    const outcome = await Promise.race([pending, new Promise(resolve => setTimeout(() => resolve('still pending'), 50))]);
+    assert.equal(outcome, 'request failed');
+  }
+  assert.equal(request.health(), 'down');
+  assert.equal(logged.length, 1, logged.join('\n'));
+  assert.match(logged[0], /health listener.*toast broke/);
+});
+
 test('local transport keeps the last 20 request timings, with paths but not the words looked up', async () => {
   const {request, sent, clock, settled} = breakerTransport();
   for (let i = 0; i < 25; i++) {
@@ -916,6 +933,11 @@ test('local transport keeps the last 20 request timings, with paths but not the 
   assert.doesNotMatch(JSON.stringify(recent), /tình|context/);
   request.stats().recent.length = 0;
   assert.equal(request.stats().recent.length, 20, 'stats() hands out a copy');
+  // A path that carries its own query (a server-made Notes action) is logged without it.
+  const action = settled(request('GET', '/v1/suggest?channel=deepl&text=t%C3%ACnh', {disabled: '1'}));
+  sent.at(-1).onload({status: 200, responseText: '{}'});
+  await action;
+  assert.equal(request.stats().recent.at(-1).path, '/v1/suggest');
 });
 
 test('-local: the selection bar and a toast show when the reader server is down, and when it is back', async () => {
@@ -968,6 +990,32 @@ function captureConsole(context) {
   context.console = {error: (...args) => logged.push(args.map(String).join(' ')), log() {}, warn() {}};
   return logged;
 }
+
+test('-local lookup: a server that cannot answer (dictionary not built) is said once in the console, the hover shows nothing', async () => {
+  const notBuilt = '{"error":"popup_local_dictionary.json not found: run `make rebuild-local-userscripts` in zoopdog"}';
+  const {context} = createHarness((options) => options.onload({status: 503, responseText: notBuilt}));
+  const logged = captureConsole(context);
+  const answers = [];
+  for (let i = 0; i < 2; i++) await new Promise((resolve) => context.zooServerLookup('chó mèo', (found) => { answers.push(found); resolve(); }));
+  assert.deepEqual(answers, [null, null]);
+  assert.equal(logged.length, 1, logged.join('\n'));
+  assert.match(logged[0], /^\[Zoopdog\] reader-server lookup: .*make rebuild-local-userscripts/);
+});
+
+test('-local lookup sends at most the 2000 characters of context the server reads', async () => {
+  const urls = [];
+  const {context} = createHarness((options) => { urls.push(options.url); options.onload({status: 200, responseText: '{}'}); });
+  const long = 'chó '.repeat(1500);
+  await new Promise((resolve) => context.zooServerLookup(long, resolve));
+  const sent = new URL(urls[0]).searchParams.get('context');
+  assert.equal(sent, long.slice(0, 2000));
+  await new Promise((resolve) => context.zooServerLookup('chó mèo', resolve));
+  assert.equal(new URL(urls[1]).searchParams.get('context'), 'chó mèo');
+  // An Extension B character across the cut is left out whole rather than halved.
+  const astral = 'a'.repeat(1999) + '𠬠' + ' một';
+  await new Promise((resolve) => context.zooServerLookup(astral, resolve));
+  assert.equal(new URL(urls[2]).searchParams.get('context'), 'a'.repeat(1999));
+});
 
 test('zooReportOnce logs the first error of each tag with a [Zoopdog] prefix and counts the rest', () => {
   const {context} = createHarness(() => {});

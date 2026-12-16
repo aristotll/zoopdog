@@ -6,8 +6,8 @@
 // which turns local mode on.
 // Relies on shared-IIFE globals declared elsewhere:
 // createZooLocalTransport (local-transport.js), zooStartAiSearchHandoff, zooInstallMetaSoSourceBridge
-// (local-ai-search.js, local-metaso-sources.js), zooStartExploredHighlight (local-explored-highlight.js) and
-// zooOnLocalHealthChange (local-selection-bar.js).
+// (local-ai-search.js, local-metaso-sources.js), zooStartExploredHighlight (local-explored-highlight.js),
+// zooOnLocalHealthChange (local-selection-bar.js) and zooReportOnce (popup-report.js).
 
   // ---------------------------------------------------------------------
   // Local mode
@@ -53,13 +53,32 @@
 
   // The -local popup's dictionary lives on the reader server (GET /v1/zoopdog/lookup), not in this
   // script. `done(found)` gets `{key, wordCount, results}` or null (no match, or the server is down).
+  // A failure is said once in the console (zooReportOnce): a 503 there carries the server's own
+  // reason, typically that `make rebuild-local-userscripts` has not written the dictionary yet, which
+  // a hover that shows nothing would otherwise never tell.
   /** @param {unknown} context @param {(found: ZooServerLookupResult | null) => void} done */
   function zooServerLookup(context, done) {
-    zooGetJSON('/v1/zoopdog/lookup', {context: String(context || '')}).then(function(found) {
+    zooGetJSON('/v1/zoopdog/lookup', {context: zooLookupContext(context)}).then(function(found) {
       done(found && found.results ? found : null);
-    }, function() {
+    }, function(error) {
+      zooReportOnce('reader-server lookup', error);
       done(null);
     });
+  }
+
+  // The server reads the first ZOO_LOOKUP_CONTEXT_CHARS characters of `context` (MAX_CONTEXT_CHARS in
+  // book-translator's scripts/reader/popup_lookup.py), and the clause under the pointer has no length
+  // bound of its own, so the rest is not sent. The cut never splits a surrogate pair (encodeURIComponent
+  // throws on half of one).
+  var ZOO_LOOKUP_CONTEXT_CHARS = 2000;
+  /** @param {unknown} context @returns {string} */
+  function zooLookupContext(context) {
+    var text = String(context || '');
+    if (text.length <= ZOO_LOOKUP_CONTEXT_CHARS) return text;
+    var end = ZOO_LOOKUP_CONTEXT_CHARS;
+    var last = text.charCodeAt(end - 1);
+    if (last >= 0xD800 && last <= 0xDBFF) end -= 1;
+    return text.slice(0, end);
   }
 
   // The -local build only ever ships to a machine that is actively running

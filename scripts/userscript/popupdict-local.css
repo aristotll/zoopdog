@@ -177,13 +177,19 @@
   color: #6b6b70;
   cursor: pointer;
 }
-.zd-modal-actions button[type="submit"] {
+/* After a preview, "Confirm update" replaces the submit button as the step's main action: it is
+   displayed the same way, not like Cancel beside it. */
+.zd-modal-actions button[type="submit"],
+.zd-modal-actions #zoopdog-nom-confirm-update-btn,
+.zd-modal-actions #zoopdog-nom-order-confirm-btn {
   background: #0b62d0;
   border-color: #0b62d0;
   color: #fff;
   box-shadow: 0 2px 6px rgba(11, 98, 208, 0.35);
 }
-.zd-modal-actions button[type="submit"]:hover { background: #0a56ba; border-color: #0a56ba; }
+.zd-modal-actions button[type="submit"]:hover,
+.zd-modal-actions #zoopdog-nom-confirm-update-btn:hover,
+.zd-modal-actions #zoopdog-nom-order-confirm-btn:hover { background: #0a56ba; border-color: #0a56ba; }
 .zd-modal-actions button[data-zd-modal-cancel]:hover { background: #f4f4f6; color: #1c1c1e; }
 
 .zd-field-row { display: flex; gap: 6px; }
@@ -396,6 +402,20 @@
   .zd-field-button,
   .zd-modal-actions button { min-height: 44px; }
   .zd-explored-tools-button { min-height: 32px; min-width: 32px; }
+}
+
+/* Phones: the modal takes the screen width (it was at least 336 px plus 26 px side padding, so the
+   Notes row's ✕ and !? and the diff list ran off a 390 px screen); the diff list may be narrower than
+   480 px; Cancel and Confirm share the action row at equal widths, within reach of a thumb. */
+@media (max-width: 480px) {
+  .zd-modal {
+    min-width: 0;
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    padding: 16px 16px 14px;
+  }
+  .zd-entry-diff-list { min-width: 0; }
+  .zd-modal-actions button { flex: 1 1 0; }
 }
 
 /* Keyboard focus is always visible (X8). */

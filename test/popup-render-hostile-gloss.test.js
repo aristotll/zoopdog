@@ -66,3 +66,11 @@ test('the built-userscript lint refuses an innerHTML assignment outside zooSetHT
   const problems = await lintUserscripts([{name: 'probe', text: 'document.body.innerHTML = "x";', globals: {}}]);
   assert.deepEqual(problems.map((p) => p.ruleId), ['no-restricted-properties']);
 });
+
+test('the built-userscript lint refuses the other HTML sinks too: outerHTML and insertAdjacentHTML', async () => {
+  const {lintUserscripts} = require('../scripts/lint-userscripts');
+  for (const text of ['document.body.outerHTML = "x";', 'document.body.insertAdjacentHTML("beforeend", "x");']) {
+    const problems = await lintUserscripts([{name: 'probe', text, globals: {}}]);
+    assert.deepEqual(problems.map((p) => p.ruleId), ['no-restricted-properties'], text);
+  }
+});

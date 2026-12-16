@@ -117,6 +117,7 @@ a:hover {
   background-repeat: no-repeat;
   background-size: 70px 70px;
   background-position: right;
+  padding-right: 80px;
 }
 #container #instructions .key {
   background: #4a4440;
@@ -306,6 +307,11 @@ footer p {
 @media (hover: none) {
   #container #instructions .pin-hint {
     display: none;
+  }
+}
+@media (pointer: coarse) {
+  #container #dictionary-retry {
+    min-height: 44px;
   }
 }
 :focus-visible {

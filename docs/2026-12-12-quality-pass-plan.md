@@ -752,3 +752,35 @@ than after round 12; Z1's total grew by the two new type-checked files). `make v
 
 Still open (light mode): the round-2 rows marked open in the review doc and "Visual (light mode only)"
 in `docs/TODO.md`; the largest is moving the dark review bar and export panel to light classes.
+
+### UI styles round (2026-12-16)
+
+Owner, 2026-12-16: "brainstorm more ui styles. The layout cn be changed e.g. Button sidplH but the ui
+elements cannot"; light mode only. zoopdog has no style picker, so none was added: four styles
+(`paper`, `crisp`, `compact`, `soft`) are preview stylesheets outside the repository, rendered in the
+review harness; palettes, type, button display, spacing, per-page layout and contrast are in
+`docs/2026-12-16-ui-styles.md`. In the repository only layout refinements of the current look:
+`test/ui-layout.test.js` pins the element inventory of the site pages, the frame and the `-local`
+modals (`8e2c674`, fixture recorded at `e6a2b34`, unchanged); mascot gutter, homophone count in the
+flow, 44 px touch toggles (`36e3b5b`); `-local` modals at full width on phones with Cancel and Confirm
+sharing the row (`72460aa`); "Confirm update" displayed as the main action (`3b459ff`). Ideas that
+need a new or removed element are under "Needs owner OK" in `docs/TODO.md`.
+`make verify`: 743 tests, 740 pass, 0 fail, 3 skipped. Metrics unchanged: Z1 15 of 109, Z2 10, Z3 0,
+Z4 30, Z5 3, Z6 0.
+
+### Recent-code review (2026-12-16)
+
+Owner, 2026-12-16: "review 3 repos recent code extremely carefully and commit the improvement plan and
+improve them accordingly." Scope: the owner's 2026-12-02 commits where earlier rounds had not read them
+(the `/v1/zoopdog/lookup` path end to end, the `innerHTML` lint rule), round 12, the visual rounds and the
+UI styles round. Plan and findings: `docs/2026-12-16-recent-code-review.md` (committed before the fixes,
+`17e4f0a`). 9 findings, no P0 or P1. Fixed, each with a test that failed first: a throwing health
+listener left a `-local` request hanging (`ce44a7c`, `84e14be`); a failed `-local` lookup (e.g. the
+server's 503 when `popup_local_dictionary.json` is not built) is said once in the console, and the lookup
+sends only the 2000 characters of context the server reads (`05817f4`); a same-revision rebuild kept one
+dictionary payload instead of two (`599cbf2`); the review-queue reset tag is constant and a second backup
+never overwrites the first (`ce900b2`); the request log drops a path's own query (`b98490f`); the
+userscript lint names `outerHTML` and `insertAdjacentHTML` as HTML sinks (`2763863`). Not done: the
+overlay's 9 px floor for Nôm labels (a visual change to both overlay scripts) and building the modals just
+to show the "server down" toast (low value). `make verify`: 748 tests, 745 pass, 0 fail, 3 skipped.
+Metrics unchanged: Z1 15 of 109, Z2 10, Z3 0, Z4 30, Z5 3, Z6 0.

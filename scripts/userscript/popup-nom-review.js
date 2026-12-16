@@ -108,11 +108,18 @@
     backup: function(raw) {
       if (typeof GM_setValue !== 'function') throw new Error('GM_setValue không khả dụng');
       var key = ZOO_NOM_REVIEW_QUEUE_KEY + '_corrupt_' + Date.now();
+      // Two resets in one millisecond (two tabs) must not share a key.
+      for (var n = 2; typeof GM_getValue === 'function' && GM_getValue(key, undefined) !== undefined; n++) {
+        key = ZOO_NOM_REVIEW_QUEUE_KEY + '_corrupt_' + Date.now() + '_' + n;
+      }
       GM_setValue(key, raw);
       return key;
     }
   }, function(error, backupKey) {
-    zooReportOnce('hàng đợi Nôm không đọc được; bản gốc lưu ở GM key "' + backupKey + '", bắt đầu hàng đợi trống', error);
+    // One tag for every reset, so it is said once and counted after that; the key is in the message.
+    var detail = error instanceof Error ? error.message : String(error);
+    zooReportOnce('hàng đợi Nôm không đọc được, bắt đầu hàng đợi trống',
+      new Error('bản gốc lưu ở GM key "' + backupKey + '" (' + detail + ')'));
   });
 
   function zooReadNomReviewQueue() { return zooNomReviewStore.read(); }

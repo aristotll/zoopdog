@@ -181,7 +181,7 @@ test('the popup keeps an unreadable queue under its own GM key, says so once, an
   const popup = read('popup-nom-review.js');
   const storage = {zoopdog_nom_review_queue: '[{"vi":'};
   const logged = [];
-  const context = vm.createContext({JSON, Array, Object, Date,
+  const context = vm.createContext({JSON, Array, Object, Error, String, Date: {now: () => 1_700_000_000_000},
     console: {error: (...args) => logged.push(args.map(String).join(' '))},
     GM_getValue: (key, fallback) => (key in storage ? storage[key] : fallback),
     GM_setValue: (key, value) => { storage[key] = value; }});
@@ -195,7 +195,15 @@ test('the popup keeps an unreadable queue under its own GM key, says so once, an
   assert.equal(storage[backupKeys[0]], '[{"vi":');
   assert.deepEqual(JSON.parse(storage.zoopdog_nom_review_queue).map(entry => entry.vi), ['bạn']);
   assert.equal(logged.length, 1);
-  assert.match(logged[0], /^\[Zoopdog\] hàng đợi Nôm không đọc được; bản gốc lưu ở GM key "zoopdog_nom_review_queue_corrupt_\d+"/);
+  assert.match(logged[0], /^\[Zoopdog\] hàng đợi Nôm không đọc được, bắt đầu hàng đợi trống: .*bản gốc lưu ở GM key "zoopdog_nom_review_queue_corrupt_\d+"/);
   assert.equal(context.zooQueueNomReview('mèo', '', null), true);
   assert.equal(logged.length, 1);
+  // A second unreadable queue is backed up too, and counted under the same tag rather than a new one.
+  storage.zoopdog_nom_review_queue = 'null';
+  assert.equal(context.zooQueueNomReview('gà', '', null), true);
+  const kept = Object.keys(storage).filter(key => key.startsWith('zoopdog_nom_review_queue_corrupt_'));
+  assert.equal(kept.length, 2, 'the second backup does not overwrite the first, even in the same millisecond');
+  assert.deepEqual(kept.map(key => storage[key]).sort(), ['[{"vi":', 'null']);
+  assert.equal(logged.length, 1);
+  assert.deepEqual(Object.values(context.zooReportedErrors), [2]);
 });
