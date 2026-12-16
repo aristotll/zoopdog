@@ -889,6 +889,23 @@ test('local transport: a long-timeout channel request failing does not open the 
   assert.equal(request.health(), 'ok');
 });
 
+test('local transport: a health listener that throws still lets the request settle, and is reported once', async () => {
+  const logged = [];
+  const {request, sent, settled} = breakerTransport({
+    context: {console: {error: (...args) => logged.push(args.map(String).join(' '))}},
+    options: {onHealthChange: () => { throw new Error('toast broke'); }}
+  });
+  for (let i = 0; i < 3; i++) {
+    const pending = settled(request('GET', '/v1/zoopdog/lookup'));
+    assert.doesNotThrow(() => sent.at(-1).onerror(), 'the throw does not reach the manager callback');
+    const outcome = await Promise.race([pending, new Promise(resolve => setTimeout(() => resolve('still pending'), 50))]);
+    assert.equal(outcome, 'request failed');
+  }
+  assert.equal(request.health(), 'down');
+  assert.equal(logged.length, 1, logged.join('\n'));
+  assert.match(logged[0], /health listener.*toast broke/);
+});
+
 test('local transport keeps the last 20 request timings, with paths but not the words looked up', async () => {
   const {request, sent, clock, settled} = breakerTransport();
   for (let i = 0; i < 25; i++) {

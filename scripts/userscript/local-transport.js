@@ -71,6 +71,7 @@ function createZooLocalBreaker(options) {
   var recent = [];
   /** @type {ZooLocalHealth} */
   var announced = 'ok';
+  var listenerFailed = false;
 
   /** @returns {ZooLocalHealth} */
   function health() {
@@ -81,7 +82,15 @@ function createZooLocalBreaker(options) {
     var next = health();
     if (next === announced) return;
     announced = next;
-    if (options.onHealthChange) options.onHealthChange(next);
+    if (!options.onHealthChange) return;
+    // The listener draws on a third-party page; whatever it throws must not stop the request it rode
+    // in on from settling (its promise would hang, with the watchdog already cleared). Logged once.
+    try {
+      options.onHealthChange(next);
+    } catch (error) {
+      if (!listenerFailed && typeof console !== 'undefined') console.error('[Zoopdog] reader-server health listener:', error);
+      listenerFailed = true;
+    }
   }
 
   return {
