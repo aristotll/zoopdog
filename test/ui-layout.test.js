@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const {JSDOM} = require('jsdom');
-const {cascaded, documentWithCss, builtPage} = require('./support/css-cascade');
+const {cascaded, elementContrast, documentWithCss, builtPage} = require('./support/css-cascade');
 const {localModalsHtml} = require('./support/local-modals-html');
 
 const root = path.join(__dirname, '..');
@@ -109,4 +109,20 @@ test('-local modals on a phone: the modal fits the screen width and Cancel/Confi
   assert.equal(cascaded(window, modal, 'max-width', phone), 'calc(100vw - 16px)');
   assert.equal(cascaded(window, diff, 'min-width', phone), '0');
   assert.equal(cascaded(window, action, 'flex', phone), '1 1 0');
+});
+
+test('-local modals: "Confirm update" is displayed as the main action, like the submit button it replaces', () => {
+  const window = documentWithCss(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`,
+    ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']);
+  const document = window.document;
+  for (const id of ['zoopdog-nom-confirm-update-btn', 'zoopdog-nom-order-confirm-btn']) {
+    const confirm = document.getElementById(id);
+    const submit = confirm.parentElement.querySelector('button[type="submit"]');
+    const cancel = confirm.parentElement.querySelector('[data-zd-modal-cancel]');
+    for (const property of ['background-color', 'border-color', 'color']) {
+      assert.equal(cascaded(window, confirm, property), cascaded(window, submit, property), `${id} ${property}`);
+    }
+    assert.notEqual(cascaded(window, confirm, 'background-color'), cascaded(window, cancel, 'background-color'), id);
+    assert.ok(elementContrast(window, confirm) >= 4.5, id);
+  }
 });
