@@ -53,6 +53,13 @@ async function checkLocalPopup({newPage, hover, check, localPopup, gmShim}) {
     check('local popup uses the shared Look switch for its own card',
       await popup.evaluate(el => el.dataset.appLook === 'reading-room'
         && el.ownerDocument.defaultView.getComputedStyle(el).backgroundColor === 'rgb(255, 251, 244)'));
+    for (const look of ['focus', 'reading-desk', 'compact', 'gallery']) {
+      await menu.selectOption(look);
+      check(`local popup ${look} keeps the same lookup result and its existing actions`,
+        await popup.getAttribute('data-app-look') === look
+          && (await popup.textContent()).includes('current local definition')
+          && await popup.locator('.zd-local-actions button').count() > 0);
+    }
     check('local popup had no page errors', errors.length === 0, errors.join(' | '));
   } finally {
     await context.close();

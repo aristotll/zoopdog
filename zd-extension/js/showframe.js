@@ -190,7 +190,18 @@ class ResultFrame {
   /** @param {{height: number, width: number, verticalPadding: number, horizontalPadding: number}} dimensions */
   resize(dimensions) {
     const size = zdPopupProtocol.clampDimensions(dimensions);
-    this.container.style.height = `${size.height}px`;
-    this.container.style.width = `${size.width}px`;
+    const style = this.container.style;
+    style.height = `${Math.min(size.height, window.innerHeight)}px`;
+    style.width = `${Math.min(size.width, window.innerWidth)}px`;
+    if (style.visibility !== 'visible' || style.position !== 'fixed') return;
+    // A new Look can resize an already positioned frame. Keep it on screen without saving
+    // a new pin position or changing whether it opens above/below the hovered item.
+    const box = this.container.getBoundingClientRect();
+    const overRight = box.right - window.innerWidth;
+    const overBottom = box.bottom - window.innerHeight;
+    if (overRight > 0) style.left = `${Math.max(0, box.left - overRight)}px`;
+    if (overBottom > 0 && style.bottom === 'auto') {
+      style.top = `${Math.max(0, (parseFloat(style.top) || 0) - overBottom)}px`;
+    }
   }
 }

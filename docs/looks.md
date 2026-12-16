@@ -1,9 +1,17 @@
 # Giao diện Zoopdog
 
-**Classic** vẫn là mặc định; **Reading Room** là tùy chọn dùng nền giấy ấm, thẻ màu kem,
-viền nâu dịu và kiểu chữ serif cho tiêu đề. Hai chế độ dùng cùng nội dung, tác vụ và điều
-khiển. Màu có ý nghĩa riêng (thanh điệu, loại âm, cảnh báo và dấu trên trang nguồn)
-không được thay đổi vì chủ đề.
+**Classic** vẫn là mặc định. **Reading Room** giữ nền giấy ấm và tiêu đề serif như trước.
+Bốn lựa chọn sau thay cả cách bố trí, không chỉ bảng màu:
+
+| Look | Trên website | Trong thẻ từ điển và công cụ Zoopdog |
+| --- | --- | --- |
+| Focus | Cột đọc hẹp, hai nút chính ở trang chủ xếp dọc, vùng nhập lớn hơn, các kết quả phương ngữ xếp lần lượt. | Tập trung vào từ đầu mục và định nghĩa; hộp thoại đặt trong khung đọc hẹp hơn. |
+| Reading Desk | Trên desktop, hướng dẫn/dialect ở cạnh bản mẫu, bộ chọn phương ngữ ở cạnh kết quả, mục lục ở cạnh Notation Guide. Trên điện thoại các nhóm trở lại một cột. | Tách phần phát âm và nhóm thao tác bằng thanh nhỏ trong thẻ; không ép sidebar vào thẻ hẹp. |
+| Compact | Khoảng cách nhỏ hơn cho biểu mẫu, danh sách và kết quả; vẫn giữ vùng bấm lớn trên màn hình cảm ứng. | Định nghĩa và hộp thoại gọn hơn; không bỏ thao tác. |
+| Gallery | Thẻ lớn và thoáng hơn, khoảng cách rõ giữa các nhóm kết quả và phần hướng dẫn. | Từ đầu mục có khối riêng; hộp thoại và thẻ có khoảng cách rộng hơn. |
+
+Cả sáu chế độ dùng cùng nội dung, phím tắt, tác vụ và điều khiển. Màu có ý nghĩa riêng
+(thanh điệu, loại âm, cảnh báo và dấu trên trang nguồn) không đổi theo Look.
 
 - Website: mục **Look** trên thanh điều hướng của Trang chủ, Popup Dictionary,
   Pronunciation Generator, Homophone Generator và Notation Guide. Thẻ kết quả bên trong
@@ -37,3 +45,6 @@ giao diện đang mở; không lưu sang lần mở sau.
    `node scripts/browser-smoke.js --require` với Chromium/Playwright. Các bài kiểm thử
    trình duyệt sử dụng backend/dictionary fixture hoặc tài sản công khai đã ghim,
    không chạy trình quản lý userscript thật.
+
+Có thể đặt `ZOOPDOG_LOOK_SCREENSHOTS` trỏ vào thư mục ngoài repo để bộ smoke test ghi
+ảnh desktop (1100 px), điện thoại (390 px) và thẻ userscript với dữ liệu thử.

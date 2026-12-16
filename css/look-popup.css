@@ -70,3 +70,70 @@ html.zd-look-frame[data-app-look]:not([data-app-look="classic"]) body,
 @media (pointer: coarse) {
   #zoopdog-userscript-popup .zd-popup-look select { min-height: 44px; }
 }
+
+/* A tiny dictionary card cannot use the full-site sidebar. Use a compact reading rail inside
+   each definition instead. Keep the website frame's existing intrinsic width measurement. */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-app-look="reading-desk"] #zoopdog-popup-body .zd-pronunciation {
+  border-inline-start: 3px solid var(--zd-look-edge);
+  padding-inline: 6px;
+}
+
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-app-look="focus"] #zoopdog-popup-body .zd-definition {
+  h1 { font-size: 1.22rem; }
+  ul { line-height: 1.62; }
+}
+
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-app-look="compact"] #zoopdog-popup-body .zd-definition {
+  h1 { margin-block: 2px; font-size: 1.04rem; }
+  ul { padding-block: 2px 0; line-height: 1.3; }
+  li { margin-block: 1px; }
+  &:not(:last-child) ul { padding-bottom: 4px !important; margin-bottom: 4px !important; }
+}
+
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-app-look="gallery"] #zoopdog-popup-body .zd-definition {
+  h1 { padding: 6px 24px 6px 7px; border-radius: 8px; background: var(--zd-look-panel); }
+  ul { line-height: 1.62; }
+  li { margin-block: 5px; }
+}
+
+#zoopdog-userscript-popup[data-app-look="compact"] {
+  padding-block: 4px;
+
+  .zd-popup-look { margin-top: 2px; }
+}
+
+#zoopdog-userscript-popup[data-app-look="gallery"] {
+  border-radius: 14px;
+
+  .zd-popup-look { padding-block: 4px 2px; }
+}
+
+#zoopdog-userscript-popup[data-app-look="reading-desk"] :is(.zd-local-actions, .zd-popup-look) {
+  padding-inline: 6px;
+  background: var(--zd-look-panel);
+  border-radius: 5px;
+}
+
+#zoopdog-userscript-modals:is([data-app-look="focus"], [data-app-look="reading-desk"], [data-app-look="compact"], [data-app-look="gallery"]) .zd-modal {
+  min-width: min(336px, 90vw);
+  h2 { border-color: var(--zd-look-edge); }
+}
+
+#zoopdog-userscript-modals[data-app-look="focus"] .zd-modal { width: min(28rem, 90vw); }
+#zoopdog-userscript-modals[data-app-look="compact"] .zd-modal { gap: 8px; padding: 14px; }
+#zoopdog-userscript-modals[data-app-look="gallery"] .zd-modal { gap: 18px; border-radius: 20px; }
+#zoopdog-userscript-modals[data-app-look="reading-desk"] .zd-modal h2 {
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--zd-look-panel);
+}
+
+#zoopdog-userscript-selection-bar[data-app-look="compact"] { gap: 3px; }
+#zoopdog-userscript-selection-bar[data-app-look="gallery"] { border-radius: 12px; }
+#zoopdog-nom-review-export[data-app-look="compact"] li { margin-block: 3px !important; }
+#zoopdog-nom-review-export[data-app-look="gallery"] li { border-radius: 9px !important; }
+
+@media (pointer: coarse) {
+  :is(#zoopdog-userscript-popup, #zoopdog-userscript-selection-bar, #zoopdog-userscript-modals)[data-app-look]:not([data-app-look="classic"]):not([data-app-look="reading-room"])
+    :is(.zd-local-btn, .zd-action-btn) { min-height: 44px; }
+}

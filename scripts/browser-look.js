@@ -1,5 +1,9 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
+
+const layoutLooks = ['focus', 'reading-desk', 'compact', 'gallery'];
 const websitePages = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html'];
 const paper = 'rgb(247, 239, 227)';
 const card = 'rgb(255, 251, 244)';
@@ -76,6 +80,97 @@ async function checkWebsiteLooks({browser, base, check}) {
   }
 }
 
+async function checkWebsiteLayouts({browser, base, check}) {
+  const evidence = process.env.ZOOPDOG_LOOK_SCREENSHOTS;
+  if (evidence) fs.mkdirSync(evidence, {recursive: true});
+  for (const width of [390, 1100]) {
+    const context = await browser.newContext({
+      viewport: {width, height: 840},
+      hasTouch: width === 390,
+      reducedMotion: 'reduce'
+    });
+    try {
+      await context.route('**/*', route => new URL(route.request().url()).origin === base
+        ? route.continue() : route.fulfill({status: 204, body: ''}));
+      const page = await context.newPage();
+      const menu = page.getByRole('combobox', {name: 'Look'});
+      for (const name of websitePages) {
+        await page.goto(base + '/' + name);
+        if (name === 'popupdict.html') {
+          await page.waitForFunction(() => /^Dictionary (ready|refreshed)/u
+            .test(document.querySelector('#dictionary-status')?.textContent || '')
+            && Number(getComputedStyle(document.querySelector('#textfield')).opacity) > 0.99,
+          null, {timeout: 60000});
+        }
+        const editor = page.locator('#input');
+        if (await editor.count()) await editor.fill('Xin chào các bạn');
+        const measures = {};
+        for (const look of ['classic', ...layoutLooks]) {
+          await menu.selectOption(look);
+          const state = await page.evaluate(async () => {
+            // The site reduces transitions to 0.01ms; sample after that final frame, not
+            // while the registry has repainted its tokens but width still reflects the old look.
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const query = (selector) => document.querySelector(selector);
+            const widthOf = (selector) => query(selector)?.getBoundingClientRect().width || 0;
+            return {
+              noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+              placement: query('#main') ? getComputedStyle(query('#main')).display
+                : query('.notation-guide') ? getComputedStyle(document.body).display
+                : query('#textfield') ? getComputedStyle(query('#container')).display : 'none',
+              canvas: Math.round(widthOf('#main,#container,#legend')),
+              panel: getComputedStyle(query('#main,#container,#legend')).getPropertyValue('--zd-card-space').trim(),
+              tapHeight: query('#toggle-row button')?.getBoundingClientRect().height ?? null,
+              editorValue: query('#input')?.value ?? null
+            };
+          });
+          measures[look] = state;
+          check(`${name} ${look} fits ${width}px with Look contrast and retained text`,
+            state.noOverflow && await lookLabelContrast(menu) >= 4.5 && await rootLook(page) === look
+              && (!await editor.count() || state.editorValue === 'Xin chào các bạn')
+              && (width !== 390 || state.tapHeight === null || look === 'classic' || state.tapHeight >= 44));
+          if (evidence && look !== 'classic') {
+            await page.screenshot({path: path.join(evidence, `${name.replace('.html', '')}-${look}-${width}.png`)});
+          }
+        }
+        const hasRail = !['index.html'].includes(name);
+        check(`${name} changes density and lays its desktop rail out responsively at ${width}px`,
+          measures.focus.panel !== measures.compact.panel
+            && measures.gallery.panel !== measures.compact.panel
+            && (!hasRail || ((measures['reading-desk'].placement === 'grid') === (width === 1100)))
+            && (width !== 1100 || measures.focus.canvas < measures['reading-desk'].canvas),
+          JSON.stringify({focus: measures.focus, desk: measures['reading-desk'], compact: measures.compact.panel,
+            gallery: measures.gallery.panel}));
+      }
+
+      await page.goto(base + '/pronunciation.html');
+      const input = page.locator('#input');
+      await input.fill('Xin chào');
+      const saigon = page.getByRole('button', {name: 'Sài Gòn'});
+      const initial = await saigon.getAttribute('aria-pressed');
+      await saigon.click();
+      check(`Gallery preserves existing dialect button semantics at ${width}px`, initial === 'false'
+        && await saigon.getAttribute('aria-pressed') === 'true'
+        && await input.inputValue() === 'Xin chào' && await menu.inputValue() === 'gallery');
+      await page.reload();
+      check(`new layout persists across navigation and reload at ${width}px`, await menu.inputValue() === 'gallery');
+      await menu.selectOption('focus');
+      await input.fill('Xin chào');
+      await saigon.click();
+      await saigon.click();
+      // Wait for the app’s existing off animation to finish before turning it back on.
+      await page.waitForFunction(() => document.querySelector('#output-row .block[dialect="saigon"]').style.display === 'none');
+      await saigon.click();
+      const restored = await page.locator('#output-row .block[dialect="saigon"]').evaluate(block =>
+        Math.abs(block.getBoundingClientRect().width - block.parentElement.getBoundingClientRect().width) < 1);
+      check(`Focus restores full-width dialect results when a dialect is turned back on at ${width}px`,
+        restored && await saigon.getAttribute('aria-pressed') === 'true');
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function checkWebsiteFrameLook({page, check}) {
   const frame = page.frameLocator('#zoopdog-popup');
   const html = frame.locator('html');
@@ -90,6 +185,19 @@ async function checkWebsiteFrameLook({page, check}) {
   if (innerFrame) {
     await innerFrame.waitForFunction(() => document.documentElement.dataset.appLook === 'reading-room'
       && getComputedStyle(document.body).backgroundColor === 'rgb(255, 251, 244)', null, {timeout: 5000});
+  }
+  for (const look of layoutLooks) {
+    await menu.selectOption(look);
+    if (innerFrame) {
+      await innerFrame.waitForFunction(id => document.documentElement.dataset.appLook === id, look, {timeout: 5000});
+    }
+    check(`sandboxed popup follows the parent’s ${look} layout while open`, !!innerFrame
+      && await html.getAttribute('data-app-look') === look
+      && await frame.locator('#zoopdog-popup-body h1').count() > 0);
+  }
+  await menu.selectOption('reading-room');
+  if (innerFrame) {
+    await innerFrame.waitForFunction(() => document.documentElement.dataset.appLook === 'reading-room', null, {timeout: 5000});
   }
   check('sandboxed website popup inherits and updates the look without un-sandboxing',
     initial === 'reading-room' && !!innerFrame
@@ -125,9 +233,33 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
     && await rootLook(page) === null
     && await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor) === hostBefore
     && await page.evaluate(() => window.localStorage.getItem('app.look') === null));
+  for (const look of layoutLooks) {
+    await menu.selectOption(look);
+    const fits = await popup.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
+    });
+    check(`userscript ${look} keeps its own visible card in bounds and leaves the host unchanged`, fits
+      && await popup.getAttribute('data-app-look') === look && await rootLook(page) === null
+      && await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor) === hostBefore);
+    const evidence = process.env.ZOOPDOG_LOOK_SCREENSHOTS;
+    if (evidence) await popup.screenshot({path: path.join(evidence, `userscript-${look}.png`)});
+  }
+  await menu.selectOption('compact');
+  await popup.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    el.style.left = (innerWidth - box.width - 1) + 'px';
+    el.style.top = (innerHeight - box.height - 5) + 'px';
+  });
+  await menu.selectOption('gallery');
+  check('switching a visible compact popup near the viewport corner keeps the larger Gallery card in bounds',
+    await popup.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
+    }));
   await load();
   check('userscript Look is restored from manager storage after a page load',
-    await menu.inputValue() === 'reading-room' && await popup.getAttribute('data-app-look') === 'reading-room');
+    await menu.inputValue() === 'gallery' && await popup.getAttribute('data-app-look') === 'gallery');
 }
 
-module.exports = {checkWebsiteLooks, checkWebsiteFrameLook, checkUserscriptLook};
+module.exports = {checkWebsiteLooks, checkWebsiteLayouts, checkWebsiteFrameLook, checkUserscriptLook};
