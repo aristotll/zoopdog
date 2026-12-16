@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const {JSDOM} = require('jsdom');
-const {cascaded, builtPage} = require('./support/css-cascade');
+const {cascaded, documentWithCss, builtPage} = require('./support/css-cascade');
 const {localModalsHtml} = require('./support/local-modals-html');
 
 const root = path.join(__dirname, '..');
@@ -55,6 +55,7 @@ test('the website pages and the -local modals keep exactly the same elements, id
   assert.ok(recorded['-local modals'].some((line) => line.startsWith('button') && line.includes('type=submit')));
 });
 
+const phone = {media: (text) => /max-width:\s*480px/.test(text)};
 const coarse = {media: (text) => /pointer:\s*coarse/.test(text)};
 
 test('demo page: the mascot has its own gutter beside the instructions', () => {
@@ -90,4 +91,22 @@ test('pronunciation and homophones: dialect toggles and "Show all" are 44 px tou
     document.querySelector('.pron').innerHTML = '<button type="button" class="show-all">Show all 179</button>';
     assert.equal(cascaded(window, document.querySelector('.show-all'), 'min-height', coarse), '44px', page);
   }
+});
+test('-local modals on a phone: the modal fits the screen width and Cancel/Confirm share the row', () => {
+  const window = documentWithCss(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`,
+    ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']);
+  const document = window.document;
+  const modal = document.querySelector('.zd-modal');
+  const diff = document.querySelector('.zd-entry-diff-list');
+  const action = document.querySelector('.zd-modal-actions button');
+  // Desktop is unchanged.
+  assert.equal(cascaded(window, modal, 'min-width'), '336px');
+  assert.equal(cascaded(window, diff, 'min-width'), 'min(480px, 78vw)');
+  assert.equal(cascaded(window, action, 'flex'), null);
+  // Phones.
+  assert.equal(cascaded(window, modal, 'min-width', phone), '0');
+  assert.equal(cascaded(window, modal, 'width', phone), 'calc(100vw - 16px)');
+  assert.equal(cascaded(window, modal, 'max-width', phone), 'calc(100vw - 16px)');
+  assert.equal(cascaded(window, diff, 'min-width', phone), '0');
+  assert.equal(cascaded(window, action, 'flex', phone), '1 1 0');
 });

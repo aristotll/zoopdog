@@ -398,6 +398,20 @@
   .zd-explored-tools-button { min-height: 32px; min-width: 32px; }
 }
 
+/* Phones: the modal takes the screen width (it was at least 336 px plus 26 px side padding, so the
+   Notes row's ✕ and !? and the diff list ran off a 390 px screen); the diff list may be narrower than
+   480 px; Cancel and Confirm share the action row at equal widths, within reach of a thumb. */
+@media (max-width: 480px) {
+  .zd-modal {
+    min-width: 0;
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    padding: 16px 16px 14px;
+  }
+  .zd-entry-diff-list { min-width: 0; }
+  .zd-modal-actions button { flex: 1 1 0; }
+}
+
 /* Keyboard focus is always visible (X8). */
 .zd-local-btn:focus-visible,
 .zd-field-button:focus-visible,
