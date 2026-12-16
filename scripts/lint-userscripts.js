@@ -74,10 +74,10 @@ async function lintUserscripts(rendered = renderAll()) {
         // The one HTML sink is `zooSetHTML` (popup-render.js); a second one needs the same care about escaping.
         rules: {
           ...bugRules,
-          'no-restricted-properties': ['error', {
-            property: 'innerHTML',
+          'no-restricted-properties': ['error', ...['innerHTML', 'outerHTML', 'insertAdjacentHTML'].map((property) => ({
+            property,
             message: 'Assign HTML only through zooSetHTML (popup-render.js); everything else builds nodes or sets textContent.'
-          }]
+          }))]
         }
       }]
     });
