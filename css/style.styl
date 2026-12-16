@@ -104,6 +104,8 @@ a
     background-repeat no-repeat
     background-size 70px 70px
     background-position right
+    // The mascot sits in this right-hand gutter, so no line of the instructions runs over it.
+    padding-right 80px
     .key
       background $mutedtext
       color white
@@ -269,6 +271,11 @@ footer
 @media (hover: none)
   #container #instructions .pin-hint
     display none
+
+// Touch screens: the demo page's Retry button is as easy to hit as the -local buttons (44 px).
+@media (pointer: coarse)
+  #container #dictionary-retry
+    min-height 44px
 
 // Keyboard focus is always visible (docs/2026-12-14-visual-review.md X8); :focus-visible leaves
 // mouse clicks alone. On the plum nav the ring is white.

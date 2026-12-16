@@ -143,9 +143,8 @@ html {
   background: #4a4440;
   color: #f2ece1;
   border-radius: 5px 5px 5px 5px;
-  position: absolute;
-  top: 10px;
-  right: 10px;
+  display: table;
+  margin: -20px 0 8px auto;
   padding: 5px;
   font-size: 12pt;
   font-weight: 800;
@@ -164,9 +163,7 @@ html {
   text-align: right;
   border-radius: 5px 5px 5px 5px;
   max-width: 80%;
-  position: absolute;
-  top: 50px;
-  right: 10px;
+  margin: 0 0 30px auto;
   padding: 5px;
   font-size: 12pt;
   font-weight: 800;
@@ -185,5 +182,20 @@ footer:hover {
   #main {
     width: calc(100% - 16px);
     margin: 16px auto;
+  }
+}
+@media (pointer: coarse) {
+  #toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  #toggle-row .button {
+    min-height: 44px;
+    margin: 0;
+  }
+  #output-row .block .pron .show-all {
+    min-height: 44px;
   }
 }

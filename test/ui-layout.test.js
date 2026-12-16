@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const {JSDOM} = require('jsdom');
+const {cascaded, builtPage} = require('./support/css-cascade');
 const {localModalsHtml} = require('./support/local-modals-html');
 
 const root = path.join(__dirname, '..');
@@ -52,4 +53,41 @@ test('the website pages and the -local modals keep exactly the same elements, id
   // The inventory is not trivially empty: the pages' controls are in it.
   assert.ok(recorded['pronunciation.html'].some((line) => line.startsWith('button type=button') && line.includes('dialect=saigon')));
   assert.ok(recorded['-local modals'].some((line) => line.startsWith('button') && line.includes('type=submit')));
+});
+
+const coarse = {media: (text) => /pointer:\s*coarse/.test(text)};
+
+test('demo page: the mascot has its own gutter beside the instructions', () => {
+  const window = builtPage('popupdict.html');
+  const instructions = window.document.getElementById('instructions');
+  assert.equal(cascaded(window, instructions, 'background-size'), '70px 70px');
+  assert.equal(cascaded(window, instructions, 'background-position'), 'right');
+  assert.ok(parseFloat(cascaded(window, instructions, 'padding-right')) >= 70 + 8);
+  assert.equal(cascaded(window, window.document.getElementById('dictionary-retry'), 'min-height', coarse), '44px');
+});
+
+test('homophones: the result count sits in the flow above the IPA box (no longer floating over it)', () => {
+  const window = builtPage('homophones.html');
+  const pron = window.document.querySelector('.pron');
+  pron.innerHTML = '<div class="total">179 homophones</div><div class="ipa">ɣaːm˧˩</div>';
+  const total = pron.querySelector('.total');
+  assert.notEqual(cascaded(window, total, 'position'), 'absolute');
+  assert.equal(cascaded(window, total, 'display'), 'table');
+  assert.equal(cascaded(window, total, 'margin'), '-20px 0 8px auto');
+  pron.innerHTML = '<div class="total">12000 homophones</div><div class="warning">The number of results is too large to show.</div>';
+  assert.notEqual(cascaded(window, pron.querySelector('.warning'), 'position'), 'absolute');
+});
+
+test('pronunciation and homophones: dialect toggles and "Show all" are 44 px touch targets on touch screens', () => {
+  for (const page of ['pronunciation.html', 'homophones.html']) {
+    const window = builtPage(page);
+    const document = window.document;
+    const toggle = document.querySelector('#toggle-row .button');
+    assert.equal(cascaded(window, toggle, 'min-height', coarse), '44px', page);
+    assert.equal(cascaded(window, document.getElementById('toggle-row'), 'gap', coarse), '6px', page);
+    // A mouse keeps the compact toggles.
+    assert.equal(cascaded(window, toggle, 'min-height'), null, page);
+    document.querySelector('.pron').innerHTML = '<button type="button" class="show-all">Show all 179</button>';
+    assert.equal(cascaded(window, document.querySelector('.show-all'), 'min-height', coarse), '44px', page);
+  }
 });
