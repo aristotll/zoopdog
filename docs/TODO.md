@@ -316,3 +316,12 @@ follows it (`docs/look.md`). Follow-up, needs owner OK:
   its existing `GM_setValue`), or mirroring the site's choice when the userscript runs on the zoopdog site
   (trusts that page's `localStorage`). Their previews exist outside the repository
   (`/mnt/project-files/visual-review/display-2026-12-17/zoopdog/`).
+
+**Visual effects round (2026-12-17, evening).** Built behind the Look picker: Glass, Paper, Lacquer and
+Press (`docs/2026-12-17-visual-effects.md`, `docs/look.md`). Needs owner OK:
+- The effects looks for the userscript views (a frosted popup over busy host pages, paper Chữ Nôm forms,
+  a lacquer review bar): same blocker as above, the userscripts have no Look setting.
+- A "Motion: on / off" switch next to the Look menu (a new control); today motion follows the system's
+  reduced-motion setting only.
+- A View Transition when the look changes (wraps the picker's change handler in
+  `document.startViewTransition`, a JS behaviour change).

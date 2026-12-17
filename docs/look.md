@@ -1,13 +1,18 @@
 # Website Look
 
 The website has one **Look** menu. **Classic** is the default and is exactly the site as it was:
-it sets nothing on the page. The other four looks turn each page into a different kind of page
+it sets nothing on the page. Four looks turn each page into a different kind of page
 with the same elements: the same controls, links, labels and text, in the same reading and
 keyboard order. Nothing is added, hidden, reordered or relabelled; only the arrangement and the
 colours change. All looks are light (owner, 2026-12-14).
 
-The owner asked for the picker on 2026-12-17 ("Add a picker"); the looks come from
-`docs/2026-12-17-display-styles.md`, which maps every element of every page into each look.
+Four more looks (Glass, Paper, Lacquer, Press) keep the arrangement close to Classic and change the
+material instead: depth, texture, typography and a little motion.
+
+The owner asked for the picker on 2026-12-17 ("Add a picker"); the arrangement looks come from
+`docs/2026-12-17-display-styles.md`, which maps every element of every page into each look, and the
+effects looks from `docs/2026-12-17-visual-effects.md` ("add more styles for all pages ... more
+innovations for visual affects", same day).
 
 | Look | Kind of page | What changes |
 | --- | --- | --- |
@@ -16,10 +21,33 @@ The owner asked for the picker on 2026-12-17 ("Add a picker"); the looks come fr
 | **Ledger** | a ruled sheet | Dialects become row headers beside their reading; homophones and senses become numbered ruled rows (CSS counters, from the page's own order); the notation guide is a symbol / description table; buttons are square and joined into segmented groups; the nav is a tab strip. |
 | **Split** | master and detail | The nav is a left rail; each tool page puts what you set (the text, the dialect switches, the dictionary status and instructions, the headword) in a left pane and what comes out in a right pane. |
 | **Deck** | flashcards | What you study is a big card front (the typed text, a reading, an IPA, a symbol, the headword); its explanation is the card back; lists become spreads of small cards on a stacked-deck edge; the nav is a row of index-card tabs. |
+| **Glass** | frosted glass | An aurora mesh page (four soft radial gradients); the nav, the input, the dialect blocks, the notation lists, the index panel and the demo's boxes are frosted panes (solid white where the browser has no `backdrop-filter`); the primary start link has a holographic foil edge; focus has a soft glow. |
+| **Paper** | sheets on a desk | A grained desk; panes are paper sheets with a soft shadow and a strip of washi tape; the input and the demo's sample text are ruled notebook paper with a red margin; homophones are sticky notes; the start links are tilted instant-photo cards; notation sections are index cards under tape labels. |
+| **Lacquer** | sơn mài, light | Ivory with a faint eggshell crackle; headings are deep lacquer plaques with gold-leaf letters; panes have a gold inlay; rows are ruled in gold; the index title's gold rule catches the light once. |
+| **Press** | newsprint | A serif reading face; the index is a front page (masthead between rules, a drop cap); the dialects are columns split by column rules; homophones are classified lines; notation sections are newspaper sections with the symbol in a margin column and a drop cap on the note. |
 
 On phones (700 px and narrower, the site's own breakpoint) every look stacks in reading order:
 Split's rail becomes the top bar and its panes stack, Ledger's row headers sit above their cells,
-Deck's card backs go under the fronts. Nothing overflows the screen.
+Deck's card backs go under the fronts, Press's columns become one. Nothing overflows the screen.
+
+## Motion and cost (the effects looks)
+
+| Effect | Looks | Where | Cost |
+| --- | --- | --- | --- |
+| Press depth (1-2 px sink, 0.1-0.12 s) | all four | dialect switches, start links | a transform transition |
+| Focus glow (ring + halo) | Glass | every focusable element | a box-shadow on focus only |
+| Entrance stagger (0.45 s, 60 ms apart) | Glass, Paper | the index panel's parts | once per load (a static page) |
+| Scroll reveal (rise 12 px) | Glass, Paper | notation guide rows | only where `animation-timeline: view()` exists; still elsewhere |
+| Senses stagger (0.3 s, 30 ms apart) | Glass, Paper | the popup frame's senses | once per popup |
+| Loading shimmer (1.4 s loop) | all four | the dictionary status line while it has no state yet | one pill; stops when the state arrives |
+| Gold-leaf sweep (0.6 s) | Lacquer | the index title's gold rule | once per load |
+| Frosted glass (`backdrop-filter`) | Glass | the nav and at most four panes per page | the costliest effect; never on rows; a solid fallback |
+| Textures (inline SVG noise) | Paper, Lacquer | the page background | rasterised once; at most 7 % ink |
+| Soft shadows | Glass, Paper, Lacquer | one pair per large pane | none on rows, notes or senses |
+
+The generators rebuild their results on every keystroke, so nothing under `#output-row` animates.
+Nothing is turned or scaled that holds a tone canvas (the canvases measure their word). Under
+`prefers-reduced-motion: reduce` every animation and transition of the four looks is off.
 
 ## Where to switch
 
@@ -52,7 +80,7 @@ userscript views under each look are in the 2026-12-17 review folder.
 | Registry (id, label), storage, apply, picker wiring | `zd-extension/js/zd-look.js` |
 | The picker markup (one labelled `<select data-zd-look>`) | `look-picker.pug`, included by `includes.pug` and `pronguide.pug` |
 | Options from the registry | `scripts/build-site.js` passes `LOOKS` to Pug |
-| Tokens and arrangement | `css/look.styl` (tokens) and `css/look-<id>.styl` (arrangement), compiled to `css/look.css` |
+| Tokens and arrangement | `css/look.styl` (tokens, the effects looks' keyframes and reduced-motion block) and `css/look-<id>.styl` (arrangement), compiled to `css/look.css` |
 | Page hooks | `<html data-zd-page="<page>" data-zd-site>`; the frame has `data-zd-page="frame"` |
 | Frame | `ResultFrame.syncLook()` (`showframe.js`) sends `{type: 'look', look}`; `frame.js` applies it |
 
@@ -71,8 +99,12 @@ paint. `css/look.css` is the last stylesheet of every page. Every rule in it is 
    reorder (`order`, `*-reverse`, `dense`), clip or relabel anything, do not depend on `:hover`,
    and use colours only through `var(--token)`. Keep semantic colours (phoneme chips, POS badge,
    dictionary status) as they are. Put phone rules under `@media (max-width: 700px)`.
+   Effects: animate only `opacity`, `transform` (translate) and `background-position` with a
+   `zd-fx-*` keyframes from `css/look.styl` that ends fully visible; add the look to the
+   reduced-motion block; put `backdrop-filter` behind `@supports` with a solid `--surface` fallback;
+   textures are inline SVG with at most 7 % ink; nothing that re-renders on input animates.
 4. `make build-pages build-styles`, then `make verify`. `test/look.test.js` checks the registry,
    storage, picker and frame; `test/look-styles.test.js` checks the scoping, token contrast
-   (text 4.5:1, UI 3:1), the forbidden rules, and that every page keeps its Classic elements
-   under the new look.
+   (text 4.5:1, UI 3:1, glass tints and textures included), the forbidden rules, the motion rules,
+   that no `url()` reaches the network, and that every page keeps its Classic elements under the new look.
 5. Look at Classic, the new look and Classic again at desktop and phone widths in a browser.
