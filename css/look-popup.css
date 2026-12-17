@@ -40,6 +40,47 @@ html.zd-look-frame[data-app-look]:not([data-app-look="classic"]) body,
 
 #zoopdog-nom-review-export[data-app-look]:not([data-app-look="classic"]) :is(h1, li > div) { color: var(--zd-look-muted) !important; }
 
+#zoopdog-userscript-popup .zd-popup-settings {
+  border-top: 1px solid var(--zd-look-edge, #b7b7b7);
+  margin-top: 6px;
+  padding-top: 4px;
+  color: var(--zd-look-muted, #493a30);
+  font: 600 12px/1.3 system-ui, sans-serif;
+}
+#zoopdog-userscript-popup .zd-popup-settings > summary {
+  cursor: pointer;
+  padding: 5px 2px;
+}
+#zoopdog-userscript-popup .zd-popup-appearance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 8px;
+  row-gap: 12px;
+  align-items: end;
+  padding: 3px 0 4px;
+}
+#zoopdog-userscript-popup .zd-popup-appearance :is(.zd-popup-look, .zd-popup-view-choice) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+#zoopdog-userscript-popup .zd-popup-appearance select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  font: inherit;
+}
+#zoopdog-userscript-popup .zd-popup-appearance .zd-large-type {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+}
+
 #zoopdog-userscript-popup .zd-popup-look {
   display: flex;
   align-items: center;
@@ -279,4 +320,35 @@ html.zd-look-frame:is([data-zd-popup-style="pocket"], [data-zd-popup-style="flas
   ul { padding-inline-start: .5em; list-style: decimal inside; }
   li { display: list-item; padding-block: .35em; border-block-end: 1px solid var(--zd-look-edge, #806d55); }
   li::marker { font-weight: 700; }
+}
+
+/* Keep the four appearance controls aligned even when a look styles its own rows. */
+#zoopdog-userscript-popup .zd-popup-appearance :is(.zd-popup-look, .zd-popup-view-choice) {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: start;
+  line-height: 1.3;
+}
+#zoopdog-userscript-popup .zd-popup-appearance :is(select, .zd-large-type) {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--zd-look-edge, #8c7c66);
+  border-radius: 6px;
+  color: var(--zd-look-ink, #291e17);
+  background: var(--zd-look-card, #fff);
+  font: 600 12px/1.3 system-ui, sans-serif;
+}
+#zoopdog-userscript-popup .zd-popup-appearance .zd-large-type { text-align: start; }
+#zoopdog-userscript-popup .zd-popup-appearance .zd-large-type[aria-pressed="true"] { border-width: 1px; box-shadow: inset 0 0 0 1px var(--zd-look-edge, #8c7c66); }
+@media (pointer: coarse) {
+  #zoopdog-userscript-popup .zd-popup-appearance :is(select, .zd-large-type) { height: 44px; min-height: 44px; }
+}
+#zoopdog-userscript-popup[data-large-type] .zd-popup-appearance :is(select, .zd-large-type) {
+  height: 44px;
+  min-height: 44px;
 }

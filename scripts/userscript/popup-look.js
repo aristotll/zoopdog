@@ -72,7 +72,17 @@ function zooBindPopupLook(popup, reflow) {
   const select = document.createElement('select');
   label.appendChild(select);
   zooPopupLook?.bind(select);
-  popup.appendChild(label);
+  const settings = document.createElement('details');
+  settings.className = 'zd-popup-settings';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Appearance';
+  settings.appendChild(summary);
+  const appearance = document.createElement('div');
+  appearance.className = 'zd-popup-appearance';
+  settings.appendChild(appearance);
+  popup.appendChild(settings);
+  settings.addEventListener('toggle', reflow);
+  appearance.appendChild(label);
   zooPopupType?.mountAfter(label);
 
   const styleLabel = document.createElement('label');
@@ -80,7 +90,7 @@ function zooBindPopupLook(popup, reflow) {
   styleLabel.textContent = 'Popup style';
   const style = document.createElement('select');
   styleLabel.appendChild(style);
-  popup.appendChild(styleLabel);
+  appearance.appendChild(styleLabel);
   const key = zdLooks.popupStyleKey;
   const readStyle = () => typeof GM_getValue === 'function' ? GM_getValue(key, null) : null;
   const styles = zdLooks.create({
@@ -119,7 +129,7 @@ function zooBindPopupLook(popup, reflow) {
     catch { /* Optional storage. */ }
   };
   viewLabel.appendChild(view);
-  popup.appendChild(viewLabel);
+  appearance.appendChild(viewLabel);
   refreshView();
   view.addEventListener('change', () => {
     applyView(view.value);
