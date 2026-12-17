@@ -76,6 +76,9 @@ function handleParentMessage(message) {
   } else if (message.type === 'view') {
     paintFrameView(message.view);
     if (popupBody.hasChildNodes()) sendSize(popupBody);
+  } else if (message.type === 'popup-style') {
+    zdLooks.paintPopupStyle(document.documentElement, message.style);
+    if (popupBody.hasChildNodes()) sendSize(popupBody);
   } else if (message.type === 'text-size') {
     zdLooks.paintSize(document.documentElement, message.large);
     if (popupBody.hasChildNodes()) sendSize(popupBody);

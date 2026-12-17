@@ -75,6 +75,26 @@ function zooBindPopupLook(popup, reflow) {
   popup.appendChild(label);
   zooPopupType?.mountAfter(label);
 
+  const styleLabel = document.createElement('label');
+  styleLabel.className = 'zd-popup-look zd-popup-style-choice';
+  styleLabel.textContent = 'Popup style';
+  const style = document.createElement('select');
+  styleLabel.appendChild(style);
+  popup.appendChild(styleLabel);
+  const key = zdLooks.popupStyleKey;
+  const readStyle = () => typeof GM_getValue === 'function' ? GM_getValue(key, null) : null;
+  const styles = zdLooks.create({
+    read: readStyle,
+    write(id) { if (typeof GM_setValue === 'function') GM_setValue(key, id); },
+    subscribe(receive) {
+      if (typeof GM_addValueChangeListener !== 'function') return;
+      GM_addValueChangeListener(key, () => {
+        try { receive(readStyle()); } catch { /* optional live synchronization */ }
+      });
+    }
+  }, id => { zdLooks.paintPopupStyle(popup, id); reflow(); }, zdLooks.popupStyles);
+  styles.bind(style);
+
   const viewLabel = document.createElement('label');
   viewLabel.className = 'zd-popup-view-choice';
   viewLabel.textContent = 'View ';

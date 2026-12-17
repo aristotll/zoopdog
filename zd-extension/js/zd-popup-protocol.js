@@ -75,6 +75,10 @@ function validateParentMessage(message) {
   if (message.type === 'view') {
     return hasOnlyKeys(message, ['view', 'type', 'version']) && isPopupView(message.view);
   }
+  if (message.type === 'popup-style') {
+    return hasOnlyKeys(message, ['style', 'type', 'version'])
+      && typeof message.style === 'string' && /^[a-z][a-z0-9-]{0,31}$/u.test(message.style);
+  }
   if (message.type === 'text-size') {
     return hasOnlyKeys(message, ['large', 'type', 'version']) && typeof message.large === 'boolean';
   }

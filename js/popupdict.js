@@ -296,6 +296,18 @@ function initializePopupDictionary() {
   // The sandbox has an opaque origin and cannot read our storage. Send only the look ID
   // and size flag over the existing bound MessagePort, including when the iframe is first opened.
   window.popup.getLook = () => zdSiteLook.id
+  const styleKey = zdLooks.popupStyleKey
+  const popupStyle = zdLooks.create({
+    read: () => localStorage.getItem(styleKey),
+    write: id => localStorage.setItem(styleKey, id),
+    subscribe: receive => window.addEventListener('storage', event => {
+      if (event.storageArea === localStorage && (event.key === styleKey || event.key === null)) receive(event.newValue)
+    })
+  }, style => {
+    if (window.popup.port) void window.popup.send({type: 'popup-style', style})
+  }, zdLooks.popupStyles)
+  popupStyle.bind(/** @type {HTMLSelectElement} */ (document.getElementById('popup-style-menu')))
+  window.popup.getPopupStyle = () => popupStyle.id
   window.popup.getLargeType = () => zdSiteSize.enabled
   window.popup.getView = () => document.documentElement.dataset.zdView || 'classic'
   window.popup.onView = view => document.dispatchEvent(new CustomEvent('zd:popup-view', {detail: view}))

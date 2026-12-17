@@ -76,3 +76,14 @@ userscript, không ghi vào trang đang đọc.
 
 `make browser-smoke REQUIRE=1` kiểm tra các View trong Chromium. Đặt
 `ZOOPDOG_VIEW_SCREENSHOTS` để chụp các trang mẫu ở 390 px và 1100 px.
+
+## Popup style: kiểu riêng cho thẻ từ điển
+
+Mục **Popup style** nằm cạnh phần chọn giọng trên trang Popup Dictionary và trong
+thẻ của cả hai userscript. **Standard** giữ thẻ như trước; **Pocket** nén khoảng
+cách, **Flashcard** đặt từ đầu mục ở giữa một khối riêng, **Glossary** trình bày
+nghĩa thành các dòng có số và đường kẻ. Cả bốn giữ nguyên dữ liệu và thao tác.
+
+Popup style độc lập với Look, View (Classic/Peek/Deep Dive) và Large Type.
+Trang demo nhớ lựa chọn theo trình duyệt; mỗi userscript nhớ riêng qua trình quản
+lý script. Không ghi vào bộ nhớ của website đang đọc. Đổi kiểu không tra từ lại.

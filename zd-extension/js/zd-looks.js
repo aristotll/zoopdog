@@ -12,6 +12,17 @@ const zdLooks = (() => {
     Object.freeze({id: 'ledger', label: 'Ledger'})
   ]);
   const defaultId = options[0].id;
+  const popupStyles = Object.freeze([
+    Object.freeze({id: 'standard', label: 'Standard'}),
+    Object.freeze({id: 'pocket', label: 'Pocket'}),
+    Object.freeze({id: 'flashcard', label: 'Flashcard'}),
+    Object.freeze({id: 'glossary', label: 'Glossary'})
+  ]);
+  const popupStyleKey = 'zd.popup-style';
+  /** @param {HTMLElement} root @param {unknown} value */
+  function paintPopupStyle(root, value) {
+    root.dataset.zdPopupStyle = popupStyles.find(({id}) => id === value)?.id ?? popupStyles[0].id;
+  }
 
   /** @param {unknown} value */
   function isKnown(value) { return options.some(({id}) => id === value); }
@@ -25,19 +36,24 @@ const zdLooks = (() => {
   /**
    * @param {{read: () => unknown, write: (id: string) => void, subscribe?: (receive: (id: unknown) => void) => void}} storage
    * @param {(id: string) => void} apply
+   * @param {ReadonlyArray<{id: string, label: string}>} [choices]
    */
-  function create(storage, apply) {
+  function create(storage, apply, choices = options) {
+    /** @param {unknown} value */
+    const known = value => choices.some(({id}) => id === value);
+    /** @param {unknown} value */
+    const safe = value => choices.find(({id}) => id === value)?.id ?? choices[0].id;
     /** @type {Set<HTMLSelectElement>} */
     const menus = new Set();
     /** @type {string} */
-    let current = defaultId;
+    let current = choices[0].id;
     /** @param {unknown} value */
     function refresh(value) {
-      current = normalize(value);
+      current = safe(value);
       apply(current);
       for (const menu of menus) menu.value = current;
     }
-    try { current = normalize(storage.read()); } catch { /* transient or blocked storage */ }
+    try { current = safe(storage.read()); } catch { /* transient or blocked storage */ }
     refresh(current);
     try { storage.subscribe?.(refresh); } catch { /* persistence can still work without live sync */ }
     return {
@@ -47,7 +63,7 @@ const zdLooks = (() => {
         if (menus.has(menu)) return;
         menus.add(menu);
         const doc = menu.ownerDocument;
-        menu.replaceChildren(...options.map(({id, label}) => {
+        menu.replaceChildren(...choices.map(({id, label}) => {
           const option = doc.createElement('option');
           option.value = id;
           option.textContent = label;
@@ -55,7 +71,7 @@ const zdLooks = (() => {
         }));
         menu.value = current;
         menu.addEventListener('change', () => {
-          if (!isKnown(menu.value)) {
+          if (!known(menu.value)) {
             menu.value = current;
             return;
           }
@@ -104,5 +120,5 @@ const zdLooks = (() => {
     };
   }
 
-  return Object.freeze({isKnown, paint, create, paintSize, createSize});
+  return Object.freeze({isKnown, paint, create, paintSize, createSize, popupStyles, popupStyleKey, paintPopupStyle});
 })();

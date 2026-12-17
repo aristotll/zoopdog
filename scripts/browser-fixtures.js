@@ -66,6 +66,17 @@ async function checkLocalPopup({newPage, hover, check, localPopup, gmShim}) {
     await view.selectOption('deep-dive');
     check('local popup Deep Dive restores secondary gloss and local actions',
       await popup.getByText('second synthetic gloss').isVisible() && await popup.locator('.zd-local-actions button').first().isVisible());
+    const style = popup.getByRole('combobox', {name: 'Popup style'});
+    const requestCount = await page.evaluate(() => globalThis.fixtureLookups.length);
+    for (const id of ['pocket', 'flashcard', 'glossary', 'standard']) {
+      await style.selectOption(id);
+      check(`local popup ${id} keeps both glosses, actions and request count`,
+        await popup.getAttribute('data-zd-popup-style') === id
+          && await popup.getByText('current local definition').isVisible()
+          && await popup.getByText('second synthetic gloss').isVisible()
+          && await popup.locator('.zd-local-actions button').first().isVisible()
+          && await page.evaluate(() => globalThis.fixtureLookups.length) === requestCount);
+    }
     check('local popup had no page errors', errors.length === 0, errors.join(' | '));
   } finally {
     await context.close();
