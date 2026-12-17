@@ -38,49 +38,121 @@
     return legacy();
   }
 
-  // The "Refresh all" list: one row per engine answer, with a Copy button for a translation and
-  // the buttons the server put on a failing channel's row.
+  // The "Refresh all" list. Every row is finished by book-translator (notes_grouping.py, notes_merge_rules.py): label,
+  // text, the buttons (`actions`: label + GET; `choose` adds a pick list, `disabled` a reason) and a row's wordings
+  // (`variants`, each with its own label, Copy and buttons). Nothing is derived here. A button's reply that carries `rows`
+  // (a join/split/undo) is drawn at once; a wordings list the user opened stays open across redraws.
+  // Mirrors renderNotesRows in book-translator's shared/suggest.js.
   /** @param {HTMLElement} list @param {ZooNotesRow[]} rows */
   function zooRenderNotesAllRows(list, rows) {
+    /** @type {Record<string, boolean>} */
+    var open = {};
+    Array.prototype.forEach.call(list.querySelectorAll('details.zd-notes-all-variants'), function(/** @type {HTMLDetailsElement} */ d) {
+      if (d.open) open[d.dataset.key || ''] = true;
+    });
     if (!rows.length) rows = [{ engines: [], text: '' }];
     list.textContent = '';
-    rows.forEach(function(row) {
-      var li = document.createElement('li');
-      var label = document.createElement('strong');
-      label.textContent = row.label ? row.label + (row.unsupported ? '' : ': ') : '';
-      li.appendChild(label);
-      li.appendChild(document.createTextNode(row.text || row.message || (row.unsupported ? '' : row.skipped ? '(skipped: limited quota)' : row.engines.length ? '(no answer)' : 'No engine answered.')));
-      if (row.text) {
-        var copy = document.createElement('button');
-        copy.type = 'button';
-        copy.className = 'zd-notes-all-copy';
-        copy.title = 'Copy this translation';
-        copy.textContent = 'Copy';
-        copy.addEventListener('click', function() {
-          zooCopyText(String(row.text)).then(function() { copy.textContent = 'Copied'; }, function() { copy.textContent = 'Failed'; });
-          setTimeout(function() { copy.textContent = 'Copy'; }, 1200);
-        });
-        li.appendChild(document.createTextNode(' '));
-        li.appendChild(copy);
-      }
-      (row.actions || []).forEach(function(action) {
-        // A failing channel's row: the server finished the buttons (label, GET); we only send them.
-        var toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.className = 'zd-notes-all-copy';
-        toggle.textContent = action.label;
-        toggle.addEventListener('click', function() {
-          toggle.disabled = true;
-          zooGetJSON(action.path, action.params).then(function() { toggle.textContent = 'Done'; }, function() {
-            toggle.textContent = 'Failed';
-            toggle.disabled = false;
-          });
-        });
-        li.appendChild(document.createTextNode(' '));
-        li.appendChild(toggle);
+    rows.forEach(function(row) { list.appendChild(zooNotesRowItem(list, row, open)); });
+  }
+
+  /** @param {HTMLElement} list @param {ZooNotesRow} row @param {Record<string, boolean>} open @returns {HTMLLIElement} */
+  function zooNotesRowItem(list, row, open) {
+    var li = document.createElement('li');
+    if (row.outlier) li.className = 'zd-notes-all-outlier';
+    var label = document.createElement('strong');
+    label.textContent = row.label ? row.label + (row.unsupported ? '' : ': ') : '';
+    li.appendChild(label);
+    li.appendChild(document.createTextNode(row.text || row.message || (row.unsupported ? '' : row.skipped ? '(skipped: limited quota)' : row.engines.length ? '(no answer)' : 'No engine answered.')));
+    if (row.text) {
+      var copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'zd-notes-all-copy';
+      copy.title = 'Copy this translation';
+      copy.textContent = 'Copy';
+      copy.addEventListener('click', function() {
+        zooCopyText(String(row.text)).then(function() { copy.textContent = 'Copied'; }, function() { copy.textContent = 'Failed'; });
+        setTimeout(function() { copy.textContent = 'Copy'; }, 1200);
       });
-      list.appendChild(li);
+      li.appendChild(document.createTextNode(' '));
+      li.appendChild(copy);
+    }
+    (row.actions || []).forEach(function(action) {
+      li.appendChild(document.createTextNode(' '));
+      zooNotesActionNodes(list, action).forEach(function(node) { li.appendChild(node); });
     });
+    if (row.variants && row.variants.length) {
+      var details = document.createElement('details');
+      details.className = 'zd-notes-all-variants';
+      details.dataset.key = row.text || '';
+      details.open = !!open[details.dataset.key];
+      var summary = document.createElement('summary');
+      summary.textContent = row.variants_label || '';
+      var inner = document.createElement('ul');
+      row.variants.forEach(function(variant) { inner.appendChild(zooNotesRowItem(list, variant, open)); });
+      details.appendChild(summary);
+      details.appendChild(inner);
+      li.appendChild(details);
+    }
+    return li;
+  }
+
+  // One server-made button: a failing channel's toggles and the join/split/undo of a row alike; we only send the GET.
+  /** @param {HTMLElement} list @param {ZooNotesAction} action @returns {HTMLElement[]} */
+  function zooNotesActionNodes(list, action) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'zd-notes-all-copy';
+    button.textContent = action.label;
+    if (action.disabled) {
+      button.disabled = true;
+      button.title = action.disabled;
+      return [button];
+    }
+    /** @type {Record<string, string>} */
+    var params = {};
+    Object.keys(action.params || {}).forEach(function(key) { params[key] = String((action.params || {})[key]); });
+    var choose = action.choose;
+    /** @type {HTMLSelectElement | null} */
+    var select = null;
+    if (choose) {
+      var picker = document.createElement('select');
+      select = picker;
+      picker.className = 'zd-notes-all-choose';
+      picker.setAttribute('aria-label', choose.prompt);
+      [{ value: '', label: choose.prompt }].concat(choose.options).forEach(function(item) {
+        var option = document.createElement('option');
+        option.value = item.value;
+        option.textContent = item.label;
+        picker.appendChild(option);
+      });
+      var prompt = choose.prompt;
+      var sync = function() { button.disabled = !picker.value; button.title = picker.value ? '' : prompt; };
+      // Choosing a row is the whole decision: join at once (no second click) and copy the joined wording.
+      picker.addEventListener('change', function() { sync(); if (picker.value) button.click(); });
+      sync();
+    }
+    button.addEventListener('click', function() {
+      if (select && choose) params[choose.param] = select.value;
+      button.disabled = true;
+      zooGetJSON(action.path, params).then(function(/** @type {ZooNotesReply} */ reply) {
+        if (reply && reply.rows && reply.rows.length) {
+          zooRenderNotesAllRows(list, reply.rows);
+          if (select && choose) {
+            var wanted = JSON.parse(params.texts || '[]').concat(JSON.parse(select.value || '[]'));
+            var joined = reply.rows.filter(function(/** @type {any} */ r) {
+              var have = (r.variants || []).map(function(/** @type {any} */ v) { return v.text; }).concat(r.text);
+              return wanted.every(function(/** @type {string} */ t) { return have.indexOf(t) >= 0; });
+            })[0];
+            if (joined) zooCopyText(String(joined.text)).catch(function() {});
+          }
+        } else button.textContent = 'Done';
+      }, function(/** @type {Error} */ error) {
+        button.textContent = 'Failed';
+        button.title = (error && error.message) || '';
+        button.disabled = false;
+      });
+    });
+    return select ? [select, button] : [button];
   }
 
   // Wires a "Refresh all" button: results are listed under the note as

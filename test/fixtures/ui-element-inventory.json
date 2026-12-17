@@ -1,11 +1,13 @@
 {
   "index.html": [
-    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone Generator\"",
+    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorLook\"",
     "a href=index.html \"Home\"",
     "a href=popupdict.html \"Popup Dictionary\"",
     "a href=pronunciation.html \"Pronunciation Generator\"",
     "a href=pronguide.html \"Notation Guide\"",
     "a href=homophones.html \"Homophone Generator\"",
+    "label hidden= \"Look\"",
+    "select",
     "a href=mailto:tabidots@gmail.com \"Justin Douglas\"",
     "a href=http://www.denisowski.org/Vietnamese/Vietnamese.html \"Paul Denisowski\"",
     "a href=https://github.com/duyetdev/vietnamese-wordlist \"Hồ Ngọc Đức\"",
@@ -24,12 +26,14 @@
     "a href=popupdict.html \"Try it here firstPoint at (or tap) the sample text; nothing to install.\""
   ],
   "popupdict.html": [
-    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone Generator\"",
+    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorLook\"",
     "a href=index.html \"Home\"",
     "a href=popupdict.html \"Popup Dictionary\"",
     "a href=pronunciation.html \"Pronunciation Generator\"",
     "a href=pronguide.html \"Notation Guide\"",
     "a href=homophones.html \"Homophone Generator\"",
+    "label hidden= \"Look\"",
+    "select",
     "a href=mailto:tabidots@gmail.com \"Justin Douglas\"",
     "a href=http://www.denisowski.org/Vietnamese/Vietnamese.html \"Paul Denisowski\"",
     "a href=https://github.com/duyetdev/vietnamese-wordlist \"Hồ Ngọc Đức\"",
@@ -54,12 +58,14 @@
     "p id=textcredit \"The sample text is an excerpt from Peace Is Every Step by Thích Nhất Hạnh.\""
   ],
   "pronunciation.html": [
-    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone Generator\"",
+    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorLook\"",
     "a href=index.html \"Home\"",
     "a href=popupdict.html \"Popup Dictionary\"",
     "a href=pronunciation.html \"Pronunciation Generator\"",
     "a href=pronguide.html \"Notation Guide\"",
     "a href=homophones.html \"Homophone Generator\"",
+    "label hidden= \"Look\"",
+    "select",
     "a href=mailto:tabidots@gmail.com \"Justin Douglas\"",
     "a href=http://www.denisowski.org/Vietnamese/Vietnamese.html \"Paul Denisowski\"",
     "a href=https://github.com/duyetdev/vietnamese-wordlist \"Hồ Ngọc Đức\"",
@@ -83,12 +89,14 @@
     "h1 \"Sài Gòn\""
   ],
   "homophones.html": [
-    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone Generator\"",
+    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorLook\"",
     "a href=index.html \"Home\"",
     "a href=popupdict.html \"Popup Dictionary\"",
     "a href=pronunciation.html \"Pronunciation Generator\"",
     "a href=pronguide.html \"Notation Guide\"",
     "a href=homophones.html \"Homophone Generator\"",
+    "label hidden= \"Look\"",
+    "select",
     "a href=mailto:tabidots@gmail.com \"Justin Douglas\"",
     "a href=http://www.denisowski.org/Vietnamese/Vietnamese.html \"Paul Denisowski\"",
     "a href=https://github.com/duyetdev/vietnamese-wordlist \"Hồ Ngọc Đức\"",
@@ -112,11 +120,13 @@
     "h1 \"Sài Gòn\""
   ],
   "pronguide.html": [
-    "nav \"ConsonantsVowelsLengthTones, Phonation, and Stops\"",
+    "nav \"ConsonantsVowelsLengthTones, Phonation, and StopsLook\"",
     "a href=#consonants \"Consonants\"",
     "a href=#vowels \"Vowels\"",
     "a href=#length \"Length\"",
     "a href=#register \"Tones, Phonation, and Stops\"",
+    "label hidden= \"Look\"",
+    "select",
     "div id=legend \"Consonants Note: The letters in blocks represent the symbols used in the Zoopdog pronunciation guide, and NOT letters oc\"",
     "a id=consonants",
     "h2 \"Consonants\"",

@@ -241,8 +241,14 @@ there is nothing to hand-sync in this file except the rendering of a new field.
   channel said (book-translator `docs/superpowers/specs/2026-12-16-notes-merge-strategy-design.md`).
   Rows are grouped by meaning (book-translator `scripts/notes_senses.py`): two unrelated one-word answers no
   longer share a row. A row of several wordings carries `variants` (`[{text, engines}]`, most channels
-  first) and each answered row `votes`; the runtime does not draw them yet and must not derive anything
-  from them on its own (display logic stays on the server).
+  first) and each answered row `votes`. Since stage 4 (2026-12-16) the runtime draws them
+  (`zooRenderNotesAllRows` / `zooNotesRowItem` / `zooNotesActionNodes` in `local-form-helpers.js`, mirroring
+  book-translator's `renderNotesRows`): a folded `<details>` "N wordings" (`variants_label`) lists each wording with
+  its own `label`, Copy and buttons, and stays open across redraws. A server-made action may carry `disabled` (the
+  button is off, the reason in its title) or `choose` (`{param, prompt, options}`: a pick list, the button off until a
+  row is chosen, the value sent as `param`); a reply with `rows` (join/split/undo,
+  `GET /v1/suggest/notes-merge`) is drawn at once. Outlier rows get `zd-notes-all-outlier` (dimmed). Rows are ranked
+  by `votes` by the server once no channel is pending. The runtime derives nothing from these fields.
   `translations` (the raw per-engine list) stays for old clients.
 - Every preview reply (`preview=1`) carries `diff` — `{changed, rows}` with the character-level
   narrowing already done (`scripts/entry_diff.py`); `zooRenderEntryDiff` only draws segments.

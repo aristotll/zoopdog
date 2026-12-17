@@ -148,6 +148,20 @@ async function checkWebsiteLayouts({browser, base, check}) {
         check(`${name} Ledger uses ruled rows with responsive label placement at ${width}px`,
           !!ledger?.rule && (name === 'popupdict.html' || (width === 1100 ? ledger.sideBySide : ledger.stacked)),
           JSON.stringify(ledger));
+        if (name === 'index.html') {
+          const readable = await page.locator('#get-started .cta-card.primary .cta-text').evaluate(el => {
+            const luminance = color => {
+              const channels = color.match(/[0-9]+/gu).slice(0, 3).map(value => Number(value) / 255)
+                .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+              return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+            };
+            let parent = el.parentElement;
+            while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)') parent = parent.parentElement;
+            const values = [luminance(getComputedStyle(el).color), luminance(getComputedStyle(parent).backgroundColor)].sort((a, b) => b - a);
+            return (values[0] + 0.05) / (values[1] + 0.05) >= 4.5;
+          });
+          check(`Ledger primary description meets contrast at ${width}px`, readable);
+        }
         if (name === 'pronguide.html' && width === 390) {
           await page.getByRole('link', {name: 'Length', exact: true}).click();
           check('Ledger guide links clear the wrapped sticky navigation on mobile', await page.evaluate(() => {

@@ -51,10 +51,17 @@ interface ZooNomForm {
   stale?: boolean;
 }
 /** One "Refresh all" row: the engines that gave `text`, or a failing channel with its buttons. */
+/** A server-made button: a GET; `choose` adds a pick list (its value goes in `param`), `disabled` is the reason it is off. */
+interface ZooNotesAction {
+  label: string; path: string; params?: Record<string, string>; disabled?: string;
+  choose?: {param: string, prompt: string, options: {value: string, label: string}[]};
+}
 interface ZooNotesRow {
   engines: string[]; label?: string; text?: string; message?: string; pending?: boolean;
-  skipped?: boolean; unsupported?: boolean;
-  actions?: {label: string, path: string, params?: Record<string, string>}[];
+  skipped?: boolean; unsupported?: boolean; outlier?: boolean; votes?: number;
+  actions?: ZooNotesAction[];
+  /** The wordings of a row grouped by meaning (book-translator notes_senses.py), each with its own label and buttons. */
+  variants?: ZooNotesRow[]; variants_label?: string;
 }
 /** A cumulative "Refresh all" reply: every row over all channels so far. */
 interface ZooNotesReply { rows?: ZooNotesRow[] }

@@ -354,6 +354,12 @@
   cursor: pointer;
 }
 .zd-notes-all-copy:hover { border-color: #0b62d0; background: #f2f7fd; }
+.zd-notes-all-copy:disabled { opacity: 0.5; cursor: default; border-color: #dcdce0; background: #fff; }
+.zd-notes-all-choose { margin-left: 6px; font-size: 0.85em; max-width: 14rem; }
+.zd-notes-all-variants { margin: 2px 0 3px 16px; }
+.zd-notes-all-variants summary { cursor: pointer; color: #666; font-size: 0.9em; }
+.zd-notes-all-variants ul { list-style: none; margin: 0; padding-left: 10px; }
+.zd-notes-all-outlier { opacity: 0.65; }
 
 /* Notes field: green text, same as the book-translator reader dialogs. */
 #zoopdog-nom-explain { color: #1e7a3c; }

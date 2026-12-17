@@ -392,6 +392,8 @@ html.zd-look-site[data-app-look="ledger"] {
   }
 
   #get-started .cta-card:is(:hover, :focus-visible) { background-color: var(--zd-look-panel); }
+  #get-started .cta-card.primary { background: transparent; color: var(--zd-look-accent); }
+  #get-started .cta-card.primary:is(:hover, :focus-visible) { background: var(--zd-look-panel); }
   #get-started .cta-text { color: var(--zd-look-ink); overflow-wrap: anywhere; }
 
   #container :is(#instructions, #textfield) {

@@ -46,8 +46,10 @@ function element() {
       (listeners[type] || []).forEach((listener) => listener(event));
       return event;
     },
+    click() { this.dispatch('click'); },
     appendChild(child) { this.children.push(child); },
     querySelector() { return null; },
+    querySelectorAll() { return []; },
     get childElementCount() { return this.children.length; }
   };
   Object.defineProperty(node, 'textContent', {
@@ -578,6 +580,51 @@ test('Refresh all draws the buttons the server put on a failing channel and send
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(seen[seen.length - 1].get('channel'), 'ink');
   assert.equal(seen[seen.length - 1].get('disabled'), '1');
+});
+
+test('Refresh all draws a row\'s wordings, a disabled button with its reason, and a join chosen from a list', async () => {
+  const seen = [];
+  const join = {label: 'Join with…', path: '/v1/suggest/notes-merge', params: {session: 's', op: 'join', texts: '["work on"]'},
+    choose: {param: 'with', prompt: 'Choose a row to join', options: [{value: '["do it"]', label: 'do it'}]}};
+  const harness = createHarness((options) => {
+    const q = new URL(options.url).searchParams;
+    seen.push(q);
+    const reply = (body) => options.onload({status: 200, responseText: JSON.stringify(body)});
+    if (q.get('engines')) return reply({engines: ['a']});
+    if (q.get('op') === 'join') return reply({rows: [{engines: ['a', 'b', 'c'], label: 'ALL', text: 'work on / do it', votes: 3}]});
+    return reply({rows: [
+      {engines: ['a', 'b'], label: 'a, b', text: 'work on/about', votes: 2, actions: [join], variants_label: '2 wordings',
+        variants: [{engines: ['a'], label: 'a', text: 'work on', actions: [{label: 'Split off', path: '/v1/suggest/notes-merge', params: {op: 'split'}}]},
+          {engines: ['b'], label: 'b', text: 'work about', actions: []}]},
+      {engines: ['c'], label: 'c', text: 'do it', votes: 1, actions: [{label: 'Join with…', path: '/x', disabled: 'No other row to join with'}]},
+      {engines: ['m'], label: 'unusual: m', text: 'A long sentence.', outlier: true}
+    ]});
+  });
+  const button = harness.add('b');
+  const list = harness.add('l');
+  harness.context.zooWireNotesAll(button, list, 'nom-notes', () => 'a', 's').run();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const [first, second, third] = list.children;
+  const details = first.children.find((child) => child.className === 'zd-notes-all-variants');
+  assert.ok(details, 'the row carries its wordings');
+  assert.equal(details.children[0].textContent, '2 wordings');
+  assert.deepEqual(details.children[1].children.map((li) => li.children[0].textContent + li.children[1].textContent), ['a: work on', 'b: work about']);
+  const lone = second.children.find((child) => child.textContent === 'Join with…');
+  assert.equal(lone.disabled, true);
+  assert.equal(lone.title, 'No other row to join with');
+  assert.equal(third.className, 'zd-notes-all-outlier');
+  const select = first.children.find((child) => child.className === 'zd-notes-all-choose');
+  const joinButton = first.children[first.children.indexOf(select) + 1];
+  assert.equal(joinButton.disabled, true, 'nothing chosen yet');
+  assert.equal(joinButton.title, 'Choose a row to join');
+  select.value = '["do it"]';
+  select.dispatch('change'); // choosing joins at once, no second click
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const sent = seen[seen.length - 1];
+  assert.equal(sent.get('op'), 'join');
+  assert.equal(sent.get('with'), '["do it"]');
+  assert.equal(list.children.length, 1, 'the regrouped rows of the reply are drawn at once');
+  assert.equal(list.children[0].children[1].textContent, 'work on / do it');
 });
 
 test('Refresh all waits for a slow channel far longer than the generic request timeout', async () => {
