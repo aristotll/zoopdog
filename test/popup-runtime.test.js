@@ -824,13 +824,14 @@ test('browser runtime helper loads before every consumer', () => {
   }
 });
 
-test('website scripts are deferred in order, except Pace which must run before first paint', () => {
+test('website scripts are deferred in order, except Pace and the Look script, which must run before first paint', () => {
   for (const relativePath of ['popupdict', 'pronunciation', 'homophones', 'pronguide', 'zd-extension/frame']) {
     const html = fs.readFileSync(path.join(repoRoot, `${relativePath}.html`), 'utf8');
     const external = html.match(/<script\b[^>]*\bsrc=[^>]*>/gu) || [];
     assert.ok(external.length > 0, relativePath);
     for (const tag of external) {
-      if (/pace\.min\.js/u.test(tag)) {
+      // zd-look.js puts the saved look on <html> before the first paint (docs/look.md).
+      if (/pace\.min\.js|zd-look\.js/u.test(tag)) {
         assert.doesNotMatch(tag, /\bdefer\b/u, relativePath);
       } else {
         assert.match(tag, /\bdefer\b/u, `${relativePath}: ${tag}`);

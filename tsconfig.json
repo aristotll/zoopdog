@@ -55,6 +55,7 @@
     "scripts/userscript/cjk-ruby-dom.js",
     "zd-extension/js/zd-dictionary-runtime.js",
     "zd-extension/js/zd-popup-protocol.js",
+    "zd-extension/js/zd-look.js",
     "zd-extension/js/zd-browser-runtime.js",
     "zd-extension/js/zd-nom-match.js",
     "zd-extension/js/zd-words.js",

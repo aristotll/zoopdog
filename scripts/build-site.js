@@ -8,6 +8,8 @@ const pug = require('pug');
 // @ts-ignore -- nor does stylus.
 const stylus = require('stylus');
 const {atomicWrite} = require('./lib/fsutil');
+// The Look registry (docs/look.md): look-picker.pug lists its looks as the picker's options.
+const {LOOKS} = require('../zd-extension/js/zd-look.js');
 
 /** @typedef {{source: string, output: string, type: string, pretty?: boolean}} SiteInput */
 
@@ -27,7 +29,7 @@ async function buildSite({root = path.resolve(__dirname, '..'), inputs = [...pag
     const destination = path.join(root, input.output);
     let output;
     if (input.type === 'pug') {
-      output = pug.renderFile(source, {pretty: Boolean(input.pretty)});
+      output = pug.renderFile(source, {pretty: Boolean(input.pretty), looks: LOOKS});
     } else if (input.type === 'stylus') {
       output = await new Promise((resolve, reject) => {
         stylus(fs.readFileSync(source, 'utf8')).set('filename', source).render((/** @type {Error | null} */ error, /** @type {string} */ css) => error ? reject(error) : resolve(css));

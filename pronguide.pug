@@ -2,7 +2,7 @@
 
 doctype html
 //- The interface is English; Vietnamese text is marked lang="vi" where it appears.
-html(lang="en")
+html(lang="en", data-zd-page="pronguide", data-zd-site)
   head
     link(rel='stylesheet', type='text/css', href='css/style.css')
     link(rel='stylesheet', type='text/css', href='css/pronunciation.css')
@@ -10,6 +10,8 @@ html(lang="en")
     link(rel='stylesheet', type='text/css', href='zd-extension/css/fonts/fonts.css')
     title Zoopdog pronunciation guide generator for Vietnamese—guide to symbols
     include meta.pug
+    //- Not deferred: puts the saved look (docs/look.md) on <html> before the first paint.
+    script(src='zd-extension/js/zd-look.js')
     
   body
     nav
@@ -17,6 +19,7 @@ html(lang="en")
       a(href="#vowels") Vowels
       a(href="#length") Length
       a(href="#register") Tones, Phonation, and Stops
+      include look-picker.pug
     #legend
       a#consonants
       h2 Consonants

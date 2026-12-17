@@ -244,6 +244,26 @@ nav a:active {
   color: #8a3c66;
   background: #f2ece1;
 }
+nav .zd-look-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 5px;
+  color: #f2ece1;
+  font-family: "Fira Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+}
+nav .zd-look-picker select {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 300;
+  color: #4a4440;
+  background: #fff;
+  border: 1px solid #f2ece1;
+  border-radius: 5px;
+  padding: 1px 4px;
+}
 footer {
   width: 100%;
   position: fixed;
@@ -317,7 +337,8 @@ footer p {
   outline: 2px solid #05698a;
   outline-offset: 2px;
 }
-nav a:focus-visible {
+nav a:focus-visible,
+nav select:focus-visible {
   outline-color: #fff;
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,8 @@
+//- The one Look picker of the website (docs/look.md), the last item of every page's nav. Its options
+//- are the registry in zd-extension/js/zd-look.js (scripts/build-site.js passes them as `looks`);
+//- zd-look.js wires the <select> and keeps the choice in this browser only.
+label.zd-look-picker
+  span Look
+  select(data-zd-look)
+    each look in looks
+      option(value=look.id)= look.label

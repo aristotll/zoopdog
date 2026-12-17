@@ -2,11 +2,13 @@
 
 doctype html
 //- The interface is English; Vietnamese text is marked lang="vi" where it appears.
-html(lang="en")
+html(lang="en", data-zd-page="popupdict", data-zd-site)
   head
     link(rel='stylesheet', type='text/css', href='css/style.css')
     link(rel='stylesheet', type='text/css', href='css/pace.css')
     include meta.pug
+    //- Not deferred: puts the saved look (docs/look.md) on <html> before the first paint.
+    script(src='zd-extension/js/zd-look.js')
     script(src='zd-extension/js/lib/dexie.min.js', defer)
     script(src='zd-extension/js/lib/handlebars.min.js', defer)
     script(type='text/javascript').
