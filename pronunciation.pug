@@ -2,17 +2,20 @@
 
 doctype html
 //- The interface is English; Vietnamese text is marked lang="vi" where it appears.
-html.zd-look-site(lang="en")
+html.zd-look-site(lang="en", data-zd-page="pronunciation", data-zd-site)
   head
     include look-head.pug
     link(rel='stylesheet', type='text/css', href='css/style.css')
     link(rel='stylesheet', type='text/css', href='css/pronunciation.css')
     link(rel='stylesheet', type='text/css', href='zd-extension/css/zd-pron.css')
     link(rel='stylesheet', type='text/css', href='zd-extension/css/fonts/fonts.css')
+    //- Last, so a look (docs/look.md) wins over the page's own rules; it applies to nothing in Classic.
+    link(rel='stylesheet', type='text/css', href='css/look.css')
     title Zoopdog pronunciation guide generator for Vietnamese
     link(rel='stylesheet', href='css/look-tokens.css')
     link(rel='stylesheet', href='css/look-site.css')
     include meta.pug
+    //- Not deferred: puts the saved look (docs/look.md) on <html> before the first paint.
     
   body
     include includes.pug

@@ -299,7 +299,20 @@ the pin (`3e8c466`); a beige halo under the tone line (`22520c5`); AA plum ruby 
 the UI elements may not. These ideas from `docs/2026-12-16-ui-styles.md` add, remove or hide an element
 or change behaviour, so they were not built:
 - A style picker offering the four preview styles (`paper`, `crisp`, `compact`, `soft`): a new control;
-  zoopdog has none today. Previews and contact sheets are outside the repository.
+  zoopdog had none then. Previews and contact sheets are outside the repository. (Since 2026-12-17 the
+  website has a Look picker, `docs/look.md`; these would be more options in it, if the owner wants them.)
 - `-local` modals: move the Notes row's ✕ and !? into a "…" menu (adds a menu, hides two buttons).
 - `-local` modals: a dimming backdrop and `aria-modal` (the page stays usable behind the modal on purpose).
 - `/homophones.html`: `<mark>` the syllables that differ from the input (new marked-up content).
+
+**Display styles round (2026-12-17).** The picker is no longer waiting: asked "Should zoopdog get a Look
+picker so its 4 display styles can be used?", the owner (cheng) answered "Add a picker" (2026-12-17). Built:
+one Look menu on the website with Classic, Conversation, Ledger, Split and Deck; the demo page's popup frame
+follows it (`docs/look.md`). Follow-up, needs owner OK:
+- The userscript views (popup on other sites, `-local` selection bar, toast and Chữ Nôm forms, Nôm review
+  bar) keep Classic. The popup userscript has no settings surface, and the website's choice lives in the
+  website origin's `localStorage`, which a userscript on another site cannot read. Options: a userscript
+  menu entry "Look: …" (needs a new `@grant GM_registerMenuCommand` in the popup userscript, stored with
+  its existing `GM_setValue`), or mirroring the site's choice when the userscript runs on the zoopdog site
+  (trusts that page's `localStorage`). Their previews exist outside the repository
+  (`/mnt/project-files/visual-review/display-2026-12-17/zoopdog/`).

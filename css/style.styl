@@ -216,6 +216,25 @@ nav
     &.active, &:active
       color $plumtext
       background $verylightneutral
+  // The Look picker (look-picker.pug, docs/look.md): the nav's last item, a label and its menu.
+  .zd-look-picker
+    display inline-flex
+    align-items center
+    gap 6px
+    margin 0 5px
+    color $verylightneutral
+    font-family "Fira Sans", sans-serif
+    font-size 14px
+    font-weight 800
+    select
+      font-family inherit
+      font-size 14px
+      font-weight 300
+      color $mutedtext
+      background white
+      border 1px solid $verylightneutral
+      border-radius 5px
+      padding 1px 4px
 
 footer
   width 100%
@@ -283,7 +302,7 @@ footer
 :focus-visible
   outline 2px solid $bluetext
   outline-offset 2px
-nav a:focus-visible
+nav a:focus-visible, nav select:focus-visible
   outline-color white
 
 // The site animates colours, the dialect columns (0.75 s) and the footer; a reader who asked the
