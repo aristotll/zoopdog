@@ -20,6 +20,14 @@ async function checkPageViews({browser, base, check}) {
         check(name + ' fits at ' + width + 'px', noOverflow);
         if (folder) await page.screenshot({path: path.join(folder, name.replaceAll(' ', '-') + '-' + id + '-' + width + '.png')});
       };
+      for (const name of ['index', 'popupdict', 'pronunciation', 'homophones', 'pronguide']) {
+        await page.goto(base + '/' + name + '.html');
+        const heights = await page.locator('nav :is(.zd-site-look select, .zd-view-choice select, .zd-large-type)')
+          .evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
+        check(name + ' preference controls align at ' + width + 'px', heights.length === 3
+          && Math.max(...heights) - Math.min(...heights) <= 1 && Math.min(...heights) >= (width === 390 ? 44 : 32),
+        JSON.stringify(heights));
+      }
       await page.goto(base + '/index.html');
       check('View defaults to Classic at ' + width + 'px', await select.inputValue() === 'classic');
       await select.selectOption('launchpad');
