@@ -2690,9 +2690,10 @@ html[data-zd-display="paper"][data-zd-site] #container #instructions::before {
 html[data-zd-display="paper"][data-zd-site] #container #textfield {
   margin: 18px 0 0;
   padding: 0 20px 0 62px;
+  line-height: 36px;
   color: var(--text);
   background-color: var(--surface);
-  background-image: linear-gradient(90deg, transparent 44px, var(--margin) 44px, var(--margin) 46px, transparent 46px), repeating-linear-gradient(180deg, transparent 0, transparent calc(2em - 1px), var(--rule) calc(2em - 1px), var(--rule) 2em);
+  background-image: linear-gradient(90deg, transparent 44px, var(--margin) 44px, var(--margin) 46px, transparent 46px), repeating-linear-gradient(180deg, transparent 0, transparent 35px, var(--rule) 35px, var(--rule) 36px);
   background-attachment: local;
   border: 1px solid var(--line);
   border-top: 20px solid var(--surface);
@@ -2832,7 +2833,7 @@ html[data-zd-display="paper"][data-zd-page="frame"] .zd-definition:not(:last-chi
   }
   html[data-zd-display="paper"][data-zd-site] #container #textfield {
     padding-left: 44px;
-    background-image: linear-gradient(90deg, transparent 30px, var(--margin) 30px, var(--margin) 32px, transparent 32px), repeating-linear-gradient(180deg, transparent 0, transparent calc(2em - 1px), var(--rule) calc(2em - 1px), var(--rule) 2em);
+    background-image: linear-gradient(90deg, transparent 30px, var(--margin) 30px, var(--margin) 32px, transparent 32px), repeating-linear-gradient(180deg, transparent 0, transparent 35px, var(--rule) 35px, var(--rule) 36px);
   }
   html[data-zd-display="paper"][data-zd-site] #legend dl {
     padding: 20px 12px 10px;
@@ -3032,7 +3033,11 @@ html[data-zd-display="lacquer"][data-zd-site][data-zd-page="index"] #container >
   font-size: 40px;
   letter-spacing: 0.03em;
   border-radius: 5px;
-  background: linear-gradient(90deg, var(--gold) 0, var(--gold) 40%, var(--on-lacquer) 50%, var(--gold) 60%, var(--gold) 100%) 100% 100%/300% 3px no-repeat, var(--lacquer);
+  background-color: var(--lacquer);
+  background-image: linear-gradient(90deg, var(--gold) 0, var(--gold) 40%, var(--on-lacquer) 50%, var(--gold) 60%, var(--gold) 100%);
+  background-size: 300% 3px;
+  background-repeat: no-repeat;
+  background-position: 100% 100%;
   animation: zd-fx-leaf 0.6s ease-out 0.2s both;
 }
 html[data-zd-display="lacquer"][data-zd-site][data-zd-page="index"] #container > p.subtitle {
@@ -3461,18 +3466,10 @@ html[data-zd-display="press"][data-zd-site][data-zd-page="index"] #container > h
   border-bottom: 1px solid var(--rule);
 }
 html[data-zd-display="press"][data-zd-site][data-zd-page="index"] #container > p.subtitle:not([lang]) {
-  text-align: left;
-  font-size: 15pt;
+  font-size: 16pt;
+  font-style: italic;
   line-height: 1.5;
   color: var(--text);
-}
-html[data-zd-display="press"][data-zd-site][data-zd-page="index"] #container > h1.main-header + p.subtitle::first-letter {
-  float: left;
-  font-size: 3.1em;
-  line-height: 0.85;
-  padding: 4px 6px 0 0;
-  font-weight: 800;
-  color: var(--accent);
 }
 html[data-zd-display="press"][data-zd-site][data-zd-page="index"] #get-started {
   display: grid;
@@ -3576,7 +3573,7 @@ html[data-zd-display="press"][data-zd-site] #legend h2 {
 }
 html[data-zd-display="press"][data-zd-site] #legend dl {
   display: grid;
-  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  grid-template-columns: 200px 1fr;
   column-gap: 18px;
   margin: 0 5px;
   padding: 0;
@@ -3586,7 +3583,7 @@ html[data-zd-display="press"][data-zd-site] #legend dl {
 }
 html[data-zd-display="press"][data-zd-site] #legend dl > p.note,
 html[data-zd-display="press"][data-zd-site] #legend dl > label {
-  grid-column: 1/-1;
+  grid-column: 1/3;
 }
 html[data-zd-display="press"][data-zd-site] #legend dl > p.note {
   margin: 6px 0 10px;
@@ -3595,12 +3592,17 @@ html[data-zd-display="press"][data-zd-site] #legend dl > p.note {
   font-size: 14px;
 }
 html[data-zd-display="press"][data-zd-site] #legend dl > p.note::first-letter {
-  float: left;
-  font-size: 3em;
-  line-height: 0.85;
-  padding: 4px 6px 0 0;
+  font-size: 2.2em;
+  line-height: 1;
   font-weight: 800;
   color: var(--accent);
+}
+@supports (initial-letter: 3) {
+  html[data-zd-display="press"][data-zd-site] #legend dl > p.note::first-letter {
+    font-size: inherit;
+    initial-letter: 3;
+    margin-right: 6px;
+  }
 }
 html[data-zd-display="press"][data-zd-site] #legend dl > label {
   float: none;
@@ -3688,7 +3690,7 @@ html[data-zd-display="press"][data-zd-page="frame"] .zd-definition:not(:last-chi
     padding-right: 64px;
   }
   html[data-zd-display="press"][data-zd-site] #legend dl {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
   html[data-zd-display="press"][data-zd-site] #legend dl > dt,
   html[data-zd-display="press"][data-zd-site] #legend dl > dd {

@@ -73,7 +73,7 @@ $grain = unquote('url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000
 {$site} #container #dictionary-retry { background: var(--accent); color: var(--on-accent); border-radius: 3px; }
 {$site} #container #instructions { position: relative; width: 100%; margin: 14px 0 0; padding: 14px 92px 10px 18px; color: var(--text); background-color: var(--note1); border-radius: 1px 1px 10px 1px; background-position: right 12px center; box-shadow: 0 1px 2px var(--shadow); }
 {$site} #container #instructions::before { content: ""; position: absolute; top: -10px; left: 24px; width: 80px; height: 20px; background: var(--tape); transform: rotate(-4deg); }
-{$site} #container #textfield { margin: 18px 0 0; padding: 0 20px 0 62px; color: var(--text); background-color: var(--surface); background-image: linear-gradient(90deg, transparent 44px, var(--margin) 44px, var(--margin) 46px, transparent 46px), repeating-linear-gradient(180deg, transparent 0, transparent calc(2em - 1px), var(--rule) calc(2em - 1px), var(--rule) 2em); background-attachment: local; border: 1px solid var(--line); border-top: 20px solid var(--surface); border-radius: 3px; box-shadow: 0 1px 2px var(--shadow), 0 10px 24px var(--shadow2); }
+{$site} #container #textfield { margin: 18px 0 0; padding: 0 20px 0 62px; line-height: 36px; color: var(--text); background-color: var(--surface); background-image: linear-gradient(90deg, transparent 44px, var(--margin) 44px, var(--margin) 46px, transparent 46px), repeating-linear-gradient(180deg, transparent 0, transparent 35px, var(--rule) 35px, var(--rule) 36px); background-attachment: local; border: 1px solid var(--line); border-top: 20px solid var(--surface); border-radius: 3px; box-shadow: 0 1px 2px var(--shadow), 0 10px 24px var(--shadow2); }
 {$site} #container #textcredit { color: var(--muted); }
 // -- pronguide: each section is an index card under a washi-tape label; rows rise in on scroll
 {$site} #legend { max-width: 900px; }
@@ -111,6 +111,6 @@ $grain = unquote('url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000
   {$site}[data-zd-page="index"] #get-started .cta-card { flex: 1 1 100%; }
   {$site}[data-zd-page="popupdict"] #container { height: auto; }
   {$site} #container #instructions { padding-right: 64px; }
-  {$site} #container #textfield { padding-left: 44px; background-image: linear-gradient(90deg, transparent 30px, var(--margin) 30px, var(--margin) 32px, transparent 32px), repeating-linear-gradient(180deg, transparent 0, transparent calc(2em - 1px), var(--rule) calc(2em - 1px), var(--rule) 2em); }
+  {$site} #container #textfield { padding-left: 44px; background-image: linear-gradient(90deg, transparent 30px, var(--margin) 30px, var(--margin) 32px, transparent 32px), repeating-linear-gradient(180deg, transparent 0, transparent 35px, var(--rule) 35px, var(--rule) 36px); }
   {$site} #legend dl { padding: 20px 12px 10px; }
 }
