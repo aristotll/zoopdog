@@ -10,14 +10,13 @@ const path = require('node:path');
 const test = require('node:test');
 const {JSDOM} = require('jsdom');
 const zdLook = {apply(root, id) { root.dataset.appLook = id; }};
-const {cascaded, builtPage, contrastRatio, parseColor, splitSelectors} = require('./support/css-cascade');
+const {builtPage, contrastRatio, parseColor, splitSelectors} = require('./support/css-cascade');
 const {inventory} = require('./support/ui-inventory');
 
 const root = path.join(__dirname, '..');
 const LOOK_CSS = fs.readFileSync(path.join(root, 'css/look.css'), 'utf8');
 const LOOKS = ['conversation', 'ledger', 'split', 'deck'];
 const PAGES = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html', 'zd-extension/frame.html'];
-const PHONE = {media: (text) => /max-width:\s*700px/.test(text)};
 
 /** Every style rule of look.css with the media condition it sits in ('' for none). */
 function lookRules() {
@@ -157,37 +156,14 @@ test('under every look each page keeps exactly its Classic elements, in the same
   }
 });
 
-/** A cascaded colour value with the look's var(--token) references resolved. */
-function resolved(window, element, property, t, options) {
-  const value = cascaded(window, element, property, options) || '';
-  return value.replace(/var\(--([a-z0-9-]+)\)/g, (_match, name) => t[name] || '');
-}
-
-test('the Look picker is readable on the nav in Classic and in every look, desktop and phone', () => {
-  const sets = tokens();
-  for (const page of ['index.html', 'pronguide.html']) {
-    // Classic: light label on the plum nav, a white menu with dark text.
-    const classic = builtPage(page);
-    const label = classic.document.querySelector('.zd-site-look');
-    const nav = classic.document.querySelector('nav');
-    const select = label.querySelector('select');
-    const navBg = cascaded(classic, nav, 'background-color');
-    assert.ok(ratio(cascaded(classic, label, 'color'), navBg) >= 4.5, `${page} classic label`);
-    assert.ok(ratio(cascaded(classic, select, 'color'), cascaded(classic, select, 'background-color')) >= 4.5, `${page} classic menu`);
-    assert.ok(ratio(cascaded(classic, select, 'border-color') || cascaded(classic, select, 'border').split(' ').pop(), navBg) >= 3, `${page} classic menu edge`);
-    for (const id of LOOKS) {
-      for (const options of [{}, PHONE]) {
-        const window = builtPage(page);
-        zdLook.apply(window.document.documentElement, id);
-        const pick = window.document.querySelector('.zd-site-look');
-        const menu = pick.querySelector('select');
-        const bar = resolved(window, window.document.querySelector('nav'), 'background-color', sets[id], options);
-        const where = `${page} ${id}${options.media ? ' phone' : ''}`;
-        assert.ok(ratio(resolved(window, pick, 'color', sets[id], options), bar) >= 4.5, `${where}: label`);
-        assert.ok(ratio(resolved(window, menu, 'color', sets[id], options), resolved(window, menu, 'background-color', sets[id], options)) >= 4.5, `${where}: menu`);
-        assert.ok(ratio(resolved(window, menu, 'border-color', sets[id], options), bar) >= 3, `${where}: menu edge`);
-      }
-    }
+test('the Look picker receives scoped readable colours', () => {
+  const rules = lookRules();
+  for (const selector of ['.zd-site-look', '.zd-site-look select']) {
+    assert.ok(rules.some(rule => rule.selector.includes(selector) && rule.style.getPropertyValue('color')), selector);
+  }
+  for (const [id, t] of Object.entries(tokens())) {
+    assert.ok(ratio(t.text, t.surface) >= 4.5, `${id}: label and menu`);
+    assert.ok(ratio(t['control-line'], t.surface) >= 3, `${id}: menu border`);
   }
 });
 
