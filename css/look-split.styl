@@ -17,7 +17,8 @@ $frame = 'html[data-zd-display="split"][data-zd-page="frame"]'
 {$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
 {$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 // The Look picker, the nav's last item.
-{$site} nav .zd-look-picker { margin: 14px 0 0; padding: 0 12px; justify-content: space-between; }
+{$site} nav .zd-look-picker { margin: 14px 0 0; padding: 0 12px; flex-wrap: wrap; }
+{$site} nav .zd-look-picker select { flex: 1 1 100%; min-width: 0; max-width: 100%; }
 // -- pronunciation / homophones
 {$site} #main { width: auto; max-width: 1180px; margin: 24px 28px 60px; }
 {$site} #main::after { content: ""; display: block; clear: both; }
@@ -78,6 +79,8 @@ $frame = 'html[data-zd-display="split"][data-zd-page="frame"]'
   {$site} body { padding-left: 0; }
   {$site} nav { bottom: auto; width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 6px; gap: 4px; border-right: 0; border-bottom: 1px solid var(--line); }
   {$site} nav a { padding: 4px 8px; font-size: 13px; border-left: 0; }
+  {$site} nav .zd-look-picker { margin: 0; padding: 0 8px; flex-wrap: nowrap; }
+  {$site} nav .zd-look-picker select { flex: 0 1 auto; }
   {$site} footer { left: 0; width: 100%; }
   {$site} #main { margin: 16px 8px 60px; }
   {$site} #legend { margin: 50px 8px 40px; }

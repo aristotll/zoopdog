@@ -1019,7 +1019,12 @@ html[data-zd-display="split"][data-zd-site] :focus-visible {
 html[data-zd-display="split"][data-zd-site] nav .zd-look-picker {
   margin: 14px 0 0;
   padding: 0 12px;
-  justify-content: space-between;
+  flex-wrap: wrap;
+}
+html[data-zd-display="split"][data-zd-site] nav .zd-look-picker select {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 html[data-zd-display="split"][data-zd-site] #main {
   width: auto;
@@ -1336,6 +1341,14 @@ html[data-zd-display="split"][data-zd-page="frame"] #zoopdog-popup-body .zd-defi
     padding: 4px 8px;
     font-size: 13px;
     border-left: 0;
+  }
+  html[data-zd-display="split"][data-zd-site] nav .zd-look-picker {
+    margin: 0;
+    padding: 0 8px;
+    flex-wrap: nowrap;
+  }
+  html[data-zd-display="split"][data-zd-site] nav .zd-look-picker select {
+    flex: 0 1 auto;
   }
   html[data-zd-display="split"][data-zd-site] footer {
     left: 0;
