@@ -1900,3 +1900,17 @@ test('website demo: the same word in another node is looked up and repeated move
   move(2); await settle();
   assert.equal(demo.hidden.length, hides, 'a repeated move must not hide the visible result');
 });
+
+test('popup view messages only accept the three known views and a bare dismiss acknowledgement', () => {
+  for (const view of ['classic', 'peek', 'deep-dive']) {
+    const message = {type: 'view', view, version: PROTOCOL_VERSION};
+    assert.equal(validateParentMessage(message), true);
+    assert.equal(validateFrameMessage(message), true);
+    assert.equal(validateFrameMessage({...message, extra: 'unexpected'}), false);
+    assert.equal(validateParentMessage({...message, version: 0}), false);
+  }
+  assert.equal(validateParentMessage({type: 'view', view: 'unregistered', version: PROTOCOL_VERSION}), false);
+  assert.equal(validateFrameMessage({type: 'dismiss', version: PROTOCOL_VERSION}), true);
+  assert.equal(validateFrameMessage({type: 'dismiss', move: true, version: PROTOCOL_VERSION}), false);
+  assert.equal(validateParentMessage({type: 'dismiss', version: PROTOCOL_VERSION}), false);
+});

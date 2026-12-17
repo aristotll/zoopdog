@@ -309,6 +309,15 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
   const menu = popup.getByRole('combobox', {name: 'Look'});
   const fallback = await menu.inputValue() === 'classic';
   const hostBefore = await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
+  const view = popup.getByRole('combobox', {name: 'View', exact: true});
+  await view.selectOption('peek');
+  check('public popup Peek preserves first gloss and does not restyle the host',
+    await popup.getByText('friend', {exact: true}).isVisible()
+      && !await popup.getByText('second synthetic gloss').isVisible()
+      && await page.locator('html').getAttribute('data-zd-view') === null);
+  await view.selectOption('deep-dive');
+  check('public popup Deep Dive shows additional real glosses', await popup.getByText('second synthetic gloss').isVisible());
+  await view.selectOption('classic');
   await menu.selectOption('reading-room');
   check('userscript changes only its popup and not the host document', fallback
     && await popup.evaluate((el, color) => getComputedStyle(el).backgroundColor === color, card)

@@ -74,4 +74,38 @@ function zooBindPopupLook(popup, reflow) {
   zooPopupLook?.bind(select);
   popup.appendChild(label);
   zooPopupType?.mountAfter(label);
+
+  const viewLabel = document.createElement('label');
+  viewLabel.className = 'zd-popup-view-choice';
+  viewLabel.textContent = 'View ';
+  const view = document.createElement('select');
+  const names = new Map([['classic', 'Classic'], ['peek', 'Peek'], ['deep-dive', 'Deep Dive']]);
+  const viewKey = 'zd.popup-view';
+  names.forEach((name, id) => {
+    const option = document.createElement('option');
+    option.value = id;
+    option.textContent = name;
+    view.appendChild(option);
+  });
+  /** @param {unknown} value */
+  const applyView = value => {
+    const id = typeof value === 'string' && names.has(value) ? value : 'classic';
+    view.value = id;
+    popup.dataset.zdView = id;
+    reflow();
+  };
+  const refreshView = () => {
+    try { applyView(typeof GM_getValue === 'function' ? GM_getValue(viewKey, 'classic') : 'classic'); }
+    catch { /* Optional storage. */ }
+  };
+  viewLabel.appendChild(view);
+  popup.appendChild(viewLabel);
+  refreshView();
+  view.addEventListener('change', () => {
+    applyView(view.value);
+    try { if (typeof GM_setValue === 'function') GM_setValue(viewKey, view.value); } catch { /* current popup still usable */ }
+  });
+  if (typeof GM_addValueChangeListener === 'function') {
+    try { GM_addValueChangeListener(viewKey, refreshView); } catch { /* optional live synchronization */ }
+  }
 }

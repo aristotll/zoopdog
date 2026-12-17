@@ -203,3 +203,33 @@ html.zd-look-frame[data-app-look]:not([data-app-look="classic"]) body,
   border-radius: 0 !important;
   border-block-end: 1px solid var(--zd-look-edge);
 }
+
+/* View changes only the owned dictionary card, not arbitrary host-page content. */
+:is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="peek"] .zd-definition ~ .zd-definition,
+:is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="peek"] .zd-definition > ul:has(> li:not(.zoopdog-cjk-def)) > li:not(:nth-child(1 of li:not(.zoopdog-cjk-def))),
+:is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="peek"] .zd-definition > ul:not(:has(> li:not(.zoopdog-cjk-def))) > li:not(:first-child),
+:is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="peek"] .zd-definition [data-zd-action] {
+  display: none !important;
+}
+:is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="deep-dive"] .zd-definition ul {
+  margin-block: .4em .6em; padding-inline-start: 1.25em;
+}
+:is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="deep-dive"] .zd-definition li + li {
+  border-block-start: 1px solid var(--zd-look-edge, #9aabb9); padding-block-start: .3em; margin-block-start: .3em;
+}
+#zoopdog-userscript-popup .zd-popup-view-choice, .zd-look-frame #zd-frame-view:not([hidden]) {
+  display: inline-flex; align-items: center; gap: .35em; margin: .3em; font: inherit;
+}
+:is(#zoopdog-userscript-popup .zd-popup-view-choice select, .zd-look-frame #zd-frame-view) {
+  border: 1px solid var(--zd-look-edge, #627d88); border-radius: 4px; padding: .22em .4em;
+  color: var(--zd-look-ink, #163545); background-color: var(--zd-look-panel, #fff);
+}
+
+/* The classic frame measures from a 0px body. The opt-in views need a readable
+   headword column while that first width arrives over the sandbox channel. */
+.zd-look-frame:is([data-zd-view="peek"], [data-zd-view="deep-dive"]) #zoopdog-popup-body {
+  width: fit-content !important;
+  min-width: 200px;
+  max-width: min(420px, calc(100vw - 40px));
+  overflow-wrap: anywhere;
+}

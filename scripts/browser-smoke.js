@@ -19,6 +19,7 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {checkDictionaryMigration, checkDictionaryTabs, checkLocalPopup} = require('./browser-fixtures');
 const {checkWebsiteLooks, checkWebsiteLayouts, checkWebsiteFrameLook, checkUserscriptLook} = require('./browser-look');
+const {checkPageViews, checkFrameView} = require('./browser-views');
 const {loadPlaywright, GM_SHIM} = require('./lib/playwright');
 
 const root = path.resolve(__dirname, '..');
@@ -74,7 +75,7 @@ function renderUserscripts() {
   process.env.ZOOPDOG_LOCAL_SITE_RULES = path.join(root, 'does-not-exist.json');
   const popup = require('./build-popupdict-userscript');
   const nom = require('./build-nom-userscript');
-  const dictionary = {'bạn': [[['bạn'], [['friend', '']]]], 'bè': [[['bè'], [['friends', '']]]]};
+  const dictionary = {'bạn': [[['bạn'], [['friend', ''], ['second synthetic gloss', '']]]], 'bè': [[['bè'], [['friends', '']]]]};
   const popupVariant = popup.VARIANTS.find((variant) => !variant.localMode);
   const localPopupVariant = popup.VARIANTS.find((variant) => variant.localMode);
   const nomVariant = nom.VARIANTS.find((variant) => variant.targetKey === 'nomUserscript');
@@ -164,6 +165,7 @@ async function main() {
       return failures.length ? 1 : 0;
     }
 
+    await checkPageViews({browser, base, check});
     await checkWebsiteLooks({browser, base, check});
     await checkWebsiteLayouts({browser, base, check});
     {
@@ -207,7 +209,10 @@ async function main() {
         return !!frame && frame.getBoundingClientRect().width > 0 && frame.getBoundingClientRect().height > 0;
       }, null, {timeout: 10000}).then(() => true, () => false);
       check('popupdict.html shows the popup frame on hover', shown);
-      if (shown) await checkWebsiteFrameLook({page, check});
+      if (shown) {
+        await checkWebsiteFrameLook({page, check});
+        await checkFrameView({page, check});
+      }
       check('popupdict.html had no page errors', errors.length === 0, errors.join(' | '));
       await context.close();
     }

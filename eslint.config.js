@@ -21,7 +21,7 @@ module.exports = [
   },
   // browser-smoke.js and browser-perf.js pass functions to page.evaluate/waitForFunction that run in the page.
   {
-    files: ['scripts/browser-smoke.js', 'scripts/browser-perf.js', 'scripts/browser-look.js'],
+    files: ['scripts/browser-smoke.js', 'scripts/browser-perf.js', 'scripts/browser-look.js', 'scripts/browser-views.js'],
     languageOptions: {globals: {...globals.node, ...globals.browser}}
   },
   // The standalone browser files are classic <script>s that share one global scope: what one
@@ -43,6 +43,7 @@ module.exports = [
       'mouseInRects', 'generateCandidates', 'getWordAndContext', 'zdMostWords'
     ],
     'js/look-site.js': ['zdLooks'],
+    'js/pronunciation-view.js': ['drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'wordUnitsRegex', 'pageElement', 'pageInput'],
     'js/zd-pron.js': [
       'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'formatHomophonesLike', 'zdBrowserRuntime'
     ],

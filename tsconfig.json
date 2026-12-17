@@ -48,6 +48,8 @@
     "scripts/userscript/popup-look.js",
     "zd-extension/js/zd-looks.js",
     "js/look-site.js",
+    "js/page-view-site.js",
+    "js/pronunciation-view.js",
     // The cjk-ruby fragments share one IIFE; the .d.ts declares the runtime names they read.
     "scripts/userscript/cjk-ruby-runtime.d.ts",
     "scripts/userscript/cjk-ruby-transport.js",

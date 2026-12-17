@@ -9,6 +9,7 @@ html.zd-look-site(lang="en")
     title Zoopdog, a Vietnamese-English popup dictionary
     link(rel='stylesheet', href='css/look-tokens.css')
     link(rel='stylesheet', href='css/look-site.css')
+    link(rel='stylesheet', href='css/page-views.css')
     include meta.pug
 
   body
@@ -22,6 +23,17 @@ html.zd-look-site(lang="en")
       h1.main-header Zoopdog
       p.subtitle tools to help people learn to read Vietnamese
       //- The Chrome Web Store extension is gone (AGENTS.md); the product is the userscripts.
+      section.zd-launchpad(aria-label="Choose a Vietnamese tool")
+        .zd-launchpad-links(role="navigation", aria-label="Tools")
+          a(href="popupdict.html") Look up words
+          a(href="pronunciation.html") Compare pronunciations
+          a(href="homophones.html") Find homophones
+          a(href="pronguide.html") Explore the notation
+        form(action="pronunciation.html", method="get")
+          label
+            | Try Vietnamese text
+            input(name="sample", lang="vi", maxlength="160", value="Xin chào các bạn", required)
+          button(type="submit") See pronunciation
       #get-started
         a.cta-card.primary(href="https://github.com/aristotll/zoopdog/releases/latest/download/zoopdog-popupdict.user.js")
           span.cta-title Install the popup dictionary

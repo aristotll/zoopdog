@@ -35,7 +35,7 @@ async function checkLocalPopup({newPage, hover, check, localPopup, gmShim}) {
         function reply(text, definition) {
           for (const record of globalThis.fixtureLookups.filter(x => x.text === text)) {
             record.options.onload({status: 200, responseText: JSON.stringify({
-              key: 'bạn', wordCount: 1, results: [[['bạn'], [[definition, '']]]]
+              key: 'bạn', wordCount: 1, results: [[['bạn'], [[definition, ''], ['second synthetic gloss', '']]]]
             })});
           }
         }
@@ -60,6 +60,12 @@ async function checkLocalPopup({newPage, hover, check, localPopup, gmShim}) {
           && (await popup.textContent()).includes('current local definition')
           && await popup.locator('.zd-local-actions button').count() > 0);
     }
+    const view = popup.getByRole('combobox', {name: 'View'});
+    await view.selectOption('peek');
+    check('local popup Peek uses the first genuine gloss', !await popup.getByText('second synthetic gloss').isVisible());
+    await view.selectOption('deep-dive');
+    check('local popup Deep Dive restores secondary gloss and local actions',
+      await popup.getByText('second synthetic gloss').isVisible() && await popup.locator('.zd-local-actions button').first().isVisible());
     check('local popup had no page errors', errors.length === 0, errors.join(' | '));
   } finally {
     await context.close();

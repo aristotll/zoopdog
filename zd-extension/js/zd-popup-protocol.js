@@ -56,6 +56,11 @@ function isResult(value) {
     && value.en.every(isDefinition);
 }
 
+/** @param {unknown} value */
+function isPopupView(value) {
+  return value === 'classic' || value === 'peek' || value === 'deep-dive';
+}
+
 /** @param {any} message */
 function validateParentMessage(message) {
   if (!message || message.version !== PROTOCOL_VERSION) return false;
@@ -66,6 +71,9 @@ function validateParentMessage(message) {
     return hasOnlyKeys(message, ['look', 'type', 'version'])
       && typeof message.look === 'string'
       && /^[a-z][a-z0-9-]{0,31}$/u.test(message.look);
+  }
+  if (message.type === 'view') {
+    return hasOnlyKeys(message, ['view', 'type', 'version']) && isPopupView(message.view);
   }
   if (message.type === 'text-size') {
     return hasOnlyKeys(message, ['large', 'type', 'version']) && typeof message.large === 'boolean';
@@ -88,6 +96,10 @@ function isDimension(value) {
 /** @param {any} message */
 function validateFrameMessage(message) {
   if (!message || message.version !== PROTOCOL_VERSION) return false;
+  if (message.type === 'view') {
+    return hasOnlyKeys(message, ['view', 'type', 'version']) && isPopupView(message.view);
+  }
+  if (message.type === 'dismiss') return hasOnlyKeys(message, ['type', 'version']);
   if (message.type === 'toggle-lock' || message.type === 'drag-end') {
     return hasOnlyKeys(message, ['type', 'version']);
   }
@@ -168,6 +180,7 @@ const zdPopupProtocol = {
   PROTOCOL_VERSION,
   bindFramePort,
   clampDimensions,
+  isPopupView,
   validateFrameMessage,
   validateInitEvent,
   validateParentMessage

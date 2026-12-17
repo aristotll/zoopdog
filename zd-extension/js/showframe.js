@@ -43,6 +43,12 @@ class ResultFrame {
     this.getLook = null;
     /** @type {(() => boolean) | null} website text size for this sandboxed iframe */
     this.getLargeType = null;
+    /** @type {(() => string) | null} */
+    this.getView = null;
+    /** @type {((view: string) => void) | null} */
+    this.onView = null;
+    /** @type {(() => void) | null} */
+    this.onDismiss = null;
     /** @type {(() => void) | null} called when the frame asks to toggle the lock (Shift) */
     this.onToggleLock = null;
     /** @type {PinPosition | null} */
@@ -68,6 +74,10 @@ class ResultFrame {
       const message = {type: 'look', version: zdPopupProtocol.PROTOCOL_VERSION, look: this.getLook()};
       if (zdPopupProtocol.validateParentMessage(message)) port.postMessage(message);
     }
+    if (this.getView) {
+      const message = {type: 'view', version: zdPopupProtocol.PROTOCOL_VERSION, view: this.getView()};
+      if (zdPopupProtocol.validateParentMessage(message)) port.postMessage(message);
+    }
     if (this.getLargeType) {
       const message = {type: 'text-size', version: zdPopupProtocol.PROTOCOL_VERSION, large: this.getLargeType()};
       if (zdPopupProtocol.validateParentMessage(message)) port.postMessage(message);
@@ -79,6 +89,10 @@ class ResultFrame {
     if (!zdPopupProtocol.validateFrameMessage(message)) return;
     if (message.type === 'resize') {
       this.resize(message.dimensions);
+    } else if (message.type === 'view') {
+      this.onView?.(message.view);
+    } else if (message.type === 'dismiss') {
+      this.onDismiss?.();
     } else if (message.type === 'toggle-lock' && typeof this.onToggleLock === 'function') {
       this.onToggleLock();
     } else if (message.type === 'drag' && this.locked) {
@@ -135,7 +149,7 @@ class ResultFrame {
     return this.injected;
   }
 
-  /** @param {{type: string, results?: unknown[], dialect?: string, look?: string, large?: boolean}} message a parent message without its version */
+  /** @param {{type: string, results?: unknown[], dialect?: string, look?: string, large?: boolean, view?: string}} message a parent message without its version */
   send(message) {
     const envelope = {...message, version: zdPopupProtocol.PROTOCOL_VERSION};
     if (!zdPopupProtocol.validateParentMessage(envelope)) return Promise.resolve(false);
@@ -205,9 +219,18 @@ class ResultFrame {
     const box = this.container.getBoundingClientRect();
     const overRight = box.right - window.innerWidth;
     const overBottom = box.bottom - window.innerHeight;
-    if (overRight > 0) style.left = `${Math.max(0, box.left - overRight)}px`;
-    if (overBottom > 0 && style.bottom === 'auto') {
-      style.top = `${Math.max(0, (parseFloat(style.top) || 0) - overBottom)}px`;
+    const view = this.getView?.();
+    const navBottom = view === 'peek' || view === 'deep-dive'
+      ? Math.max(0, document.querySelector('body > nav')?.getBoundingClientRect().bottom || 0) : 0;
+    if (navBottom > 0 && box.top < navBottom) {
+      // The site's navigation deliberately layers above the iframe. Keep the View control
+      // reachable when expansion grows a card that originally opened above the target.
+      style.top = `${navBottom}px`;
+      style.bottom = 'auto';
+      style.height = `${Math.min(size.height, Math.max(0, window.innerHeight - navBottom))}px`;
+    } else if (overBottom > 0 && style.bottom === 'auto') {
+      style.top = `${Math.max(navBottom, (parseFloat(style.top) || 0) - overBottom)}px`;
     }
+    if (overRight > 0) style.left = `${Math.max(0, box.left - overRight)}px`;
   }
 }
