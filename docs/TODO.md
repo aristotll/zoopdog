@@ -303,3 +303,9 @@ or change behaviour, so they were not built:
 - `-local` modals: move the Notes row's ✕ and !? into a "…" menu (adds a menu, hides two buttons).
 - `-local` modals: a dimming backdrop and `aria-modal` (the page stays usable behind the modal on purpose).
 - `/homophones.html`: `<mark>` the syllables that differ from the input (new marked-up content).
+
+**Needs owner OK (display styles round, 2026-12-17).** From `docs/2026-12-17-display-styles.md`:
+- A display-style picker offering Classic plus `conversation` (chat thread), `ledger` (ruled sheet), `split`
+  (master-detail) and `deck` (flashcards) across the website, the extension frame and the userscripts: a new
+  control, and zoopdog has none. The four styles exist only as preview stylesheets and contact sheets
+  outside the repository (`/mnt/project-files/visual-review/display-2026-12-17/zoopdog/`).

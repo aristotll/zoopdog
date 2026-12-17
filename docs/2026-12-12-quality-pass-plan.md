@@ -784,3 +784,17 @@ userscript lint names `outerHTML` and `insertAdjacentHTML` as HTML sinks (`27638
 overlay's 9 px floor for Nôm labels (a visual change to both overlay scripts) and building the modals just
 to show the "server down" toast (low value). `make verify`: 748 tests, 745 pass, 0 fail, 3 skipped.
 Metrics unchanged: Z1 15 of 109, Z2 10, Z3 0, Z4 30, Z5 3, Z6 0.
+
+### Display styles round (2026-12-17)
+
+Owner, 2026-12-17: "read the latest codes in the dot and brainstorm and create similar effects: currently
+layouts of pages do not have big changes to the page. can we brainstorm e.g. like chats page , so that we
+can totally different display style? brainstorm for all pages"; the 2026-12-16 rule (layout may change, UI
+elements may not) and light mode only still apply. `docs/2026-12-17-display-styles.md` (`772ec10`):
+17 pages and views surveyed, 52 ideas (2-6 per page), grouped into four cross-page styles. zoopdog has no
+style picker, so none was added: `conversation`, `ledger`, `split` and `deck` were built as preview
+stylesheets outside the repository and rendered at 1280 and 390 px for 11 views each, with contact sheets;
+the checks there (DOM identical to Classic, no visible element lost, no phone overflow, 84 colour pairs,
+CSS lint) pass. Classic arrangement kept for the explored marks, the export panel and the ruby layers.
+The picker is under "Needs owner OK" in `docs/TODO.md`. No code changed in the repository.
+
