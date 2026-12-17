@@ -798,3 +798,20 @@ the checks there (DOM identical to Classic, no visible element lost, no phone ov
 CSS lint) pass. Classic arrangement kept for the explored marks, the export panel and the ruby layers.
 The picker is under "Needs owner OK" in `docs/TODO.md`. No code changed in the repository.
 
+
+### Look picker (2026-12-17)
+
+Owner, 2026-12-17, asked "Should zoopdog get a Look picker so its 4 display styles can be used?":
+"Add a picker". Built after book-translator's Look switch: a registry of five looks (Classic, Conversation,
+Ledger, Split, Deck) in `zd-extension/js/zd-look.js`, one labelled `Look` menu as the last item of the
+navigation bar on every website page (`ebc66ae`), the four display styles from
+`docs/2026-12-17-display-styles.md` ported into `css/look.styl` and `css/look-<id>.styl`, scoped under
+`html[data-zd-display]` so that Classic is unchanged (`7b2ffb8`, `c64e6f4`), and the popup frame on the
+demo page following the page's look through a `look` protocol message (`ff12dfc`). The choice is stored
+in `localStorage` only, falls back to Classic when unknown or when storage is denied, and other tabs follow
+it. The element inventory fixture changed only by the picker (`101fbed`). Tests: `test/look.test.js`
+(registry, storage, picker labelling, early apply, cross-tab, frame) and `test/look-styles.test.js`
+(scoping, token contrast, picker contrast, no hiding or reordering rules, same elements and markup under
+every look). The userscript views keep Classic (no settings surface; follow-up under needs owner OK in
+`docs/TODO.md`). Renders of Classic and the four looks are outside the repository. How it works:
+`docs/look.md`.

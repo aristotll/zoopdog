@@ -27,6 +27,12 @@ frame or in the userscripts; `docs/2026-12-16-ui-styles.md` came to the same res
 the styles are **preview stylesheets outside the repository**, rendered in the review harness. "Add a style
 picker" is listed as needs owner OK (`docs/TODO.md`).
 
+**Update, same day:** asked "Should zoopdog get a Look picker so its 4 display styles can be used?", the
+owner answered "Add a picker". The picker and the website / frame styles are now in the repository
+(`docs/look.md`); the statuses below say which ideas were implemented and in which commit. The userscript
+views (pages 7-17) keep Classic for now: the userscripts have no settings surface and cannot read the
+site's stored choice, so a menu entry is a needs-owner-OK follow-up in `docs/TODO.md`.
+
 ## What the owner's newest code does (read for this round)
 
 zoopdog has no owner commit since 2026-12-14. The "similar effects" are in the owner's other two repositories
@@ -88,7 +94,8 @@ tiles, terminal / log, sticky-note wall, book page spread. What zoopdog's pages 
 ## Brainstorm per page
 
 Each table maps every element of the page into each style. "Value / effort" is for zoopdog's users
-(learners reading Vietnamese) and for building it properly behind a picker. Status: **Built (preview)** =
+(learners reading Vietnamese) and for building it properly behind a picker. Status: **Implemented (sha)** = in
+the repository behind the Look picker, from that commit; **Built (preview)** =
 in the preview stylesheet and rendered, outside the repository; **Proposed** = not built; **Needs owner OK**
 = would add, remove or hide an element.
 
@@ -104,7 +111,7 @@ in the preview stylesheet and rendered, outside the repository; **Proposed** = n
 | footer | unchanged position, restyled | same | shifted right of the rail | card-box edge |
 | Phone (390) | bubbles full width, chips wrap | row header above the cell | rail becomes the top nav, panes stack | cards full width |
 | Value / effort | high / M | high / S | med / M | high / S |
-| Status | Built (preview) | Built (preview) | Built (preview) | Built (preview) |
+| Status | Implemented (7b2ffb8) | Implemented (7b2ffb8) | Implemented (7b2ffb8) | Implemented (7b2ffb8) |
 
 ### 2. `/homophones.html`
 
@@ -117,7 +124,7 @@ in the preview stylesheet and rendered, outside the repository; **Proposed** = n
 | "Show all N" | quick-reply chip | link button in the sheet | pane footer button | card-styled button |
 | Phone (390) | bubbles stack | rows keep numbers | panes stack | one small card per row |
 | Value / effort | med / S | high / S | med / S | high / S |
-| Status | Built (preview) | Built (preview) | Built (preview) | Built (preview) |
+| Status | Implemented (7b2ffb8) | Implemented (7b2ffb8) | Implemented (7b2ffb8) | Implemented (7b2ffb8) |
 
 ### 3. `/pronguide.html` (notation guide)
 
@@ -131,7 +138,7 @@ in the preview stylesheet and rendered, outside the repository; **Proposed** = n
 | `dd` (description) | answer bubble beside it | second column | detail pane beside it | card back (white half, deck edge) |
 | Phone (390) | symbol bubble above its answer | symbol row above description row | stacked | front above back |
 | Value / effort | med / S | high / S | low / S | high / S |
-| Status | Built (preview) | Built (preview) | Built (preview) | Built (preview) |
+| Status | Implemented (7b2ffb8) | Implemented (7b2ffb8) | Implemented (7b2ffb8) | Implemented (7b2ffb8) |
 
 Also considered: **Outline / tree** (sections > labels > symbols with tree rails; med / S; Proposed) and
 **Magazine** (two text columns per section; low / S; Proposed: long symbol rows read badly in columns).
@@ -147,7 +154,7 @@ Also considered: **Outline / tree** (sections > labels > symbols with tree rails
 | two start links | quick replies | two sheet rows: title column, description column | start pane (right) | two cards dealt under a dashed fold |
 | Phone (390) | bubbles stack | title above description | panes stack, logo 120 px | cards stack |
 | Value / effort | med / S | med / S | med / S | high / S |
-| Status | Built (preview) | Built (preview) | Built (preview) | Built (preview) |
+| Status | Implemented (7b2ffb8) | Implemented (7b2ffb8) | Implemented (7b2ffb8) | Implemented (7b2ffb8) |
 
 Also considered: **Magazine** (big headline, taglines as deck and standfirst, start links as two columns;
 med / S; Proposed).
@@ -163,7 +170,7 @@ med / S; Proposed).
 | credit line | right-aligned | left, ruled | under the text | centred |
 | Phone (390) | full-width bubbles | rows stack | panes stack | cards stack |
 | Value / effort | med / S | med / S | high / S | med / S |
-| Status | Built (preview) | Built (preview) | Built (preview) | Built (preview) |
+| Status | Implemented (7b2ffb8) | Implemented (7b2ffb8) | Implemented (7b2ffb8) | Implemented (7b2ffb8) |
 
 ### 6. Extension frame
 
@@ -175,7 +182,7 @@ med / S; Proposed).
 | pin icon | unchanged corner | unchanged corner | unchanged corner | unchanged corner |
 | Phone (390) / narrow frame | stacked | stacked | stacked | stacked |
 | Value / effort | med / S | high / S | low / S | med / S |
-| Status | Built (preview) | Built (preview) | Built (preview) | Built (preview) |
+| Status | Implemented (7b2ffb8, ff12dfc) | Implemented (7b2ffb8, ff12dfc) | Implemented (7b2ffb8, ff12dfc) | Implemented (7b2ffb8, ff12dfc) |
 
 ### 7. Popup dictionary (userscript, `-local` action row)
 
@@ -268,13 +275,14 @@ Timeline (export panel), Parallel / Interlinear (ruby layers), Board (explored m
 Each style is one light token set; the arrangement stylesheets use only these tokens. Semantic colours keep
 their checked classic values (phoneme chip fills, POS badge, diff del / ins, health chips, the toast, the
 dark export panel). Ratios from the generator's check (`contrast.md`): text 4.5:1, UI borders and focus 3:1
-(WCAG 1.4.11); 84 pairs, all pass.
+(WCAG 1.4.11); 84 pairs, all pass. The repository build darkened two control borders so that they also
+reach 3:1 on the inset colour (`test/look-styles.test.js` checks every token pair).
 
 | Style | page / card / inset | text | muted | accent (white on it) | control border | lowest text pair | lowest UI pair |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `conversation` | `#F3F0E9` / `#FFFFFF` / `#E7E1D4` | `#1E1B17` (17.15 on card) | `#595247` | `#1F6468` (6.82) | `#8C8270` | 5.23 accent on inset | 3.33 border on page |
+| `conversation` | `#F3F0E9` / `#FFFFFF` / `#E7E1D4` | `#1E1B17` (17.15 on card) | `#595247` | `#1F6468` (6.82) | `#8C8270` (`#837966` in the repo) | 5.23 accent on inset | 3.33 border on page |
 | `ledger` | `#EEF1EC` / `#FFFFFF` / `#E4EAE3`, zebra `#F6F8F4` | `#18211B` (16.51) | `#4B5850` | `#275C3A` (7.84) | `#7B877F` | 6.11 muted on inset | 3.28 border on page |
-| `split` | `#EDF1F5` / `#FFFFFF` / `#E1E8EF` | `#132030` (16.45) | `#46566A` | `#1C5A8A` (7.29) | `#78889A` | 5.90 accent on inset | 3.20 border on page |
+| `split` | `#EDF1F5` / `#FFFFFF` / `#E1E8EF` | `#132030` (16.45) | `#46566A` | `#1C5A8A` (7.29) | `#78889A` (`#6E7E90` in the repo) | 5.90 accent on inset | 3.20 border on page |
 | `deck` | `#ECE8F2` / `#FFFFFF` / `#F7F4FC`, deck edges `#DDD5EA` `#CFC5E0` (decoration, no text) | `#1F1A2B` (16.92) | `#574F66` | `#533A86` (9.06) | `#857B96` | 6.34 muted on tint | 3.30 border on page |
 
 ## Method, checks and limits
@@ -306,25 +314,26 @@ Everything below is outside the repository, under
 
 ## Status of the ideas
 
-| Page | Ideas | Built (preview) | Proposed | Needs owner OK |
-| --- | --- | --- | --- | --- |
-| 1 `/pronunciation.html` | 4 | 4 | 0 | 0 |
-| 2 `/homophones.html` | 4 | 4 | 0 | 0 |
-| 3 `/pronguide.html` | 6 | 4 | 2 (Outline, Magazine) | 0 |
-| 4 `/index.html` | 5 | 4 | 1 (Magazine) | 0 |
-| 5 `/popupdict.html` | 4 | 4 | 0 | 0 |
-| 6 extension frame | 4 | 4 | 0 | 0 |
-| 7 popup | 5 | 4 | 1 (phone dock) | 0 |
-| 8 + 14 selection bar, review bar | 4 | 4 | 0 | 0 |
-| 9 toast | 3 | 3 (not rendered) | 0 | 0 |
-| 10 + 11 + 12 modals | 4 | 4 | 0 | 0 |
-| 13 explored marks | 2 | 0 | 2 | 0 |
-| 15 export panel | 2 | 0 | 2 | 0 |
-| 16 nom-ruby | 2 | 0 | 2 | 0 |
-| 17 cjk-ruby | 2 | 0 | 2 | 0 |
-| all | 1 (a style picker offering the four styles) | 0 | 0 | 1 |
-| **Total** | **52** | **39** | **12** | **1** |
+| Page | Ideas | Implemented | Built (preview) | Proposed | Needs owner OK |
+| --- | --- | --- | --- | --- | --- |
+| 1 `/pronunciation.html` | 4 | 4 (7b2ffb8) | 0 | 0 | 0 |
+| 2 `/homophones.html` | 4 | 4 (7b2ffb8) | 0 | 0 | 0 |
+| 3 `/pronguide.html` | 6 | 4 (7b2ffb8) | 0 | 2 (Outline, Magazine) | 0 |
+| 4 `/index.html` | 5 | 4 (7b2ffb8) | 0 | 1 (Magazine) | 0 |
+| 5 `/popupdict.html` | 4 | 4 (7b2ffb8) | 0 | 0 | 0 |
+| 6 extension frame | 4 | 4 (7b2ffb8, ff12dfc) | 0 | 0 | 0 |
+| 7 popup | 5 | 0 | 4 | 1 (phone dock) | 0 |
+| 8 + 14 selection bar, review bar | 4 | 0 | 4 | 0 | 0 |
+| 9 toast | 3 | 0 | 3 (not rendered) | 0 | 0 |
+| 10 + 11 + 12 modals | 4 | 0 | 4 | 0 | 0 |
+| 13 explored marks | 2 | 0 | 0 | 2 | 0 |
+| 15 export panel | 2 | 0 | 0 | 2 | 0 |
+| 16 nom-ruby | 2 | 0 | 0 | 2 | 0 |
+| 17 cjk-ruby | 2 | 0 | 0 | 2 | 0 |
+| all | 1 (a style picker offering the four styles) | 1 (ebc66ae; owner: "Add a picker") | 0 | 0 | 0 |
+| **Total** | **52** | **25** | **15** | **12** | **0** |
 
-"Built (preview)" means built and rendered outside the repository; nothing of it is in zoopdog, because
-zoopdog has no picker to put it behind. No idea in this round needed an element added, removed or hidden;
-the only needs-owner-OK item is the picker itself.
+"Implemented" means in zoopdog behind the Look picker (`docs/look.md`). "Built (preview)" means built and
+rendered outside the repository only: those are the userscript views, which keep Classic until the
+follow-up in `docs/TODO.md` (a userscript menu entry) is decided. No idea needed an element added, removed
+or hidden; the picker is the one new control.
