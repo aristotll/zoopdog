@@ -59,6 +59,8 @@ function handleParentMessage(message) {
     lockIcon.style.visibility = 'visible';
   } else if (message.type === 'unlock') {
     lockIcon.style.visibility = 'hidden';
+  } else if (message.type === 'look') {
+    zdLook.apply(document.documentElement, message.look);
   }
 }
 

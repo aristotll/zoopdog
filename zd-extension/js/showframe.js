@@ -39,6 +39,8 @@ class ResultFrame {
     /** @type {MessagePort | null} */
     this.port = null;
     this.dialect = 'hanoi';
+    /** @type {string | null} the look last sent to the frame (docs/look.md) */
+    this.sentLook = null;
     /** @type {(() => void) | null} called when the frame asks to toggle the lock (Shift) */
     this.onToggleLock = null;
     /** @type {PinPosition | null} */
@@ -52,6 +54,7 @@ class ResultFrame {
     const channel = new MessageChannel();
     const port = channel.port1;
     this.port = port;
+    this.sentLook = null; // a new frame document starts in Classic
     port.onmessage = (event) => this.handleFrameMessage(event.data);
     if (port.start) port.start();
     // Called on the frame's load event, so the iframe has its window.
@@ -123,7 +126,7 @@ class ResultFrame {
     return this.injected;
   }
 
-  /** @param {{type: string, results?: unknown[], dialect?: string}} message a parent message without its version */
+  /** @param {{type: string, results?: unknown[], dialect?: string, look?: string}} message a parent message without its version */
   send(message) {
     const envelope = {...message, version: zdPopupProtocol.PROTOCOL_VERSION};
     if (!zdPopupProtocol.validateParentMessage(envelope)) return Promise.resolve(false);
@@ -134,8 +137,18 @@ class ResultFrame {
     });
   }
 
+  // The frame is sandboxed (no storage), so the page tells it its look before a popup is shown,
+  // whenever the look changed since the last one (docs/look.md). Classic sets no attribute.
+  syncLook() {
+    const look = document.documentElement.getAttribute('data-zd-display') || 'classic';
+    if (look === this.sentLook) return Promise.resolve(true);
+    this.sentLook = look;
+    return this.send({type: 'look', look});
+  }
+
   /** @param {unknown[]} results dictionary results (zdPopupProtocol's populate message) */
   populate(results) {
+    this.syncLook();
     return this.send({type: 'populate', results, dialect: this.dialect});
   }
 

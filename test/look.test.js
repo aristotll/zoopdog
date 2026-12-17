@@ -184,9 +184,78 @@ test('a page follows a change made in another same-origin tab, and ignores other
   assert.equal(select.value, 'classic');
 });
 
-test('the choice is never sent anywhere: zd-look.js makes no request and the site scripts never read its key', () => {
+test('the choice is never sent to a server: zd-look.js makes no request; the page scripts never read its key (the popup frame only gets the look id from its page)', () => {
   assert.doesNotMatch(LOOK_SCRIPT, /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|postMessage|document\.cookie/);
   for (const file of ['js/popupdict.js', 'js/zd-pron.js', 'zd-extension/js/showframe.js', 'zd-extension/js/frame.js']) {
     assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), /zoopdogLook/, file);
   }
+});
+
+// -- the popup frame (zd-extension/frame.html): sandboxed, no storage; the page sends its look.
+
+const {PROTOCOL_VERSION, validateParentMessage} = require('../zd-extension/js/zd-popup-protocol.js');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+
+test('popup protocol: a look message is closed and bounded', () => {
+  const look = (value, extra = {}) => validateParentMessage({version: PROTOCOL_VERSION, type: 'look', look: value, ...extra});
+  for (const id of zdLook.LOOKS.map((entry) => entry.id)) assert.equal(look(id), true, id);
+  assert.equal(look('a-future-look'), true, 'the frame, not the protocol, maps an unknown id to Classic');
+  for (const value of ['', 'Ledger', 'ledger ', '<b>', 'x'.repeat(33), 7, null, undefined, ['deck']]) {
+    assert.equal(look(value), false, String(value));
+  }
+  assert.equal(look('deck', {dialect: 'hanoi'}), false);
+  assert.equal(validateParentMessage({version: 99, type: 'look', look: 'deck'}), false);
+});
+
+test('the page tells the frame its look before a popup, only when it changed', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', {runScripts: 'outside-only'});
+  const {window} = dom;
+  window.eval(read('zd-extension/js/zd-popup-protocol.js'));
+  window.eval(read('zd-extension/js/showframe.js') + '\nwindow.ResultFrame = ResultFrame;');
+  const frame = new window.ResultFrame('zd-extension/frame.html', {get() {}, set() {}});
+  const sent = [];
+  frame.injected = Promise.resolve();
+  frame.port = {postMessage: (message) => sent.push(message)};
+  const results = [{key: 'chó', headwords: ['chó'], en: [{def: 'dog', pos: 'noun'}]}];
+  const types = () => sent.map((message) => message.type === 'look' ? `look:${message.look}` : message.type);
+
+  await frame.populate(results);
+  assert.deepEqual(types(), ['look:classic', 'populate'], 'the first popup says Classic');
+  await frame.populate(results);
+  assert.deepEqual(types(), ['look:classic', 'populate', 'populate'], 'unchanged: no look message');
+  window.document.documentElement.setAttribute('data-zd-display', 'split');
+  await frame.populate(results);
+  assert.deepEqual(types().slice(3), ['look:split', 'populate'], 'sent before the popup it styles');
+  window.document.documentElement.removeAttribute('data-zd-display');
+  await frame.populate(results);
+  assert.deepEqual(types().slice(5), ['look:classic', 'populate']);
+  for (const message of sent) assert.equal(validateParentMessage(message), true);
+});
+
+test('the frame applies the look it is sent; an unknown id is Classic; it reads no storage', () => {
+  const html = read('zd-extension/frame.html');
+  assert.match(html, /<html lang="en" data-zd-page="frame">/);
+  assert.match(html, /href="\.\.\/css\/look\.css"/);
+  assert.ok(html.indexOf('js/zd-look.js') < html.indexOf('js/frame.js'), 'zd-look.js loads before frame.js');
+  const dom = new JSDOM(html.replace(/<script\b[^>]*\bsrc=[^>]*><\/script>/g, ''), {runScripts: 'outside-only'});
+  const {window} = dom;
+  Object.defineProperty(window, 'localStorage', {configurable: true, get() { throw new Error('SecurityError: sandboxed'); }});
+  window.Handlebars = require('../zd-extension/js/lib/handlebars.min.js');
+  for (const file of ['zd-extension/js/zd-popup-protocol.js', 'zd-extension/js/zd-look.js', 'zd-extension/js/frame.js']) {
+    window.eval(read(file));
+  }
+  const root = window.document.documentElement;
+  assert.equal(root.hasAttribute('data-zd-display'), false, 'Classic until the page says otherwise');
+  const port = {postMessage() {}, onmessage: null};
+  window.dispatchEvent(new window.MessageEvent('message', {
+    source: window.parent, data: {type: 'zd:init', version: PROTOCOL_VERSION}, ports: [port]}));
+  assert.equal(typeof port.onmessage, 'function', 'the frame took the port');
+  const post = (look) => port.onmessage({data: {type: 'look', look, version: PROTOCOL_VERSION}});
+  post('deck');
+  assert.equal(root.getAttribute('data-zd-display'), 'deck');
+  post('a-future-look');
+  assert.equal(root.hasAttribute('data-zd-display'), false);
+  post('ledger');
+  port.onmessage({data: {type: 'look', look: 'split', version: PROTOCOL_VERSION, extra: 1}});
+  assert.equal(root.getAttribute('data-zd-display'), 'ledger', 'an invalid message changes nothing');
 });

@@ -41,6 +41,8 @@ declare var zdWordSpans: typeof import('./zd-words').zdWordSpans;
 
 // zd-popup-protocol.js, in the popup frame and on the popup dictionary page.
 declare var zdPopupProtocol: typeof import('./zd-popup-protocol');
+// zd-look.js (the frame applies the page's look, docs/look.md)
+declare var zdLook: typeof import('./zd-look');
 // zd-pron-format.js, on the pages that show homophones.
 declare var zdFormatHomophonesLike: typeof import('./zd-pron-format').zdFormatHomophonesLike;
 

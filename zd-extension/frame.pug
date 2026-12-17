@@ -2,7 +2,7 @@
 
 doctype html
 //- The interface is English; Vietnamese text is marked lang="vi" where it appears.
-html(lang="en")
+html(lang="en", data-zd-page="frame")
   head
     meta(http-equiv='content-type', content='text/html;charset=UTF-8')
     meta(charset='utf-8')
@@ -10,6 +10,8 @@ html(lang="en")
     link(rel='stylesheet', type='text/css', href='css/zoopdog.css')
     link(rel='stylesheet', type='text/css', href='css/zoopdog-frame.css')
     link(rel='stylesheet', type='text/css', href='css/zd-pron.css')
+    //- The website's looks (docs/look.md); the page sends its look in a `look` message.
+    link(rel='stylesheet', type='text/css', href='../css/look.css')
 
   body
     #zoopdog-popup-lock-icon 📌
@@ -41,5 +43,6 @@ html(lang="en")
     script(src="js/zd-pron-drawtones.js", defer)
     script(src="js/zd-pron-functions.js", defer)
     script(src="js/zd-popup-protocol.js", defer)
+    script(src="js/zd-look.js", defer)
     script(src="js/zd-frame-senses.js", defer)
     script(src="js/frame.js", defer)

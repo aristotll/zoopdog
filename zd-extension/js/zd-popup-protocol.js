@@ -62,6 +62,12 @@ function validateParentMessage(message) {
   if (message.type === 'lock' || message.type === 'unlock') {
     return hasOnlyKeys(message, ['type', 'version']);
   }
+  // The page's Look (docs/look.md); the frame maps an unknown id to Classic (zdLook.normalize).
+  if (message.type === 'look') {
+    return hasOnlyKeys(message, ['look', 'type', 'version'])
+      && typeof message.look === 'string'
+      && /^[a-z][a-z-]{0,31}$/u.test(message.look);
+  }
   if (message.type !== 'populate'
       || !hasOnlyKeys(message, ['dialect', 'results', 'type', 'version'])
       || !ALLOWED_DIALECTS.includes(message.dialect)
