@@ -49,9 +49,10 @@ function sitePage(page, storage) {
   return Object.assign(ready, {early});
 }
 
-test('the registry: Classic first and default, then the four display styles, ids unique and stable', () => {
+test('the registry: Classic first and default, the four display styles, then the four effects looks; ids unique and stable', () => {
   assert.deepEqual(zdLook.LOOKS.map((look) => [look.id, look.label]), [
-    ['classic', 'Classic'], ['conversation', 'Conversation'], ['ledger', 'Ledger'], ['split', 'Split'], ['deck', 'Deck']]);
+    ['classic', 'Classic'], ['conversation', 'Conversation'], ['ledger', 'Ledger'], ['split', 'Split'], ['deck', 'Deck'],
+    ['glass', 'Glass'], ['paper', 'Paper'], ['lacquer', 'Lacquer'], ['press', 'Press']]);
   assert.equal(zdLook.DEFAULT, 'classic');
   assert.equal(new Set(zdLook.LOOKS.map((look) => look.id)).size, zdLook.LOOKS.length);
   assert.ok(Object.isFrozen(zdLook.LOOKS) && zdLook.LOOKS.every((look) => Object.isFrozen(look)));

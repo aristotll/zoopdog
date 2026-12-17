@@ -1,0 +1,99 @@
+// The lacquer look (css/look.styl, docs/look.md, docs/2026-12-17-visual-effects.md). $site scopes the website
+// pages, $frame the popup frame.
+$site = 'html[data-zd-display="lacquer"][data-zd-site]'
+$frame = 'html[data-zd-display="lacquer"][data-zd-page="frame"]'
+
+// Lacquer: inspired by Vietnamese sơn mài, kept light. The page is ivory with a faint eggshell crackle
+// (an inline SVG noise tile, at most 5 % ink); panes are ivory tablets with a gold inlay (a gold border and
+// an inset hairline); headings are deep lacquer plaques with gold-leaf text; rows are split by gold
+// hairlines. The only motion beyond press depth and the loading shimmer is one gold-leaf sweep along the
+// index title plaque's bottom rule, once on load; all off under reduced motion (css/look.styl). Han-Nôm
+// senses keep their own font stack and size, on an ivory tile with a gold edge.
+$eggshell = unquote('url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27220%27 height=%27220%27%3E%3Cfilter id=%27e%27%3E%3CfeTurbulence type=%27turbulence%27 baseFrequency=%270.035 0.06%27 numOctaves=%273%27 seed=%277%27/%3E%3CfeColorMatrix values=%270 0 0 0 0.3 0 0 0 0 0.18 0 0 0 0 0.05 0 0 0 1.6 -0.9%27/%3E%3C/filter%3E%3Crect width=%27220%27 height=%27220%27 filter=%27url(%23e)%27 opacity=%270.05%27/%3E%3C/svg%3E")')
+// -- website shell
+{$site} { background: $eggshell, var(--bg); color: var(--text); }
+{$site} body { background: transparent; color: var(--text); }
+// The nav is a lacquer band over a gold rule.
+{$site} nav { background: var(--lacquer); border-bottom: 2px solid var(--gold); box-shadow: none; gap: 2px; }
+{$site} nav a { color: var(--on-lacquer); margin: 0; padding: 4px 12px; border-radius: 3px; font-family: $bookserif; font-weight: 700; letter-spacing: 0.02em; }
+{$site} nav a.active, {$site} nav a:active { color: var(--lacquer); background: var(--on-lacquer); }
+{$site} nav .zd-look-picker { margin: 0 0 0 12px; color: var(--on-lacquer); }
+{$site} nav .zd-look-picker select { border-color: var(--on-lacquer); }
+{$site} nav a:focus-visible, {$site} nav select:focus-visible { outline: 2px solid var(--on-lacquer); outline-offset: 2px; }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 1px solid var(--gold); border-bottom: 0; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+{$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+// -- pronunciation / homophones
+{$site} #main { max-width: 880px; }
+// Panes: ivory tablets with a gold inlay.
+{$site} #input-wrapper #input, {$site} #output-row .block.on { background: var(--surface); border: 1px solid var(--gold); box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--line); }
+{$site} #input-wrapper #input { width: 100%; margin: 0; padding: 16px 24px; border-radius: 6px; color: var(--text); font-size: 16pt; }
+{$site} #toggle-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+{$site} #toggle-row .button { margin: 0; padding: 4px 16px; border-radius: 3px; background: var(--surface); color: var(--accent); border: 1px solid var(--control-line); font-family: $bookserif; font-weight: 700; transition: transform 0.1s ease, box-shadow 0.1s ease; }
+{$site} #toggle-row .button.on { background: var(--lacquer); color: var(--on-lacquer); border-color: var(--gold); }
+{$site} #toggle-row .button:active { transform: translateY(1px); box-shadow: inset 0 2px 3px var(--shade); }
+{$site} #output-row { background: transparent; gap: 16px; }
+{$site} #output-row .block.on { margin: 0; border-radius: 6px; }
+// Each dialect's name is a lacquer plaque with gold-leaf letters.
+{$site} #output-row .block h1 { margin: 0; padding: 10px 10px 8px; background: var(--lacquer); color: var(--on-lacquer); font-family: $bookserif; font-size: 22px; letter-spacing: 0.02em; border-radius: 5px 5px 0 0; border-bottom: 2px solid var(--gold); }
+{$site} #output-row .block .pron { margin: 0; padding: 22px 14px 4px; background: transparent; border-radius: 0 0 6px 6px; }
+{$site} #output-row .block .pron > div { margin-bottom: 22px; }
+{$site} #output-row .block .pron p.empty-hint { color: var(--muted); }
+// Homophones: the IPA is a small plaque, the rows ruled in gold.
+{$site} #output-row .block .pron.homophones { padding-top: 12px; }
+{$site} #output-row .block .pron .total { display: block; margin: 0 0 8px; padding: 0; background: none; color: var(--muted); text-align: right; font-size: 12px; }
+{$site} #output-row .block .pron .ipa { margin: 0 0 10px; padding: 10px 14px 6px; border-radius: 4px; background: var(--lacquer); color: var(--on-lacquer); border-bottom: 2px solid var(--gold); }
+{$site} #output-row .block .pron p.homophone { margin: 0; padding: 6px 4px; border-bottom: 1px solid var(--gold-hair); font-size: 13pt; }
+{$site} #output-row .block .pron .warning { border-radius: 4px; max-width: none; text-align: left; }
+{$site} #output-row .block .pron .show-all { margin: 12px 0 16px; border-radius: 3px; border-width: 1px; background: var(--surface); color: var(--accent); border-color: var(--gold); }
+// -- index: a lacquer box; the title is the lid's plaque with one gold-leaf sweep along its rule
+{$site}[data-zd-page="index"] #container { max-width: 620px; height: auto; margin-top: 86px; padding: 26px 30px 30px; background: var(--surface); border: 1px solid var(--gold); border-radius: 8px; box-shadow: inset 0 0 0 5px var(--surface), inset 0 0 0 6px var(--line), 0 12px 30px var(--shade); }
+{$site}[data-zd-page="index"] #container #logo { width: 110px; height: 110px; margin: 0 auto 8px; }
+{$site}[data-zd-page="index"] #container > h1.main-header { display: block; margin: 8px 0; padding: 12px 10px 14px; color: var(--on-lacquer); font-family: $bookserif; font-size: 40px; letter-spacing: 0.03em; border-radius: 5px; background: linear-gradient(90deg, var(--gold) 0, var(--gold) 40%, var(--on-lacquer) 50%, var(--gold) 60%, var(--gold) 100%) 100% 100% / 300% 3px no-repeat, var(--lacquer); animation: zd-fx-leaf 0.6s ease-out 0.2s both; }
+{$site}[data-zd-page="index"] #container > p.subtitle { margin: 4px 0; color: var(--muted); }
+{$site}[data-zd-page="index"] #get-started { gap: 14px; margin: 22px 0 0; }
+{$site}[data-zd-page="index"] #get-started .cta-card { border-radius: 6px; border: 1px solid var(--gold); background: var(--surface); color: var(--text); padding: 14px 16px; transition: transform 0.1s ease; }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { color: var(--accent); font-family: $bookserif; }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: var(--lacquer); color: var(--on-lacquer); border-color: var(--gold); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-title { color: var(--on-lacquer); }
+{$site}[data-zd-page="index"] #get-started .cta-card:active { transform: translateY(1px); }
+// -- popupdict.html demo
+{$site}[data-zd-page="popupdict"] #container { max-width: 760px; }
+{$site} #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) { color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+{$site} #container #dictionary-status:not([data-state]) { background: linear-gradient(100deg, var(--surface) 30%, var(--tint) 50%, var(--surface) 70%) 0 0 / 300% 100%; animation: zd-fx-shimmer 1.4s linear infinite; }
+{$site} #container #dictionary-retry { background: var(--lacquer); color: var(--on-lacquer); border: 1px solid var(--gold); border-radius: 3px; }
+{$site} #container #instructions { width: 100%; margin: 12px 0 0; padding: 10px 92px 10px 18px; color: var(--text); background-color: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--lacquer); border-radius: 4px; background-position: right 12px center; }
+{$site} #container #textfield { margin: 14px 0 0; padding: 18px 26px; color: var(--text); background: var(--surface); border: 1px solid var(--gold); border-radius: 6px; box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px var(--line); }
+{$site} #container #textcredit { color: var(--muted); }
+// -- pronguide: each section is an ivory box under a lacquer plaque, with gold corner brackets
+{$site} #legend { max-width: 900px; }
+{$site} #legend h2 { margin: 30px 5px 0; padding: 10px 12px 8px; text-align: left; background: var(--lacquer); color: var(--on-lacquer); font-family: $bookserif; font-size: 22px; letter-spacing: 0.02em; border: 0; border-bottom: 2px solid var(--gold); border-radius: 5px 5px 0 0; }
+{$site} #legend dl { position: relative; margin: 0 5px; padding: 16px 22px 12px; background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 6px 6px; }
+{$site} #legend dl::before, {$site} #legend dl::after { content: ""; position: absolute; width: 18px; height: 18px; border: 0 solid var(--gold); }
+{$site} #legend dl::before { left: 6px; bottom: 6px; border-left-width: 2px; border-bottom-width: 2px; }
+{$site} #legend dl::after { right: 6px; bottom: 6px; border-right-width: 2px; border-bottom-width: 2px; }
+{$site} #legend dl > p.note { color: var(--muted); }
+{$site} #legend dl > dt { margin-top: 12px; }
+{$site} #legend dl > dd { padding: 4px 0 8px; border-bottom: 1px solid var(--gold-hair); }
+// -- the popup frame: the headword is a lacquer plaque, senses ruled in gold, Han-Nôm on a gold-edged tile
+{$frame} { background: $eggshell, var(--bg); }
+{$frame} body { background: transparent; }
+{$frame} #zoopdog-popup-body h1 { margin: 2px 0 6px; padding: 6px 30px 6px 10px; background: var(--lacquer); color: var(--on-lacquer); font-family: $bookserif; border-radius: 4px; border-bottom: 2px solid var(--gold); }
+{$frame} #zoopdog-popup-body ul li { margin: 0; padding: 4px 0; color: var(--text); border-bottom: 1px solid var(--gold-hair); }
+{$frame} #zoopdog-popup-body ul li.zoopdog-cjk-def { margin: 6px 0 2px; padding: 4px 8px; background: var(--surface); border: 1px solid var(--gold); border-radius: 3px; }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+{$frame} .zd-definition:not(:last-child) ul { border-bottom: 2px solid var(--gold); }
+// -- phones
+@media (max-width: 700px) {
+  {$site} nav { padding: 6px; }
+  {$site} nav a { font-size: 13px; padding: 3px 8px; }
+  {$site} #main { margin-top: 16px; width: auto; margin-left: 10px; margin-right: 10px; }
+  {$site} #input-wrapper #input { padding: 12px 16px; font-size: 14pt; }
+  {$site}[data-zd-page="index"] #container { margin: 16px 8px 0; width: auto; padding: 20px 16px 22px; }
+  {$site}[data-zd-page="index"] #container > h1.main-header { font-size: 32px; }
+  {$site}[data-zd-page="index"] #get-started .cta-card { flex: 1 1 100%; }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site} #container #instructions { padding-right: 64px; }
+  {$site} #container #textfield { padding: 14px 16px; }
+  {$site} #legend dl { padding: 12px 12px 16px; }
+}

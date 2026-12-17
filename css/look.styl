@@ -25,6 +25,29 @@ html[data-zd-display="deck"] {
   --stack1: #DDD5EA; --stack2: #CFC5E0;
 }
 
+html[data-zd-display="glass"] {
+  --bg: #ECEEF6; --surface: #FFFFFF; --surface2: #F1F3FA; --text: #161A2E; --muted: #474D66;
+  --accent: #3A3E9C; --on-accent: #FFFFFF; --tint: #E7E8F8; --line: #CDD2E6; --control-line: #6A708C; --focus: #4B42C9;
+  --aurora1: #C7D6F6; --aurora2: #F2D3E5; --aurora3: #CBEBE3; --aurora4: #F5E4C4;
+  --glass: rgba(255, 255, 255, 0.76); --glass-strong: rgba(255, 255, 255, 0.84); --glow: rgba(75, 66, 201, 0.22); --shade: rgba(40, 46, 90, 0.10);
+}
+html[data-zd-display="paper"] {
+  --bg: #E8E2D6; --surface: #FFFEF9; --surface2: #F7F0E0; --text: #2A2520; --muted: #5B5248;
+  --accent: #2C5A4D; --on-accent: #FFFFFF; --tint: #E4EEE7; --line: #D8CEBC; --control-line: #786D5A; --focus: #2C5A4D;
+  --note1: #FBF1C7; --note2: #E3F0E4; --note3: #F7E1E1; --washi: #EADFC2; --margin: #D98C86; --rule: #C3D5E6;
+  --tape: rgba(206, 186, 140, 0.55); --shadow: rgba(60, 45, 25, 0.16); --shadow2: rgba(60, 45, 25, 0.08);
+}
+html[data-zd-display="lacquer"] {
+  --bg: #F4ECDD; --surface: #FFFBF2; --surface2: #EFE3CC; --text: #231A14; --muted: #5A4A3A;
+  --accent: #8B1D1A; --on-accent: #FFF6E3; --tint: #F7E4D8; --line: #DCC9A8; --control-line: #8A7254; --focus: #8B1D1A;
+  --lacquer: #3B1511; --on-lacquer: #F1D9A0; --gold: #9A7420; --gold-hair: #E2CF9F; --shade: rgba(59, 21, 17, 0.12);
+}
+html[data-zd-display="press"] {
+  --bg: #F6F3EA; --surface: #FFFDF7; --surface2: #EDE8DC; --text: #121212; --muted: #4A4640;
+  --accent: #8C1D16; --on-accent: #FFFFFF; --tint: #F2E8DA; --line: #CFC8BA; --control-line: #7D766A; --focus: #8C1D16;
+  --rule: #1F1C18;
+}
+
 // -- the Look picker in every look: the nav turns light, so the label and its menu take the look's text
 html[data-zd-display][data-zd-site] .zd-look-picker { color: var(--text); }
 html[data-zd-display][data-zd-site] .zd-look-picker select { color: var(--text); background: var(--surface); border-color: var(--control-line); }
@@ -34,3 +57,29 @@ html[data-zd-display][data-zd-site] nav select:focus-visible { outline-color: va
 @import 'look-ledger'
 @import 'look-split'
 @import 'look-deck'
+
+// -- effects looks (docs/2026-12-17-visual-effects.md). Serif faces are local only and chosen for full
+// Vietnamese coverage (Noto Serif on Linux and Android, Palatino Linotype on Windows, Times New Roman on
+// macOS); the phoneme chips keep their own fonts. Textures are inline SVG data URIs, never fetched.
+$bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif
+@import 'look-glass'
+@import 'look-paper'
+@import 'look-lacquer'
+@import 'look-press'
+
+// Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
+vendors = official
+// Shared motion of the effects looks: short, transform / opacity / background-position only, and each
+// ends on the element's normal, fully visible state.
+@keyframes zd-fx-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes zd-fx-rise-small { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes zd-fx-reveal { from { opacity: 0.2; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes zd-fx-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes zd-fx-leaf { from { background-position: 0 100%; } to { background-position: 100% 100%; } }
+// A reader who asked for less motion gets every effects look still: no animation, no transition.
+@media (prefers-reduced-motion: reduce) {
+  html[data-zd-display="glass"] *, html[data-zd-display="glass"] *::before, html[data-zd-display="glass"] *::after,
+  html[data-zd-display="paper"] *, html[data-zd-display="paper"] *::before, html[data-zd-display="paper"] *::after,
+  html[data-zd-display="lacquer"] *, html[data-zd-display="lacquer"] *::before, html[data-zd-display="lacquer"] *::after,
+  html[data-zd-display="press"] *, html[data-zd-display="press"] *::before, html[data-zd-display="press"] *::after { animation: none !important; transition: none !important; }
+}
