@@ -4,6 +4,21 @@
 /** @param {string} id */
 const frameNode = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const popupBody = frameNode('zoopdog-popup-body');
+const viewButton = frameNode('zd-frame-view');
+
+/** @param {string} view */
+function paintFrameView(view) {
+  document.documentElement.dataset.zdView = view;
+  viewButton.hidden = view === 'classic';
+  viewButton.textContent = view === 'peek' ? 'Deep Dive' : 'Peek';
+}
+viewButton.addEventListener('click', () => {
+  const view = document.documentElement.dataset.zdView === 'peek' ? 'deep-dive' : 'peek';
+  paintFrameView(view);
+  postToParent({type: 'view', view});
+  if (popupBody.hasChildNodes()) sendSize(popupBody);
+});
+
 const myTemplate = Handlebars.compile(frameNode('zoopdog-popup-template').innerHTML);
 
 /** @param {object} message a frame message (zdPopupProtocol.validateFrameMessage) */
@@ -20,7 +35,7 @@ function sendSize(ofWhat) {
   postToParent({
     type: 'resize',
     dimensions: {
-      height: ofWhat.scrollHeight,
+      height: ofWhat.scrollHeight + (viewButton.hidden ? 0 : viewButton.offsetHeight),
       width: ofWhat.scrollWidth,
       verticalPadding: parseInt(htmlStyle.marginTop, 10) * 2 || 0,
       horizontalPadding: parseInt(htmlStyle.marginLeft, 10) * 2 || 0
@@ -58,6 +73,12 @@ function handleParentMessage(message) {
   } else if (message.type === 'look') {
     zdLooks.paint(document.documentElement, message.look);
     if (popupBody.hasChildNodes()) sendSize(popupBody);
+  } else if (message.type === 'view') {
+    paintFrameView(message.view);
+    if (popupBody.hasChildNodes()) sendSize(popupBody);
+  } else if (message.type === 'popup-style') {
+    zdLooks.paintPopupStyle(document.documentElement, message.style);
+    if (popupBody.hasChildNodes()) sendSize(popupBody);
   } else if (message.type === 'text-size') {
     zdLooks.paintSize(document.documentElement, message.large);
     if (popupBody.hasChildNodes()) sendSize(popupBody);
@@ -87,7 +108,10 @@ lockIcon.addEventListener('pointerup', (event) => {
 
 const frameBinding = zdPopupProtocol.bindFramePort(window, window.parent, handleParentMessage);
 window.addEventListener('keydown', (event) => {
-  if (event.key === 'Shift' || event.which === 16) {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    postToParent({type: 'dismiss'});
+  } else if (event.key === 'Shift' || event.which === 16) {
     postToParent({type: 'toggle-lock'});
   }
 });

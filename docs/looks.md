@@ -54,3 +54,36 @@ Có thể đặt `ZOOPDOG_LOOK_SCREENSHOTS` trỏ vào thư mục ngoài repo đ
 areas and dictionary cards and makes key controls easier to tap without changing
 the selected Look. The website remembers this size per browser profile; each
 installed popup userscript remembers its own setting in the script manager.
+
+## View: bố cục theo từng công cụ
+
+**View** độc lập với Look và Large Type. Classic là mặc định; mỗi trang nhớ View riêng
+trong cùng trình duyệt. Hai bản userscript nhớ View riêng qua bộ nhớ của trình quản lý
+userscript, không ghi vào trang đang đọc.
+
+- **Home / Launchpad:** bốn lối vào trực tiếp và ô thử phát âm; câu thử được truyền
+  bằng fragment, không gửi tới máy chủ và không giữ trong URL đang mở.
+- **Popup Dictionary / Peek, Deep Dive:** Peek hiện đầu mục và nghĩa đầu tiên có sẵn,
+  cùng phát âm nếu công cụ đang hiển thị phát âm. Deep Dive mở các nghĩa và thao tác
+  hiện có ngay trong thẻ; không tải lại từ. Bản website dùng sandbox như cũ.
+- **Pronunciation / Dialect Compare:** đối chiếu từng đơn vị đầu vào bằng cùng bộ tính
+  phát âm; trên màn hình hẹp chọn một cột mà không tắt phương ngữ. Câu dài có nút
+  hiển thị thêm. Chuyển View không sửa văn bản hoặc tự phát âm thanh.
+- **Homophones / Sound Map, Word List:** Sound Map xem kết quả đã tính theo cụm âm và
+  phương ngữ đang bật; Word List tìm trong mục đã hiện, không thay đổi tổng số kết quả.
+- **Notation / Reference, Explore:** Reference xem toàn bộ; Explore đi theo bốn nhóm
+  ký hiệu và liên kết mốc sẵn có, giữ nguyên ví dụ âm thanh.
+
+`make browser-smoke REQUIRE=1` kiểm tra các View trong Chromium. Đặt
+`ZOOPDOG_VIEW_SCREENSHOTS` để chụp các trang mẫu ở 390 px và 1100 px.
+
+## Popup style: kiểu riêng cho thẻ từ điển
+
+Mục **Popup style** nằm cạnh phần chọn giọng trên trang Popup Dictionary và trong
+thẻ của cả hai userscript. **Standard** giữ thẻ như trước; **Pocket** nén khoảng
+cách, **Flashcard** đặt từ đầu mục ở giữa một khối riêng, **Glossary** trình bày
+nghĩa thành các dòng có số và đường kẻ. Cả bốn giữ nguyên dữ liệu và thao tác.
+
+Popup style độc lập với Look, View (Classic/Peek/Deep Dive) và Large Type.
+Trang demo nhớ lựa chọn theo trình duyệt; mỗi userscript nhớ riêng qua trình quản
+lý script. Không ghi vào bộ nhớ của website đang đọc. Đổi kiểu không tra từ lại.

@@ -296,7 +296,24 @@ function initializePopupDictionary() {
   // The sandbox has an opaque origin and cannot read our storage. Send only the look ID
   // and size flag over the existing bound MessagePort, including when the iframe is first opened.
   window.popup.getLook = () => zdSiteLook.id
+  const styleKey = zdLooks.popupStyleKey
+  const popupStyle = zdLooks.create({
+    read: () => localStorage.getItem(styleKey),
+    write: id => localStorage.setItem(styleKey, id),
+    subscribe: receive => window.addEventListener('storage', event => {
+      if (event.storageArea === localStorage && (event.key === styleKey || event.key === null)) receive(event.newValue)
+    })
+  }, style => {
+    if (window.popup.port) void window.popup.send({type: 'popup-style', style})
+  }, zdLooks.popupStyles)
+  popupStyle.bind(/** @type {HTMLSelectElement} */ (document.getElementById('popup-style-menu')))
+  window.popup.getPopupStyle = () => popupStyle.id
   window.popup.getLargeType = () => zdSiteSize.enabled
+  window.popup.getView = () => document.documentElement.dataset.zdView || 'classic'
+  window.popup.onView = view => document.dispatchEvent(new CustomEvent('zd:popup-view', {detail: view}))
+  document.addEventListener('zd:view-change', () => {
+    if (window.popup.port) void window.popup.send({type: 'view', view: window.popup.getView()})
+  })
   document.addEventListener('zd:text-size-change', () => {
     if (window.popup.port) void window.popup.send({type: 'text-size', large: zdSiteSize.enabled})
   })
@@ -329,6 +346,17 @@ function initializePopupDictionary() {
     oldOrigin = null
   }
 
+  const dismissPopup = () => {
+    if (self.popup.container.style.visibility !== 'visible') return
+    const returnFocus = document.activeElement === self.popup.container
+    if (self.popup.locked) toggleLock()
+    invalidateLookup()
+    self.highlighter.off()
+    self.popup.hide()
+    if (returnFocus) document.querySelector('.zd-view-choice select')?.focus({preventScroll: true})
+  }
+  self.popup.onDismiss = dismissPopup
+
   window.addEventListener('resize', function(e){
     invalidateLookup()
     self.highlighter.off()
@@ -343,13 +371,15 @@ function initializePopupDictionary() {
   })
 
   textField.addEventListener('mouseout', function(e){
+    if (e.relatedTarget === self.popup.container || (e.relatedTarget instanceof Node && textField.contains(e.relatedTarget))) return
     invalidateLookup()
     self.highlighter.off()
     self.popup.hide()
   })
 
   window.addEventListener('keydown', e => {
-    if (e.key === 'Shift' || e.which === 16) toggleLock()
+    if (e.key === 'Escape') dismissPopup()
+    else if (e.key === 'Shift' || e.which === 16) toggleLock()
   })
 
   // Touch and pen have no hover.

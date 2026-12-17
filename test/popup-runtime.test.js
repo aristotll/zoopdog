@@ -1782,6 +1782,14 @@ test('the popup frame renders a populate message, ignores a rejected one, and to
   assert.equal(pronunciation(), hanoi);
   assert.equal(window.drawn, 2);
 
+  // Change the card only over the bound port, without rendering or looking up the word again.
+  port.onmessage({data: {type: 'popup-style', style: 'flashcard', version: PROTOCOL_VERSION}});
+  assert.equal(window.document.documentElement.dataset.zdPopupStyle, 'flashcard');
+  assert.equal(window.drawn, 2);
+  assert.equal(sent.at(-1).type, 'resize');
+  port.onmessage({data: {type: 'popup-style', style: 'pocket', html: '<b>injected</b>', version: PROTOCOL_VERSION}});
+  assert.equal(window.document.documentElement.dataset.zdPopupStyle, 'flashcard');
+
   const lockIcon = window.document.getElementById('zoopdog-popup-lock-icon');
   port.onmessage({data: {type: 'lock', version: PROTOCOL_VERSION}});
   assert.equal(lockIcon.style.visibility, 'visible');
@@ -1799,7 +1807,9 @@ async function startWebsiteDemo(options = {}) {
   const listeners = {};
   const on = (owner) => (type, fn) => { (listeners[owner + ':' + type] || (listeners[owner + ':' + type] = [])).push(fn); };
   const element = (owner) => ({style: {}, dataset: {}, hidden: false, disabled: false, value: 'hanoi', addEventListener: on(owner)});
+  const styleMenu = {...element('style'), ownerDocument: {createElement: () => ({})}, replaceChildren() {}};
   const elements = {textfield: element('field'), 'dictionary-status': element('status'),
+    'popup-style-menu': styleMenu,
     'dictionary-retry': element('retry'), 'dialect-menu': element('menu'),
     'loading-message': element('loading'), instructions: element('instructions')};
   const textNode = {nodeType: 3};
@@ -1836,6 +1846,7 @@ async function startWebsiteDemo(options = {}) {
   context.window = context;
   context.window.addEventListener = on('window');
   if (options.requestAnimationFrame) context.window.requestAnimationFrame = options.requestAnimationFrame;
+  vm.runInContext(fs.readFileSync(path.join(repoRoot, 'zd-extension/js/zd-looks.js'), 'utf8'), context);
   vm.runInContext(source, context);
   await new Promise((resolve) => setImmediate(resolve));
   return {listeners, queries, shown, elements, highlighted, hidden};
@@ -1899,4 +1910,18 @@ test('website demo: the same word in another node is looked up and repeated move
   const hides = demo.hidden.length;
   move(2); await settle();
   assert.equal(demo.hidden.length, hides, 'a repeated move must not hide the visible result');
+});
+
+test('popup view messages only accept the three known views and a bare dismiss acknowledgement', () => {
+  for (const view of ['classic', 'peek', 'deep-dive']) {
+    const message = {type: 'view', view, version: PROTOCOL_VERSION};
+    assert.equal(validateParentMessage(message), true);
+    assert.equal(validateFrameMessage(message), true);
+    assert.equal(validateFrameMessage({...message, extra: 'unexpected'}), false);
+    assert.equal(validateParentMessage({...message, version: 0}), false);
+  }
+  assert.equal(validateParentMessage({type: 'view', view: 'unregistered', version: PROTOCOL_VERSION}), false);
+  assert.equal(validateFrameMessage({type: 'dismiss', version: PROTOCOL_VERSION}), true);
+  assert.equal(validateFrameMessage({type: 'dismiss', move: true, version: PROTOCOL_VERSION}), false);
+  assert.equal(validateParentMessage({type: 'dismiss', version: PROTOCOL_VERSION}), false);
 });

@@ -191,6 +191,21 @@ __ZOOPDOG_RUNTIME_SOURCES__
       var result = new ResultPopup();
       highlighter = canvas;
       popup = result;
+      /** @type {HTMLElement | null} */
+      var previousFocus = null;
+      result.container.addEventListener('focusin', function(event) {
+        if (event.relatedTarget instanceof HTMLElement && !result.container.contains(event.relatedTarget)) {
+          previousFocus = event.relatedTarget;
+        }
+      });
+      result.container.addEventListener('keydown', function(event) {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (result.locked) zooPinPopup();
+        clearActiveResult();
+        if (previousFocus?.isConnected) previousFocus.focus({preventScroll: true});
+      });
       result.body.addEventListener('click', function(event) {
         var button = event.target && event.target.closest ? event.target.closest('[data-zd-action]') : null;
         if (!button) return;

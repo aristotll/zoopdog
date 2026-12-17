@@ -281,6 +281,25 @@ async function checkWebsiteFrameLook({page, check}) {
     && await html.getAttribute('data-app-look') === 'reading-room');
   await size.click();
   if (innerFrame) await innerFrame.waitForFunction(() => !document.documentElement.hasAttribute('data-large-type'));
+  const style = page.getByRole('combobox', {name: 'Popup style'});
+  const heading = frame.locator('.zd-definition h1').first();
+  const title = await heading.textContent();
+  for (const [id, selector, property, expected] of [
+    ['pocket', '.zd-definition', 'borderInlineStartWidth', '3px'],
+    ['flashcard', '.zd-definition h1', 'textAlign', 'center'],
+    ['glossary', '.zd-definition ul', 'listStyleType', 'decimal']
+  ]) {
+    await style.selectOption(id);
+    if (innerFrame) await innerFrame.waitForFunction(value => document.documentElement.dataset.zdPopupStyle === value, id);
+    check(`sandboxed card applies ${id} without changing its palette or entry`, !!innerFrame
+      && await heading.textContent() === title
+      && await html.getAttribute('data-app-look') === 'reading-room'
+      && await frame.locator(selector).first().evaluate((el, key) => getComputedStyle(el)[key], property) === expected);
+  }
+  check('website saves popup style without changing the page Look',
+    await page.evaluate(() => localStorage.getItem('zd.popup-style')) === 'glossary'
+    && await html.getAttribute('data-app-look') === 'reading-room');
+  await style.selectOption('standard');
   check('sandboxed website popup inherits and updates the look without un-sandboxing',
     initial === 'reading-room' && !!innerFrame
     && await page.locator('#zoopdog-popup').getAttribute('sandbox') === 'allow-scripts'
@@ -309,6 +328,36 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
   const menu = popup.getByRole('combobox', {name: 'Look'});
   const fallback = await menu.inputValue() === 'classic';
   const hostBefore = await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
+  const view = popup.getByRole('combobox', {name: 'View', exact: true});
+  await view.selectOption('peek');
+  check('public popup Peek preserves first gloss and does not restyle the host',
+    await popup.getByText('friend', {exact: true}).isVisible()
+      && !await popup.getByText('second synthetic gloss').isVisible()
+      && await page.locator('html').getAttribute('data-zd-view') === null);
+  await view.selectOption('deep-dive');
+  check('public popup Deep Dive shows additional real glosses', await popup.getByText('second synthetic gloss').isVisible());
+  const style = popup.getByRole('combobox', {name: 'Popup style'});
+  const heading = popup.locator('.zd-definition h1').first();
+  const title = await heading.textContent();
+  for (const [id, selector, property, expected] of [
+    ['pocket', '.zd-definition', 'borderInlineStartWidth', '3px'],
+    ['flashcard', '.zd-definition h1', 'textAlign', 'center'],
+    ['glossary', '.zd-definition ul', 'listStyleType', 'decimal']
+  ]) {
+    await style.selectOption(id);
+    check(`userscript popup applies ${id} without changing its View or entry`,
+      await popup.getAttribute('data-zd-popup-style') === id
+      && await popup.getAttribute('data-zd-view') === 'deep-dive'
+      && await heading.textContent() === title
+      && await popup.locator(selector).first().evaluate((el, key) => getComputedStyle(el)[key], property) === expected
+      && await page.locator('html').getAttribute('data-zd-popup-style') === null);
+    const evidence = process.env.ZOOPDOG_LOOK_SCREENSHOTS;
+    if (evidence) await popup.screenshot({path: path.join(evidence, `userscript-style-${id}.png`)});
+  }
+  check('userscript writes popup style to the manager only',
+    await page.evaluate(() => sessionStorage.getItem('gm:zd.popup-style') === 'glossary'
+      && localStorage.getItem('zd.popup-style') === null));
+  await view.selectOption('classic');
   await menu.selectOption('reading-room');
   check('userscript changes only its popup and not the host document', fallback
     && await popup.evaluate((el, color) => getComputedStyle(el).backgroundColor === color, card)
@@ -340,6 +389,7 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
     && await page.evaluate(() => sessionStorage.getItem('gm:app.text-size') === 'large'
       && localStorage.getItem('app.text-size') === null));
   await load();
+  check('userscript restores its independent popup style after navigation', await style.inputValue() === 'glossary');
   check('userscript restores Large Type and its Look from manager storage on navigation',
     await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'ledger');
   await size.press('Space');

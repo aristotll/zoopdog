@@ -9,6 +9,7 @@ html.zd-look-site(lang="en", data-zd-page="popupdict", data-zd-site)
     link(rel='stylesheet', type='text/css', href='css/pace.css')
     link(rel='stylesheet', href='css/look-tokens.css')
     link(rel='stylesheet', href='css/look-site.css')
+    link(rel='stylesheet', href='css/page-views.css')
     include meta.pug
     //- Not deferred: puts the saved look (docs/look.md) on <html> before the first paint.
     script(src='zd-extension/js/lib/dexie.min.js', defer)
@@ -37,6 +38,10 @@ html.zd-look-site(lang="en", data-zd-page="popupdict", data-zd-site)
           | Use the 
           span.key Shift
           | &nbsp;key once to pin the card for scrolling; the 📌 icon means it is pinned. Press Shift again to unpin and close it.
+        div.zd-demo-popup-style
+          label(for="popup-style-menu") Popup style
+          select#popup-style-menu
+            option(value="standard") Standard
         div
           label(for="dialect-menu") Show pronunciation in which dialect?
           select#dialect-menu(lang="vi")
