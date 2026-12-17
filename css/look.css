@@ -2003,6 +2003,7 @@ html[data-zd-display="glass"][data-zd-site] nav .zd-look-picker select {
 }
 html[data-zd-display="glass"][data-zd-site] #main {
   max-width: 900px;
+  margin-top: 66px;
 }
 html[data-zd-display="glass"][data-zd-site] #input-wrapper #input,
 html[data-zd-display="glass"][data-zd-site] #output-row .block.on {
@@ -2425,6 +2426,7 @@ html[data-zd-display="paper"][data-zd-site] nav .zd-look-picker {
 }
 html[data-zd-display="paper"][data-zd-site] #main {
   max-width: 880px;
+  margin-top: 66px;
 }
 html[data-zd-display="paper"][data-zd-site] #input-wrapper #input {
   width: 100%;
@@ -2897,6 +2899,7 @@ html[data-zd-display="lacquer"][data-zd-site] :focus-visible {
 }
 html[data-zd-display="lacquer"][data-zd-site] #main {
   max-width: 880px;
+  margin-top: 66px;
 }
 html[data-zd-display="lacquer"][data-zd-site] #input-wrapper #input,
 html[data-zd-display="lacquer"][data-zd-site] #output-row .block.on {
@@ -3304,6 +3307,7 @@ html[data-zd-display="press"][data-zd-site] :focus-visible {
 }
 html[data-zd-display="press"][data-zd-site] #main {
   max-width: 980px;
+  margin-top: 66px;
 }
 html[data-zd-display="press"][data-zd-site] #input-wrapper #input {
   width: 100%;

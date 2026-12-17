@@ -815,3 +815,25 @@ it. The element inventory fixture changed only by the picker (`101fbed`). Tests:
 every look). The userscript views keep Classic (no settings surface; follow-up under needs owner OK in
 `docs/TODO.md`). Renders of Classic and the four looks are outside the repository. How it works:
 `docs/look.md`.
+
+### Visual effects round (2026-12-17, evening)
+
+Owner, 2026-12-17: "pull 3 repos and brainstorm add more styles for all pages. not limited to current
+patterns. we can add more innovations for visual affects." Same rules as before (same elements, light
+only, userscript views keep Classic). `docs/2026-12-17-visual-effects.md` (`3863324`): 43 ideas over the
+six website pages and the popup frame (materials, textures, typography, motion), each with readability
+and cost notes. Built as four more options in the Look picker (`4d60987`, fixes from the renders
+`c653d76`): **Glass** (aurora mesh, frosted nav and panes with a solid fallback, foil edge, focus glow),
+**Paper** (grained desk, taped sheets, notebook-ruled input, sticky-note homophones, tilted start links),
+**Lacquer** (sơn mài-inspired ivory, lacquer plaques with gold-leaf text, gold inlay, one gold-leaf sweep)
+and **Press** (newsprint masthead, double rules, column rules, a drop cap). CSS only; motion is short,
+never on the re-rendering results, and off under `prefers-reduced-motion`. New tests in
+`test/look-styles.test.js`: glass tints composited over every aurora stop (and the nav over black),
+texture ink and the darkened page, `backdrop-filter` only behind `@supports` with a solid fallback and on
+at most five surfaces per page, keyframes ending visible, durations, reduced motion covering every
+animated look, no `url()` to the network, no rotate or scale on anything that holds a tone canvas; the
+existing checks (same elements and markup as Classic, no hiding or reordering, picker contrast) cover the
+four new looks. Renders and contact sheets are outside the repository
+(`/mnt/project-files/visual-review/effects-2026-12-17/zoopdog/`). Needs owner OK: effects for the
+userscript views, a motion switch, a View Transition on look change (`docs/TODO.md`). `docs/look.md`
+describes the nine looks.

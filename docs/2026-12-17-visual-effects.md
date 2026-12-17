@@ -56,32 +56,32 @@ Value / effort: H, M, L. Status: **Implemented (sha)**, **Proposed** (not built)
 
 | # | Effect | How it maps onto existing elements | Readability / perf | Value / effort | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1a | Frosted glass over an aurora mesh | page background = four radial gradients from tokens; the textarea and each dialect block become glass panes (`backdrop-filter: blur(14px) saturate(1.3)`, 76 % white tint, solid fallback without support); the nav is a glass bar | text on >= 76 % white: checked against every aurora stop; 4 blurred surfaces + nav | H / M | Implemented (Glass) |
-| 1b | Notebook page | the textarea is a ruled notebook page: lines from a `repeating-linear-gradient` locked to the text's line height, a red margin rule, `background-attachment: local` so the lines scroll with the text | lines are 1 px at 35 % strength under the text baseline, never through glyphs | H / S | Implemented (Paper) |
-| 1c | Layered paper with tape | each dialect block is a sheet of paper with a two-layer soft shadow and a strip of translucent washi tape (`::before`) over its heading | no rotation (tone canvases); one shadow per block | M / S | Implemented (Paper) |
-| 1d | Lacquer panels | dialect headings become deep lacquer plaques with gold-leaf text and a gold hairline; blocks sit on an ivory eggshell ground with a faint crackle texture | gold on lacquer 8.9:1; texture <= 5 % | M / S | Implemented (Lacquer) |
-| 1e | Newspaper columns | the three dialects are columns of a front page, separated by column rules; headings are small-caps kickers over a heavy rule; the input is the lead paragraph in a serif | serif only for English UI text and the input, never on chips | M / S | Implemented (Press) |
-| 1f | Press depth | dialect switches sink 1 px with an inner shadow when pressed (`:active`), glow when focused | transition 120 ms, off under reduced motion | M / S | Implemented (all four) |
+| 1a | Frosted glass over an aurora mesh | page background = four radial gradients from tokens; the textarea and each dialect block become glass panes (`backdrop-filter: blur(14px) saturate(1.3)`, 76 % white tint, solid fallback without support); the nav is a glass bar | text on >= 76 % white: checked against every aurora stop; 4 blurred surfaces + nav | H / M | Implemented (`4d60987`, Glass) |
+| 1b | Notebook page | the textarea is a ruled notebook page: lines from a `repeating-linear-gradient` locked to the text's line height, a red margin rule, `background-attachment: local` so the lines scroll with the text | lines are 1 px at 35 % strength under the text baseline, never through glyphs | H / S | Implemented (`4d60987`, Paper) |
+| 1c | Layered paper with tape | each dialect block is a sheet of paper with a two-layer soft shadow and a strip of translucent washi tape (`::before`) over its heading | no rotation (tone canvases); one shadow per block | M / S | Implemented (`4d60987`, Paper) |
+| 1d | Lacquer panels | dialect headings become deep lacquer plaques with gold-leaf text and a gold hairline; blocks sit on an ivory eggshell ground with a faint crackle texture | gold on lacquer 8.9:1; texture <= 5 % | M / S | Implemented (`4d60987`, Lacquer) |
+| 1e | Newspaper columns | the three dialects are columns of a front page, separated by column rules; headings are small-caps kickers over a heavy rule; the input is the lead paragraph in a serif | serif only for English UI text and the input, never on chips | M / S | Implemented (`4d60987`, Press) |
+| 1f | Press depth | dialect switches sink 1 px with an inner shadow when pressed (`:active`), glow when focused | transition 120 ms, off under reduced motion | M / S | Implemented (`4d60987`, all four) |
 | 1g | Kinetic heading: the dialect names sweep in when a dialect is switched on | `.block.on h1` animation | replays when JS re-adds `.on`; JS already fades the block, so the two would fight | L / S | Proposed (not built: conflicts with growIn) |
 
 ### 2. `/homophones.html`
 
 | # | Effect | How it maps | Readability / perf | Value / effort | Status |
 | --- | --- | --- | --- | --- | --- |
-| 2a | Glass tiles | blocks are glass panes; the IPA line is a stronger glass chip; homophone rows are plain (no blur on rows) | rows on the block's tint | H / S | Implemented (Glass) |
-| 2b | Sticky-note wall | homophones become small flat notes in washi colours (flat fill + darker bottom edge, no shadow per note) | text on note tint >= 4.5:1; up to 20 notes, no per-item shadow | M / S | Implemented (Paper) |
-| 2c | Classified ads | in Press, each dialect is a column of classifieds: a hairline under every homophone, the count as a dateline, the IPA as a boxed headline | no columns inside the 1/3-wide blocks (too narrow at 1280) | M / S | Implemented (Press) |
-| 2d | Gold-leaf rules | in Lacquer, homophone rows are separated by gold hairlines; the IPA is a lacquer plaque | — | M / S | Implemented (Lacquer) |
+| 2a | Glass tiles | blocks are glass panes; the IPA line is a stronger glass chip; homophone rows are plain (no blur on rows) | rows on the block's tint | H / S | Implemented (`4d60987`, Glass) |
+| 2b | Sticky-note wall | homophones become small flat notes in washi colours (flat fill + darker bottom edge, no shadow per note) | text on note tint >= 4.5:1; up to 20 notes, no per-item shadow | M / S | Implemented (`4d60987`, Paper) |
+| 2c | Classified ads | in Press, each dialect is a column of classifieds: a hairline under every homophone, the count as a dateline, the IPA as a boxed headline | no columns inside the 1/3-wide blocks (too narrow at 1280) | M / S | Implemented (`4d60987`, Press) |
+| 2d | Gold-leaf rules | in Lacquer, homophone rows are separated by gold hairlines; the IPA is a lacquer plaque | — | M / S | Implemented (`4d60987`, Lacquer) |
 | 2e | Shimmer while computing | a progress shimmer while homophones compute | no such loading state exists (computation is synchronous); it would need a new state | L / M | Proposed (no state to hook) |
 
 ### 3. `/pronguide.html` (notation guide)
 
 | # | Effect | How it maps | Readability / perf | Value / effort | Status |
 | --- | --- | --- | --- | --- | --- |
-| 3a | Scroll-driven reveal | each `dt` / `dd` rises 12 px and fades in as it enters the viewport (`animation-timeline: view()`, range entry 0-60 %) inside `@supports`; still elsewhere | translate + opacity only; fully visible once entered; off under reduced motion | H / S | Implemented (Glass, Paper) |
-| 3b | Editorial: drop cap and rules | each section note gets a three-line drop cap (`::first-letter`), section headings are newspaper heads between a thick and a thin rule, `dt` symbols sit in a narrow margin column | the drop cap is the note's own letter, not new text | H / S | Implemented (Press) |
-| 3c | Index cards with tape | each `dt`+`dd` pair reads as an index card (paper, one shadow on the `dl`), the section heading is a washi-tape label | — | M / S | Implemented (Paper) |
-| 3d | Lacquer box | sections are ivory boxes with a lacquer heading plaque and gold corner brackets (two `::before`/`::after` borders) | decoration only | M / S | Implemented (Lacquer) |
+| 3a | Scroll-driven reveal | each `dt` / `dd` rises 12 px and fades in as it enters the viewport (`animation-timeline: view()`, range entry 0-60 %) inside `@supports`; still elsewhere | translate + opacity only; fully visible once entered; off under reduced motion | H / S | Implemented (`4d60987`, Glass, Paper) |
+| 3b | Editorial: drop cap and rules | each section note opens with a raised initial (`::first-letter`), dropped three lines with `initial-letter` where the browser has it (no float, `c653d76`), section headings are newspaper heads between a thick and a thin rule, `dt` symbols sit in a narrow margin column | the drop cap is the note's own letter, not new text | H / S | Implemented (`4d60987`, Press) |
+| 3c | Index cards with tape | each `dt`+`dd` pair reads as an index card (paper, one shadow on the `dl`), the section heading is a washi-tape label | — | M / S | Implemented (`4d60987`, Paper) |
+| 3d | Lacquer box | sections are ivory boxes with a lacquer heading plaque and gold corner brackets (two `::before`/`::after` borders) | decoration only | M / S | Implemented (`4d60987`, Lacquer) |
 | 3e | Calligraphic headings | section headings in a brush-style face | needs a web font (network) or a local brush font most machines lack | L / M | Proposed (no local font) |
 | 3f | Isometric symbol keys | phoneme chips as 3D keycaps | changes the chips' semantic look (owner's guide colours) | L / M | Proposed (semantic chips keep Classic) |
 
@@ -89,30 +89,30 @@ Value / effort: H, M, L. Status: **Implemented (sha)**, **Proposed** (not built)
 
 | # | Effect | How it maps | Readability / perf | Value / effort | Status |
 | --- | --- | --- | --- | --- | --- |
-| 4a | Aurora hero + glass bento | the container is a glass panel on the aurora; the two start links are bento tiles (primary larger and tinted); entrance stagger (title, taglines, tiles, 60 ms apart) | static page: the stagger plays once | H / S | Implemented (Glass) |
-| 4b | Front page masthead | the title is a masthead between double rules, the Vietnamese tagline a dateline, the English tagline a standfirst with a drop cap, the two links two article teasers split by a column rule | — | H / S | Implemented (Press) |
-| 4c | Scrapbook | the container is a sheet of paper with tape; the two start links are polaroid-style cards, each tilted 1° (no words with canvases on this page) | tilt <= 1.2°: text stays crisp | M / S | Implemented (Paper) |
-| 4d | Lacquer box lid | the container is a lacquer box: ivory panel, lacquer title plaque, gold inlay border, gold-leaf sweep across the title rule once on load | sweep 0.6 s, once; off under reduced motion | M / S | Implemented (Lacquer) |
-| 4e | Holographic primary link | an iridescent foil edge on the primary link | conic gradient border, decoration only | L / S | Implemented (Glass: foil edge) |
+| 4a | Aurora hero + glass bento | the container is a glass panel on the aurora; the two start links are bento tiles (primary larger and tinted); entrance stagger (title, taglines, tiles, 60 ms apart) | static page: the stagger plays once | H / S | Implemented (`4d60987`, Glass) |
+| 4b | Front page masthead | the title is a masthead between double rules, the Vietnamese tagline a dateline, the English tagline an italic standfirst (a drop cap on a one-line standfirst looked wrong in the renders, `c653d76`), the two links two article teasers split by a column rule | — | H / S | Implemented (`4d60987`, Press) |
+| 4c | Scrapbook | the container is a sheet of paper with tape; the two start links are polaroid-style cards, each tilted 1° (no words with canvases on this page) | tilt <= 1.2°: text stays crisp | M / S | Implemented (`4d60987`, Paper) |
+| 4d | Lacquer box lid | the container is a lacquer box: ivory panel, lacquer title plaque, gold inlay border, gold-leaf sweep across the title rule once on load | sweep 0.6 s, once; off under reduced motion | M / S | Implemented (`4d60987`, Lacquer) |
+| 4e | Holographic primary link | an iridescent foil edge on the primary link | conic gradient border, decoration only | M / S | Implemented (`4d60987`, Glass: foil edge) |
 
 ### 5. `/popupdict.html` demo
 
 | # | Effect | How it maps | Readability / perf | Value / effort | Status |
 | --- | --- | --- | --- | --- | --- |
-| 5a | Loading shimmer | the status line while the dictionary is checked (no `data-state` yet) gets a light sweep; ready, stale and unavailable keep their semantic colours | sweep is a background-position animation on one pill; off under reduced motion | H / S | Implemented (all four) |
-| 5b | Reading surfaces | the sample text is the material's best reading surface: glass pane / notebook paper / lacquered ivory tablet / newsprint column (narrower measure, serif) | the highlighter reads ranges, not styles; no `::first-letter` on the contentEditable text | H / S | Implemented (all four) |
-| 5c | Instructions as a note pinned to the page | Paper: the how-to lines are a sticky note with tape | — | M / S | Implemented (Paper) |
+| 5a | Loading shimmer | the status line while the dictionary is checked (no `data-state` yet) gets a light sweep; ready, stale and unavailable keep their semantic colours | sweep is a background-position animation on one pill; off under reduced motion | H / S | Implemented (`4d60987`, all four) |
+| 5b | Reading surfaces | the sample text is the material's best reading surface: glass pane / notebook paper / lacquered ivory tablet / newsprint column (narrower measure, serif) | the highlighter reads ranges, not styles; no `::first-letter` on the contentEditable text | H / S | Implemented (`4d60987`, all four) |
+| 5c | Instructions as a note pinned to the page | Paper: the how-to lines are a sticky note with tape | — | M / S | Implemented (`4d60987`, Paper) |
 | 5d | Drop cap on the sample text | `::first-letter` on `#textfield` | could disturb caret and hit-testing in the contentEditable text the popup reads | L / S | Proposed (risk to the popup) |
 
 ### 6. Popup frame
 
 | # | Effect | How it maps | Readability / perf | Value / effort | Status |
 | --- | --- | --- | --- | --- | --- |
-| 6a | Senses stagger in | each sense rises 4 px and fades in, 30 ms apart (the first eight), once per popup | the frame re-renders per lookup, which is exactly when it should play; translate only, no chips moved | H / S | Implemented (Glass, Paper) |
-| 6b | Glass card | the frame body is a glass card on a pale aurora (the frame has its own page, so the aurora is its own background) | blur on one surface | M / S | Implemented (Glass) |
-| 6c | Paper slip / index card | the entry is an index card with a red top rule and blue ruled lines under the senses | lines between senses only | M / S | Implemented (Paper) |
-| 6d | Lacquer plaque headword | the headword is a lacquer plaque; Han-Nôm senses sit on a gold-edged ivory tile in a serif CJK stack | CJK size unchanged | M / S | Implemented (Lacquer) |
-| 6e | Dictionary entry in newsprint | headword in bold serif, POS in small caps, senses as a run-in paragraph separated by bullets | run-in would change list semantics visually but keep DOM; kept as rows for scanning | M / S | Implemented (Press, as rows with hairlines) |
+| 6a | Senses stagger in | each sense rises 4 px and fades in, 30 ms apart (the first eight), once per popup | the frame re-renders per lookup, which is exactly when it should play; translate only, no chips moved | H / S | Implemented (`4d60987`, Glass, Paper) |
+| 6b | Glass card | the frame body is a glass card on a pale aurora (the frame has its own page, so the aurora is its own background) | blur on one surface | M / S | Implemented (`4d60987`, Glass) |
+| 6c | Paper slip / index card | the entry is an index card with a red top rule and blue ruled lines under the senses | lines between senses only | M / S | Implemented (`4d60987`, Paper) |
+| 6d | Lacquer plaque headword | the headword is a lacquer plaque; Han-Nôm senses sit on a gold-edged ivory tile in a serif CJK stack | CJK size unchanged | M / S | Implemented (`4d60987`, Lacquer) |
+| 6e | Dictionary entry in newsprint | headword in bold serif, POS in small caps, senses as a run-in paragraph separated by bullets | run-in would change list semantics visually but keep DOM; kept as rows for scanning | M / S | Implemented (`4d60987`, Press, as rows with hairlines) |
 
 ### Userscript views (stay Classic)
 
@@ -145,8 +145,43 @@ token block in `css/look.styl` plus `css/look-<id>.styl`; the effects share one 
 | `glass` | Glass | aurora mesh page (four radial gradients), frosted nav and panes with a solid fallback, conic foil edge on the primary start link, focus glow, press depth, index entrance stagger, notation-guide scroll reveal, frame senses stagger, loading shimmer | `backdrop-filter` on the nav and at most four large panes per page (pronunciation and homophones: the input and three blocks; notation guide: the four section lists; index: the panel; demo: the how-to box and the sample text), never on rows; the aurora scrolls with the page (no `background-attachment: fixed`, which repaints on scroll) |
 | `paper` | Paper | grain-textured desk (inline SVG noise, 6 % ink), paper sheets with a two-layer shadow, washi tape strips, notebook-ruled textarea with a margin rule, sticky-note homophones, polaroid start links with a 1° tilt, index-card notation entries, scroll reveal, frame senses stagger, loading shimmer | one SVG raster for the grain; one shadow pair per sheet; none on notes |
 | `lacquer` | Lacquer | sơn mài-inspired, light: ivory eggshell ground with a faint crackle texture, deep lacquer plaques with gold-leaf text for headings, gold hairlines and inlay borders, one gold-leaf sweep on the index title rule, serif CJK stack for Han-Nôm senses, loading shimmer | one SVG raster; plaques are flat fills |
-| `press` | Press | newsprint: masthead between double rules, small-caps kickers, column rules between dialect columns, classified-ad homophone rows, drop caps on the index standfirst and the notation notes, serif reading stack, loading shimmer | no textures, no blur, no shadows: the cheapest look |
+| `press` | Press | newsprint: masthead between double rules, small-caps kickers, column rules between dialect columns, classified-ad homophone rows, a drop cap on the notation notes, serif reading stack, loading shimmer | no textures, no blur, no shadows: the cheapest look |
 
 Ratios and test coverage: `test/look-styles.test.js` (tokens incl. glass composites and texture
 darkening, reduced motion, keyframes end visible, no network `url()`), plus the existing element / order
 checks that run for every registered look.
+
+## Renders and what the renderer cannot show
+
+Renders of Classic and the four looks at 1280 and 390 px (the frame at 480 and 390) for the five site
+pages, the demo page while the dictionary loads, and the popup frame, with contact sheets (Classic beside
+the look) under `/mnt/project-files/visual-review/effects-2026-12-17/zoopdog/` (`<look>-sheet.png`,
+`picker_render.py`, `check-results.md`). The renderer is WeasyPrint on jsdom snapshots, not a browser:
+
+| Effect | What the renders show instead |
+| --- | --- |
+| `backdrop-filter` (Glass) | the solid `--surface` fallback; the frosted state is checked by the contrast test only |
+| animations (all looks) | the end state (WeasyPrint does not animate); the end state is also the reduced-motion state |
+| scroll reveal (`animation-timeline`) | nothing (inside `@supports`), so the rows are still, as in browsers without it |
+| SVG noise textures (Paper, Lacquer) | not drawn (no SVG filters); the page shows `--bg` |
+| conic foil edge (Glass) | not drawn |
+| the gold rule's sized gradient (Lacquer) | a render-only border in its place (WeasyPrint paints the sized gradient over the whole plaque) |
+| repeating ruled lines (Paper) | drawn at irregular intervals (a WeasyPrint gradient bug, reproduced on a bare page); the CSS period equals the line height |
+| `initial-letter` (Press) | the raised-initial fallback |
+| a floated `::first-letter` (Press index at 390 px, before `c653d76`) | crashed WeasyPrint; the float is gone from the CSS since |
+
+## Status
+
+| Page | Ideas | Implemented | Proposed | Needs owner OK |
+| --- | --- | --- | --- | --- |
+| 1 `/pronunciation.html` | 7 | 6 | 1 | 0 |
+| 2 `/homophones.html` | 5 | 4 | 1 | 0 |
+| 3 `/pronguide.html` | 6 | 4 | 2 | 0 |
+| 4 `/index.html` | 5 | 5 | 0 | 0 |
+| 5 `/popupdict.html` | 4 | 3 | 1 | 0 |
+| 6 popup frame | 5 | 5 | 0 | 0 |
+| userscript views | 3 | 0 | 0 | 3 |
+| other directions | 8 | 0 | 6 | 2 |
+| **Total** | **43** | **27** | **11** | **5** |
+
+The needs-owner items are in `docs/TODO.md` (visual effects round).
