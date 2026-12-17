@@ -6,6 +6,8 @@
 // layout refinements; the other tests check those refinements in the resolved cascade
 // (test/support/css-cascade.js). Regenerate the fixture with ZD_WRITE_UI_INVENTORY=1 only when a
 // change of elements was meant (and agreed by the owner).
+// Agreed changes since: the Look picker (a labelled <select> at the end of each site page's nav;
+// owner 2026-12-17, "Add a picker"; docs/look.md), the only element added.
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
