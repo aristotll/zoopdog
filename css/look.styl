@@ -11,7 +11,7 @@ html[data-app-look="conversation"] {
   --bg: #F3F0E9; --surface: #FFFFFF; --surface2: #E7E1D4; --text: #1E1B17; --muted: #595247;
   --accent: #1F6468; --on-accent: #FFFFFF; --tint: #E1EEEE; --line: #D6CEBF; --control-line: #837966; --focus: #1F6468;
 }
-html[data-app-look="ledger"] {
+html[data-app-look="ledger-sheet"] {
   --bg: #EEF1EC; --surface: #FFFFFF; --surface2: #E4EAE3; --zebra: #F6F8F4; --text: #18211B; --muted: #4B5850;
   --accent: #275C3A; --on-accent: #FFFFFF; --tint: #E3EFE6; --line: #C3CCC2; --control-line: #7B877F; --focus: #275C3A;
 }
@@ -26,9 +26,9 @@ html[data-app-look="deck"] {
 }
 
 // -- the Look picker in every look: the nav turns light, so the label and its menu take the look's text
-html[data-app-look][data-zd-site] .zd-site-look { color: var(--text); }
-html[data-app-look][data-zd-site] .zd-site-look select { color: var(--text); background: var(--surface); border-color: var(--control-line); }
-html[data-app-look][data-zd-site] nav select:focus-visible { outline-color: var(--focus); }
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"])[data-zd-site] .zd-site-look { color: var(--text); }
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"])[data-zd-site] .zd-site-look select { color: var(--text); background: var(--surface); border-color: var(--control-line); }
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"])[data-zd-site] nav select:focus-visible { outline-color: var(--focus); }
 
 @import 'look-conversation'
 @import 'look-ledger'

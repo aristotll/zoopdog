@@ -28,7 +28,7 @@ test('one look registry synchronizes choices and falls back without resetting an
     controller.bind(b);
     assert.equal(a.value, 'classic');
     assert.deepEqual(Array.from(a.options, option => option.value),
-      ['classic', 'reading-room', 'focus', 'reading-desk', 'compact', 'gallery', 'ledger', 'conversation', 'split', 'deck']);
+      ['classic', 'reading-room', 'focus', 'reading-desk', 'compact', 'gallery', 'ledger', 'conversation', 'ledger-sheet', 'split', 'deck']);
     a.value = 'reading-room';
     a.dispatchEvent(new window.Event('change'));
     assert.equal(b.value, 'reading-room');

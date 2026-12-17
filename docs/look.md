@@ -13,7 +13,7 @@ The owner asked for the picker on 2026-12-17 ("Add a picker"); the looks come fr
 | --- | --- | --- |
 | **Classic** | today's site | Nothing. |
 | **Conversation** | a chat thread | What you typed or pointed at is your bubble on the right; the dialect readings, homophones, notation descriptions and the popup's senses answer as bubbles on the left under a speaker name; headings become day dividers; dialect switches and the home page's start links become quick-reply chips. |
-| **Ledger** | a ruled sheet | Dialects become row headers beside their reading; homophones and senses become numbered ruled rows (CSS counters, from the page's own order); the notation guide is a symbol / description table; buttons are square and joined into segmented groups; the nav is a tab strip. |
+| **Ledger Sheet** | a ruled sheet | Dialects become row headers beside their reading; homophones and senses become numbered ruled rows (CSS counters, from the page's own order); the notation guide is a symbol / description table; buttons are square and joined into segmented groups; the nav is a tab strip. |
 | **Split** | master and detail | The nav is a left rail; each tool page puts what you set (the text, the dialect switches, the dictionary status and instructions, the headword) in a left pane and what comes out in a right pane. |
 | **Deck** | flashcards | What you study is a big card front (the typed text, a reading, an IPA, a symbol, the headword); its explanation is the card back; lists become spreads of small cards on a stacked-deck edge; the nav is a row of index-card tabs. |
 
@@ -46,7 +46,7 @@ The single registry and picker controller live in `zd-extension/js/zd-looks.js`.
 `js/look-site.js` persists the site choice and binds the control in `look-control.pug`.
 The popup page sends its current choice to the sandboxed frame using the shared popup
 protocol. The frame applies it through the same registry. `css/look.styl` and its
-partials provide the Conversation, Ledger, Split and Deck arrangements, compiled to
+partials provide the Conversation, Ledger Sheet, Split and Deck arrangements, compiled to
 `css/look.css`; the other looks use `css/look-tokens.css` and `css/look-site.css`.
 The selected id is exposed as `data-app-look`. The default is `classic`.
 

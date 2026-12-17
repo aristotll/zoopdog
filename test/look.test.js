@@ -27,7 +27,7 @@ test('each added Look is available to the shared controller and paints its regis
   const select = window.document.querySelector('select');
   const controller = looks.create({read: () => 'classic', write() {}}, id => looks.paint(window.document.documentElement, id));
   controller.bind(select);
-  for (const id of ['conversation', 'ledger', 'split', 'deck']) {
+  for (const id of ['conversation', 'ledger', 'ledger-sheet', 'split', 'deck']) {
     assert.equal(looks.isKnown(id), true);
     select.value = id;
     select.dispatchEvent(new window.Event('change'));

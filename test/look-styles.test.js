@@ -15,7 +15,7 @@ const {inventory} = require('./support/ui-inventory');
 
 const root = path.join(__dirname, '..');
 const LOOK_CSS = fs.readFileSync(path.join(root, 'css/look.css'), 'utf8');
-const LOOKS = ['conversation', 'ledger', 'split', 'deck'];
+const LOOKS = ['conversation', 'ledger-sheet', 'split', 'deck'];
 const PAGES = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html', 'zd-extension/frame.html'];
 
 /** Every style rule of look.css with the media condition it sits in ('' for none). */
@@ -80,8 +80,8 @@ test('every rule is scoped under a look, so Classic (no attribute) is untouched'
   }
   // ... and the same selectors do reach the pages under their look.
   const {document} = builtPage('pronunciation.html');
-  zdLook.apply(document.documentElement, 'ledger');
-  assert.ok(selectors.filter((selector) => selector.includes('"ledger"') && document.querySelector(selector)).length > 10);
+  zdLook.apply(document.documentElement, 'split');
+  assert.ok(selectors.filter((selector) => selector.includes('"split"') && document.querySelector(selector)).length > 10);
 });
 
 test('the token pairs every look draws meet WCAG: text 4.5:1, UI borders and focus 3:1', () => {
@@ -177,4 +177,9 @@ test('phones: every look rearranges for a narrow screen at the site\'s own 700 p
   const phone = lookRules().filter((rule) => rule.media && rule.selector.includes('"split"'));
   assert.ok(phone.some((rule) => /body/.test(rule.selector) && /^0(?:px)?$/.test(rule.style.getPropertyValue('padding-left').trim())));
   assert.ok(phone.some((rule) => /#input-wrapper/.test(rule.selector) && rule.style.getPropertyValue('float').trim() === 'none'));
+  assert.ok(phone.some((rule) => /body #legend$/.test(rule.selector)
+    && rule.style.getPropertyValue('width').trim() === 'calc(100% - 16px)'), 'Split guide leaves room for both margins');
+  assert.ok(phone.some((rule) => /#legend dl > dd/.test(rule.selector)
+    && rule.style.getPropertyValue('box-sizing').trim() === 'border-box'
+    && rule.style.getPropertyValue('min-width').trim() === '0'), 'Split guide rows fit their container on phones');
 });

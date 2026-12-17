@@ -83,7 +83,7 @@ $frame = 'html[data-app-look="split"][data-zd-page="frame"]'
   {$site} nav .zd-site-look select { flex: 0 1 auto; }
   {$site} footer { left: 0; width: 100%; }
   {$site} #main { margin: 16px 8px 60px; }
-  {$site} #legend { margin: 50px 8px 40px; }
+  {$site} body #legend { width: calc(100% - 16px); margin: 50px 8px 40px; }
   {$site} #input-wrapper, {$site} #toggle-row { float: none; width: auto; }
   {$site} #input-wrapper #input { min-height: 110px; }
   {$site} #toggle-row { flex-direction: row; flex-wrap: wrap; }
@@ -95,7 +95,7 @@ $frame = 'html[data-app-look="split"][data-zd-page="frame"]'
   {$site}[data-zd-page="popupdict"] #container { margin-top: 16px; }
   {$site} #container #loading-message, {$site} #container #dictionary-status, {$site} #container #dictionary-retry, {$site} #container #instructions { float: none; width: auto; }
   {$site} #container #textfield, {$site} #container #textcredit { margin-left: 0; }
-  {$site} #legend dl > dt, {$site} #legend dl > dd { flex: 1 1 100%; }
+  {$site} #legend dl > dt, {$site} #legend dl > dd { flex: 1 1 100%; box-sizing: border-box; min-width: 0; overflow-wrap: anywhere; }
   {$frame} #zoopdog-popup-body h1, {$frame} #zoopdog-popup-body .zd-pronunciation { float: none; width: auto; }
   {$frame} #zoopdog-popup-body ul { margin: 0 !important; border-left: 0; }
 }
