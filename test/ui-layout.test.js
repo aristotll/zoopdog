@@ -16,26 +16,12 @@ const test = require('node:test');
 const {JSDOM} = require('jsdom');
 const {cascaded, elementContrast, documentWithCss, builtPage} = require('./support/css-cascade');
 const {localModalsHtml} = require('./support/local-modals-html');
+const {inventory} = require('./support/ui-inventory');
 
 const root = path.join(__dirname, '..');
 const FIXTURE = path.join(__dirname, 'fixtures', 'ui-element-inventory.json');
 const SITE_PAGES = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html',
   'zd-extension/frame.html'];
-const CONTROLS = 'a, button, input, select, option, textarea, label, h1, h2, nav, [id], [role], [aria-label], [title]';
-const ATTRIBUTES = ['id', 'href', 'type', 'name', 'for', 'role', 'aria-label', 'aria-pressed', 'title', 'dialect',
-  'value', 'placeholder', 'hidden', 'disabled'];
-
-/** One line per control, heading, labelled or id'd element: tag, the attributes above, its own text. */
-function inventory(document) {
-  return Array.from(document.body.querySelectorAll(CONTROLS)).map((element) => {
-    const parts = [element.tagName.toLowerCase()];
-    for (const name of ATTRIBUTES) if (element.hasAttribute(name)) parts.push(`${name}=${element.getAttribute(name)}`);
-    const text = element.textContent.replace(/\s+/g, ' ').trim();
-    if (text) parts.push(`"${text.slice(0, 120)}"`);
-    return parts.join(' ');
-  });
-}
-
 function currentInventory() {
   const result = {};
   for (const page of SITE_PAGES) {

@@ -1,0 +1,99 @@
+// The ledger look (css/look.styl, docs/look.md). $site scopes the website pages, $frame the popup frame.
+$site = 'html[data-zd-display="ledger"][data-zd-site]'
+$frame = 'html[data-zd-display="ledger"][data-zd-page="frame"]'
+
+// Ledger: a ruled sheet. Dialects become row headers beside their reading (three stacked rows instead of
+// three columns), homophones and a popup's senses numbered ruled rows, the notation guide a symbol |
+// description table. Buttons are square and joined into segmented groups. Row numbers are CSS counters:
+// presentation derived from the order already on the page, not new text.
+// -- website shell
+{$site}, {$site} body { background: var(--bg); color: var(--text); }
+{$site} nav { background: var(--surface); border-bottom: 2px solid var(--line); box-shadow: none; padding: 0 10px; gap: 0; min-height: 44px; }
+{$site} nav a { color: var(--text); margin: 0; padding: 12px 14px 10px; border-radius: 0; border-bottom: 3px solid transparent; }
+{$site} nav a.active, {$site} nav a:active { color: var(--accent); background: var(--tint); border-bottom-color: var(--accent); }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-bottom: 0; border-radius: 0; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+{$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+// The Look picker, the nav's last item.
+{$site} nav .zd-look-picker { margin: 0 0 0 14px; }
+// -- pronunciation / homophones
+{$site} #main { max-width: 1040px; margin-top: 64px; }
+// The input is the sheet's formula bar.
+{$site} #input-wrapper #input { margin: 0; width: 100%; min-height: 80px; background: var(--surface); color: var(--text); border: 1px solid var(--control-line); border-radius: 0; font-size: 14pt; padding: 10px 14px; }
+// Dialect switches: one segmented control at the left edge of the sheet.
+{$site} #toggle-row { display: flex; justify-content: flex-start; gap: 0; margin: 10px 0; }
+{$site} #toggle-row .button { margin: 0 0 0 -1px; border-radius: 0; padding: 5px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--control-line); font-weight: 600; }
+{$site} #toggle-row .button:first-child { margin-left: 0; border-radius: 3px 0 0 3px; }
+{$site} #toggle-row .button:last-child { border-radius: 0 3px 3px 0; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+// One row per dialect: the dialect name is the row header, the reading its cell.
+{$site} #output-row { display: flex !important; flex-direction: column; gap: 0; background: var(--surface); border: 1px solid var(--line); }
+{$site} #output-row .block.on { display: flex !important; flex-direction: row; align-items: stretch; width: 100% !important; flex: none !important; min-width: 0; margin: 0; border-bottom: 1px solid var(--line); }
+{$site} #output-row .block.on:last-child { border-bottom: 0; }
+{$site} #output-row .block h1 { flex: 0 0 150px; margin: 0; padding: 12px 14px; text-align: left; font-size: 16px; background: var(--surface2); color: var(--text); border-radius: 0; border-right: 1px solid var(--line); }
+{$site} #output-row .block .pron { flex: 1 1 0; min-width: 0; margin: 0; padding: 0 14px; min-height: 0; background: var(--surface); border-radius: 0; }
+{$site} #output-row .block .pron:not(.homophones) > div { margin: 0; padding: 8px 0 0; border-bottom: 1px dashed var(--line); }
+{$site} #output-row .block .pron:not(.homophones) > div:last-child { border-bottom: 0; }
+{$site} #output-row .block .pron p.empty-hint { margin: 10px 0; }
+// Homophones: count and IPA are the header line, then one numbered ruled row per homophone.
+{$site} #output-row .block .pron.homophones { counter-reset: zd-row; padding: 8px 0 0; }
+{$site} #output-row .block .pron .total { display: block; margin: 0 14px 6px; padding: 0; background: none; color: var(--muted); text-align: right; font-size: 12px; }
+{$site} #output-row .block .pron .ipa { margin: 0; padding: 8px 14px; border-radius: 0; background: var(--surface2); color: var(--text); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+{$site} #output-row .block .pron p.homophone { counter-increment: zd-row; display: flex; margin: 0; padding: 6px 14px 6px 0; font-size: 12pt; line-height: 1.4; border-bottom: 1px solid var(--line); }
+{$site} #output-row .block .pron p.homophone:nth-of-type(even) { background: var(--zebra); }
+{$site} #output-row .block .pron p.homophone::before { content: counter(zd-row); flex: 0 0 3.2em; padding-right: 12px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+{$site} #output-row .block .pron .warning { margin: 8px 14px; border-radius: 0; max-width: none; text-align: left; }
+{$site} #output-row .block .pron .show-all { margin: 10px 14px; border-radius: 3px; border-width: 1px; background: var(--surface); color: var(--accent); }
+// -- index
+{$site}[data-zd-page="index"] #container { max-width: 720px; height: auto; text-align: left; margin-top: 76px; }
+{$site}[data-zd-page="index"] #container #logo { width: 72px; height: 72px; margin: 0 0 8px; }
+{$site}[data-zd-page="index"] #container > h1.main-header { display: block; margin: 0; padding: 4px 0 8px; background: none; color: var(--text); border-bottom: 2px solid var(--accent); border-radius: 0; font-size: 28px; }
+{$site}[data-zd-page="index"] #container > p.subtitle { margin: 0; padding: 8px 0; font-style: normal; border-bottom: 1px solid var(--line); color: var(--muted); }
+// The two start links are the sheet's two rows: title column, description column.
+{$site}[data-zd-page="index"] #get-started { flex-direction: column; gap: 0; margin: 18px 0 0; background: var(--surface); border: 1px solid var(--line); }
+{$site}[data-zd-page="index"] #get-started .cta-card { flex: none; flex-direction: row; align-items: baseline; gap: 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--text); padding: 12px 14px; }
+{$site}[data-zd-page="index"] #get-started .cta-card:last-child { border-bottom: 0; }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: var(--tint); color: var(--text); }
+{$site}[data-zd-page="index"] #get-started .cta-title { flex: 0 0 230px; color: var(--accent); }
+{$site}[data-zd-page="index"] #get-started .cta-text { flex: 1 1 0; color: var(--muted); }
+// -- popupdict.html demo
+{$site}[data-zd-page="popupdict"] #container { max-width: 760px; }
+{$site} #container #dictionary-status { border-radius: 0; color: var(--muted); background: var(--surface2); border: 1px solid var(--line); }
+{$site} #container #instructions { width: 100%; padding: 0 90px 0 0; background-color: var(--surface); border: 1px solid var(--line); background-position: right 10px center; }
+{$site} #container #instructions > div { padding: 6px 12px; border-bottom: 1px solid var(--line); }
+{$site} #container #instructions > div:last-child { border-bottom: 0; }
+{$site} #container #textfield { margin: 12px 0 0; border: 1px solid var(--control-line); border-radius: 0; background: var(--surface); color: var(--text); padding: 12px 16px; }
+{$site} #container #textcredit { text-align: left; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
+// -- pronguide: symbol | description table
+{$site} #legend { max-width: 960px; }
+{$site} #legend h2 { margin: 24px 5px 0; padding: 8px 12px; text-align: left; background: var(--surface2); color: var(--text); font-size: 16px; border: 1px solid var(--line); border-bottom: 2px solid var(--accent); border-radius: 0; }
+{$site} #legend dl { display: flex; flex-wrap: wrap; margin: 0 5px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0; }
+{$site} #legend dl > p.note { flex: 1 1 100%; margin: 0; padding: 8px 12px; background: var(--zebra); color: var(--muted); border-bottom: 1px solid var(--line); }
+{$site} #legend dl > label { flex: 1 1 100%; float: none; width: auto; margin: 0; padding: 6px 12px; background: var(--surface2); color: var(--text); font-weight: 600; border-bottom: 1px solid var(--line); }
+{$site} #legend dl > dt { flex: 0 0 34%; margin: 0; padding: 8px 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+{$site} #legend dl > dd { flex: 1 1 60%; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+// -- the popup frame (zd-extension/frame.html; it gets the page's look in a `look` message)
+{$frame} #zoopdog-popup-body h1 { margin: 0; padding: 6px 30px 6px 10px !important; color: var(--text); background: var(--surface2); border-bottom: 2px solid var(--accent); }
+{$frame} #zoopdog-popup-body .zd-pronunciation { padding: 0 10px; border-bottom: 1px solid var(--line); }
+{$frame} #zoopdog-popup-body ul { counter-reset: zd-sense; list-style: none !important; padding: 0 !important; margin: 0 !important; min-width: 0; max-width: none; border-bottom: 0 !important; }
+{$frame} #zoopdog-popup-body ul li { counter-increment: zd-sense; list-style: none !important; display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); color: var(--text); }
+{$frame} #zoopdog-popup-body ul li:nth-child(even) { background: var(--zebra); }
+{$frame} #zoopdog-popup-body ul li::before { content: counter(zd-sense); flex: 0 0 1.8em; text-align: right; color: var(--muted); }
+{$frame} #zoopdog-popup-body ul li .zoopdog-pos { flex: 0 0 auto; border-radius: 2px; }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+{$frame} #zoopdog-popup-body .zd-definition + .zd-definition { border-top: 1px solid var(--control-line); }
+// -- phones: the sheet stacks per row
+@media (max-width: 700px) {
+  {$site} nav { padding: 0 4px; }
+  {$site} nav a { padding: 8px 8px 6px; font-size: 13px; }
+  {$site} #main { margin-top: 16px; }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site}[data-zd-page="index"] #container { margin-top: 16px; }
+  {$site} #output-row { display: block !important; }
+  {$site} #output-row .block.on { display: block !important; }
+  {$site} #output-row .block h1 { display: block; flex: none; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  {$site} #legend dl > dt { flex: 1 1 100%; border-right: 0; background: var(--zebra); }
+  {$site} #legend dl > dd { flex: 1 1 100%; }
+  {$site}[data-zd-page="index"] #get-started .cta-card { display: block; }
+  {$site}[data-zd-page="index"] #get-started .cta-title, {$site}[data-zd-page="index"] #get-started .cta-text { display: block; margin-bottom: 4px; }
+}

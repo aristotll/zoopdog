@@ -6,6 +6,8 @@ html(lang="en", data-zd-page="popupdict", data-zd-site)
   head
     link(rel='stylesheet', type='text/css', href='css/style.css')
     link(rel='stylesheet', type='text/css', href='css/pace.css')
+    //- Last, so a look (docs/look.md) wins over the page's own rules; it applies to nothing in Classic.
+    link(rel='stylesheet', type='text/css', href='css/look.css')
     include meta.pug
     //- Not deferred: puts the saved look (docs/look.md) on <html> before the first paint.
     script(src='zd-extension/js/zd-look.js')

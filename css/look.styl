@@ -1,0 +1,36 @@
+// out: look.css
+// The Look stylesheet (docs/look.md): linked last by every website page and by the popup frame. Each
+// look is one light token set (below) plus its arrangement partial (look-<id>.styl), all scoped under
+// html[data-zd-display="<id>"], which zd-extension/js/zd-look.js sets. Classic sets no attribute, so
+// nothing here applies to it. Rules may rearrange (flex, grid, floats, columns, size, shape) but never
+// hide, reorder or relabel an element, and colours come only from the tokens
+// (test/look-styles.test.js checks both, and every token pair's contrast).
+
+// -- tokens (light only; text pairs >= 4.5:1, UI borders and focus >= 3:1)
+html[data-zd-display="conversation"] {
+  --bg: #F3F0E9; --surface: #FFFFFF; --surface2: #E7E1D4; --text: #1E1B17; --muted: #595247;
+  --accent: #1F6468; --on-accent: #FFFFFF; --tint: #E1EEEE; --line: #D6CEBF; --control-line: #837966; --focus: #1F6468;
+}
+html[data-zd-display="ledger"] {
+  --bg: #EEF1EC; --surface: #FFFFFF; --surface2: #E4EAE3; --zebra: #F6F8F4; --text: #18211B; --muted: #4B5850;
+  --accent: #275C3A; --on-accent: #FFFFFF; --tint: #E3EFE6; --line: #C3CCC2; --control-line: #7B877F; --focus: #275C3A;
+}
+html[data-zd-display="split"] {
+  --bg: #EDF1F5; --surface: #FFFFFF; --surface2: #E1E8EF; --text: #132030; --muted: #46566A;
+  --accent: #1C5A8A; --on-accent: #FFFFFF; --tint: #E3EDF7; --line: #C6D1DC; --control-line: #6E7E90; --focus: #1C5A8A;
+}
+html[data-zd-display="deck"] {
+  --bg: #ECE8F2; --surface: #FFFFFF; --surface2: #F7F4FC; --text: #1F1A2B; --muted: #574F66;
+  --accent: #533A86; --on-accent: #FFFFFF; --tint: #ECE6F7; --line: #D2C9E0; --control-line: #857B96; --focus: #533A86;
+  --stack1: #DDD5EA; --stack2: #CFC5E0;
+}
+
+// -- the Look picker in every look: the nav turns light, so the label and its menu take the look's text
+html[data-zd-display][data-zd-site] .zd-look-picker { color: var(--text); }
+html[data-zd-display][data-zd-site] .zd-look-picker select { color: var(--text); background: var(--surface); border-color: var(--control-line); }
+html[data-zd-display][data-zd-site] nav select:focus-visible { outline-color: var(--focus); }
+
+@import 'look-conversation'
+@import 'look-ledger'
+@import 'look-split'
+@import 'look-deck'

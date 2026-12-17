@@ -8,6 +8,8 @@ html(lang="en", data-zd-page="homophones", data-zd-site)
     link(rel='stylesheet', type='text/css', href='css/pronunciation.css')
     link(rel='stylesheet', type='text/css', href='zd-extension/css/zd-pron.css')
     link(rel='stylesheet', type='text/css', href='zd-extension/css/fonts/fonts.css')
+    //- Last, so a look (docs/look.md) wins over the page's own rules; it applies to nothing in Classic.
+    link(rel='stylesheet', type='text/css', href='css/look.css')
     title Zoopdog homophone generator for Vietnamese
     include meta.pug
     //- Not deferred: puts the saved look (docs/look.md) on <html> before the first paint.

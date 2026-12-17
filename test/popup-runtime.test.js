@@ -831,7 +831,7 @@ test('website scripts are deferred in order, except Pace and the Look script, wh
     assert.ok(external.length > 0, relativePath);
     for (const tag of external) {
       // zd-look.js puts the saved look on <html> before the first paint (docs/look.md).
-      if (/pace\.min\.js|zd-look\.js/u.test(tag)) {
+      if (/pace\.min\.js|zd-extension\/js\/zd-look\.js/u.test(tag)) {
         assert.doesNotMatch(tag, /\bdefer\b/u, relativePath);
       } else {
         assert.match(tag, /\bdefer\b/u, `${relativePath}: ${tag}`);

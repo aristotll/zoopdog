@@ -1,0 +1,97 @@
+// The conversation look (css/look.styl, docs/look.md). $site scopes the website pages, $frame the popup frame.
+$site = 'html[data-zd-display="conversation"][data-zd-site]'
+$frame = 'html[data-zd-display="conversation"][data-zd-page="frame"]'
+
+// Conversation: a chat thread. What you typed or pointed at is your bubble on the right; zoopdog's
+// answers (dialect readings, homophones, notation descriptions, a popup's senses) are incoming bubbles on
+// the left under a small speaker name; section headings become day dividers; dialect switches and start
+// links become quick-reply chips.
+// -- website shell
+{$site} body { background: var(--bg); color: var(--text); }
+{$site}, {$site} body { background: var(--bg); }
+{$site} nav { background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: none; gap: 6px; }
+{$site} nav a { color: var(--accent); background: var(--tint); border-radius: 999px; padding: 4px 12px; margin: 0; }
+{$site} nav a.active, {$site} nav a:active { color: var(--on-accent); background: var(--accent); }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-bottom: 0; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+{$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+// The Look picker, the nav's last item.
+{$site} nav .zd-look-picker { margin: 0 0 0 6px; }
+// -- pronunciation / homophones
+{$site} #main { max-width: 760px; }
+// The input is the message you sent: a right-hand bubble with the mascot's decoration as your avatar.
+{$site} #input-wrapper { display: flex; justify-content: flex-end; align-items: flex-end; gap: 8px; }
+{$site} #input-wrapper::after { position: static; flex: 0 0 34px; width: 34px; height: 34px; opacity: 1; background-color: var(--surface); background-size: 26px 26px; background-position: center; border: 1px solid var(--line); border-radius: 50%; }
+{$site} #input-wrapper #input { width: 78%; margin: 0; min-height: 88px; color: var(--on-accent); background: var(--accent); border-radius: 20px 20px 4px 20px; padding: 12px 18px; font-size: 15pt; }
+// Dialect switches are quick-reply chips under your message.
+{$site} #toggle-row { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin: 8px 42px 18px 0; }
+{$site} #toggle-row .button { margin: 0; border-radius: 999px; padding: 4px 14px; background: var(--surface); color: var(--accent); border: 1px solid var(--control-line); font-weight: 600; }
+{$site} #toggle-row .button.on { background: var(--tint); color: var(--accent); border-color: var(--accent); font-weight: 800; }
+// Each dialect answers in turn: avatar, speaker name, then its bubbles.
+{$site} #output-row { display: flex !important; flex-direction: column; gap: 16px; background: transparent; }
+{$site} #output-row .block.on { display: grid !important; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; width: auto !important; max-width: 92%; flex: none !important; min-width: 0; margin: 0; }
+{$site} #output-row .block.on::before { content: ""; grid-column: 1; grid-row: 1 / span 2; align-self: end; width: 34px; height: 34px; border-radius: 50%; background: var(--surface) url('../img/zoopdog_clearbg.png') center / 26px 26px no-repeat; border: 1px solid var(--line); }
+{$site} #output-row .block h1 { grid-column: 2; text-align: left; margin: 0 0 4px 12px; padding: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 600; border-radius: 0; }
+{$site} #output-row .block .pron { grid-column: 2; margin: 0; padding: 0; min-height: 0; background: transparent; border: 0; border-radius: 0; display: flex; flex-direction: column; align-items: flex-start; }
+// Every line of the reading is one bubble.
+{$site} #output-row .block .pron:not(.homophones) > div { margin: 0 0 6px; padding: 10px 14px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 4px 18px 18px 18px; width: fit-content; max-width: 100%; }
+{$site} #output-row .block .pron:not(.homophones) > div + div { border-radius: 18px; }
+{$site} #output-row .block .pron p.empty-hint { margin: 0; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px 18px 18px 18px; color: var(--muted); width: fit-content; }
+// Homophones: the count is a status line, the IPA a highlighted bubble, each homophone its own bubble.
+{$site} #output-row .block .pron .total { display: block; margin: 0 0 6px 2px; padding: 0; background: none; color: var(--muted); font-size: 12px; }
+{$site} #output-row .block .pron .ipa { background: var(--tint); color: var(--text); border: 1px solid var(--line); border-radius: 4px 18px 18px 18px; padding: 10px 14px; margin: 0 0 6px; width: fit-content; max-width: 100%; }
+{$site} #output-row .block .pron p.homophone { margin: 0 0 6px; padding: 7px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; width: fit-content; max-width: 100%; font-size: 12pt; line-height: 1.4; }
+{$site} #output-row .block .pron .warning { margin: 0 0 6px; border-radius: 18px; max-width: 100%; width: fit-content; text-align: left; }
+{$site} #output-row .block .pron .show-all { margin: 4px 0 6px; border-radius: 999px; background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
+// -- index
+// The mascot is the avatar; the Vietnamese tagline and the name are its messages; the English tagline answers
+// from the right as the translation; the two start links are quick replies.
+{$site}[data-zd-page="index"] #container { max-width: 620px; height: auto; text-align: left; margin-top: 70px; }
+{$site}[data-zd-page="index"] #container #logo { width: 56px; height: 56px; margin: 0 0 -50px; border-radius: 50%; background-color: var(--surface); background-size: 46px 46px; background-position: center; border: 1px solid var(--line); }
+{$site}[data-zd-page="index"] #container > p.subtitle, {$site}[data-zd-page="index"] #container > h1.main-header { display: table; margin: 0 0 6px 66px; }
+{$site}[data-zd-page="index"] #container > p.subtitle { font-style: normal; background: var(--surface); border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; padding: 8px 14px; font-size: 13pt; }
+{$site}[data-zd-page="index"] #container > h1.main-header { background: var(--surface); color: var(--accent); border: 1px solid var(--line); border-radius: 18px; font-size: 30px; padding: 6px 18px; }
+{$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { margin: 10px 0 6px auto; background: var(--accent); color: var(--on-accent); border-color: var(--accent); border-radius: 18px 18px 4px 18px; }
+{$site}[data-zd-page="index"] #get-started { justify-content: flex-end; margin: 14px 0 0; }
+{$site}[data-zd-page="index"] #get-started .cta-card { flex: 0 1 260px; border-radius: 20px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: var(--accent); color: var(--on-accent); }
+// -- popupdict.html demo
+{$site} #container #dictionary-status { color: var(--muted); background: var(--surface2); }
+{$site} #container #instructions { width: 100%; padding: 0 0 0 46px; background-position: left bottom; background-size: 36px 36px; }
+{$site} #container #instructions > div { margin: 0 0 6px; padding: 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; width: fit-content; max-width: 100%; }
+{$site} #container #textfield { width: 88%; margin: 12px 0 0 auto; background: var(--tint); color: var(--text); border: 1px solid var(--accent); border-radius: 22px 22px 4px 22px; padding: 14px 18px; }
+{$site} #container #textcredit { text-align: right; color: var(--muted); }
+// -- pronguide (notation guide)
+{$site} #legend h2 { display: table; margin: 26px auto 12px; padding: 4px 16px; font-size: 15px; background: var(--surface2); color: var(--text); border-radius: 999px; border: 0; }
+{$site} #legend { max-width: 780px; }
+{$site} #legend dl { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; background: transparent; border: 0; padding: 0; }
+{$site} #legend dl > p.note { flex: 1 1 100%; text-align: center; color: var(--muted); background: transparent; margin: 0 0 4px; }
+{$site} #legend dl > label { flex: 1 1 100%; float: none; width: auto; padding: 0; color: var(--muted); font-weight: 600; margin: 8px 0 -4px; }
+// A symbol is the question (right, your side), its description the answer (left bubble beside it).
+{$site} #legend dl > dt { flex: 0 0 230px; margin: 0; padding: 6px 10px; background: var(--tint); border-radius: 18px 18px 4px 18px; text-align: right; }
+{$site} #legend dl > dd { flex: 1 1 300px; margin: 0; padding: 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px 18px 18px 18px; }
+// -- the popup frame (zd-extension/frame.html; it gets the page's look in a `look` message)
+{$frame} #zoopdog-popup-body .zd-definition { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+// The word you pointed at is your message.
+{$frame} #zoopdog-popup-body h1 { align-self: flex-end; margin: 0; padding: 4px 12px !important; background: var(--accent); color: var(--on-accent); border-radius: 16px 16px 4px 16px; }
+{$frame} #zoopdog-popup-body .zd-pronunciation { align-self: flex-end; }
+{$frame} #zoopdog-popup-body ul { list-style: none !important; padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; border-bottom: 0 !important; }
+{$frame} #zoopdog-popup-body ul li { list-style: none !important; margin: 0; padding: 5px 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; color: var(--text); }
+{$frame} #zoopdog-popup-body ul li + li { border-radius: 14px; }
+{$frame} #zoopdog-popup-body .zd-definition + .zd-definition { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+// -- phones
+@media (max-width: 700px) {
+  {$site} nav { gap: 4px; padding: 6px; }
+  {$site} nav a { font-size: 13px; padding: 2px 9px; }
+  {$site} #main { margin-top: 16px; }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site}[data-zd-page="index"] #container { margin-top: 16px; }
+  {$site} #output-row .block .pron:not(.homophones) > div { align-self: stretch; }
+  {$site} #input-wrapper #input { width: calc(100% - 42px); }
+  {$site} #output-row .block.on { max-width: 100%; }
+  {$site} #legend dl > dt { flex: 0 1 auto; margin-left: auto; max-width: 100%; }
+  {$site} #legend dl > dd { flex: 1 1 100%; margin-right: 12%; }
+  {$site} #container #textfield { width: 100%; }
+  {$site}[data-zd-page="index"] #get-started .cta-card { flex: 1 1 100%; }
+}

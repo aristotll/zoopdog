@@ -1,0 +1,98 @@
+// The split look (css/look.styl, docs/look.md). $site scopes the website pages, $frame the popup frame.
+$site = 'html[data-zd-display="split"][data-zd-site]'
+$frame = 'html[data-zd-display="split"][data-zd-page="frame"]'
+
+// Split: master-detail. On a wide screen the navigation is a left rail; every tool page puts what you set
+// (the text, the dialect switches, the dictionary status and instructions, the headword) in a left pane and
+// what comes out (readings, homophones, the sample text, senses) in a right pane. Panes are floats, so DOM,
+// reading and tab order stay as they are. On a phone everything stacks in reading order.
+// -- website shell: left navigation rail
+{$site}, {$site} body { background: var(--bg); color: var(--text); }
+{$site} body { padding-left: 210px; }
+{$site} nav { top: 0; bottom: 0; left: 0; width: 210px; height: auto; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: 2px; padding: 18px 10px; background: var(--surface2); border-right: 1px solid var(--line); box-shadow: none; text-align: left; }
+{$site} nav a { color: var(--text); margin: 0; padding: 9px 12px; border-radius: 8px; border-left: 3px solid transparent; }
+{$site} nav a.active, {$site} nav a:active { color: var(--accent); background: var(--surface); border-left-color: var(--accent); }
+{$site} footer { left: 210px; width: calc(100% - 210px); }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-bottom: 0; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+{$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+// The Look picker, the nav's last item.
+{$site} nav .zd-look-picker { margin: 14px 0 0; padding: 0 12px; justify-content: space-between; }
+// -- pronunciation / homophones
+{$site} #main { width: auto; max-width: 1180px; margin: 24px 28px 60px; }
+{$site} #main::after { content: ""; display: block; clear: both; }
+// Left pane: the text and the dialect switches.
+{$site} #input-wrapper, {$site} #toggle-row { float: left; clear: left; width: 330px; }
+{$site} #input-wrapper #input { width: 100%; margin: 0; min-height: 220px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 10px; font-size: 14pt; padding: 12px 16px; }
+{$site} #toggle-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 12px 0 0; padding: 10px; background: var(--surface2); border-radius: 10px; }
+{$site} #toggle-row .button { margin: 0; text-align: left; border-radius: 8px; padding: 8px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--control-line); font-weight: 600; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+// Right pane: each dialect is a section of the detail view.
+{$site} #output-row { display: flex !important; flex-direction: column; gap: 16px; margin-left: 354px; background: transparent; }
+{$site} #output-row .block.on { display: block !important; width: auto !important; flex: none !important; min-width: 0; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+{$site} #output-row .block h1 { margin: 0; padding: 10px 16px; text-align: left; font-size: 17px; background: transparent; color: var(--accent); border-bottom: 1px solid var(--line); border-radius: 0; }
+{$site} #output-row .block .pron { margin: 0; padding: 14px 16px 0; min-height: 0; background: transparent; border-radius: 0 0 10px 10px; }
+{$site} #output-row .block .pron:not(.homophones) > div { margin-bottom: 14px; }
+{$site} #output-row .block .pron .total { margin: -6px 0 8px auto; background: var(--surface2); color: var(--text); }
+{$site} #output-row .block .pron .ipa { background: var(--tint); color: var(--text); border-radius: 8px; }
+{$site} #output-row .block .pron p.homophone { margin: 0; padding: 6px 0; font-size: 12pt; border-bottom: 1px solid var(--line); }
+{$site} #output-row .block .pron .show-all { margin: 12px 0 16px; border-width: 1px; background: var(--surface); color: var(--accent); }
+// -- index: brand pane | start pane
+{$site}[data-zd-page="index"] #container { max-width: 900px; height: auto; margin: 60px auto 20px; text-align: left; }
+{$site}[data-zd-page="index"] #container::after { content: ""; display: block; clear: both; }
+{$site}[data-zd-page="index"] #container > :not(#get-started) { float: left; clear: left; width: 40%; }
+{$site}[data-zd-page="index"] #container #logo { width: 160px; height: 160px; margin: 0 0 12px; }
+{$site}[data-zd-page="index"] #container > h1.main-header { margin: 6px 0; }
+{$site}[data-zd-page="index"] #get-started { flex-direction: column; margin: 0 0 0 46%; padding: 20px; gap: 12px; background: var(--surface2); border-radius: 14px; }
+{$site}[data-zd-page="index"] #get-started .cta-card { flex: none; border-radius: 10px; border: 1px solid var(--control-line); background: var(--surface); color: var(--text); }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { color: var(--accent); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-title { color: var(--on-accent); }
+// -- popupdict.html: status and settings | sample text
+{$site}[data-zd-page="popupdict"] #container { max-width: 1100px; height: auto; text-align: left; margin-top: 30px; }
+{$site}[data-zd-page="popupdict"] #container::after { content: ""; display: block; clear: both; }
+{$site} #container #loading-message, {$site} #container #dictionary-status, {$site} #container #dictionary-retry, {$site} #container #instructions { float: left; clear: left; width: 300px; }
+{$site} #container #dictionary-status { margin: 0 0 10px; color: var(--muted); background: var(--surface2); border-radius: 8px; }
+{$site} #container #instructions { padding: 12px 14px 90px; background-color: var(--surface); background-position: right 12px bottom 12px; border: 1px solid var(--line); border-radius: 10px; }
+{$site} #container #instructions select { display: block; margin: 6px 0 0; }
+{$site} #container #textfield { width: auto; margin: 0 0 0 324px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
+{$site} #container #textcredit { margin: 8px 0 0 324px; color: var(--muted); }
+// -- pronguide: sections | rows
+{$site} #legend { width: auto; max-width: 1000px; margin: 24px 28px 40px; }
+{$site} #legend h2 { text-align: left; background: var(--surface2); color: var(--text); border-radius: 10px 10px 0 0; border: 1px solid var(--line); border-bottom: 0; }
+{$site} #legend dl { display: flex; flex-wrap: wrap; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+{$site} #legend dl > p.note { flex: 1 1 100%; margin: 0; padding: 10px 16px; color: var(--muted); border-bottom: 1px solid var(--line); }
+{$site} #legend dl > label { flex: 1 1 100%; float: none; width: auto; margin: 0; padding: 8px 16px 0; color: var(--accent); font-weight: 600; }
+{$site} #legend dl > dt { flex: 0 0 32%; margin: 0; padding: 10px 16px; background: var(--surface2); border-bottom: 1px solid var(--line); }
+{$site} #legend dl > dd { flex: 1 1 60%; margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+// -- the popup frame (zd-extension/frame.html; it gets the page's look in a `look` message)
+{$frame} #zoopdog-popup-body .zd-definition::after { content: ""; display: block; clear: both; }
+{$frame} #zoopdog-popup-body h1 { float: left; width: 36%; margin: 0; padding: 10px 12px !important; color: var(--accent); }
+{$frame} #zoopdog-popup-body .zd-pronunciation { float: left; clear: left; width: 36%; padding: 0 12px; white-space: normal; }
+{$frame} #zoopdog-popup-body ul { margin: 0 0 0 36% !important; padding: 8px 12px 8px 26px !important; min-width: 0; max-width: none; background: var(--surface2); border-left: 1px solid var(--line); border-bottom: 0 !important; }
+{$frame} #zoopdog-popup-body ul li { color: var(--text); }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+{$frame} #zoopdog-popup-body .zd-definition + .zd-definition { border-top: 1px solid var(--line); }
+// -- phones: one column in reading order
+@media (max-width: 700px) {
+  {$site} body { padding-left: 0; }
+  {$site} nav { bottom: auto; width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 6px; gap: 4px; border-right: 0; border-bottom: 1px solid var(--line); }
+  {$site} nav a { padding: 4px 8px; font-size: 13px; border-left: 0; }
+  {$site} footer { left: 0; width: 100%; }
+  {$site} #main { margin: 16px 8px 60px; }
+  {$site} #legend { margin: 50px 8px 40px; }
+  {$site} #input-wrapper, {$site} #toggle-row { float: none; width: auto; }
+  {$site} #input-wrapper #input { min-height: 110px; }
+  {$site} #toggle-row { flex-direction: row; flex-wrap: wrap; }
+  {$site} #output-row { margin: 12px 0 0; }
+  {$site}[data-zd-page="index"] #container { margin-top: 16px; }
+  {$site}[data-zd-page="index"] #container > :not(#get-started):not(#logo) { float: none; width: auto; }
+  {$site}[data-zd-page="index"] #container #logo { float: none; width: 120px; height: 120px; }
+  {$site}[data-zd-page="index"] #get-started { margin: 16px 0 0; }
+  {$site}[data-zd-page="popupdict"] #container { margin-top: 16px; }
+  {$site} #container #loading-message, {$site} #container #dictionary-status, {$site} #container #dictionary-retry, {$site} #container #instructions { float: none; width: auto; }
+  {$site} #container #textfield, {$site} #container #textcredit { margin-left: 0; }
+  {$site} #legend dl > dt, {$site} #legend dl > dd { flex: 1 1 100%; }
+  {$frame} #zoopdog-popup-body h1, {$frame} #zoopdog-popup-body .zd-pronunciation { float: none; width: auto; }
+  {$frame} #zoopdog-popup-body ul { margin: 0 !important; border-left: 0; }
+}
