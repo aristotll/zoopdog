@@ -11,17 +11,19 @@ const formatLike = (str, homophones) => zdFormatHomophonesLike(str, homophones, 
 
 test('website adapters handle whitespace and recover for valid input', () => {
   const input = {value: '', addEventListener() {}};
+  const reported = [];
   const elements = Object.fromEntries(['hanoi', 'quangnam', 'saigon'].map(d => [d, {
     innerHTML: '', children: [], get firstChild() { return this.children[0]; },
     removeChild() { this.children.shift(); }, appendChild(child) { this.children.push(child); }
   }]));
   const document = {
+    dispatchEvent(event) { reported.push({type: event.type, value: input.value, rows: elements.hanoi.children.length}); },
     getElementsByClassName(name) { return name === 'pron' ? Object.values(elements) : []; },
     getElementById() { return input; },
     querySelector(selector) { return elements[selector.match(/dialect=(\w+)/)[1]]; },
     createElement() { return {innerHTML: '', textContent: '', classList: {add() {}}, addEventListener() {}}; }
   };
-  const context = vm.createContext({document, window: {}, dialects: ['hanoi', 'quangnam', 'saigon'],
+  const context = vm.createContext({document, Event, window: {}, dialects: ['hanoi', 'quangnam', 'saigon'],
     pronunciationGuide: core.pronunciationGuide, getMultiWordHomophones: core.getMultiWordHomophones,
     formatHomophonesLike: (str, homophones) => zdFormatHomophonesLike(str, homophones, wordUnitsRegex),
     drawTonesAndGradients() {}, zdBrowserRuntime: {runWhenReady() {}}});
@@ -33,6 +35,9 @@ test('website adapters handle whitespace and recover for valid input', () => {
   input.value = 'ba';
   assert.doesNotThrow(() => vm.runInContext('pronounceMe(); homophoneMe()', context));
   assert.ok(elements.hanoi.children.length > 0);
+  assert.equal(reported.length, 7);
+  assert.equal(reported[0].type, 'zd:homophones-rendered');
+  assert.deepEqual(reported.at(-1), {type: 'zd:homophones-rendered', value: 'ba', rows: elements.hanoi.children.length});
 });
 
 test('typing is debounced to one render per 100 ms pause', () => {

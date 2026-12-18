@@ -907,7 +907,7 @@ test('popup retains Chu Nom definitions when Prototype replaces Array.from', () 
     function renderDefinitionItem(item) { return '<li>' + item[0] + '</li>'; }
     ${functions}`, context);
   const output = vm.runInContext("renderDefinitionItems([['查究', ''], ['查究 | 𧵑', ''], ['to consult', 'verb']])", context);
-  assert.equal(output, '<li class="zoopdog-cjk-def">查究 | 𧵑</li><li>to consult</li>');
+  assert.equal(output, '<li class="zoopdog-cjk-def" lang="vi-Hani">查究 | 𧵑</li><li>to consult</li>');
 });
 
 test('popup lookup ignores inherited dictionary properties but accepts own entries', () => {
