@@ -29,6 +29,22 @@ function postToParent(message) {
   }
 }
 
+function hasScriptMeaningPair() {
+  const {zdPopupStyle, zdView} = document.documentElement.dataset;
+  return zdPopupStyle === 'script-meaning' && zdView !== 'peek'
+    && Array.from(popupBody.querySelectorAll('.zd-definition > ul')).some(list =>
+      list.querySelector(':scope > .zoopdog-cjk-def') && list.querySelector(':scope > li:not(.zoopdog-cjk-def)'));
+}
+
+// The first frame measurement can occur while the parent iframe is still narrow. Only
+// remeasure when its width actually changes, so height-only response messages don't loop.
+let previousFrameWidth = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (previousFrameWidth === window.innerWidth) return;
+  previousFrameWidth = window.innerWidth;
+  if (hasScriptMeaningPair()) sendSize(popupBody);
+});
+
 /** @param {HTMLElement} ofWhat */
 function sendSize(ofWhat) {
   const htmlStyle = window.getComputedStyle(document.documentElement);
@@ -36,7 +52,7 @@ function sendSize(ofWhat) {
     type: 'resize',
     dimensions: {
       height: ofWhat.scrollHeight + (viewButton.hidden ? 0 : viewButton.offsetHeight),
-      width: ofWhat.scrollWidth,
+      width: hasScriptMeaningPair() ? Math.max(338, ofWhat.scrollWidth) : ofWhat.scrollWidth,
       verticalPadding: parseInt(htmlStyle.marginTop, 10) * 2 || 0,
       horizontalPadding: parseInt(htmlStyle.marginLeft, 10) * 2 || 0
     }

@@ -75,7 +75,7 @@ function renderUserscripts() {
   process.env.ZOOPDOG_LOCAL_SITE_RULES = path.join(root, 'does-not-exist.json');
   const popup = require('./build-popupdict-userscript');
   const nom = require('./build-nom-userscript');
-  const dictionary = {'bạn': [[['bạn'], [['friend', ''], ['second synthetic gloss', '']]]], 'bè': [[['bè'], [['friends', '']]]]};
+  const dictionary = {'bạn': [[['bạn'], [['friend', ''], ['second synthetic gloss', ''], ['伴', '']]]], 'bè': [[['bè'], [['friends', '']]]]};
   const popupVariant = popup.VARIANTS.find((variant) => !variant.localMode);
   const localPopupVariant = popup.VARIANTS.find((variant) => variant.localMode);
   const nomVariant = nom.VARIANTS.find((variant) => variant.targetKey === 'nomUserscript');

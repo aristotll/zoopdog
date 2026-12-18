@@ -84,6 +84,69 @@ async function checkPageViews({browser, base, check}) {
         await page.locator('#input').inputValue() === 'giảm giá'
         && await page.locator('.block.on .total:visible').count() === 2
         && await page.locator('.block.on p.homophone:visible').count() === 0);
+      await page.locator('#input').fill('giảm giá');
+      const shownTotals = await page.locator('.block.on .total').allTextContents();
+      const requestsBeforePair = requests.length;
+      await select.selectOption('contrast-pairs');
+      const dialectChoice = page.getByRole('combobox', {name: 'Comparison dialect'});
+      const matchChoice = page.getByRole('combobox', {name: 'Existing homophone'});
+      await dialectChoice.selectOption('saigon');
+      await matchChoice.locator('option').nth(1).waitFor({state: 'attached'});
+      await matchChoice.focus();
+      await matchChoice.press('ArrowDown');
+      const chosen = await matchChoice.inputValue();
+      const sourceMatches = await page.locator('.block.on[dialect="saigon"] p.homophone').allTextContents();
+      check('Contrast Pairs compares a keyboard-selected shown word without re-querying at ' + width + 'px',
+        sourceMatches.includes(chosen) && chosen !== 'giảm giá'
+        && await page.locator('.zd-contrast-pair dd').nth(0).textContent() === 'giảm giá'
+        && await page.locator('.zd-contrast-pair dd').nth(1).textContent() === chosen
+        && JSON.stringify(shownTotals) === JSON.stringify(await page.locator('.block.on .total').allTextContents())
+        && requests.length === requestsBeforePair);
+      await select.selectOption('classic');
+      await select.selectOption('contrast-pairs');
+      check('Contrast Pairs restores its in-page selection and keeps existing results at ' + width + 'px',
+        await matchChoice.inputValue() === chosen && await page.locator('#output-row').isVisible());
+      await checkViewport('Homophone pair', 'Contrast-Pairs');
+      // Fire the real input event and inspect immediately, before the renderer's debounce.
+      check('Contrast Pairs never pairs a newly typed query with stale matches at ' + width + 'px',
+        await page.locator('#input').evaluate(node => {
+          node.value = 'new sample';
+          node.dispatchEvent(new Event('input', {bubbles: true}));
+          return document.querySelector('.zd-contrast-panel [role=status]')?.textContent === 'Waiting for the current results…'
+            && document.querySelector('.zd-contrast-pair dd:last-child') !== null
+            && document.querySelector('.zd-contrast-pair > div:last-child dd')?.textContent === '—';
+        }));
+      await page.goto(base + '/popupdict.html');
+      await page.waitForFunction(() => typeof window.popup?.populate === 'function');
+      await select.selectOption('deep-dive');
+      // This test supplies synthetic results directly; don't depend on the independent
+      // dictionary download/Pace gate that normally reveals the instructions.
+      await page.locator('#popup-style-menu').selectOption('script-meaning', {force: true});
+      await page.evaluate(async () => {
+        await window.popup.populate([{key: 'bạn', headwords: ['bạn'], en: [
+          {def: 'first synthetic gloss', pos: 'noun'}, {def: 'second synthetic gloss', pos: ''},
+          {def: '伴', pos: ''}
+        ]}]);
+        await window.popup.show(new DOMRect(90, 110, 20, 20));
+      });
+      const frame = page.frameLocator('#zoopdog-popup');
+      await frame.getByText('伴', {exact: true}).waitFor();
+      const cjk = frame.locator('li.zoopdog-cjk-def');
+      const gloss = frame.getByText('second synthetic gloss', {exact: true});
+      check('Script & Meaning keeps all actual senses, stacking only when narrow at ' + width + 'px',
+        await gloss.isVisible() && await cjk.evaluate((el, wide) => {
+          const first = el.parentElement.querySelector('li:not(.zoopdog-cjk-def)');
+          const script = el.getBoundingClientRect();
+          const text = first.getBoundingClientRect();
+          return wide ? getComputedStyle(el.parentElement).display === 'grid'
+            && script.right < text.left && Math.abs(script.top - text.top) < 5
+            : getComputedStyle(el.parentElement).display === 'block' && script.top > text.top;
+        }, width > 390));
+      if (folder) await page.locator('#zoopdog-popup').screenshot({path: path.join(folder, 'Script-Meaning-' + width + '.png')});
+      await frame.getByRole('button', {name: 'Peek'}).click();
+      await frame.getByRole('button', {name: 'Deep Dive'}).waitFor();
+      check('Script & Meaning preserves Peek rather than expanding hidden senses at ' + width + 'px',
+        !await cjk.isVisible() && !await gloss.isVisible());
       await page.goto(base + '/pronguide.html#vowels');
       await select.selectOption('explore');
       const guide = page.getByRole('combobox', {name: 'Explore a symbol group'});

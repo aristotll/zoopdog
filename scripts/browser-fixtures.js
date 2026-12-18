@@ -35,7 +35,7 @@ async function checkLocalPopup({newPage, hover, check, localPopup, gmShim}) {
         function reply(text, definition) {
           for (const record of globalThis.fixtureLookups.filter(x => x.text === text)) {
             record.options.onload({status: 200, responseText: JSON.stringify({
-              key: 'bạn', wordCount: 1, results: [[['bạn'], [[definition, ''], ['second synthetic gloss', '']]]]
+              key: 'bạn', wordCount: 1, results: [[['bạn'], [[definition, ''], ['second synthetic gloss', ''], ['伴', '']]]]
             })});
           }
         }
@@ -48,6 +48,7 @@ async function checkLocalPopup({newPage, hover, check, localPopup, gmShim}) {
       pendingOld && pendingCurrent && /current local definition/.test(result) && !/obsolete local definition/.test(result),
       result);
     const popup = page.locator('#zoopdog-userscript-popup');
+    await popup.locator('summary').filter({hasText: 'Appearance'}).click();
     const menu = popup.getByRole('combobox', {name: 'Look'});
     await menu.selectOption('reading-room');
     check('local popup uses the shared Look switch for its own card',
@@ -68,13 +69,14 @@ async function checkLocalPopup({newPage, hover, check, localPopup, gmShim}) {
       await popup.getByText('second synthetic gloss').isVisible() && await popup.locator('.zd-local-actions button').first().isVisible());
     const style = popup.getByRole('combobox', {name: 'Popup style'});
     const requestCount = await page.evaluate(() => globalThis.fixtureLookups.length);
-    for (const id of ['pocket', 'flashcard', 'glossary', 'standard']) {
+    for (const id of ['pocket', 'flashcard', 'glossary', 'script-meaning', 'standard']) {
       await style.selectOption(id);
       check(`local popup ${id} keeps both glosses, actions and request count`,
         await popup.getAttribute('data-zd-popup-style') === id
           && await popup.getByText('current local definition').isVisible()
           && await popup.getByText('second synthetic gloss').isVisible()
           && await popup.locator('.zd-local-actions button').first().isVisible()
+          && (id !== 'script-meaning' || await popup.locator('li.zoopdog-cjk-def').isVisible())
           && await page.evaluate(() => globalThis.fixtureLookups.length) === requestCount);
     }
     check('local popup had no page errors', errors.length === 0, errors.join(' | '));

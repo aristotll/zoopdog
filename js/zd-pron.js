@@ -108,6 +108,7 @@ const homophoneMe = () => {
   var input = pageInput()
   if (!input.value.trim()) {
     showEmptyHint("homophones")
+    document.dispatchEvent(new Event('zd:homophones-rendered'))
     return true
   }
 
@@ -168,6 +169,7 @@ const homophoneMe = () => {
     }
 
   })
+  document.dispatchEvent(new Event('zd:homophones-rendered'))
 }
 
 // Re-rendering rebuilds the whole result, so typing is debounced: one render ~100 ms after the

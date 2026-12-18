@@ -218,7 +218,8 @@ class ResultFrame {
     const size = zdPopupProtocol.clampDimensions(dimensions);
     const style = this.container.style;
     style.height = `${Math.min(size.height, window.innerHeight)}px`;
-    style.width = `${Math.min(size.width, window.innerWidth)}px`;
+    const compactWidth = this.getPopupStyle?.() === 'script-meaning' && window.innerWidth <= 650 ? 350 : Infinity;
+    style.width = `${Math.min(size.width, window.innerWidth, compactWidth)}px`;
     if (style.visibility !== 'visible' || style.position !== 'fixed') return;
     // A new Look can resize an already positioned frame. Keep it on screen without saving
     // a new pin position or changing whether it opens above/below the hovered item.

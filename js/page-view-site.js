@@ -7,7 +7,7 @@
     ['index.html', ['launchpad', 'Launchpad']],
     ['popupdict.html', ['peek', 'Peek', 'deep-dive', 'Deep Dive']],
     ['pronunciation.html', ['dialect-compare', 'Dialect Compare']],
-    ['homophones.html', ['sound-map', 'Sound Map', 'word-list', 'Word List']],
+    ['homophones.html', ['sound-map', 'Sound Map', 'word-list', 'Word List', 'contrast-pairs', 'Contrast Pairs']],
     ['pronguide.html', ['reference', 'Reference', 'explore', 'Explore']]
   ]);
   const path = location.pathname.split('/').at(-1) || 'index.html';
@@ -140,6 +140,123 @@
     filter.lang = 'vi';
     filterLabel.append(filter);
     outputs.before(soundMap, filterLabel);
+    const editor = document.querySelector('textarea#input');
+    const comparison = document.createElement('section');
+    comparison.className = 'zd-contrast-panel';
+    comparison.hidden = true;
+    comparison.setAttribute('aria-label', 'Compare two expressions');
+    const comparisonControls = document.createElement('div');
+    comparisonControls.className = 'zd-contrast-controls';
+    const dialectLabel = document.createElement('label');
+    dialectLabel.textContent = 'Comparison dialect ';
+    const dialectSelect = document.createElement('select');
+    dialectLabel.append(dialectSelect);
+    const matchLabel = document.createElement('label');
+    matchLabel.textContent = 'Existing homophone ';
+    const matchSelect = document.createElement('select');
+    matchSelect.lang = 'vi';
+    matchLabel.append(matchSelect);
+    comparisonControls.append(dialectLabel, matchLabel);
+    const pair = document.createElement('dl');
+    pair.className = 'zd-contrast-pair';
+    /** @param {string} title */
+    const appendTerm = (title) => {
+      const cell = document.createElement('div');
+      const term = document.createElement('dt');
+      term.textContent = title;
+      const text = document.createElement('dd');
+      text.lang = 'vi';
+      cell.append(term, text);
+      pair.append(cell);
+      return text;
+    };
+    const queryText = appendTerm('Your query');
+    const matchText = appendTerm('Matching expression');
+    const comparisonStatus = document.createElement('p');
+    comparisonStatus.setAttribute('role', 'status');
+    comparison.append(comparisonControls, pair, comparisonStatus);
+    outputs.before(comparison);
+
+    // Use only the traditional output already on screen. Its render is debounced; never pair a
+    // newly typed query with the previous render's matches. Selection stays only in this tab.
+    let renderedQuery = '';
+    let comparisonDialect = '';
+    /** @type {Map<string, string>} */
+    const chosenByDialect = new Map();
+    const comparisonLimit = 100;
+    /** @param {HTMLSelectElement} select @param {HTMLOptionElement[]} next */
+    const updateChoices = (select, next) => {
+      if (select.options.length === next.length && next.every((option, i) =>
+        select.options[i].value === option.value && select.options[i].text === option.text)) return;
+      select.replaceChildren(...next);
+    };
+    const showPair = () => {
+      const query = editor instanceof HTMLTextAreaElement ? editor.value : '';
+      const match = matchSelect.value;
+      queryText.textContent = query.trim() || '—';
+      matchText.textContent = match || '—';
+      if (match) chosenByDialect.set(dialectSelect.value, match);
+    };
+    const showComparison = () => {
+      comparison.hidden = root.dataset.zdView !== 'contrast-pairs';
+      if (comparison.hidden) return;
+      const query = editor instanceof HTMLTextAreaElement ? editor.value : '';
+      const active = Array.from(outputs.querySelectorAll('.block.on'));
+      const priorDialect = comparisonDialect;
+      updateChoices(dialectSelect, active.map(block => new Option(
+        block.querySelector('h1')?.textContent || '', block.getAttribute('dialect') || '')));
+      if (active.some(block => block.getAttribute('dialect') === priorDialect)) dialectSelect.value = priorDialect;
+      dialectSelect.disabled = !active.length;
+      const block = active.find(node => node.getAttribute('dialect') === dialectSelect.value);
+      /** @type {string[]} */
+      let candidates = [];
+      let status = '';
+      if (!query.trim()) status = 'Enter Vietnamese text to compare.';
+      else if (query !== renderedQuery) status = 'Waiting for the current results…';
+      else if (!block) status = 'Enable a dialect to compare its results.';
+      else {
+        const normalized = query.trim().normalize().toLocaleLowerCase('vi');
+        const seen = new Set();
+        for (const item of Array.from(block.querySelectorAll('.pron > p.homophone'))) {
+          const candidate = item.textContent?.trim();
+          const key = candidate?.normalize().toLocaleLowerCase('vi');
+          if (!candidate || key === normalized || seen.has(key)) continue;
+          seen.add(key);
+          candidates.push(candidate);
+          if (candidates.length > comparisonLimit) break;
+        }
+        status = candidates.length > comparisonLimit
+          ? 'Choose from the first 100 distinct shown results. The full list is below.'
+          : !candidates.length ? 'No distinct homophone is shown for this dialect.' : 'Matches come from the list below.';
+        candidates = candidates.slice(0, comparisonLimit);
+      }
+      const priorMatch = chosenByDialect.get(dialectSelect.value);
+      updateChoices(matchSelect, candidates.length
+        ? candidates.map(text => new Option(text, text))
+        : [new Option('No available result', '')]);
+      if (priorMatch && candidates.includes(priorMatch)) matchSelect.value = priorMatch;
+      matchSelect.disabled = !candidates.length;
+      if (comparisonStatus.textContent !== status) comparisonStatus.textContent = status;
+      showPair();
+    };
+    dialectSelect.addEventListener('change', () => {
+      comparisonDialect = dialectSelect.value;
+      showComparison();
+    });
+    matchSelect.addEventListener('change', showPair);
+    editor?.addEventListener('input', showComparison);
+    document.addEventListener('zd:homophones-rendered', () => {
+      const nextQuery = editor instanceof HTMLTextAreaElement ? editor.value : '';
+      if (nextQuery !== renderedQuery) chosenByDialect.clear();
+      renderedQuery = nextQuery;
+      showComparison();
+    });
+    // The existing Show all button appends results without another engine calculation.
+    new MutationObserver(showComparison).observe(outputs, {childList: true, subtree: true});
+    document.addEventListener('zd:view-change', showComparison);
+    document.getElementById('toggle-row')?.addEventListener('click', () => queueMicrotask(showComparison));
+    queueMicrotask(showComparison);
+
     const filterRows = () => {
       filterLabel.hidden = root.dataset.zdView !== 'word-list';
       const term = filterLabel.hidden ? '' : filter.value.trim().normalize().toLocaleLowerCase('vi');

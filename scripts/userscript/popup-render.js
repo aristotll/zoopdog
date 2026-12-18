@@ -96,7 +96,7 @@
       }
 
       chunkCjkTokens(pendingCjkTokens).forEach(function(chunk) {
-        html.push('<li class="zoopdog-cjk-def">' + chunk.map(escapeHtml).join(' | ') + '</li>');
+        html.push('<li class="zoopdog-cjk-def" lang="vi-Hani">' + chunk.map(escapeHtml).join(' | ') + '</li>');
       });
       pendingCjkTokens = [];
     }

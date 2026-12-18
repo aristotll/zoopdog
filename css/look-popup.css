@@ -322,6 +322,69 @@ html.zd-look-frame:is([data-zd-popup-style="pocket"], [data-zd-popup-style="flas
   li::marker { font-weight: 700; }
 }
 
+
+/* Script & Meaning: use only the CJK rows already classified by each dictionary renderer.
+   Peek keeps its existing first result. Narrow/older clients keep the native list order. */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek"])
+  .zd-definition > ul > li.zoopdog-cjk-def {
+  list-style: none;
+  border-inline-start: 2px solid var(--zd-look-edge, #806d55);
+  background: var(--zd-look-panel, #f5e8d2);
+  padding-inline: .45em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html.zd-look-frame[data-zd-popup-style="script-meaning"] #zoopdog-popup-body {
+  width: fit-content !important;
+  min-width: 200px;
+  max-width: min(405px, calc(100vw - 40px));
+  overflow-wrap: anywhere;
+}
+
+html.zd-look-frame[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek"])
+  #zoopdog-popup-body:has(.zd-definition > ul > li:not(.zoopdog-cjk-def) + li.zoopdog-cjk-def) {
+  width: min(338px, calc(100vw - 40px)) !important;
+}
+
+/* Frame media queries use the iframe width; userscript media queries use the host viewport.
+   Fill two independent rails without modifying list markup, result order, or actions. */
+@media (min-width: 360px) {
+  html.zd-look-frame[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek"])
+    #zoopdog-popup-body .zd-definition > ul:has(> li.zoopdog-cjk-def):has(> li:not(.zoopdog-cjk-def)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    grid-auto-flow: row dense;
+    gap: .25em .75em;
+    padding-inline: 1em .3em;
+  }
+  html.zd-look-frame[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek"])
+    #zoopdog-popup-body .zd-definition > ul:has(> li.zoopdog-cjk-def):has(> li:not(.zoopdog-cjk-def)) > li {
+    grid-column: 2;
+  }
+  html.zd-look-frame[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek"])
+    #zoopdog-popup-body .zd-definition > ul:has(> li.zoopdog-cjk-def):has(> li:not(.zoopdog-cjk-def)) > li.zoopdog-cjk-def {
+    grid-column: 1;
+  }
+}
+@media (min-width: 651px) {
+  #zoopdog-userscript-popup[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek"])
+    :is(#zoopdog-userscript-popup-body, #zoopdog-popup-body):has(.zoopdog-cjk-def) {
+    min-inline-size: 21em;
+  }
+  #zoopdog-userscript-popup[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek"])
+    .zd-definition > ul:has(> li.zoopdog-cjk-def):has(> li:not(.zoopdog-cjk-def)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    grid-auto-flow: row dense;
+    gap: .25em .75em;
+    padding-inline: 1em .3em;
+  }
+  #zoopdog-userscript-popup[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek"])
+    .zd-definition > ul:has(> li.zoopdog-cjk-def):has(> li:not(.zoopdog-cjk-def)) > li { grid-column: 2; }
+  #zoopdog-userscript-popup[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek"])
+    .zd-definition > ul:has(> li.zoopdog-cjk-def):has(> li:not(.zoopdog-cjk-def)) > li.zoopdog-cjk-def { grid-column: 1; }
+}
+
 /* Keep the four appearance controls aligned even when a look styles its own rows. */
 #zoopdog-userscript-popup .zd-popup-appearance :is(.zd-popup-look, .zd-popup-view-choice) {
   border: 0;

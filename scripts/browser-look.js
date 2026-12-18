@@ -324,7 +324,9 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
     await page.locator('#zoopdog-userscript-popup').filter({hasText: /friend/}).waitFor();
   };
   const popup = page.locator('#zoopdog-userscript-popup');
+  const openAppearance = () => popup.locator('summary').filter({hasText: 'Appearance'}).click();
   await load();
+  await openAppearance();
   const menu = popup.getByRole('combobox', {name: 'Look'});
   const fallback = await menu.inputValue() === 'classic';
   const hostBefore = await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
@@ -354,6 +356,12 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
     const evidence = process.env.ZOOPDOG_LOOK_SCREENSHOTS;
     if (evidence) await popup.screenshot({path: path.join(evidence, `userscript-style-${id}.png`)});
   }
+  await style.selectOption('script-meaning');
+  check('public Script & Meaning separates the actual script row only inside the popup',
+    await popup.locator('li.zoopdog-cjk-def').getAttribute('lang') === 'vi-Hani'
+    && await popup.locator('.zd-definition > ul').first().evaluate(el => getComputedStyle(el).display) === 'grid'
+    && await page.locator('html').getAttribute('data-zd-popup-style') === null);
+  await style.selectOption('glossary');
   check('userscript writes popup style to the manager only',
     await page.evaluate(() => sessionStorage.getItem('gm:zd.popup-style') === 'glossary'
       && localStorage.getItem('zd.popup-style') === null));
@@ -389,11 +397,13 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
     && await page.evaluate(() => sessionStorage.getItem('gm:app.text-size') === 'large'
       && localStorage.getItem('app.text-size') === null));
   await load();
+  await openAppearance();
   check('userscript restores its independent popup style after navigation', await style.inputValue() === 'glossary');
   check('userscript restores Large Type and its Look from manager storage on navigation',
     await size.getAttribute('aria-pressed') === 'true' && await menu.inputValue() === 'ledger');
   await size.press('Space');
   await load();
+  await openAppearance();
   check('userscript can reset typography without resetting its Look',
     await size.getAttribute('aria-pressed') === 'false' && await menu.inputValue() === 'ledger');
   await menu.selectOption('compact');
@@ -409,6 +419,7 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
       return box.left >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
     }));
   await load();
+  await openAppearance();
   check('userscript Look is restored from manager storage after a page load',
     await menu.inputValue() === 'gallery' && await popup.getAttribute('data-app-look') === 'gallery');
 }
