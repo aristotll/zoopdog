@@ -109,13 +109,21 @@
       '  width: 36px; height: 36px; border-radius: 50%;',
       '  font: 600 16px/1 sans-serif; text-align: center;',
       '  border: 0; background: #8A3C66; color: #fff; cursor: pointer; opacity: .85;',
-      '  box-shadow: 0 1px 4px rgba(0,0,0,.35); -webkit-tap-highlight-color: transparent; }',
-      'button:hover, button:focus-visible { opacity: 1; }',
+      '  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 3px rgba(0,0,0,.25), 0 3px 10px rgba(0,0,0,.18);',
+      '  -webkit-tap-highlight-color: transparent; }',
+      'button:hover, button:focus-visible { opacity: 1;',
+      '  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 2px 4px rgba(0,0,0,.25), 0 6px 16px rgba(0,0,0,.22); }',
+      'button:active { box-shadow: inset 0 1px 2px rgba(0,0,0,.25); }',
       'button:focus-visible { outline: 2px solid #0b62d0; outline-offset: 2px; }',
       'button.off { background: #5E5E63; }',
       '@media (pointer: coarse) {',
       '  button { right: 0; right: env(safe-area-inset-right); width: 30px; height: 44px;',
-      '    padding-left: 2px; border-radius: 22px 0 0 22px; box-shadow: -1px 1px 4px rgba(0,0,0,.3); }',
+      '    padding-left: 2px; border-radius: 22px 0 0 22px;',
+      '    box-shadow: inset 1px 1px 0 rgba(255,255,255,.22), -1px 1px 3px rgba(0,0,0,.25), -3px 3px 10px rgba(0,0,0,.16); }',
+      '}',
+      // Hover and press motion only for readers who did not ask for less (docs/2026-12-18-aesthetic-pass.md).
+      '@media (prefers-reduced-motion: no-preference) {',
+      '  button { transition: opacity 160ms ease, box-shadow 160ms ease, background-color 160ms ease; }',
       '}'
     ].join('\n');
     var button = doc.createElement('button');
