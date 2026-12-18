@@ -325,3 +325,18 @@ Press (`docs/2026-12-17-visual-effects.md`, `docs/look.md`). Needs owner OK:
   reduced-motion setting only.
 - A View Transition when the look changes (wraps the picker's change handler in
   `document.startViewTransition`, a JS behaviour change).
+
+**Responsive and polish round (2026-12-18).** Built: `docs/2026-12-18-responsive-polish.md`. Needs the
+owner (a device or a decision):
+- Check on the iPhone: the 喃 tab at the right edge (tap and double-tap still work; it no longer covers
+  card text), the Look and dialect menus (no zoom on tap, chevron drawn), and an iPad or a phone in
+  landscape (the nav above the page, not over it). The renders here cannot show sticky positioning or iOS
+  select drawing.
+- The pink 文A and the blue chat-bubble buttons in the 2026-12-18 screenshots are not from zoopdog (nor
+  drawn by anything in this repository): most likely Safari translation extensions; only the owner can
+  move or turn them off.
+- The 喃 toggle could also hide while scrolling, be dragged, or be switched off per site: each is a new
+  behaviour, not built.
+- The phone nav stays on screen (sticky, decided in the 2026-12-14 round) and takes three rows at 390 px (four at 320 px)
+  (about 110 px). Letting it scroll away with the page would free that room: a layout decision for the
+  owner.

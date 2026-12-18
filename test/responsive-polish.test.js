@@ -134,10 +134,10 @@ test('tablets: the nav is in the page flow and no look keeps the room left for a
   assert.equal(cascaded(guide, guide.document.getElementById('legend'), 'margin-top', TABLET), '24px');
 });
 
-test('phones: the Classic nav uses 14 px links, so it takes fewer rows on top of the page', () => {
+test('phones: the Classic nav uses 13 px links like the looks, so it takes fewer rows on top of the page', () => {
   const window = page('pronunciation.html');
   const link = window.document.querySelector('nav > a');
-  assert.equal(cascaded(window, link, 'font-size', PHONE), '14px');
+  assert.equal(cascaded(window, link, 'font-size', PHONE), '13px');
   assert.equal(cascaded(window, link, 'font-size', TABLET), null);
   assert.equal(cascaded(window, window.document.querySelector('nav'), 'row-gap', PHONE), '4px');
 });

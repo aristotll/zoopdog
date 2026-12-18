@@ -837,3 +837,21 @@ four new looks. Renders and contact sheets are outside the repository
 (`/mnt/project-files/visual-review/effects-2026-12-17/zoopdog/`). Needs owner OK: effects for the
 userscript views, a motion switch, a View Transition on look change (`docs/TODO.md`). `docs/look.md`
 describes the nine looks.
+
+### Responsive, consistency and polish round (2026-12-18)
+
+Owner, 2026-12-18 (iPhone): "fix button size in mobile", "check all the ui different size/screen. For icon
+overlap/size. And ui buttons groups consistency", "improve the visual pleasure". Audit first
+(`docs/2026-12-18-responsive-polish.md`, `a6989eb`): every site page and the popup frame at 320–1440 px in
+Classic and the eight looks, plus the userscripts' injected UI. Fixed: between 701 and 1023 px the fixed
+nav wrapped over the top of every page; it joins the flow there (`4848ca5`). One size scale in
+`css/metrics.styl`: nav links and the Look picker one height, the demo page's dialect menu the height of
+its Retry button, dialect toggles one flex row with one gap, a 6 px control radius, 16 px type and a drawn
+chevron on touch selects (no iOS zoom, a height iOS honours) (`4848ca5`, Split's chevron `0c239c2`). The
+Nôm ruby userscript's 喃 toggle docks to the right edge as a 30 × 44 px tab on touch, keeps to the
+safe area, reads at 4.5:1 and sits under zoopdog's other layers (`a2b7dd5`). Popup userscripts on touch:
+44 px Nôm button, 16 px modal fields, the order form's Nôm field at its 20 px (`27c6b32`). The pink 文A and
+the blue chat-bubble buttons in the owner's screenshots are not zoopdog's. Tests:
+`test/responsive-polish.test.js` and the toggle test in `test/nom-ruby-runtime.test.js`, all failing on the
+old CSS. Before | after sheets outside the repository
+(`/mnt/project-files/visual-review/responsive-2026-12-18/zoopdog/`).
