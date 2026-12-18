@@ -1,7 +1,7 @@
 # Website Look
 
-The website has one **Look** menu. **Classic** is the default and is exactly the site as it was:
-it sets nothing on the page. Four looks turn each page into a different kind of page
+The website has one **Look** menu. **Classic** is the default, the site's own design (refined on
+2026-12-18, `docs/2026-12-18-aesthetic-pass.md`): it sets nothing on the page. Four looks turn each page into a different kind of page
 with the same elements: the same controls, links, labels and text, in the same reading and
 keyboard order. Nothing is added, hidden, reordered or relabelled; only the arrangement and the
 colours change. All looks are light (owner, 2026-12-14).
@@ -16,7 +16,7 @@ innovations for visual affects", same day).
 
 | Look | Kind of page | What changes |
 | --- | --- | --- |
-| **Classic** | today's site | Nothing. |
+| **Classic** | the site's own design | Nothing (its own rules in `css/style.styl` and the other page sheets; the 2026-12-18 design layer is scoped to Classic with `:where(html:not([data-zd-display]))`, so no look inherits it). |
 | **Conversation** | a chat thread | What you typed or pointed at is your bubble on the right; the dialect readings, homophones, notation descriptions and the popup's senses answer as bubbles on the left under a speaker name; headings become day dividers; dialect switches and the home page's start links become quick-reply chips. |
 | **Ledger** | a ruled sheet | Dialects become row headers beside their reading; homophones and senses become numbered ruled rows (CSS counters, from the page's own order); the notation guide is a symbol / description table; buttons are square and joined into segmented groups; the nav is a tab strip. |
 | **Split** | master and detail | The nav is a left rail; each tool page puts what you set (the text, the dialect switches, the dictionary status and instructions, the headword) in a left pane and what comes out in a right pane. |

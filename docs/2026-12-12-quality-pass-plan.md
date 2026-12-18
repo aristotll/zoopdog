@@ -856,3 +856,20 @@ the blue chat-bubble buttons in the owner's screenshots are not zoopdog's. Tests
 `test/responsive-polish.test.js` and the toggle test in `test/nom-ruby-runtime.test.js`, all failing on the
 old CSS. Before | after sheets outside the repository
 (`/mnt/project-files/visual-review/responsive-2026-12-18/zoopdog/`).
+
+### Aesthetic pass (2026-12-18)
+
+Owner, 2026-12-18: "improve the visual pleasure and ui asetical according when checking", then "Not only
+fixing bugs but this is a feature request". A visible design upgrade of Classic, the look the owner uses
+(`docs/2026-12-18-aesthetic-pass.md`, `cc665e6`): one design system in `css/design.styl` (warm palette with
+measured contrast, 1.2 type scale, 4 / 8 spacing, card radius, three soft shadows, 120–160 ms motion), every
+rule scoped by `:where(html:not([data-zd-display]))` so the eight looks render pixel-identical. Plum gradient
+nav with tinted hover pills, paper footer, teal gradient title and lifting start cards (`07b684d`); status
+pill with a state dot, primary Retry, instructions card with a key cap, white card fields with a focus glow
+(`07b684d`); light tool page, card text box, segmented toggles, sunken dialect and guide cards with gradient
+headers, striped homophone rows, a count pill (`a836e02`); the popup frame as a paper card with a tinted part
+of speech chip (`c5bd442`); the userscripts' popup card, -local buttons, bars, modals and 喃 toggle get
+layered shadows and hover / press states (`2d3bb43`). New motion only under
+`prefers-reduced-motion: no-preference`, none under `#output-row`. Tests: `test/aesthetic-pass.test.js`
+(`bc71aa1`), all failing on the old CSS; the morning round's tests and the element inventory pass unchanged.
+Before | after sheets outside the repository (`/mnt/project-files/visual-review/aesthetic-2026-12-18/zoopdog/`).

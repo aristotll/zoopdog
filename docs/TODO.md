@@ -340,3 +340,12 @@ owner (a device or a decision):
 - The phone nav stays on screen (sticky, decided in the 2026-12-14 round) and takes three rows at 390 px
   (about 110 px; four at 320 px). Letting it scroll away with the page would free that room: a layout
   decision for the owner.
+
+**Aesthetic pass (2026-12-18).** Built: `docs/2026-12-18-aesthetic-pass.md`. Needs the owner:
+- Look at Classic on the iPhone and the Mac (hover, press and focus states, shadows and the nav gradient are
+  not visible in the renders here) and say what to tune.
+- The site still loads Fira Sans from Google Fonts (`css/style.styl`, `zd-extension/css/zoopdog.styl`); the
+  stacks now fall back to the system UI face. Dropping the import (no network font at all, as the userscripts
+  already do) changes the brand face for readers without Fira Sans installed: an owner decision.
+- The demo page's mascot sits flush with the right edge of the new instructions card; the 2026-12-16 round's
+  test pins its position to `right`. Insetting it by 12 px is a one-line change once the owner agrees.

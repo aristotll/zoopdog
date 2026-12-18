@@ -95,8 +95,8 @@ Reading text: line-height 1.6 (1.7 for the instructions), measure ≤ 68 ch in t
   and a shadow; the homophone count is a tabular pill, homophone rows are lightly striped and highlight on hover,
   "Show all" is a secondary button.
 - **Notation guide.** Same tool page; each section is a sunken card with a teal gradient header; symbol rows are
-  separated by hairlines, descriptions get a 1.6 line height and a reading measure; the note is muted; phoneme
-  chips get the chip radius.
+  separated by hairlines, descriptions get a 1.6 line height and a reading measure; the note and the row labels
+  are muted. The phoneme chips keep their colours and shapes (they carry meaning).
 - **Popup frame.** Paper background, the headword in teal, part of speech as a plum-tinted chip, teal list markers,
   hairline separators between entries.
 - **Userscripts.** The popup panel: paper card, hairline border, 12 px radius, `$shadow-3`, ink text, tinted part of
@@ -109,9 +109,34 @@ Reading text: line-height 1.6 (1.7 for the instructions), measure ≤ 68 ch in t
 
 | Item | Status |
 | --- | --- |
-| Tokens (`css/design.styl`) and the Classic scope | Planned |
-| Shell, home, popup demo | Planned |
-| Generators, notation guide, popup frame | Planned |
-| Userscript UI | Planned |
-| Tests (`test/aesthetic-pass.test.js`) | Planned |
-| Before / after sheets (`/mnt/project-files/visual-review/aesthetic-2026-12-18/zoopdog/`, not in the repository) | Planned |
+| Tokens (`css/design.styl`) and the Classic scope | Done (`07b684d`) |
+| Shell, home, popup demo | Done (`07b684d`) |
+| Generators, notation guide | Done (`a836e02`) |
+| Popup frame | Done (`c5bd442`) |
+| Userscript UI (popup card, -local buttons, bars, modals, 喃 toggle) | Done (`2d3bb43`) |
+| Tests (`test/aesthetic-pass.test.js`) | Done (`bc71aa1`) |
+| Before / after sheets | Done (outside the repository, below) |
+
+## Checks
+
+- `test/aesthetic-pass.test.js`: the tokens exist (a 1.2 scale from 16 px, the 4 / 8 spacing, radius, three
+  shadows, short motion) and every Stylus sheet imports them; every palette pair above meets its ratio; every
+  rule of the layer is scoped to Classic, none matches a page under any of the eight looks, and they do reach
+  the pages in Classic; every new transition or transform sits under `prefers-reduced-motion: no-preference`,
+  none under `#output-row`, none rotates or scales (the userscript CSS and the 喃 toggle too); no network
+  `url()` (the site's older Fira Sans import is the one exception); the pages carry the new surfaces, and
+  text on them reads at 4.5:1 and field and button borders at 3:1, measured in the resolved cascade. Every
+  test fails on the CSS before this round.
+- The morning round's tests (`test/responsive-polish.test.js`), the element inventory (`test/ui-layout.test.js`,
+  fixture unchanged), the looks' tests and the contrast tests of earlier rounds pass unchanged. The test cascade
+  helper now drops nested `:where()` groups from specificity, as a browser does.
+- Renders (WeasyPrint, from jsdom snapshots): Classic before | after at 390 and 1280 px for every page family,
+  the popup frame, the userscript popup over a mock page with the 喃 toggle, and the Add Chữ Nôm entry modal:
+  `/mnt/project-files/visual-review/aesthetic-2026-12-18/zoopdog/*-sheet.png` (not in the repository).
+  Conversation and Glass were rendered before and after on every page at both widths: pixel-identical, so the
+  looks are untouched.
+- Render limits: WeasyPrint has no `position: sticky`, draws box shadows coarsely (thin lines at the corners of
+  a shadow), draws `<select>`s and form fields its own way (the modal's fields and its Save button do not lay out
+  as in a browser, before and after alike), lays out the home page's start cards' text past their box (a flex
+  column it sizes wrongly, before and after alike), and has no hover, focus or motion: those states follow from
+  the CSS and the tests, not from the renders.
