@@ -316,3 +316,36 @@ follows it (`docs/look.md`). Follow-up, needs owner OK:
   its existing `GM_setValue`), or mirroring the site's choice when the userscript runs on the zoopdog site
   (trusts that page's `localStorage`). Their previews exist outside the repository
   (`/mnt/project-files/visual-review/display-2026-12-17/zoopdog/`).
+
+**Visual effects round (2026-12-17, evening).** Built behind the Look picker: Glass, Paper, Lacquer and
+Press (`docs/2026-12-17-visual-effects.md`, `docs/look.md`). Needs owner OK:
+- The effects looks for the userscript views (a frosted popup over busy host pages, paper Chữ Nôm forms,
+  a lacquer review bar): same blocker as above, the userscripts have no Look setting.
+- A "Motion: on / off" switch next to the Look menu (a new control); today motion follows the system's
+  reduced-motion setting only.
+- A View Transition when the look changes (wraps the picker's change handler in
+  `document.startViewTransition`, a JS behaviour change).
+
+**Responsive and polish round (2026-12-18).** Built: `docs/2026-12-18-responsive-polish.md`. Needs the
+owner (a device or a decision):
+- Check on the iPhone: the 喃 tab at the right edge (tap and double-tap still work; it no longer covers
+  card text), the Look and dialect menus (no zoom on tap, chevron drawn), and an iPad or a phone in
+  landscape (the nav above the page, not over it). The renders here cannot show sticky positioning or iOS
+  select drawing.
+- The pink 文A and the blue chat-bubble buttons in the 2026-12-18 screenshots are not from zoopdog (nor
+  drawn by anything in this repository): most likely Safari translation extensions; only the owner can
+  move or turn them off.
+- The 喃 toggle could also hide while scrolling, be dragged, or be switched off per site: each is a new
+  behaviour, not built.
+- The phone nav stays on screen (sticky, decided in the 2026-12-14 round) and takes three rows at 390 px
+  (about 110 px; four at 320 px). Letting it scroll away with the page would free that room: a layout
+  decision for the owner.
+
+**Aesthetic pass (2026-12-18).** Built: `docs/2026-12-18-aesthetic-pass.md`. Needs the owner:
+- Look at Classic on the iPhone and the Mac (hover, press and focus states, shadows and the nav gradient are
+  not visible in the renders here) and say what to tune.
+- The site still loads Fira Sans from Google Fonts (`css/style.styl`, `zd-extension/css/zoopdog.styl`); the
+  stacks now fall back to the system UI face. Dropping the import (no network font at all, as the userscripts
+  already do) changes the brand face for readers without Fira Sans installed: an owner decision.
+- The demo page's mascot sits flush with the right edge of the new instructions card; the 2026-12-16 round's
+  test pins its position to `right`. Insetting it by 12 px is a one-line change once the owner agrees.

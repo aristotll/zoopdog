@@ -1,0 +1,130 @@
+// The glass look (css/look.styl, docs/look.md, docs/2026-12-17-visual-effects.md). $site scopes the website
+// pages, $frame the popup frame.
+$site = 'html[data-app-look="glass"][data-zd-site]'
+$frame = 'html[data-app-look="glass"][data-zd-page="frame"]'
+
+// Glass: frosted panes over an aurora. The page is four soft radial gradients (tokens --aurora1..4) over
+// --bg; the nav and the few large panes of each page (the input and the three dialect blocks, the four
+// notation lists, the index panel, the demo's how-to box and sample text) are frosted glass. Without
+// backdrop-filter they are solid --surface; with it they are a --glass tint (76 % white, the nav 84 %) with
+// a blur, and every text pair is checked against that tint over each aurora stop (and the nav's over
+// black, since anything may scroll under it). Rows, chips and senses never get a blur of their own.
+// Motion: focus glow, press depth, the index panel's entrance stagger, a scroll reveal of the notation
+// guide, the popup's senses stagger and the dictionary loading shimmer; all off under reduced motion
+// (css/look.styl).
+// -- website shell
+{$site} { background: radial-gradient(ellipse at 6% 8%, var(--aurora1) 0, transparent 48%), radial-gradient(ellipse at 94% 6%, var(--aurora2) 0, transparent 44%), radial-gradient(ellipse at 86% 92%, var(--aurora3) 0, transparent 52%), radial-gradient(ellipse at 10% 96%, var(--aurora4) 0, transparent 48%), var(--bg); color: var(--text); min-height: 100%; }
+{$site} body { background: transparent; color: var(--text); }
+{$site} nav { background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 6px 24px var(--shade); gap: 4px; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  {$site} nav { background: var(--glass-strong); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+}
+{$site} nav a { color: var(--text); margin: 0; padding: 4px 12px; border-radius: 999px; }
+{$site} nav a.active, {$site} nav a:active { color: var(--on-accent); background: var(--accent); }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-bottom: 0; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+// Focus glow: the ring plus a soft halo of the same hue.
+{$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px var(--glow); }
+// The Look picker, the nav's last item.
+{$site} nav .zd-site-look { margin: 0 0 0 10px; }
+{$site} nav .zd-site-look select { border-radius: 999px; padding: 1px 8px; }
+// -- pronunciation / homophones
+{$site} #main { max-width: 900px; margin-top: 66px; }
+// The panes: solid without backdrop-filter, frosted with it.
+{$site} #input-wrapper #input, {$site} #output-row .block.on { background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px var(--shade); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  {$site} #input-wrapper #input, {$site} #output-row .block.on { background: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+}
+{$site} #input-wrapper #input { width: 100%; margin: 0; color: var(--text); border-radius: 22px; padding: 16px 24px; font-size: 16pt; }
+// Dialect switches: pills that sink when pressed.
+{$site} #toggle-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+{$site} #toggle-row .button { margin: 0; padding: 5px 16px; border-radius: 999px; background: var(--surface); color: var(--accent); border: 1px solid var(--control-line); font-weight: 600; box-shadow: 0 2px 6px var(--shade); transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s ease; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+{$site} #toggle-row .button:active { transform: translateY(1px); box-shadow: inset 0 2px 4px var(--shade); }
+{$site} #output-row { background: transparent; gap: 14px; }
+{$site} #output-row .block.on { border-radius: 20px; margin: 0; }
+{$site} #output-row .block h1 { margin: 0; padding: 12px 10px 10px; background: transparent; color: var(--accent); font-size: 22px; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--line); }
+{$site} #output-row .block .pron { margin: 0; padding: 22px 14px 4px; background: transparent; border-radius: 0 0 20px 20px; }
+{$site} #output-row .block .pron > div { margin-bottom: 22px; }
+{$site} #output-row .block .pron p.empty-hint { color: var(--muted); }
+// Homophones: the count a quiet line, the IPA a tinted glass chip, the rows plain on the pane.
+{$site} #output-row .block .pron.homophones { padding-top: 12px; }
+{$site} #output-row .block .pron .total { display: block; margin: 0 0 8px; padding: 0; background: none; color: var(--muted); text-align: right; font-size: 12px; }
+{$site} #output-row .block .pron .ipa { margin: 0 0 12px; padding: 10px 14px 6px; border-radius: 14px; background: var(--tint); color: var(--text); border: 1px solid var(--line); }
+{$site} #output-row .block .pron p.homophone { margin: 0; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 13pt; }
+{$site} #output-row .block .pron .warning { border-radius: 12px; max-width: none; text-align: left; }
+{$site} #output-row .block .pron .show-all { margin: 12px 0 16px; border-radius: 999px; border-width: 1px; background: var(--surface); color: var(--accent); }
+// -- index: the panel is one glass pane on the aurora; the two start links are bento tiles
+{$site}[data-zd-page="index"] #container { max-width: 640px; height: auto; margin-top: 90px; padding: 24px 28px 28px; border-radius: 28px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 18px 48px var(--shade); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  {$site}[data-zd-page="index"] #container { background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
+}
+{$site}[data-zd-page="index"] #container #logo { width: 120px; height: 120px; margin: 0 auto 10px; }
+{$site}[data-zd-page="index"] #container > h1.main-header { display: block; margin: 4px 0; padding: 0; background: none; color: var(--accent); font-size: 40px; letter-spacing: -0.01em; border-radius: 0; }
+{$site}[data-zd-page="index"] #container > p.subtitle { margin: 4px 0; color: var(--muted); }
+{$site}[data-zd-page="index"] #get-started { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; margin: 22px 0 0; }
+{$site}[data-zd-page="index"] #get-started .cta-card { border-radius: 18px; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 16px 18px; box-shadow: 0 4px 14px var(--shade); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { color: var(--accent); }
+// The primary tile: a holographic foil edge (a conic gradient behind a 2 px transparent border).
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { color: var(--text); border: 2px solid transparent; background: linear-gradient(var(--tint), var(--tint)) padding-box, conic-gradient(from 210deg, var(--aurora1), var(--aurora2), var(--aurora4), var(--aurora3), var(--accent), var(--aurora1)) border-box; }
+{$site}[data-zd-page="index"] #get-started .cta-card:active { transform: translateY(1px); box-shadow: 0 1px 4px var(--shade); }
+// The entrance: the panel's parts rise in, 60 ms apart (a static page, so it plays once).
+{$site}[data-zd-page="index"] #container > * { animation: zd-fx-rise 0.45s ease-out both; }
+{$site}[data-zd-page="index"] #container > :nth-child(2) { animation-delay: 0.06s; }
+{$site}[data-zd-page="index"] #container > :nth-child(3) { animation-delay: 0.12s; }
+{$site}[data-zd-page="index"] #container > :nth-child(4) { animation-delay: 0.18s; }
+{$site}[data-zd-page="index"] #container > :nth-child(5) { animation-delay: 0.24s; }
+// -- popupdict.html demo
+{$site}[data-zd-page="popupdict"] #container { max-width: 760px; }
+{$site} #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) { color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+// Loading shimmer: while the dictionary is checked (no state yet), a light band sweeps the pill.
+{$site} #container #dictionary-status:not([data-state]) { background: linear-gradient(100deg, var(--surface) 30%, var(--tint) 50%, var(--surface) 70%) 0 0 / 300% 100%; animation: zd-fx-shimmer 1.4s linear infinite; }
+{$site} #container #dictionary-retry { background: var(--accent); color: var(--on-accent); border-radius: 999px; }
+{$site} #container #instructions, {$site} #container #textfield { background-color: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px var(--shade); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  {$site} #container #instructions, {$site} #container #textfield { background-color: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+}
+{$site} #container #instructions { width: 100%; padding: 10px 92px 10px 18px; border-radius: 20px; color: var(--text); background-position: right 12px center; }
+{$site} #container #textfield { margin: 14px 0 0; padding: 18px 24px; border-radius: 22px; color: var(--text); }
+{$site} #container #textcredit { color: var(--muted); }
+// -- pronguide: each section list is a glass pane; its rows rise in as they scroll into view
+{$site} #legend { max-width: 900px; }
+{$site} #legend h2 { margin: 28px 5px 10px; padding: 0 6px; text-align: left; background: none; color: var(--accent); font-size: 22px; border: 0; border-radius: 0; }
+{$site} #legend dl { margin: 0 5px; padding: 14px 18px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px var(--shade); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  {$site} #legend dl { background: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+}
+{$site} #legend dl > p.note { color: var(--muted); }
+{$site} #legend dl > dt { margin-top: 14px; }
+{$site} #legend dl > dd { padding: 4px 0 8px; border-bottom: 1px solid var(--line); }
+@supports (animation-timeline: view()) {
+  {$site} #legend dl > dt, {$site} #legend dl > dd { animation: zd-fx-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+}
+// -- the popup frame: a glass card on its own pale aurora; the senses rise in, 30 ms apart
+{$frame} { background: radial-gradient(ellipse at 0 0, var(--aurora1) 0, transparent 60%), radial-gradient(ellipse at 100% 100%, var(--aurora3) 0, transparent 60%), var(--bg); }
+{$frame} body { background: transparent; }
+{$frame} #zoopdog-popup-body h1 { color: var(--accent); margin: 2px 0 6px; }
+{$frame} #zoopdog-popup-body ul { padding: 8px 12px 8px 28px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+{$frame} #zoopdog-popup-body ul li { color: var(--text); animation: zd-fx-rise-small 0.3s ease-out both; }
+{$frame} #zoopdog-popup-body ul li:nth-child(2) { animation-delay: 0.03s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(3) { animation-delay: 0.06s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(4) { animation-delay: 0.09s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(5) { animation-delay: 0.12s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(6) { animation-delay: 0.15s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(7) { animation-delay: 0.18s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(n+8) { animation-delay: 0.21s; }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+{$frame} .zd-definition:not(:last-child) ul { border-bottom: 1px solid var(--line) !important; }
+// -- phones
+@media (max-width: 700px) {
+  {$site} nav { padding: 6px; }
+  {$site} nav a { font-size: 13px; padding: 3px 9px; }
+  {$site} #main { margin-top: 16px; width: auto; margin-left: 10px; margin-right: 10px; }
+  {$site} #input-wrapper #input { padding: 12px 16px; font-size: 14pt; }
+  {$site}[data-zd-page="index"] #container { margin-top: 16px; padding: 18px 16px 20px; }
+  {$site}[data-zd-page="index"] #get-started { grid-template-columns: minmax(0, 1fr); }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site} #container #instructions { padding-right: 64px; }
+  {$site} #container #textfield { padding: 14px 16px; }
+  {$site} #legend dl { padding: 10px 12px; }
+}

@@ -11,18 +11,19 @@
   visibility: hidden;
   box-sizing: border-box;
   margin-top: 4px;
-  padding: 6px 12px;
+  padding: 8px 14px;
   min-width: 160px;
   max-width: 400px;
   max-height: 280px;
   overflow-x: hidden;
   overflow-y: auto;
   white-space: nowrap;
-  background: #F2ECE1;
-  border: none;
-  border-radius: 8px;
-  box-shadow: 4px 4px 19px -2px rgba(0, 0, 0, 0.47);
-  color: #000;
+  /* A paper card with a hairline and soft layered shadows (docs/2026-12-18-aesthetic-pass.md). */
+  background: #FBF8F2;
+  border: 1px solid rgba(43, 38, 34, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(43, 38, 34, 0.10), 0 18px 40px rgba(43, 38, 34, 0.20);
+  color: #2B2622;
   font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
   line-height: normal;
@@ -112,12 +113,17 @@
   padding: 0;
 }
 
+#zoopdog-userscript-popup-body ul li::marker { color: #2E777B; }
+
+/* Part of speech: a plum-tinted chip (plum on it 5.7:1). */
 #zoopdog-userscript-popup-body ul li .zoopdog-pos {
-  background: #8A3C66;
-  color: #fff;
+  background: #F2DFE9;
+  color: #8A3C66;
   font-weight: bold;
-  padding: 2px 4px;
-  border-radius: 5px;
+  font-size: 9pt;
+  letter-spacing: 0.02em;
+  padding: 1px 6px;
+  border-radius: 4px;
 }
 
 /* Shown only on a sense whose source headword differs from the heading's primary display
@@ -150,18 +156,26 @@
   background: #fff;
   border: 1px solid #26686c;
   border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(43, 38, 34, 0.08);
   cursor: pointer;
 }
-#zoopdog-userscript-popup-body .zd-action-btn:hover { background: #eaf4f4; }
+#zoopdog-userscript-popup-body .zd-action-btn:hover { background: #E6F0EF; color: #1F5A5E; border-color: #1F5A5E; }
+#zoopdog-userscript-popup-body .zd-action-btn:active { box-shadow: none; }
+/* Touch screens: as easy to hit as the -local popup buttons and the review bar's (44 px;
+   docs/2026-12-18-responsive-polish.md R9). */
+@media (pointer: coarse) {
+  #zoopdog-userscript-popup-body .zd-action-btn { min-height: 44px; padding: 8px 14px; }
+}
 #zoopdog-userscript-popup-body .zd-action-btn:disabled {
   color: #4a4440;
   background: #ECE2D0;
   border-color: #BFB5AF;
+  box-shadow: none;
   cursor: default;
 }
 
 #zoopdog-userscript-popup-body .zd-definition:not(:last-child) ul {
-  border-bottom: 1px solid #5BB1B7;
+  border-bottom: 1px solid #E2D8C9;
   padding-bottom: 6px !important;
   margin-bottom: 6px !important;
 }
@@ -211,4 +225,12 @@
 #zoopdog-nom-review-selection-bar button:focus-visible {
   outline: 2px solid #0b62d0 !important;
   outline-offset: 2px !important;
+}
+
+/* Hover and press motion, only for readers who did not ask for less (docs/2026-12-18-aesthetic-pass.md). */
+@media (prefers-reduced-motion: no-preference) {
+  #zoopdog-userscript-popup-body .zd-action-btn {
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+  }
+  #zoopdog-userscript-popup-body .zd-action-btn:not(:disabled):active { transform: translateY(1px); }
 }

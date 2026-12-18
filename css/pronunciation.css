@@ -40,7 +40,10 @@ html {
   position: relative;
 }
 #toggle-row {
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
   margin: 0 10px 10px;
 }
 #toggle-row .button {
@@ -48,9 +51,10 @@ html {
   font-size: 16px;
   line-height: 1.5;
   transition: all 0.3s ease;
-  margin: 0 3px;
-  padding: 3px 10px;
-  border-radius: 5px 5px 5px 5px;
+  min-height: 32px;
+  margin: 0;
+  padding: 3px 12px;
+  border-radius: 6px;
   border: 1px solid #4a4440;
   background: #ece2d0;
   color: #4a4440;
@@ -133,7 +137,7 @@ html {
   color: #26686c;
   background: #fff;
   border: 2px solid #26686c;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
 }
 #output-row .block .pron .show-all:hover {
@@ -179,6 +183,14 @@ footer > div {
 footer:hover {
   z-index: 300000000;
 }
+@media (max-width: 1023px) {
+  #main {
+    margin-top: 24px;
+  }
+  body #legend {
+    margin-top: 24px;
+  }
+}
 @media (max-width: 700px) {
   #main {
     width: calc(100% - 16px);
@@ -186,17 +198,143 @@ footer:hover {
   }
 }
 @media (pointer: coarse) {
-  #toggle-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-  }
   #toggle-row .button {
     min-height: 44px;
-    margin: 0;
   }
   #output-row .block .pron .show-all {
     min-height: 44px;
+  }
+}
+html:not([data-app-look]),
+html[data-app-look="classic"] {
+  background-color: #e9e2d6;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) body {
+  background-color: #e9e2d6;
+  background-image: linear-gradient(180deg, #f2ede4 0, #e9e2d6 420px);
+  background-repeat: no-repeat;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #input-wrapper #input {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #2b2622;
+  padding: 14px 22px;
+  background-color: #fff;
+  border: 1px solid #857a70;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(43,38,34,0.05), 0 8px 20px rgba(43,38,34,0.08);
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #input-wrapper #input:hover {
+  border-color: #2e777b;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #input-wrapper #input:focus-visible {
+  outline: none;
+  border-color: #26686c;
+  box-shadow: 0 2px 4px rgba(43,38,34,0.05), 0 8px 20px rgba(43,38,34,0.08), 0 0 0 4px rgba(38,104,108,0.16);
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #toggle-row {
+  margin-top: 8px;
+  margin-bottom: 16px;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #toggle-row .button {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #2b2622;
+  background-color: #fff;
+  border-color: #857a70;
+  box-shadow: 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+  transition: none;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #toggle-row .button:hover {
+  color: #1f5a5e;
+  background-color: #e6f0ef;
+  border-color: #26686c;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #toggle-row .button.on {
+  color: #fff;
+  background-color: #26686c;
+  border-color: #1f5a5e;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #toggle-row .button.on:hover {
+  color: #fff;
+  background-color: #1f5a5e;
+  border-color: #1f5a5e;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #toggle-row .button:active {
+  box-shadow: none;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row {
+  background: transparent;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block h1 {
+  font-size: 23px;
+  letter-spacing: 0.01em;
+  padding: 12px;
+  background-color: #26686c;
+  background-image: linear-gradient(180deg, #2e777b, #26686c);
+  border-radius: 12px 12px 0 0;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron {
+  color: #2b2622;
+  background-color: #f5efe5;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron p.empty-hint {
+  color: #5f574f;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron p.homophone {
+  margin: 0 -8px;
+  padding: 4px 8px 6px;
+  line-height: 1.45;
+  border-radius: 6px;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron p.homophone:nth-of-type(even) {
+  background-color: rgba(43,38,34,0.035);
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron p.homophone:hover {
+  background-color: #e6f0ef;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron .show-all {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: #fff;
+  border-width: 1px;
+  box-shadow: 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron .show-all:hover {
+  color: #1f5a5e;
+  background-color: #e6f0ef;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron .show-all:active {
+  box-shadow: none;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron .total {
+  padding: 2px 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: #1f5a5e;
+  background-color: #e6f0ef;
+  border-radius: 999px;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron .ipa {
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) #output-row .block .pron .warning {
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+:where(html:not([data-app-look]), html[data-app-look="classic"]) footer > div {
+  background-color: #fbf8f2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(html:not([data-app-look]), html[data-app-look="classic"]) #input-wrapper #input {
+    transition: color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :where(html:not([data-app-look]), html[data-app-look="classic"]) #toggle-row .button {
+    transition: color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 160ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :where(html:not([data-app-look]), html[data-app-look="classic"]) #toggle-row .button:active {
+    transform: translateY(1px);
   }
 }

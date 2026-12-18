@@ -146,3 +146,71 @@
   --zd-look-heading: system-ui, sans-serif;
   --zd-look-shadow: none;
 }
+
+:is(html.zd-look-site, html.zd-look-frame, #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export)[data-app-look="glass"] {
+  --zd-look-paper: #ECEEF6;
+  --zd-look-card: #FFFFFF;
+  --zd-look-edge: #6A708C;
+  --zd-look-ink: #161A2E;
+  --zd-look-accent: #3A3E9C;
+  --zd-look-focus: #4B42C9;
+  --zd-look-muted: #474D66;
+  --zd-look-panel: #F1F3FA;
+  --zd-look-nav: #F1F3FA;
+  --zd-look-nav-ink: #161A2E;
+  --zd-look-heading: system-ui, sans-serif;
+  --zd-look-shadow: none;
+}
+
+:is(html.zd-look-site, html.zd-look-frame, #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export)[data-app-look="paper"] {
+  --zd-look-paper: #E8E2D6;
+  --zd-look-card: #FFFEF9;
+  --zd-look-edge: #786D5A;
+  --zd-look-ink: #2A2520;
+  --zd-look-accent: #2C5A4D;
+  --zd-look-focus: #2C5A4D;
+  --zd-look-muted: #5B5248;
+  --zd-look-panel: #F7F0E0;
+  --zd-look-nav: #F7F0E0;
+  --zd-look-nav-ink: #2A2520;
+  --zd-look-heading: system-ui, sans-serif;
+  --zd-look-shadow: none;
+}
+
+:is(html.zd-look-site, html.zd-look-frame, #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export)[data-app-look="lacquer"] {
+  --zd-look-paper: #F4ECDD;
+  --zd-look-card: #FFFBF2;
+  --zd-look-edge: #8A7254;
+  --zd-look-ink: #231A14;
+  --zd-look-accent: #8B1D1A;
+  --zd-look-focus: #8B1D1A;
+  --zd-look-muted: #5A4A3A;
+  --zd-look-panel: #EFE3CC;
+  --zd-look-nav: #EFE3CC;
+  --zd-look-nav-ink: #231A14;
+  --zd-look-heading: system-ui, sans-serif;
+  --zd-look-shadow: none;
+}
+
+:is(html.zd-look-site, html.zd-look-frame, #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export)[data-app-look="press"] {
+  --zd-look-paper: #F6F3EA;
+  --zd-look-card: #FFFDF7;
+  --zd-look-edge: #7D766A;
+  --zd-look-ink: #121212;
+  --zd-look-accent: #8C1D16;
+  --zd-look-focus: #8C1D16;
+  --zd-look-muted: #4A4640;
+  --zd-look-panel: #EDE8DC;
+  --zd-look-nav: #EDE8DC;
+  --zd-look-nav-ink: #121212;
+  --zd-look-heading: system-ui, sans-serif;
+  --zd-look-shadow: none;
+}

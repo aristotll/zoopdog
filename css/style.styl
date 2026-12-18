@@ -2,6 +2,8 @@
 
 @import url('https://fonts.googleapis.com/css?family=Fira+Sans:300,300i,800')
 @import colors
+@import metrics
+@import design
 
 body, html
   background #F2ECE1
@@ -141,7 +143,7 @@ a
       background #fdecea
   #dictionary-retry
     margin 0 0 8px
-    min-height 32px
+    min-height $control-h
     padding 4px 14px
     font inherit
     font-size 13px
@@ -149,15 +151,33 @@ a
     color white
     background $tealtext
     border 0
-    border-radius 8px
+    border-radius $radius-control
     cursor pointer
     &:hover
       background $plumtext
+  // The demo page's dialect menu: the control height, radius and padding of the Retry button above it.
+  #dialect-menu
+    box-sizing border-box
+    height $control-h
+    max-width 100%
+    margin 0
+    padding 0 8px
+    font inherit
+    font-size 14px
+    font-weight 300
+    color $mutedtext
+    background-color white
+    border 1px solid $mutedtext
+    border-radius $radius-control
+// Its row: the label and the menu wrap together, the menu at the start of its own line on a phone.
+:where(#instructions) div:has(> #dialect-menu)
+  display flex
+  flex-wrap wrap
+  align-items center
+  gap 4px $gap-control
+#container
   #textcredit, #textfield, #instructions
     transition all 0.3s ease
-  select
-    margin 0 0 0 10px
-    vertical-align top
 
 .pace-running #textfield, .pace-running #textcredit
   opacity 0
@@ -202,22 +222,25 @@ nav
   row-gap 4px
   z-index 500000000
   text-align center
+  // Every nav item is one control height (links and the Look picker alike), its text centred in it.
   a
     font-family "Fira Sans", sans-serif
     color $verylightneutral
     font-weight 800
-    margin 0 5px
-    padding 2px 5px
-    border-radius 5px 5px 5px 5px
+    display inline-flex
+    align-items center
+    min-height $nav-h
+    margin 0 4px
+    padding 2px 6px
+    border-radius $radius-control
     &:hover
       color white
-      padding 2px 5px
       text-decoration underline
     &.active, &:active
       color $plumtext
       background $verylightneutral
-  // The Look picker (look-picker.pug, docs/look.md): the nav's last item, a label and its menu.
-  .zd-look-picker
+  // The Look picker (look-control.pug, docs/look.md): the nav's last item, a label and its menu.
+  .zd-site-look
     display inline-flex
     align-items center
     gap 6px
@@ -227,14 +250,16 @@ nav
     font-size 14px
     font-weight 800
     select
+      box-sizing border-box
+      height $nav-h
       font-family inherit
       font-size 14px
       font-weight 300
       color $mutedtext
       background white
       border 1px solid $verylightneutral
-      border-radius 5px
-      padding 1px 4px
+      border-radius $radius-control
+      padding 0 6px
 
 footer
   width 100%
@@ -257,10 +282,11 @@ footer
     font-size 12px
     margin .3em
 
-// Phones (docs/2026-12-14-visual-review.md X2): the nav joins the page flow (sticky, so it still
-// stays on top) and may wrap to two lines without covering the content; the footer follows the
-// content instead of floating over it.
-@media (max-width: 700px)
+// Phones and tablets (docs/2026-12-14-visual-review.md X2, docs/2026-12-18-responsive-polish.md R1):
+// up to 1023 px the nav's links wrap to two rows or more, so the nav joins the page flow (sticky, so
+// it still stays on top) instead of covering the top of the page; the footer follows the content
+// instead of floating over it.
+@media (max-width: $tablet-max)
   // The footer comes first in the markup (includes.pug); a column body puts it after the content.
   body, html
     height auto
@@ -274,7 +300,7 @@ footer
     position sticky
     padding 6px 8px
   #container
-    margin-top 16px
+    margin-top 24px
   footer
     position static
     order 10
@@ -287,15 +313,61 @@ footer
       &:hover
         height auto
 
+// Phones: the looks' smaller nav type (13 px), so the sticky nav takes three rows instead of four.
+@media (max-width: $phone-max)
+  nav
+    row-gap 4px
+    a
+      margin 0 2px
+      font-size 13px
+  #container
+    margin-top 16px
+
 // A touch screen has no Shift key to pin the card with.
 @media (hover: none)
   #container #instructions .pin-hint
     display none
 
-// Touch screens: the demo page's Retry button is as easy to hit as the -local buttons (44 px).
+// Touch screens: the demo page's Retry button and dialect menu are as easy to hit as the -local buttons
+// (44 px), the nav items a little taller; every <select> takes 16 px type, so iOS Safari does not zoom
+// the page in when one is tapped. iOS draws a native select at its own height whatever min-height
+// says, so on touch the selects are plain boxes with a drawn chevron (the nav's on its label, which
+// keeps it when a look restyles the select's background).
 @media (pointer: coarse)
   #container #dictionary-retry
-    min-height 44px
+    min-height $control-h-touch
+  #container #popup-style-menu, #container #dialect-menu
+    height $control-h-touch
+    font-size $touch-font
+    -webkit-appearance none
+    appearance none
+    padding 0 30px 0 10px
+    background-image url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%234a4440' stroke-width='2'/%3E%3C/svg%3E")
+    background-repeat no-repeat
+    background-position right 10px center
+  nav a
+    min-height $nav-h-touch
+  nav .zd-site-look
+    position relative
+    select
+      height $nav-h-touch
+      font-size $touch-font
+      -webkit-appearance none
+      appearance none
+      padding 0 26px 0 8px
+    // The chevron takes the select's text colour (the label's is the nav's).
+    &::after
+      content ""
+      position absolute
+      right 10px
+      top 50%
+      width 6px
+      height 6px
+      margin-top -5px
+      border-right 2px solid $mutedtext
+      border-bottom 2px solid $mutedtext
+      transform rotate(45deg)
+      pointer-events none
 
 // Keyboard focus is always visible (docs/2026-12-14-visual-review.md X8); :focus-visible leaves
 // mouse clicks alone. On the plum nav the ring is white.
@@ -325,7 +397,7 @@ nav a:focus-visible, nav select:focus-visible
       align-items center
       justify-content center
       min-height 44px
-      font-size .875rem
+      font-size 13px
       margin 0
       padding 4px 6px
       text-align center
@@ -336,3 +408,215 @@ nav a:focus-visible, nav select:focus-visible
         outline-offset -2px
   #container #instructions
     background-image none
+
+// -- Classic design layer (docs/2026-12-18-aesthetic-pass.md). Every rule is scoped by $classic
+// (css/design.styl): Classic only, with no added specificity, so the rules above, their media blocks and
+// the looks keep their order. Colours, surfaces, shadows and type only; sizes stay with metrics.styl.
+html:not([data-app-look]), html[data-app-look="classic"]
+  background-color $page
+{$classic} body
+  color $ink
+  font-family $font-ui
+  background-color $page
+  background-image linear-gradient(180deg, $page-top 0, $page 360px)
+  background-repeat no-repeat
+{$classic} a
+  transition none
+
+// The nav: a soft plum gradient over a shadow line; links show a tinted pill on hover, the active one a
+// raised beige pill.
+{$classic} nav
+  background-color $plum
+  background-image linear-gradient(180deg, $plum-hi, $plum-lo)
+  box-shadow 0 1px 0 rgba(0, 0, 0, 0.12), 0 4px 14px rgba(60, 20, 40, 0.18)
+  a
+    font-family $font-ui
+    color $page
+    &:hover
+      color white
+      text-decoration none
+      background-color rgba(255, 255, 255, 0.14)
+    &.active, &:active
+      color $plum
+      background-color $page
+      box-shadow $shadow-1
+  .zd-site-look
+    font-family $font-ui
+    color $page
+    select
+      color $ink
+      background-color $surface
+      box-shadow $shadow-1
+
+// The footer: a paper card with a hairline and an upward shadow.
+{$classic} footer > div
+  color $muted
+  background-color $paper
+  border 1px solid $hairline
+  border-bottom 0
+  box-shadow 0 -4px 16px rgba(43, 38, 34, 0.06)
+
+// Home: the mascot casts a soft shadow, the title is a teal gradient card, the two start cards lift.
+{$classic} #container #logo
+  filter drop-shadow(0 8px 12px rgba(43, 38, 34, 0.14))
+{$classic} p.subtitle
+  font-size $fs-body
+  &:not([lang])
+    color $muted
+  .emph
+    color $plum
+    background-color $tint-plum
+    padding 1px 6px
+    border-radius $radius-chip
+{$classic} h1.main-header
+  font-size $fs-display
+  letter-spacing -0.01em
+  line-height 1.15
+  padding $s2 22px
+  background-color $accent
+  background-image linear-gradient(180deg, $accent-hi, $accent-lo)
+  border-radius $radius-card
+  box-shadow inset 0 1px 0 rgba(255, 255, 255, 0.14), $shadow-2
+{$classic} #get-started
+  gap $s4
+  .cta-card
+    gap 6px
+    padding $s4 18px
+    border 1px solid $hairline
+    border-radius $radius-card
+    background-color $surface
+    box-shadow $shadow-1
+    transition none
+    &:hover, &:focus-visible
+      background-color $surface
+      border-color $accent
+      box-shadow $shadow-2
+    .cta-text
+      color $muted
+    &.primary
+      color white
+      border-color $accent-lo
+      background-color $accent
+      background-image linear-gradient(180deg, $accent-hi, $accent-lo)
+      box-shadow inset 0 1px 0 rgba(255, 255, 255, 0.14), $shadow-2
+      .cta-text
+        color white
+      &:hover, &:focus-visible
+        color white
+        border-color $accent-lo
+        background-color $accent-lo
+        background-image linear-gradient(180deg, $accent, $accent-lo)
+  .cta-title
+    letter-spacing -0.005em
+  .cta-text
+    font-size $fs-small
+    line-height 1.5
+
+// Popup demo: the status pill takes a coloured dot by state; Retry is a primary button; the instructions
+// sit on a paper card; the Shift key is a light key cap; the menu and the sample text are white fields.
+{$classic} #container #dictionary-status
+  display inline-flex
+  align-items center
+  gap $s2
+  padding 4px 12px 4px 10px
+  font-size $fs-meta
+  font-variant-numeric tabular-nums
+  color $muted
+  background-color $surface
+  border 1px solid $hairline
+  box-shadow $shadow-1
+  // The dot is drawn with a border, so no ::before colour stands in for the pill's own background.
+  &::before
+    content ""
+    flex none
+    width 0
+    height 0
+    border 4px solid $control-line
+    border-radius 50%
+  &[data-state="ready-current"]::before
+    border-color $accent-hi
+  &[data-state="ready-stale"]
+    border-color #EBD39A
+    &::before
+      border-color $warn
+  &[data-state="unavailable"]
+    border-color #F3C7C2
+    &::before
+      border-color $danger
+{$classic} #container #dictionary-retry
+  background-color $accent
+  box-shadow inset 0 1px 0 rgba(255, 255, 255, 0.14), $shadow-1
+  &:hover
+    background-color $accent-lo
+  &:active
+    box-shadow none
+{$classic} #container #instructions
+  width 100%
+  margin $s2 auto $s3
+  padding 14px 88px 14px 18px
+  color $ink
+  line-height 1.7
+  background-color $paper
+  border 1px solid $hairline
+  border-radius $radius-card
+  box-shadow $shadow-1
+  .key
+    font-family $font-ui
+    font-size 12px
+    font-weight 800
+    letter-spacing 0.02em
+    padding 1px 7px
+    color $ink
+    background-color $surface
+    border 1px solid $control-line
+    border-bottom-width 2px
+    border-radius $radius-chip
+  #dialect-menu
+    color $ink
+    background-color $surface
+    border-color $control-line
+    box-shadow $shadow-1
+    &:hover
+      border-color $accent
+    &:focus-visible
+      box-shadow $glow-focus
+{$classic} .textbox
+  font-family $font-ui
+  color $ink
+  background-color $surface
+  border 1px solid $control-line
+  border-radius $radius-card
+  box-shadow $shadow-2
+  &:hover
+    border-color $accent-hi
+  &:focus
+    border-color $accent
+    box-shadow $shadow-2, 0 0 0 4px rgba(38, 104, 108, 0.16)
+{$classic} #container #textfield
+  padding $s4 20px
+  line-height 1.85
+{$classic} #container #textcredit
+  font-size $fs-meta
+  color $muted
+// The demo page's popup frame: a card with a hairline instead of a heavy drop shadow.
+{$classic} #zoopdog-popup
+  border 1px solid rgba(43, 38, 34, 0.08)
+  border-radius $radius-card
+  box-shadow $shadow-3
+
+// Motion: colour, shadow and a 1 px lift on hover and press, only for readers who did not ask for less.
+@media (prefers-reduced-motion: no-preference)
+  {$classic} a
+    transition color $t-hover $ease
+  {$classic} nav a, {$classic} #container #dictionary-retry, {$classic} #container #instructions #dialect-menu, {$classic} .textbox
+    transition $t-colors
+  {$classic} #get-started .cta-card
+    transition $t-lift
+    &:hover
+      transform translateY(-1px)
+    &:active
+      transform translateY(0)
+  {$classic} #container #dictionary-retry
+    transition $t-lift
+    &:active
+      transform translateY(1px)

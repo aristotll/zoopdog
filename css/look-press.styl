@@ -1,0 +1,108 @@
+// The press look (css/look.styl, docs/look.md, docs/2026-12-17-visual-effects.md). $site scopes the website
+// pages, $frame the popup frame.
+$site = 'html[data-app-look="press"][data-zd-site]'
+$frame = 'html[data-app-look="press"][data-zd-page="frame"]'
+
+// Press: newsprint. Typography does the work: a serif reading stack for the interface's English and for the
+// typed text (never for the phoneme chips, which keep their own font), small-caps kickers over double
+// rules, column rules between the dialect columns, classified-ad homophone rows, a masthead on the index
+// and a drop cap (::first-letter, the note's own letter; initial-letter where supported) on the notation notes.
+// No textures, blur or shadows: the cheapest look. Motion is press depth and the loading shimmer only;
+// off under reduced motion (css/look.styl).
+// -- website shell
+{$site}, {$site} body { background: var(--bg); color: var(--text); }
+{$site} body { font-family: $bookserif; font-weight: 400; }
+{$site} nav { background: var(--surface); border-bottom: 4px double var(--rule); box-shadow: none; gap: 0; }
+{$site} nav a { color: var(--text); margin: 0; padding: 4px 12px; border-radius: 0; font-family: $bookserif; font-weight: 700; font-variant: small-caps; letter-spacing: 0.04em; border-left: 1px solid var(--line); }
+{$site} nav a:first-child { border-left: 0; }
+{$site} nav a.active, {$site} nav a:active { color: var(--accent); background: var(--tint); }
+{$site} nav .zd-site-look { margin: 0 0 0 12px; font-family: $bookserif; font-variant: small-caps; }
+{$site} nav .zd-site-look select { border-radius: 0; }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 1px solid var(--rule); border-bottom: 0; border-radius: 0; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+{$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+// -- pronunciation / homophones
+{$site} #main { max-width: 980px; margin-top: 66px; }
+// The typed text is the lead paragraph, between a double and a single rule.
+{$site} #input-wrapper #input { width: 100%; margin: 0; min-height: 110px; padding: 14px 6px; font-family: $bookserif; font-size: 17pt; line-height: 1.5; color: var(--text); background: var(--surface); border: 0; border-top: 4px double var(--rule); border-bottom: 1px solid var(--rule); border-radius: 0; }
+// Dialect switches: one segmented bar of small caps.
+{$site} #toggle-row { display: flex; justify-content: center; gap: 0; margin: 12px 0 18px; }
+{$site} #toggle-row .button { margin: 0 0 0 -1px; padding: 3px 16px; border-radius: 0; background: var(--surface); color: var(--text); border: 1px solid var(--rule); font-family: $bookserif; font-weight: 700; font-variant: small-caps; letter-spacing: 0.04em; transition: transform 0.1s ease; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+{$site} #toggle-row .button:active { transform: translateY(1px); }
+// The three dialects are the page's columns, split by column rules.
+{$site} #output-row { background: transparent; row-gap: 18px; border-top: 1px solid var(--rule); padding-top: 10px; }
+{$site} #output-row .block.on { margin: 0; padding: 0 14px; background: transparent; border-left: 1px solid var(--line); }
+{$site} #output-row .block.on:first-child { border-left: 0; }
+{$site} #output-row .block h1 { margin: 0; padding: 0 0 6px; text-align: left; background: none; color: var(--accent); font-family: $bookserif; font-size: 15px; font-weight: 700; font-variant: small-caps; letter-spacing: 0.08em; border-radius: 0; border-bottom: 4px double var(--rule); }
+{$site} #output-row .block .pron { margin: 0; padding: 18px 0 4px; background: transparent; border-radius: 0; }
+{$site} #output-row .block .pron > div { margin-bottom: 22px; }
+{$site} #output-row .block .pron p.empty-hint { color: var(--muted); }
+// Homophones: the count is a dateline, the IPA a boxed headline, every homophone a classified line.
+{$site} #output-row .block .pron.homophones { padding-top: 8px; }
+{$site} #output-row .block .pron .total { display: block; margin: 0 0 8px; padding: 0; background: none; color: var(--muted); font-style: italic; text-align: left; font-size: 13px; }
+{$site} #output-row .block .pron .ipa { margin: 0 0 8px; padding: 8px 12px 4px; border-radius: 0; background: var(--surface); color: var(--text); border: 2px solid var(--rule); }
+{$site} #output-row .block .pron p.homophone { margin: 0; padding: 5px 0; border-bottom: 1px dotted var(--control-line); font-size: 13pt; }
+{$site} #output-row .block .pron .warning { border-radius: 0; max-width: none; text-align: left; }
+{$site} #output-row .block .pron .show-all { margin: 12px 0 16px; border-radius: 0; border-width: 1px; border-color: var(--rule); background: var(--surface); color: var(--accent); font-family: $bookserif; font-variant: small-caps; }
+// -- index: a front page. Masthead between rules, the Vietnamese tagline as the dateline above it, the
+// English tagline an italic standfirst, the two links two teasers split by a column rule.
+{$site}[data-zd-page="index"] #container { max-width: 760px; height: auto; margin-top: 70px; text-align: center; }
+{$site}[data-zd-page="index"] #container #logo { width: 64px; height: 64px; margin: 0 auto 6px; }
+{$site}[data-zd-page="index"] #container > p.subtitle { margin: 4px 0; color: var(--muted); font-style: normal; }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] { font-variant: small-caps; letter-spacing: 0.06em; }
+{$site}[data-zd-page="index"] #container > h1.main-header { display: block; margin: 6px 0 14px; padding: 6px 0 4px; background: none; color: var(--text); font-family: $bookserif; font-size: 64px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.05; border-radius: 0; border-top: 6px double var(--rule); border-bottom: 1px solid var(--rule); }
+{$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { font-size: 16pt; font-style: italic; line-height: 1.5; color: var(--text); }
+{$site}[data-zd-page="index"] #get-started { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 18px 0 0; border-top: 4px double var(--rule); border-bottom: 1px solid var(--rule); }
+{$site}[data-zd-page="index"] #get-started .cta-card { border: 0; border-radius: 0; background: transparent; color: var(--text); padding: 12px 18px; transition: transform 0.1s ease; }
+{$site}[data-zd-page="index"] #get-started .cta-card + .cta-card { border-left: 1px solid var(--rule); }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { font-family: $bookserif; font-size: 21px; color: var(--text); }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-text { font-family: $bookserif; font-size: 14px; }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: var(--tint); color: var(--text); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-title { color: var(--accent); }
+{$site}[data-zd-page="index"] #get-started .cta-card:active { transform: translateY(1px); }
+// -- popupdict.html demo: the how-to lines are a boxed sidebar, the sample text a newspaper column
+{$site}[data-zd-page="popupdict"] #container { max-width: 720px; }
+{$site} #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) { color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 0; }
+{$site} #container #dictionary-status:not([data-state]) { background: linear-gradient(100deg, var(--surface) 30%, var(--tint) 50%, var(--surface) 70%) 0 0 / 300% 100%; animation: zd-fx-shimmer 1.4s linear infinite; }
+{$site} #container #dictionary-retry { background: var(--accent); color: var(--on-accent); border-radius: 0; }
+{$site} #container #instructions { width: 100%; margin: 12px 0 0; padding: 8px 92px 8px 14px; color: var(--text); background-color: var(--surface); border: 1px solid var(--rule); border-radius: 0; background-position: right 12px center; }
+{$site} #container #textfield { margin: 16px 0 0; padding: 14px 6px; font-family: $bookserif; font-size: 15pt; line-height: 1.8; color: var(--text); background: var(--surface); border: 0; border-top: 4px double var(--rule); border-bottom: 1px solid var(--rule); border-radius: 0; }
+{$site} #container #textcredit { color: var(--muted); font-style: italic; }
+// -- pronguide: newspaper sections; symbols in a margin column, the notes open with a drop cap
+{$site} #legend { max-width: 960px; }
+{$site} #legend h2 { margin: 30px 5px 8px; padding: 6px 0 4px; text-align: left; background: none; color: var(--text); font-family: $bookserif; font-size: 28px; font-weight: 800; border: 0; border-top: 4px solid var(--rule); border-bottom: 1px solid var(--rule); border-radius: 0; }
+{$site} #legend dl { display: grid; grid-template-columns: 200px 1fr; column-gap: 18px; margin: 0 5px; padding: 0; background: transparent; border: 0; border-radius: 0; }
+{$site} #legend dl > p.note, {$site} #legend dl > label { grid-column: 1 / 3; }
+{$site} #legend dl > p.note { margin: 6px 0 10px; color: var(--muted); font-style: normal; font-size: 14px; }
+// The note opens with a raised initial; where the browser has initial-letter it drops three lines.
+{$site} #legend dl > p.note::first-letter { font-size: 2.2em; line-height: 1; font-weight: 800; color: var(--accent); }
+@supports (initial-letter: 3) {
+  {$site} #legend dl > p.note::first-letter { font-size: inherit; initial-letter: 3; margin-right: 6px; }
+}
+{$site} #legend dl > label { float: none; width: auto; margin: 10px 0 0; padding: 0; color: var(--accent); font-variant: small-caps; font-weight: 700; letter-spacing: 0.06em; }
+{$site} #legend dl > dt { grid-column: 1; margin: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+{$site} #legend dl > dd { grid-column: 2; margin: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+// -- the popup frame: a dictionary column in newsprint
+{$frame}, {$frame} body { background: var(--bg); }
+{$frame} #zoopdog-popup-body { font-family: $bookserif; }
+{$frame} #zoopdog-popup-body h1 { color: var(--text); font-family: $bookserif; margin: 2px 0 6px; padding-bottom: 4px; border-bottom: 4px double var(--rule); }
+{$frame} #zoopdog-popup-body ul li { margin: 0; padding: 4px 0; color: var(--text); border-bottom: 1px dotted var(--control-line); }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+{$frame} .zd-definition:not(:last-child) ul { border-bottom: 1px solid var(--rule); }
+// -- phones: one column
+@media (max-width: 700px) {
+  {$site} nav { padding: 6px; }
+  {$site} nav a { font-size: 14px; padding: 3px 8px; }
+  {$site} #main { margin-top: 16px; width: auto; margin-left: 10px; margin-right: 10px; }
+  {$site} #output-row .block.on { padding: 0; border-left: 0; }
+  {$site}[data-zd-page="index"] #container { margin-top: 16px; }
+  {$site}[data-zd-page="index"] #container > h1.main-header { font-size: 44px; }
+  {$site}[data-zd-page="index"] #get-started { grid-template-columns: minmax(0, 1fr); }
+  {$site}[data-zd-page="index"] #get-started .cta-card + .cta-card { border-left: 0; border-top: 1px solid var(--rule); }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site} #container #instructions { padding-right: 64px; }
+  {$site} #legend dl { grid-template-columns: 1fr; }
+  {$site} #legend dl > dt, {$site} #legend dl > dd { grid-column: 1; }
+  {$site} #legend dl > dd { border-top: 0; padding-top: 0; }
+}

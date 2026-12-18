@@ -1,0 +1,116 @@
+// The paper look (css/look.styl, docs/look.md, docs/2026-12-17-visual-effects.md). $site scopes the website
+// pages, $frame the popup frame.
+$site = 'html[data-app-look="paper"][data-zd-site]'
+$frame = 'html[data-app-look="paper"][data-zd-page="frame"]'
+
+// Paper: sheets on a grained desk. The page is a desk with a fine paper grain (an inline SVG noise tile,
+// at most 7 % ink: the contrast test darkens --bg by that much); panes are sheets of paper with one soft
+// two-layer shadow and a strip of washi tape (an empty ::before, the only tilted thing beside the index
+// cards); the textarea and the demo's sample text are ruled notebook paper with a red margin rule (the
+// lines are background gradients locked to the line height and scroll with the text); homophones are
+// flat sticky notes (no shadow per note); the index's start links are tilted instant-photo cards.
+// Motion: press depth, focus ring, the index entrance stagger, the notation guide's scroll reveal, the
+// popup's senses stagger and the loading shimmer; all off under reduced motion (css/look.styl).
+$grain = unquote('url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27%3E%3Cfilter id=%27g%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%270.85%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0%27/%3E%3C/filter%3E%3Crect width=%27160%27 height=%27160%27 filter=%27url(%23g)%27 opacity=%270.07%27/%3E%3C/svg%3E")')
+// -- website shell
+{$site} { background: $grain, var(--bg); color: var(--text); }
+{$site} body { background: transparent; color: var(--text); }
+{$site} nav { background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 1px 2px var(--shadow), 0 6px 16px var(--shadow2); gap: 2px; }
+{$site} nav a { color: var(--text); margin: 0; padding: 4px 12px; border-radius: 3px; font-family: $bookserif; }
+{$site} nav a.active, {$site} nav a:active { color: var(--on-accent); background: var(--accent); }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-bottom: 0; border-radius: 4px 4px 0 0; box-shadow: 0 -2px 10px var(--shadow2); }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+{$site} :focus-visible { outline: 2px dashed var(--focus); outline-offset: 3px; }
+// The Look picker, the nav's last item.
+{$site} nav .zd-site-look { margin: 0 0 0 10px; }
+// -- pronunciation / homophones
+{$site} #main { max-width: 880px; margin-top: 66px; }
+// The textarea is a notebook page: blue rules every 32 px (the line height) and a red margin rule.
+{$site} #input-wrapper #input { width: 100%; margin: 0; min-height: 132px; padding: 0 20px 0 64px; font-size: 15pt; line-height: 32px; color: var(--text); background-color: var(--surface); background-image: linear-gradient(90deg, transparent 46px, var(--margin) 46px, var(--margin) 48px, transparent 48px), repeating-linear-gradient(180deg, transparent 0, transparent 31px, var(--rule) 31px, var(--rule) 32px); background-attachment: local; border: 1px solid var(--line); border-top: 22px solid var(--surface); border-radius: 3px; box-shadow: 0 1px 2px var(--shadow), 0 10px 24px var(--shadow2); }
+// Dialect switches: paper tabs that press in.
+{$site} #toggle-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 16px 0 22px; }
+{$site} #toggle-row .button { margin: 0; padding: 4px 16px; border-radius: 3px; background: var(--surface); color: var(--accent); border: 1px solid var(--control-line); border-bottom-width: 3px; font-weight: 600; transition: transform 0.1s ease, border-bottom-width 0.1s ease; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+{$site} #toggle-row .button:active { transform: translateY(2px); border-bottom-width: 1px; }
+// Each dialect is a sheet of paper taped to the desk.
+{$site} #output-row { background: transparent; gap: 18px; }
+{$site} #output-row .block.on { position: relative; margin: 10px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 1px 2px var(--shadow), 0 10px 24px var(--shadow2); }
+{$site} #output-row .block.on::before { content: ""; position: absolute; top: -11px; left: 50%; width: 92px; height: 22px; margin-left: -46px; background: var(--tape); transform: rotate(-2deg); }
+{$site} #output-row .block h1 { margin: 0; padding: 16px 10px 8px; background: transparent; color: var(--accent); font-family: $bookserif; font-size: 22px; border-radius: 0; border-bottom: 2px solid var(--margin); }
+{$site} #output-row .block .pron { margin: 0; padding: 20px 14px 4px; background: transparent; border-radius: 0; }
+{$site} #output-row .block .pron > div { margin-bottom: 22px; }
+{$site} #output-row .block .pron p.empty-hint { color: var(--muted); }
+// Homophones: the IPA is a label; the homophones a wall of flat sticky notes in three paper colours.
+{$site} #output-row .block .pron.homophones { padding-top: 10px; }
+{$site} #output-row .block .pron .total { display: block; margin: 0 0 8px; padding: 0; background: none; color: var(--muted); text-align: right; font-size: 12px; }
+{$site} #output-row .block .pron .ipa { margin: 0 0 12px; padding: 10px 14px 6px; border-radius: 2px; background: var(--washi); color: var(--text); }
+{$site} #output-row .block .pron p.homophone { display: inline-block; vertical-align: top; margin: 0 8px 8px 0; padding: 6px 10px; font-size: 12pt; line-height: 1.4; color: var(--text); background: var(--note1); border-bottom: 2px solid var(--line); border-radius: 1px 1px 6px 1px; }
+{$site} #output-row .block .pron p.homophone:nth-of-type(3n+2) { background: var(--note2); }
+{$site} #output-row .block .pron p.homophone:nth-of-type(3n) { background: var(--note3); }
+{$site} #output-row .block .pron .warning { border-radius: 3px; max-width: none; text-align: left; }
+{$site} #output-row .block .pron .show-all { display: block; margin: 8px 0 16px; border-radius: 3px; border-width: 1px; border-bottom-width: 3px; background: var(--surface); color: var(--accent); }
+// -- index: a taped sheet; the two start links are tilted instant-photo cards
+{$site}[data-zd-page="index"] #container { position: relative; max-width: 620px; height: auto; margin-top: 86px; padding: 30px 30px 34px; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 1px 2px var(--shadow), 0 14px 30px var(--shadow2); }
+{$site}[data-zd-page="index"] #container::before { content: ""; position: absolute; top: -12px; left: 50%; width: 120px; height: 24px; margin-left: -60px; background: var(--tape); transform: rotate(-3deg); }
+{$site}[data-zd-page="index"] #container #logo { width: 110px; height: 110px; margin: 0 auto 8px; }
+{$site}[data-zd-page="index"] #container > h1.main-header { display: block; margin: 4px 0; padding: 0; background: none; color: var(--accent); font-family: $bookserif; font-size: 40px; border-radius: 0; }
+{$site}[data-zd-page="index"] #container > p.subtitle { margin: 4px 0; color: var(--muted); }
+{$site}[data-zd-page="index"] #get-started { gap: 22px; margin: 26px 0 0; }
+{$site}[data-zd-page="index"] #get-started .cta-card { border-radius: 2px; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 16px 16px 26px; box-shadow: 0 1px 2px var(--shadow), 0 8px 18px var(--shadow2); transform: rotate(-1.2deg); transition: transform 0.15s ease; }
+{$site}[data-zd-page="index"] #get-started .cta-card + .cta-card { transform: rotate(1deg); }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { color: var(--accent); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: var(--note1); color: var(--text); border-color: var(--line); }
+{$site}[data-zd-page="index"] #get-started .cta-card:active { transform: rotate(0deg); }
+{$site}[data-zd-page="index"] #container > * { animation: zd-fx-rise 0.45s ease-out both; }
+{$site}[data-zd-page="index"] #container > :nth-child(2) { animation-delay: 0.06s; }
+{$site}[data-zd-page="index"] #container > :nth-child(3) { animation-delay: 0.12s; }
+{$site}[data-zd-page="index"] #container > :nth-child(4) { animation-delay: 0.18s; }
+{$site}[data-zd-page="index"] #container > :nth-child(5) { animation-delay: 0.24s; }
+// -- popupdict.html demo: the how-to lines are a taped sticky note, the sample text a notebook page
+{$site}[data-zd-page="popupdict"] #container { max-width: 760px; }
+{$site} #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) { color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+{$site} #container #dictionary-status:not([data-state]) { background: linear-gradient(100deg, var(--surface) 30%, var(--washi) 50%, var(--surface) 70%) 0 0 / 300% 100%; animation: zd-fx-shimmer 1.4s linear infinite; }
+{$site} #container #dictionary-retry { background: var(--accent); color: var(--on-accent); border-radius: 3px; }
+{$site} #container #instructions { position: relative; width: 100%; margin: 14px 0 0; padding: 14px 92px 10px 18px; color: var(--text); background-color: var(--note1); border-radius: 1px 1px 10px 1px; background-position: right 12px center; box-shadow: 0 1px 2px var(--shadow); }
+{$site} #container #instructions::before { content: ""; position: absolute; top: -10px; left: 24px; width: 80px; height: 20px; background: var(--tape); transform: rotate(-4deg); }
+{$site} #container #textfield { margin: 18px 0 0; padding: 0 20px 0 62px; line-height: 36px; color: var(--text); background-color: var(--surface); background-image: linear-gradient(90deg, transparent 44px, var(--margin) 44px, var(--margin) 46px, transparent 46px), repeating-linear-gradient(180deg, transparent 0, transparent 35px, var(--rule) 35px, var(--rule) 36px); background-attachment: local; border: 1px solid var(--line); border-top: 20px solid var(--surface); border-radius: 3px; box-shadow: 0 1px 2px var(--shadow), 0 10px 24px var(--shadow2); }
+{$site} #container #textcredit { color: var(--muted); }
+// -- pronguide: each section is an index card under a washi-tape label; rows rise in on scroll
+{$site} #legend { max-width: 900px; }
+{$site} #legend h2 { display: table; position: relative; z-index: 1; margin: 30px auto -12px; padding: 4px 22px; background: var(--washi); color: var(--text); font-family: $bookserif; font-size: 20px; border: 0; border-radius: 0; transform: rotate(-1deg); }
+{$site} #legend dl { margin: 0 5px; padding: 22px 22px 12px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--margin); border-radius: 3px; box-shadow: 0 1px 2px var(--shadow), 0 10px 24px var(--shadow2); }
+{$site} #legend dl > p.note { color: var(--muted); }
+{$site} #legend dl > dt { margin-top: 12px; }
+{$site} #legend dl > dd { padding: 4px 0 8px; border-bottom: 1px solid var(--rule); }
+@supports (animation-timeline: view()) {
+  {$site} #legend dl > dt, {$site} #legend dl > dd { animation: zd-fx-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+}
+// -- the popup frame: an index card with a red top rule and ruled senses
+{$frame} { background: var(--surface); }
+{$frame} body { background: transparent; }
+{$frame} #zoopdog-popup-body .zd-definition { border-top: 3px solid var(--margin); padding-top: 4px; }
+{$frame} #zoopdog-popup-body h1 { color: var(--accent); font-family: $bookserif; margin: 2px 0 6px; }
+{$frame} #zoopdog-popup-body ul { padding-left: 22px; }
+{$frame} #zoopdog-popup-body ul li { margin: 0; padding: 4px 0; color: var(--text); border-bottom: 1px solid var(--rule); animation: zd-fx-rise-small 0.3s ease-out both; }
+{$frame} #zoopdog-popup-body ul li:nth-child(2) { animation-delay: 0.03s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(3) { animation-delay: 0.06s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(4) { animation-delay: 0.09s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(5) { animation-delay: 0.12s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(6) { animation-delay: 0.15s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(7) { animation-delay: 0.18s; }
+{$frame} #zoopdog-popup-body ul li:nth-child(n+8) { animation-delay: 0.21s; }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+{$frame} .zd-definition:not(:last-child) ul { border-bottom: 0; }
+// -- phones
+@media (max-width: 700px) {
+  {$site} nav { padding: 6px; }
+  {$site} nav a { font-size: 13px; padding: 3px 8px; }
+  {$site} #main { margin-top: 16px; width: auto; margin-left: 10px; margin-right: 10px; }
+  {$site} #input-wrapper #input { padding-left: 48px; background-image: linear-gradient(90deg, transparent 32px, var(--margin) 32px, var(--margin) 34px, transparent 34px), repeating-linear-gradient(180deg, transparent 0, transparent 31px, var(--rule) 31px, var(--rule) 32px); }
+  {$site}[data-zd-page="index"] #container { margin: 24px 8px 0; width: auto; padding: 24px 16px 24px; }
+  {$site}[data-zd-page="index"] #get-started .cta-card { flex: 1 1 100%; }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site} #container #instructions { padding-right: 64px; }
+  {$site} #container #textfield { padding-left: 44px; background-image: linear-gradient(90deg, transparent 30px, var(--margin) 30px, var(--margin) 32px, transparent 32px), repeating-linear-gradient(180deg, transparent 0, transparent 35px, var(--rule) 35px, var(--rule) 36px); }
+  {$site} #legend dl { padding: 20px 12px 10px; }
+}

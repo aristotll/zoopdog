@@ -1423,3 +1423,58 @@ test('turning the script off stops the poll and re-rendering restarts it at the 
   dom.tick();
   assert.deepEqual(rubyAnnotations(p), ['𧵑', '伴']);
 });
+
+// docs/2026-12-18-responsive-polish.md R8 (owner's iPhone screenshot: the 喃 button over a card's text).
+test('the 喃 toggle: a docked edge tab on touch, a corner circle with a mouse, inside the safe area, under zoopdog\'s own UI', () => {
+  const {JSDOM} = require('jsdom');
+  const dom = runRuntime(NOM_MAP, {}, {toggle: true});
+  const button = dom.button();
+  assert.equal(button.textContent, '喃');
+  const host = button.parentNode.host;
+  assert.ok(host, 'the button sits in the host\'s (closed) shadow root');
+  const hostCss = host.style.cssText;
+  assert.match(hostCss, /^all:initial;position:fixed;/);
+  const z = Number(/z-index:(\d+)/.exec(hostCss)[1]);
+  // Under every layer of the popup userscript (the popup, the highlighter canvas, the bars, toast and
+  // modals, the Google result tools: 2147483000 and up); still over any ordinary page content.
+  assert.ok(z < 2147483000 && z >= 2147480000, String(z));
+  for (const file of ['popupdict.css', 'popupdict-local.css']) {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', file), 'utf8');
+    for (const match of css.matchAll(/z-index:\s*(\d{6,})/g)) assert.ok(Number(match[1]) > z, `${file} ${match[1]}`);
+  }
+
+  const styleText = dom.created.filter((element) => element.tagName === 'STYLE')
+    .map((element) => element.textContent).find((text) => /button \{/.test(text));
+  const sheet = new JSDOM(`<style>${styleText}</style>`).window.document.styleSheets[0];
+  const rules = Array.from(sheet.cssRules);
+  const base = rules.find((rule) => rule.selectorText === 'button').style;
+  assert.equal(base.getPropertyValue('position'), 'fixed');
+  assert.equal(base.getPropertyValue('width'), '36px');
+  assert.equal(base.getPropertyValue('height'), '36px');
+  // The plain offsets come first (a browser without env() keeps them), then the safe-area ones.
+  assert.match(styleText, /right: 12px; bottom: 12px;\s*right: max\(12px, calc\(env\(safe-area-inset-right\) \+ 8px\)\);\s*bottom: max\(12px, calc\(env\(safe-area-inset-bottom\) \+ 8px\)\);/);
+  const touch = rules.find((rule) => rule.media && /pointer:\s*coarse/.test(rule.media.mediaText));
+  const tab = Array.from(touch.cssRules).find((rule) => rule.selectorText === 'button').style;
+  assert.equal(tab.getPropertyValue('width'), '30px');
+  assert.equal(tab.getPropertyValue('height'), '44px');
+  assert.equal(tab.getPropertyValue('border-radius'), '22px 0 0 22px');
+  assert.match(styleText, /right: 0; right: env\(safe-area-inset-right\);/);
+  assert.ok(rules.some((rule) => rule.selectorText === 'button:focus-visible' && /outline/.test(rule.style.cssText)));
+
+  // White 喃 on the dimmed plum (and on the dimmed grey when off) reads at 4.5:1 over a white or a black page.
+  const opacity = Number(base.getPropertyValue('opacity'));
+  const hex = (text) => /#([0-9a-f]{6})/i.exec(text)[1];
+  const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c) => {
+    const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const over = (fg, bg) => fg.map((v, i) => opacity * v + (1 - opacity) * bg[i]);
+  const off = rules.find((rule) => rule.selectorText === 'button.off').style.getPropertyValue('background');
+  for (const fill of [hex(base.getPropertyValue('background')), hex(off)]) {
+    for (const page of [[255, 255, 255], [0, 0, 0]]) {
+      const [a, b] = [lum(over([255, 255, 255], page)), lum(over(rgb(fill), page))].sort((x, y) => y - x);
+      assert.ok((a + 0.05) / (b + 0.05) >= 4.5, `${fill} on ${page}`);
+    }
+  }
+});

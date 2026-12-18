@@ -1,0 +1,69 @@
+// The Classic design system (docs/2026-12-18-aesthetic-pass.md): palette, type scale, spacing, radius,
+// elevation and motion. Imported by every Stylus sheet of the website and the popup frame; the userscript
+// CSS (plain CSS, scripts/userscript/) mirrors the same values. Sizes of controls live in metrics.styl.
+//
+// $classic scopes a rule to Classic (no Look chosen): the looks (css/look.css) override Classic property by
+// property, so a new property here would otherwise leak into every look that does not reset it. :where()
+// adds no specificity, so these rules keep the order of the Classic rules they refine.
+$classic = ':where(html:not([data-app-look])\, html[data-app-look="classic"])'
+
+// -- palette (light only; contrast against each surface in the doc's table and test/aesthetic-pass.test.js)
+$page = #F2ECE1          // the page base, as before
+$page-top = #F8F4EC      // the top of the page's light gradient
+$page-tool = #E9E2D6     // the generators' and the notation guide's page (was #BFB5AF)
+$surface = #FFFFFF       // fields, cards, buttons
+$paper = #FBF8F2         // footer, the instructions card, the popup panel
+$sunken = #F5EFE5        // dialect columns and guide sections (was #ECE2D0)
+$ink = #2B2622           // body text: 11.6:1 on $page-tool, 15:1 on $surface
+$muted = #5F574F         // meta text: 5.5:1 on $page-tool, 6.0:1 on $page, 7.1:1 on $surface
+$accent = #26686c        // teal ($tealtext): 5.0:1 on $page-tool; white on it 6.4:1
+$accent-hi = #2E777B     // the top of teal gradients; white on it 5.2:1
+$accent-lo = #1F5A5E     // teal hover / pressed; white on it 7.8:1
+$plum = #8A3C66          // the nav ($plumtext)
+$plum-hi = #93466F       // the top of the nav gradient; #F2ECE1 on it 5.3:1
+$plum-lo = #7D365C       // the bottom of the nav gradient; #F2ECE1 on it 7.0:1
+$tint-accent = #E6F0EF   // teal-tinted fills; teal on it 5.5:1
+$tint-plum = #F2DFE9     // plum-tinted fills; plum on it 5.6:1
+$hairline = #E2D8C9      // decorative dividers only, never a control's only boundary
+$control-line = #857A70  // field and secondary-button borders: 3.3:1 on $page-tool, 4.2:1 on $surface
+$focus = #05698a         // the keyboard focus ring ($bluetext): 4.8:1 on $page-tool
+$warn = #B07A12          // the stale-dictionary dot (decoration beside text that says it)
+$danger = #b3261e        // the unavailable-dictionary dot
+
+// -- type: a 1.2 scale; the site's Fira Sans import stays, the system faces follow it
+$font-ui = "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+$fs-meta = 13px
+$fs-small = 14px
+$fs-body = 16px
+$fs-h3 = 19px
+$fs-h2 = 23px
+$fs-display = 40px
+$lh-read = 1.6
+$track-label = 0.06em
+
+// -- space (a 4 / 8 rhythm)
+$s1 = 4px
+$s2 = 8px
+$s3 = 12px
+$s4 = 16px
+$s5 = 24px
+$s6 = 32px
+$s7 = 48px
+
+// -- radius ($radius-control, 6 px, is in metrics.styl)
+$radius-chip = 4px
+$radius-card = 12px
+$radius-pill = 999px
+
+// -- elevation: soft layered shadows in the ink colour
+$shadow-1 = 0 1px 2px rgba(43, 38, 34, 0.06), 0 1px 3px rgba(43, 38, 34, 0.08)
+$shadow-2 = 0 2px 4px rgba(43, 38, 34, 0.05), 0 8px 20px rgba(43, 38, 34, 0.08)
+$shadow-3 = 0 4px 10px rgba(43, 38, 34, 0.08), 0 18px 40px rgba(43, 38, 34, 0.16)
+$glow-focus = 0 0 0 4px rgba(5, 105, 138, 0.16)
+
+// -- motion: only inside @media (prefers-reduced-motion: no-preference)
+$t-press = 120ms
+$t-hover = 160ms
+$ease = cubic-bezier(0.2, 0.7, 0.2, 1)
+$t-colors = color $t-hover $ease, background-color $t-hover $ease, border-color $t-hover $ease, box-shadow $t-hover $ease
+$t-lift = $t-colors, transform $t-press $ease

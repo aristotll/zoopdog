@@ -815,3 +815,61 @@ it. The element inventory fixture changed only by the picker (`101fbed`). Tests:
 every look). The userscript views keep Classic (no settings surface; follow-up under needs owner OK in
 `docs/TODO.md`). Renders of Classic and the four looks are outside the repository. How it works:
 `docs/look.md`.
+
+### Visual effects round (2026-12-17, evening)
+
+Owner, 2026-12-17: "pull 3 repos and brainstorm add more styles for all pages. not limited to current
+patterns. we can add more innovations for visual affects." Same rules as before (same elements, light
+only, userscript views keep Classic). `docs/2026-12-17-visual-effects.md` (`3863324`): 43 ideas over the
+six website pages and the popup frame (materials, textures, typography, motion), each with readability
+and cost notes. Built as four more options in the Look picker (`4d60987`, fixes from the renders
+`c653d76`): **Glass** (aurora mesh, frosted nav and panes with a solid fallback, foil edge, focus glow),
+**Paper** (grained desk, taped sheets, notebook-ruled input, sticky-note homophones, tilted start links),
+**Lacquer** (sơn mài-inspired ivory, lacquer plaques with gold-leaf text, gold inlay, one gold-leaf sweep)
+and **Press** (newsprint masthead, double rules, column rules, a drop cap). CSS only; motion is short,
+never on the re-rendering results, and off under `prefers-reduced-motion`. New tests in
+`test/look-styles.test.js`: glass tints composited over every aurora stop (and the nav over black),
+texture ink and the darkened page, `backdrop-filter` only behind `@supports` with a solid fallback and on
+at most five surfaces per page, keyframes ending visible, durations, reduced motion covering every
+animated look, no `url()` to the network, no rotate or scale on anything that holds a tone canvas; the
+existing checks (same elements and markup as Classic, no hiding or reordering, picker contrast) cover the
+four new looks. Renders and contact sheets are outside the repository
+(`/mnt/project-files/visual-review/effects-2026-12-17/zoopdog/`). Needs owner OK: effects for the
+userscript views, a motion switch, a View Transition on look change (`docs/TODO.md`). `docs/look.md`
+describes the nine looks.
+
+### Responsive, consistency and polish round (2026-12-18)
+
+Owner, 2026-12-18 (iPhone): "fix button size in mobile", "check all the ui different size/screen. For icon
+overlap/size. And ui buttons groups consistency", "improve the visual pleasure". Audit first
+(`docs/2026-12-18-responsive-polish.md`, `a6989eb`): every site page and the popup frame at 320–1440 px in
+Classic and the eight looks, plus the userscripts' injected UI. Fixed: between 701 and 1023 px the fixed
+nav wrapped over the top of every page; it joins the flow there (`4848ca5`). One size scale in
+`css/metrics.styl`: nav links and the Look picker one height, the demo page's dialect menu the height of
+its Retry button, dialect toggles one flex row with one gap, a 6 px control radius, 16 px type and a drawn
+chevron on touch selects (no iOS zoom, a height iOS honours) (`4848ca5`, Split's chevron `0c239c2`), the
+Classic phone nav at the looks' 13 px (`fec2f35`). The
+Nôm ruby userscript's 喃 toggle docks to the right edge as a 30 × 44 px tab on touch, keeps to the
+safe area, reads at 4.5:1 and sits under zoopdog's other layers (`a2b7dd5`). Popup userscripts on touch:
+44 px Nôm button, 16 px modal fields, the order form's Nôm field at its 20 px (`27c6b32`). The pink 文A and
+the blue chat-bubble buttons in the owner's screenshots are not zoopdog's. Tests:
+`test/responsive-polish.test.js` and the toggle test in `test/nom-ruby-runtime.test.js`, all failing on the
+old CSS. Before | after sheets outside the repository
+(`/mnt/project-files/visual-review/responsive-2026-12-18/zoopdog/`).
+
+### Aesthetic pass (2026-12-18)
+
+Owner, 2026-12-18: "improve the visual pleasure and ui asetical according when checking", then "Not only
+fixing bugs but this is a feature request". A visible design upgrade of Classic, the look the owner uses
+(`docs/2026-12-18-aesthetic-pass.md`, `cc665e6`): one design system in `css/design.styl` (warm palette with
+measured contrast, 1.2 type scale, 4 / 8 spacing, card radius, three soft shadows, 120–160 ms motion), every
+rule scoped by `:where(html:not([data-zd-display]))` so the eight looks render pixel-identical. Plum gradient
+nav with tinted hover pills, paper footer, teal gradient title and lifting start cards (`07b684d`); status
+pill with a state dot, primary Retry, instructions card with a key cap, white card fields with a focus glow
+(`07b684d`); light tool page, card text box, segmented toggles, sunken dialect and guide cards with gradient
+headers, striped homophone rows, a count pill (`a836e02`); the popup frame as a paper card with a tinted part
+of speech chip (`c5bd442`); the userscripts' popup card, -local buttons, bars, modals and 喃 toggle get
+layered shadows and hover / press states (`2d3bb43`). New motion only under
+`prefers-reduced-motion: no-preference`, none under `#output-row`. Tests: `test/aesthetic-pass.test.js`
+(`bc71aa1`), all failing on the old CSS; the morning round's tests and the element inventory pass unchanged.
+Before | after sheets outside the repository (`/mnt/project-files/visual-review/aesthetic-2026-12-18/zoopdog/`).

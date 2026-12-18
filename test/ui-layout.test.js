@@ -73,9 +73,13 @@ test('pronunciation and homophones: dialect toggles and "Show all" are 44 px tou
     const document = window.document;
     const toggle = document.querySelector('#toggle-row .button');
     assert.equal(cascaded(window, toggle, 'min-height', coarse), '44px', page);
-    assert.equal(cascaded(window, document.getElementById('toggle-row'), 'gap', coarse), '6px', page);
-    // A mouse keeps the compact toggles.
-    assert.equal(cascaded(window, toggle, 'min-height'), null, page);
+    // One flex row with the same gap with a mouse and on touch; a mouse keeps the compact 32 px toggles.
+    for (const options of [{}, coarse]) {
+      assert.equal(cascaded(window, document.getElementById('toggle-row'), 'display', options), 'flex', page);
+      assert.equal(cascaded(window, document.getElementById('toggle-row'), 'gap', options), '6px', page);
+      assert.equal(cascaded(window, toggle, 'margin', options), '0', page);
+    }
+    assert.equal(cascaded(window, toggle, 'min-height'), '32px', page);
     document.querySelector('.pron').innerHTML = '<button type="button" class="show-all">Show all 179</button>';
     assert.equal(cascaded(window, document.querySelector('.show-all'), 'min-height', coarse), '44px', page);
   }

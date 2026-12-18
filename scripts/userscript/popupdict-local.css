@@ -7,7 +7,7 @@
 .zd-local-actions {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px dashed #cfc6b0;
+  border-top: 1px solid #E2D8C9;
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
@@ -19,14 +19,16 @@
   font-weight: 600;
   padding: 3px 8px;
   border-radius: 6px;
-  border: 1px solid #5BB1B7;
+  border: 1px solid #2E777B;
   background: #fff;
   color: #26686c;
   min-height: 28px;
+  box-shadow: 0 1px 2px rgba(43, 38, 34, 0.08);
   cursor: pointer;
 }
 
-.zd-local-btn:hover { background: #eaf6f7; }
+.zd-local-btn:hover { background: #E6F0EF; color: #1F5A5E; border-color: #1F5A5E; }
+.zd-local-btn:active { box-shadow: none; }
 
 .zd-selection-bar {
   position: fixed;
@@ -35,8 +37,8 @@
   gap: 6px;
   padding: 4px;
   background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.18);
   border: 1px solid #dcdce0;
 }
 .zd-selection-bar[hidden] { display: none; }
@@ -81,7 +83,8 @@
   display: flex !important;
   flex-direction: column;
   gap: 14px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 24px 64px rgba(0, 0, 0, 0.24);
   color: #1c1c1e;
   font-size: 14px;
   line-height: normal;
@@ -190,7 +193,7 @@
 .zd-modal-actions button[type="submit"]:hover,
 .zd-modal-actions #zoopdog-nom-confirm-update-btn:hover,
 .zd-modal-actions #zoopdog-nom-order-confirm-btn:hover { background: #0a56ba; border-color: #0a56ba; }
-.zd-modal-actions button[data-zd-modal-cancel]:hover { background: #f4f4f6; color: #1c1c1e; }
+.zd-modal-actions button[data-zd-modal-cancel]:hover { background: #f4f4f6; color: #1c1c1e; border-color: #c4c4cb; }
 
 .zd-field-row { display: flex; gap: 6px; }
 .zd-field-row input { flex: 1; min-width: 0; }
@@ -225,7 +228,9 @@
   cursor: pointer;
 }
 .zd-nom-order-word[aria-pressed="true"] { border-color: #1a73e8; color: #1a73e8; }
-.zd-nom-order-pick { font-size: 20px; font-family: "Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB", serif; }
+/* The Nôm characters of the order form read larger; `.zd-modal label input` (15 px) used to win over a bare
+   class here (docs/2026-12-18-responsive-polish.md R14). */
+.zd-modal label input.zd-nom-order-pick { font-size: 20px; font-family: "Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB", serif; }
 
 .zd-entry-diff-list {
   margin: 0;
@@ -326,7 +331,8 @@
   background: rgba(20, 20, 24, 0.9);
   color: #fff;
   padding: 9px 16px;
-  border-radius: 8px;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
   font-size: 14px;
   font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   opacity: 0;
@@ -374,7 +380,7 @@
   border-radius: 9px;
   background: #fff;
   border: 1px solid #dcdce0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 16px rgba(0, 0, 0, 0.14);
 }
 .zd-explored-tools[hidden] { display: none; }
 /* The same buttons inline after each result title (always present, so the title line keeps its height). */
@@ -408,6 +414,8 @@
   .zd-field-button,
   .zd-modal-actions button { min-height: 44px; }
   .zd-explored-tools-button { min-height: 32px; min-width: 32px; }
+  /* 16 px text fields: iOS Safari zooms the page in on a field under 16 px (R10). */
+  .zd-modal label input { font-size: 16px; }
 }
 
 /* Phones: the modal takes the screen width (it was at least 336 px plus 26 px side padding, so the
@@ -437,4 +445,20 @@
 
 @media (prefers-reduced-motion: reduce) {
   .zd-toast { transition: none; }
+}
+
+/* Hover, focus and press motion, only for readers who did not ask for less (docs/2026-12-18-aesthetic-pass.md). */
+@media (prefers-reduced-motion: no-preference) {
+  .zd-local-btn,
+  .zd-field-button,
+  .zd-modal-actions button,
+  .zd-notes-all-copy,
+  .zd-explored-tools-button,
+  .zd-nom-order-word {
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+  }
+  .zd-modal label input { transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease; }
+  .zd-local-btn:active,
+  .zd-field-button:active,
+  .zd-modal-actions button:active { transform: translateY(1px); }
 }

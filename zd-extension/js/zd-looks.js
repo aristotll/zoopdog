@@ -13,7 +13,11 @@ const zdLooks = (() => {
     Object.freeze({id: 'conversation', label: 'Conversation'}),
     Object.freeze({id: 'ledger-sheet', label: 'Ledger Sheet'}),
     Object.freeze({id: 'split', label: 'Split'}),
-    Object.freeze({id: 'deck', label: 'Deck'})
+    Object.freeze({id: 'deck', label: 'Deck'}),
+    Object.freeze({id: 'glass', label: 'Glass'}),
+    Object.freeze({id: 'paper', label: 'Paper'}),
+    Object.freeze({id: 'lacquer', label: 'Lacquer'}),
+    Object.freeze({id: 'press', label: 'Press'})
   ]);
   const defaultId = options[0].id;
   const popupStyles = Object.freeze([
@@ -124,5 +128,5 @@ const zdLooks = (() => {
     };
   }
 
-  return Object.freeze({isKnown, paint, create, paintSize, createSize, popupStyles, popupStyleKey, paintPopupStyle});
+  return Object.freeze({options, isKnown, paint, create, paintSize, createSize, popupStyles, popupStyleKey, paintPopupStyle});
 })();
