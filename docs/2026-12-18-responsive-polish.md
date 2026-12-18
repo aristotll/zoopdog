@@ -108,7 +108,8 @@ Each new test fails on the CSS before this round. `test/support/css-cascade.js` 
 Renders: before | after contact sheets at 390, 768 and 1280 px per page family, and `issues-before.md` /
 `issues-after.md`, in `/mnt/project-files/visual-review/responsive-2026-12-18/zoopdog/` (not in the
 repository). Render limits: WeasyPrint has no `position: sticky` (the harness lays a sticky nav out as a
-relative one), draws a `<select>` its own way (its own arrow beside the drawn chevron, its own width) and
+relative one), draws a `<select>` its own way (its own arrow, its own width, its text at the top of the box), does not
+place the picker's chevron (an absolutely positioned `::after` of the inline-flex label) inside the label and
 evaluates media against the target width only through the harness's rewrite; iOS behaviours (zoom on
 small fields, select height) follow from the CSS and were not seen on a device. Real-device check:
 `docs/TODO.md`.
