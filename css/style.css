@@ -417,3 +417,256 @@ nav select:focus-visible {
     animation-duration: 0.01ms !important;
   }
 }
+html:not([data-zd-display]) {
+  background-color: #f2ece1;
+}
+:where(html:not([data-zd-display])) body {
+  color: #2b2622;
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: #f2ece1;
+  background-image: linear-gradient(180deg, #f8f4ec 0, #f2ece1 360px);
+  background-repeat: no-repeat;
+}
+:where(html:not([data-zd-display])) a {
+  transition: none;
+}
+:where(html:not([data-zd-display])) nav {
+  background-color: #8a3c66;
+  background-image: linear-gradient(180deg, #93466f, #7d365c);
+  box-shadow: 0 1px 0 rgba(0,0,0,0.12), 0 4px 14px rgba(60,20,40,0.18);
+}
+:where(html:not([data-zd-display])) nav a {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #f2ece1;
+}
+:where(html:not([data-zd-display])) nav a:hover {
+  color: #fff;
+  text-decoration: none;
+  background-color: rgba(255,255,255,0.14);
+}
+:where(html:not([data-zd-display])) nav a.active,
+:where(html:not([data-zd-display])) nav a:active {
+  color: #8a3c66;
+  background-color: #f2ece1;
+  box-shadow: 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+}
+:where(html:not([data-zd-display])) nav .zd-look-picker {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #f2ece1;
+}
+:where(html:not([data-zd-display])) nav .zd-look-picker select {
+  color: #2b2622;
+  background-color: #fff;
+  box-shadow: 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+}
+:where(html:not([data-zd-display])) footer > div {
+  color: #5f574f;
+  background-color: #fbf8f2;
+  border: 1px solid #e2d8c9;
+  border-bottom: 0;
+  box-shadow: 0 -4px 16px rgba(43,38,34,0.06);
+}
+:where(html:not([data-zd-display])) #container #logo {
+  filter: drop-shadow(0 8px 12px rgba(43,38,34,0.14));
+}
+:where(html:not([data-zd-display])) p.subtitle {
+  font-size: 16px;
+}
+:where(html:not([data-zd-display])) p.subtitle:not([lang]) {
+  color: #5f574f;
+}
+:where(html:not([data-zd-display])) p.subtitle .emph {
+  color: #8a3c66;
+  background-color: #f2dfe9;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+:where(html:not([data-zd-display])) h1.main-header {
+  font-size: 40px;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  padding: 8px 22px;
+  background-color: #26686c;
+  background-image: linear-gradient(180deg, #2e777b, #1f5a5e);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 2px 4px rgba(43,38,34,0.05), 0 8px 20px rgba(43,38,34,0.08);
+}
+:where(html:not([data-zd-display])) #get-started {
+  gap: 16px;
+}
+:where(html:not([data-zd-display])) #get-started .cta-card {
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid #e2d8c9;
+  border-radius: 12px;
+  background-color: #fff;
+  box-shadow: 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+  transition: none;
+}
+:where(html:not([data-zd-display])) #get-started .cta-card:hover,
+:where(html:not([data-zd-display])) #get-started .cta-card:focus-visible {
+  background-color: #fff;
+  border-color: #26686c;
+  box-shadow: 0 2px 4px rgba(43,38,34,0.05), 0 8px 20px rgba(43,38,34,0.08);
+}
+:where(html:not([data-zd-display])) #get-started .cta-card .cta-text {
+  color: #5f574f;
+}
+:where(html:not([data-zd-display])) #get-started .cta-card.primary {
+  color: #fff;
+  border-color: #1f5a5e;
+  background-color: #26686c;
+  background-image: linear-gradient(180deg, #2e777b, #1f5a5e);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 2px 4px rgba(43,38,34,0.05), 0 8px 20px rgba(43,38,34,0.08);
+}
+:where(html:not([data-zd-display])) #get-started .cta-card.primary .cta-text {
+  color: #fff;
+}
+:where(html:not([data-zd-display])) #get-started .cta-card.primary:hover,
+:where(html:not([data-zd-display])) #get-started .cta-card.primary:focus-visible {
+  color: #fff;
+  border-color: #1f5a5e;
+  background-color: #1f5a5e;
+  background-image: linear-gradient(180deg, #26686c, #1f5a5e);
+}
+:where(html:not([data-zd-display])) #get-started .cta-title {
+  letter-spacing: -0.005em;
+}
+:where(html:not([data-zd-display])) #get-started .cta-text {
+  font-size: 14px;
+  line-height: 1.5;
+}
+:where(html:not([data-zd-display])) #container #dictionary-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #5f574f;
+  background-color: #fff;
+  border: 1px solid #e2d8c9;
+  box-shadow: 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+}
+:where(html:not([data-zd-display])) #container #dictionary-status::before {
+  content: "";
+  flex: none;
+  width: 0;
+  height: 0;
+  border: 4px solid #857a70;
+  border-radius: 50%;
+}
+:where(html:not([data-zd-display])) #container #dictionary-status[data-state="ready-current"]::before {
+  border-color: #2e777b;
+}
+:where(html:not([data-zd-display])) #container #dictionary-status[data-state="ready-stale"] {
+  border-color: #ebd39a;
+}
+:where(html:not([data-zd-display])) #container #dictionary-status[data-state="ready-stale"]::before {
+  border-color: #b07a12;
+}
+:where(html:not([data-zd-display])) #container #dictionary-status[data-state="unavailable"] {
+  border-color: #f3c7c2;
+}
+:where(html:not([data-zd-display])) #container #dictionary-status[data-state="unavailable"]::before {
+  border-color: #b3261e;
+}
+:where(html:not([data-zd-display])) #container #dictionary-retry {
+  background-color: #26686c;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+}
+:where(html:not([data-zd-display])) #container #dictionary-retry:hover {
+  background-color: #1f5a5e;
+}
+:where(html:not([data-zd-display])) #container #dictionary-retry:active {
+  box-shadow: none;
+}
+:where(html:not([data-zd-display])) #container #instructions {
+  width: 100%;
+  margin: 8px auto 12px;
+  padding: 14px 88px 14px 18px;
+  color: #2b2622;
+  line-height: 1.7;
+  background-color: #fbf8f2;
+  border: 1px solid #e2d8c9;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+}
+:where(html:not([data-zd-display])) #container #instructions .key {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 1px 7px;
+  color: #2b2622;
+  background-color: #fff;
+  border: 1px solid #857a70;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+:where(html:not([data-zd-display])) #container #instructions #dialect-menu {
+  color: #2b2622;
+  background-color: #fff;
+  border-color: #857a70;
+  box-shadow: 0 1px 2px rgba(43,38,34,0.06), 0 1px 3px rgba(43,38,34,0.08);
+}
+:where(html:not([data-zd-display])) #container #instructions #dialect-menu:hover {
+  border-color: #26686c;
+}
+:where(html:not([data-zd-display])) #container #instructions #dialect-menu:focus-visible {
+  box-shadow: 0 0 0 4px rgba(5,105,138,0.16);
+}
+:where(html:not([data-zd-display])) .textbox {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #2b2622;
+  background-color: #fff;
+  border: 1px solid #857a70;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(43,38,34,0.05), 0 8px 20px rgba(43,38,34,0.08);
+}
+:where(html:not([data-zd-display])) .textbox:hover {
+  border-color: #2e777b;
+}
+:where(html:not([data-zd-display])) .textbox:focus {
+  border-color: #26686c;
+  box-shadow: 0 2px 4px rgba(43,38,34,0.05), 0 8px 20px rgba(43,38,34,0.08), 0 0 0 4px rgba(38,104,108,0.16);
+}
+:where(html:not([data-zd-display])) #container #textfield {
+  padding: 16px 20px;
+  line-height: 1.85;
+}
+:where(html:not([data-zd-display])) #container #textcredit {
+  font-size: 13px;
+  color: #5f574f;
+}
+:where(html:not([data-zd-display])) #zoopdog-popup {
+  border: 1px solid rgba(43,38,34,0.08);
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(43,38,34,0.08), 0 18px 40px rgba(43,38,34,0.16);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(html:not([data-zd-display])) a {
+    transition: color 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :where(html:not([data-zd-display])) nav a,
+  :where(html:not([data-zd-display])) #container #dictionary-retry,
+  :where(html:not([data-zd-display])) #container #instructions #dialect-menu,
+  :where(html:not([data-zd-display])) .textbox {
+    transition: color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :where(html:not([data-zd-display])) #get-started .cta-card {
+    transition: color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 160ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :where(html:not([data-zd-display])) #get-started .cta-card:hover {
+    transform: translateY(-1px);
+  }
+  :where(html:not([data-zd-display])) #get-started .cta-card:active {
+    transform: translateY(0);
+  }
+  :where(html:not([data-zd-display])) #container #dictionary-retry {
+    transition: color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 160ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 160ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :where(html:not([data-zd-display])) #container #dictionary-retry:active {
+    transform: translateY(1px);
+  }
+}

@@ -3,6 +3,7 @@
 @import url('https://fonts.googleapis.com/css?family=Fira+Sans:300,300i,800')
 @import colors
 @import metrics
+@import design
 
 body, html
   background #F2ECE1
@@ -381,3 +382,215 @@ nav a:focus-visible, nav select:focus-visible
   *, *::before, *::after
     transition-duration 0.01ms !important
     animation-duration 0.01ms !important
+
+// -- Classic design layer (docs/2026-12-18-aesthetic-pass.md). Every rule is scoped by $classic
+// (css/design.styl): Classic only, with no added specificity, so the rules above, their media blocks and
+// the looks keep their order. Colours, surfaces, shadows and type only; sizes stay with metrics.styl.
+html:not([data-zd-display])
+  background-color $page
+{$classic} body
+  color $ink
+  font-family $font-ui
+  background-color $page
+  background-image linear-gradient(180deg, $page-top 0, $page 360px)
+  background-repeat no-repeat
+{$classic} a
+  transition none
+
+// The nav: a soft plum gradient over a shadow line; links show a tinted pill on hover, the active one a
+// raised beige pill.
+{$classic} nav
+  background-color $plum
+  background-image linear-gradient(180deg, $plum-hi, $plum-lo)
+  box-shadow 0 1px 0 rgba(0, 0, 0, 0.12), 0 4px 14px rgba(60, 20, 40, 0.18)
+  a
+    font-family $font-ui
+    color $page
+    &:hover
+      color white
+      text-decoration none
+      background-color rgba(255, 255, 255, 0.14)
+    &.active, &:active
+      color $plum
+      background-color $page
+      box-shadow $shadow-1
+  .zd-look-picker
+    font-family $font-ui
+    color $page
+    select
+      color $ink
+      background-color $surface
+      box-shadow $shadow-1
+
+// The footer: a paper card with a hairline and an upward shadow.
+{$classic} footer > div
+  color $muted
+  background-color $paper
+  border 1px solid $hairline
+  border-bottom 0
+  box-shadow 0 -4px 16px rgba(43, 38, 34, 0.06)
+
+// Home: the mascot casts a soft shadow, the title is a teal gradient card, the two start cards lift.
+{$classic} #container #logo
+  filter drop-shadow(0 8px 12px rgba(43, 38, 34, 0.14))
+{$classic} p.subtitle
+  font-size $fs-body
+  &:not([lang])
+    color $muted
+  .emph
+    color $plum
+    background-color $tint-plum
+    padding 1px 6px
+    border-radius $radius-chip
+{$classic} h1.main-header
+  font-size $fs-display
+  letter-spacing -0.01em
+  line-height 1.15
+  padding $s2 22px
+  background-color $accent
+  background-image linear-gradient(180deg, $accent-hi, $accent-lo)
+  border-radius $radius-card
+  box-shadow inset 0 1px 0 rgba(255, 255, 255, 0.14), $shadow-2
+{$classic} #get-started
+  gap $s4
+  .cta-card
+    gap 6px
+    padding $s4 18px
+    border 1px solid $hairline
+    border-radius $radius-card
+    background-color $surface
+    box-shadow $shadow-1
+    transition none
+    &:hover, &:focus-visible
+      background-color $surface
+      border-color $accent
+      box-shadow $shadow-2
+    .cta-text
+      color $muted
+    &.primary
+      color white
+      border-color $accent-lo
+      background-color $accent
+      background-image linear-gradient(180deg, $accent-hi, $accent-lo)
+      box-shadow inset 0 1px 0 rgba(255, 255, 255, 0.14), $shadow-2
+      .cta-text
+        color white
+      &:hover, &:focus-visible
+        color white
+        border-color $accent-lo
+        background-color $accent-lo
+        background-image linear-gradient(180deg, $accent, $accent-lo)
+  .cta-title
+    letter-spacing -0.005em
+  .cta-text
+    font-size $fs-small
+    line-height 1.5
+
+// Popup demo: the status pill takes a coloured dot by state; Retry is a primary button; the instructions
+// sit on a paper card; the Shift key is a light key cap; the menu and the sample text are white fields.
+{$classic} #container #dictionary-status
+  display inline-flex
+  align-items center
+  gap $s2
+  padding 4px 12px 4px 10px
+  font-size $fs-meta
+  font-variant-numeric tabular-nums
+  color $muted
+  background-color $surface
+  border 1px solid $hairline
+  box-shadow $shadow-1
+  // The dot is drawn with a border, so no ::before colour stands in for the pill's own background.
+  &::before
+    content ""
+    flex none
+    width 0
+    height 0
+    border 4px solid $control-line
+    border-radius 50%
+  &[data-state="ready-current"]::before
+    border-color $accent-hi
+  &[data-state="ready-stale"]
+    border-color #EBD39A
+    &::before
+      border-color $warn
+  &[data-state="unavailable"]
+    border-color #F3C7C2
+    &::before
+      border-color $danger
+{$classic} #container #dictionary-retry
+  background-color $accent
+  box-shadow inset 0 1px 0 rgba(255, 255, 255, 0.14), $shadow-1
+  &:hover
+    background-color $accent-lo
+  &:active
+    box-shadow none
+{$classic} #container #instructions
+  width 100%
+  margin $s2 auto $s3
+  padding 14px 88px 14px 18px
+  color $ink
+  line-height 1.7
+  background-color $paper
+  border 1px solid $hairline
+  border-radius $radius-card
+  box-shadow $shadow-1
+  .key
+    font-family $font-ui
+    font-size 12px
+    font-weight 800
+    letter-spacing 0.02em
+    padding 1px 7px
+    color $ink
+    background-color $surface
+    border 1px solid $control-line
+    border-bottom-width 2px
+    border-radius $radius-chip
+  #dialect-menu
+    color $ink
+    background-color $surface
+    border-color $control-line
+    box-shadow $shadow-1
+    &:hover
+      border-color $accent
+    &:focus-visible
+      box-shadow $glow-focus
+{$classic} .textbox
+  font-family $font-ui
+  color $ink
+  background-color $surface
+  border 1px solid $control-line
+  border-radius $radius-card
+  box-shadow $shadow-2
+  &:hover
+    border-color $accent-hi
+  &:focus
+    border-color $accent
+    box-shadow $shadow-2, 0 0 0 4px rgba(38, 104, 108, 0.16)
+{$classic} #container #textfield
+  padding $s4 20px
+  line-height 1.85
+{$classic} #container #textcredit
+  font-size $fs-meta
+  color $muted
+// The demo page's popup frame: a card with a hairline instead of a heavy drop shadow.
+{$classic} #zoopdog-popup
+  border 1px solid rgba(43, 38, 34, 0.08)
+  border-radius $radius-card
+  box-shadow $shadow-3
+
+// Motion: colour, shadow and a 1 px lift on hover and press, only for readers who did not ask for less.
+@media (prefers-reduced-motion: no-preference)
+  {$classic} a
+    transition color $t-hover $ease
+  {$classic} nav a, {$classic} #container #dictionary-retry, {$classic} #container #instructions #dialect-menu, {$classic} .textbox
+    transition $t-colors
+  {$classic} #get-started .cta-card
+    transition $t-lift
+    &:hover
+      transform translateY(-1px)
+    &:active
+      transform translateY(0)
+  {$classic} #container #dictionary-retry
+    transition $t-lift
+    &:active
+      transform translateY(1px)

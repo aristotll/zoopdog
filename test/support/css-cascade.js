@@ -26,12 +26,28 @@ function splitSelectors(list) {
   return parts;
 }
 
+/** `selector` without its :where(...) groups, nested parentheses included. */
+function dropWhere(selector) {
+  let out = selector;
+  for (let at = out.indexOf(':where('); at !== -1; at = out.indexOf(':where(')) {
+    let depth = 0;
+    let end = at + ':where'.length;
+    for (; end < out.length; end += 1) {
+      if (out[end] === '(') depth += 1;
+      if (out[end] === ')' && --depth === 0) break;
+    }
+    out = out.slice(0, at) + ' ' + out.slice(end + 1);
+  }
+  return out;
+}
+
 /** Specificity [ids, classes/attributes/pseudo-classes, types] of one complex selector. */
 function specificity(selector) {
   let s = selector.replace(/::?(?:before|after|placeholder|selection|first-line|first-letter)\b/g, ' ');
   const counts = [0, 0, 0];
-  // :not()/:is()/:has() count their most specific argument; :where() counts nothing.
-  s = s.replace(/:where\([^()]*\)/g, ' ');
+  // :not()/:is()/:has() count their most specific argument; :where() counts nothing, whatever it
+  // nests (the Classic scope of css/design.styl is :where(html:not([data-zd-display]))).
+  s = dropWhere(s);
   s = s.replace(/:(?:not|is|has)\(([^()]*)\)/g, (_match, inner) => {
     const best = splitSelectors(inner).map(specificity).sort((a, b) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2])[0] || [0, 0, 0];
     counts[0] += best[0]; counts[1] += best[1]; counts[2] += best[2];
