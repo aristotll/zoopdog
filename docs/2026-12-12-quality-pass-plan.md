@@ -847,7 +847,8 @@ Classic and the eight looks, plus the userscripts' injected UI. Fixed: between 7
 nav wrapped over the top of every page; it joins the flow there (`4848ca5`). One size scale in
 `css/metrics.styl`: nav links and the Look picker one height, the demo page's dialect menu the height of
 its Retry button, dialect toggles one flex row with one gap, a 6 px control radius, 16 px type and a drawn
-chevron on touch selects (no iOS zoom, a height iOS honours) (`4848ca5`, Split's chevron `0c239c2`). The
+chevron on touch selects (no iOS zoom, a height iOS honours) (`4848ca5`, Split's chevron `0c239c2`), the
+Classic phone nav at the looks' 13 px (`fec2f35`). The
 Nôm ruby userscript's 喃 toggle docks to the right edge as a 30 × 44 px tab on touch, keeps to the
 safe area, reads at 4.5:1 and sits under zoopdog's other layers (`a2b7dd5`). Popup userscripts on touch:
 44 px Nôm button, 16 px modal fields, the order form's Nôm field at its 20 px (`27c6b32`). The pink 文A and

@@ -337,6 +337,6 @@ owner (a device or a decision):
   move or turn them off.
 - The 喃 toggle could also hide while scrolling, be dragged, or be switched off per site: each is a new
   behaviour, not built.
-- The phone nav stays on screen (sticky, decided in the 2026-12-14 round) and takes three rows at 390 px (four at 320 px)
-  (about 110 px). Letting it scroll away with the page would free that room: a layout decision for the
-  owner.
+- The phone nav stays on screen (sticky, decided in the 2026-12-14 round) and takes three rows at 390 px
+  (about 110 px; four at 320 px). Letting it scroll away with the page would free that room: a layout
+  decision for the owner.
