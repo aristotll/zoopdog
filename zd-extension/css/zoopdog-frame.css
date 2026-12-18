@@ -68,3 +68,30 @@ html {
   padding-bottom: 20px !important;
   margin-bottom: 20px !important;
 }
+:where(html:not([data-zd-display])) body {
+  color: #2b2622;
+  background-color: #fbf8f2;
+}
+:where(html:not([data-zd-display])) #zoopdog-popup-body {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+:where(html:not([data-zd-display])) #zoopdog-popup-body h1 {
+  letter-spacing: -0.005em;
+}
+:where(html:not([data-zd-display])) #zoopdog-popup-body ul {
+  color: #2b2622;
+}
+:where(html:not([data-zd-display])) #zoopdog-popup-body ul li::marker {
+  color: #2e777b;
+}
+:where(html:not([data-zd-display])) #zoopdog-popup-body ul li .zoopdog-pos {
+  color: #8a3c66;
+  background-color: #f2dfe9;
+  padding: 1px 6px;
+  font-size: 9pt;
+  letter-spacing: 0.02em;
+  border-radius: 4px;
+}
+:where(html:not([data-zd-display])) .zd-definition:not(:last-child) ul {
+  border-bottom-color: #e2d8c9;
+}

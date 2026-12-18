@@ -1,6 +1,7 @@
 // out: zoopdog-frame.css
 
 @import colors
+@import '../../css/design'
 
 body
   margin 0
@@ -68,3 +69,27 @@ html
   border-bottom 1px solid $lightblue
   padding-bottom 20px !important
   margin-bottom 20px !important
+
+// -- Classic design layer (docs/2026-12-18-aesthetic-pass.md; $classic in css/design.styl): a paper card,
+// ink senses with teal markers, part of speech as a plum-tinted chip, hairlines between entries.
+{$classic} body
+  color $ink
+  background-color $paper
+{$classic} #zoopdog-popup-body
+  font-family $font-ui
+  h1
+    letter-spacing -0.005em
+  ul
+    color $ink
+    li
+      &::marker
+        color $accent-hi
+      .zoopdog-pos
+        color $plum
+        background-color $tint-plum
+        padding 1px 6px
+        font-size 9pt
+        letter-spacing 0.02em
+        border-radius $radius-chip
+{$classic} .zd-definition:not(:last-child) ul
+  border-bottom-color $hairline
