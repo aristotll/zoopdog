@@ -139,6 +139,16 @@ html[data-zd-display][data-zd-site] .zd-look-picker select {
 html[data-zd-display][data-zd-site] nav select:focus-visible {
   outline-color: var(--focus);
 }
+html[data-zd-display][data-zd-site] .zd-look-picker::after {
+  border-right-color: var(--text);
+  border-bottom-color: var(--text);
+}
+@media (min-width: 701px) and (max-width: 1023px) {
+  html[data-zd-display]:not([data-zd-display="split"])[data-zd-site] #main,
+  html[data-zd-display]:not([data-zd-display="split"])[data-zd-site][data-zd-page] #container {
+    margin-top: 24px;
+  }
+}
 html[data-zd-display="conversation"][data-zd-site] body {
   background: var(--bg);
   color: var(--text);
@@ -1298,6 +1308,9 @@ html[data-zd-display="split"][data-zd-site] #container #instructions select {
   display: block;
   margin: 6px 0 0;
 }
+html[data-zd-display="split"][data-zd-site] #container #instructions div:has(> #dialect-menu) {
+  display: block;
+}
 html[data-zd-display="split"][data-zd-site] #container #textfield {
   width: auto;
   margin: 0 0 0 324px;
@@ -1396,6 +1409,14 @@ html[data-zd-display="split"][data-zd-page="frame"] #zoopdog-popup-body ul li .z
 }
 html[data-zd-display="split"][data-zd-page="frame"] #zoopdog-popup-body .zd-definition + .zd-definition {
   border-top: 1px solid var(--line);
+}
+@media (min-width: 701px) and (max-width: 1023px) {
+  html[data-zd-display="split"][data-zd-site] nav {
+    position: fixed;
+  }
+  html[data-zd-display="split"][data-zd-site] footer {
+    width: auto;
+  }
 }
 @media (max-width: 700px) {
   html[data-zd-display="split"][data-zd-site] body {

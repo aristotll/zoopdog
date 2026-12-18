@@ -213,7 +213,21 @@ test('the Look picker is readable on the nav in Classic and in every look, deskt
 test('phones: every look rearranges for a narrow screen at the site\'s own 700 px breakpoint', () => {
   // The only other conditions are the effects looks' reduced-motion block and their @supports guards.
   const media = new Set(lookRules().map((rule) => rule.media).filter((text) => text && !text.startsWith('@supports')));
-  assert.deepEqual([...media].sort(), ['(max-width: 700px)', '(prefers-reduced-motion: reduce)']);
+  assert.deepEqual([...media].sort(), ['(max-width: 700px)', '(min-width: 701px) and (max-width: 1023px)', '(prefers-reduced-motion: reduce)']);
+  // The tablet block (docs/2026-12-18-responsive-polish.md R1) only takes away the room left for a fixed
+  // nav, which Classic puts in the page flow up to 1023 px; Split keeps its fixed rail there.
+  const tablet = lookRules().filter((rule) => rule.media === '(min-width: 701px) and (max-width: 1023px)');
+  assert.ok(tablet.length >= 2);
+  for (const rule of tablet) {
+    const names = Array.from(rule.style);
+    if (rule.selector.startsWith('html[data-zd-display="split"]')) {
+      assert.ok(names.every((name) => ['position', 'width'].includes(name)), rule.selector);
+    } else {
+      assert.deepEqual(names, ['margin-top'], rule.selector);
+      assert.equal(rule.style.getPropertyValue('margin-top').trim(), '24px');
+    }
+  }
+  assert.ok(tablet.some((rule) => rule.selector.startsWith('html[data-zd-display="split"]') && rule.style.getPropertyValue('position').trim() === 'fixed'));
   for (const id of LOOKS) {
     assert.ok(lookRules().some((rule) => rule.media && rule.selector.includes(`"${id}"`)), `${id} has phone rules`);
   }

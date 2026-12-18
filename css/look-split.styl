@@ -56,6 +56,8 @@ $frame = 'html[data-zd-display="split"][data-zd-page="frame"]'
 {$site} #container #dictionary-status { margin: 0 0 10px; color: var(--muted); background: var(--surface2); border-radius: 8px; }
 {$site} #container #instructions { padding: 12px 14px 90px; background-color: var(--surface); background-position: right 12px bottom 12px; border: 1px solid var(--line); border-radius: 10px; }
 {$site} #container #instructions select { display: block; margin: 6px 0 0; }
+// The menu below its label, also where the Classic row (style.styl) would put them side by side.
+{$site} #container #instructions div:has(> #dialect-menu) { display: block; }
 {$site} #container #textfield { width: auto; margin: 0 0 0 324px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
 {$site} #container #textcredit { margin: 8px 0 0 324px; color: var(--muted); }
 // -- pronguide: sections | rows
@@ -75,6 +77,12 @@ $frame = 'html[data-zd-display="split"][data-zd-page="frame"]'
 {$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
 {$frame} #zoopdog-popup-body .zd-definition + .zd-definition { border-top: 1px solid var(--line); }
 // -- phones: one column in reading order
+// Tablets: Classic puts the nav in the page flow up to 1023 px (style.styl); the rail stays fixed here,
+// and the footer, now in the flow, spans the content column.
+@media (min-width: 701px) and (max-width: 1023px) {
+  {$site} nav { position: fixed; }
+  {$site} footer { width: auto; }
+}
 @media (max-width: 700px) {
   {$site} body { padding-left: 0; }
   {$site} nav { bottom: auto; width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 6px; gap: 4px; border-right: 0; border-bottom: 1px solid var(--line); }

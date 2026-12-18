@@ -2,6 +2,7 @@
 
 @import url('https://fonts.googleapis.com/css?family=Fira+Sans:300,300i,800')
 @import colors
+@import metrics
 
 body, html
   background #F2ECE1
@@ -140,7 +141,7 @@ a
       background #fdecea
   #dictionary-retry
     margin 0 0 8px
-    min-height 32px
+    min-height $control-h
     padding 4px 14px
     font inherit
     font-size 13px
@@ -148,15 +149,33 @@ a
     color white
     background $tealtext
     border 0
-    border-radius 8px
+    border-radius $radius-control
     cursor pointer
     &:hover
       background $plumtext
+  // The demo page's dialect menu: the control height, radius and padding of the Retry button above it.
+  #dialect-menu
+    box-sizing border-box
+    height $control-h
+    max-width 100%
+    margin 0
+    padding 0 8px
+    font inherit
+    font-size 14px
+    font-weight 300
+    color $mutedtext
+    background-color white
+    border 1px solid $mutedtext
+    border-radius $radius-control
+// Its row: the label and the menu wrap together, the menu at the start of its own line on a phone.
+:where(#instructions) div:has(> #dialect-menu)
+  display flex
+  flex-wrap wrap
+  align-items center
+  gap 4px $gap-control
+#container
   #textcredit, #textfield, #instructions
     transition all 0.3s ease
-  select
-    margin 0 0 0 10px
-    vertical-align top
 
 .pace-running #textfield, .pace-running #textcredit
   opacity 0
@@ -201,16 +220,19 @@ nav
   row-gap 4px
   z-index 500000000
   text-align center
+  // Every nav item is one control height (links and the Look picker alike), its text centred in it.
   a
     font-family "Fira Sans", sans-serif
     color $verylightneutral
     font-weight 800
-    margin 0 5px
-    padding 2px 5px
-    border-radius 5px 5px 5px 5px
+    display inline-flex
+    align-items center
+    min-height $nav-h
+    margin 0 4px
+    padding 2px 6px
+    border-radius $radius-control
     &:hover
       color white
-      padding 2px 5px
       text-decoration underline
     &.active, &:active
       color $plumtext
@@ -226,14 +248,16 @@ nav
     font-size 14px
     font-weight 800
     select
+      box-sizing border-box
+      height $nav-h
       font-family inherit
       font-size 14px
       font-weight 300
       color $mutedtext
       background white
       border 1px solid $verylightneutral
-      border-radius 5px
-      padding 1px 4px
+      border-radius $radius-control
+      padding 0 6px
 
 footer
   width 100%
@@ -256,10 +280,11 @@ footer
     font-size 12px
     margin .3em
 
-// Phones (docs/2026-12-14-visual-review.md X2): the nav joins the page flow (sticky, so it still
-// stays on top) and may wrap to two lines without covering the content; the footer follows the
-// content instead of floating over it.
-@media (max-width: 700px)
+// Phones and tablets (docs/2026-12-14-visual-review.md X2, docs/2026-12-18-responsive-polish.md R1):
+// up to 1023 px the nav's links wrap to two rows or more, so the nav joins the page flow (sticky, so
+// it still stays on top) instead of covering the top of the page; the footer follows the content
+// instead of floating over it.
+@media (max-width: $tablet-max)
   // The footer comes first in the markup (includes.pug); a column body puts it after the content.
   body, html
     height auto
@@ -273,7 +298,7 @@ footer
     position sticky
     padding 6px 8px
   #container
-    margin-top 16px
+    margin-top 24px
   footer
     position static
     order 10
@@ -286,15 +311,61 @@ footer
       &:hover
         height auto
 
+// Phones: a smaller nav type, so the sticky nav takes two or three rows instead of three or four.
+@media (max-width: $phone-max)
+  nav
+    row-gap 4px
+    a
+      margin 0 2px
+      font-size 14px
+  #container
+    margin-top 16px
+
 // A touch screen has no Shift key to pin the card with.
 @media (hover: none)
   #container #instructions .pin-hint
     display none
 
-// Touch screens: the demo page's Retry button is as easy to hit as the -local buttons (44 px).
+// Touch screens: the demo page's Retry button and dialect menu are as easy to hit as the -local buttons
+// (44 px), the nav items a little taller; every <select> takes 16 px type, so iOS Safari does not zoom
+// the page in when one is tapped. iOS draws a native select at its own height whatever min-height
+// says, so on touch the selects are plain boxes with a drawn chevron (the nav's on its label, which
+// keeps it when a look restyles the select's background).
 @media (pointer: coarse)
   #container #dictionary-retry
-    min-height 44px
+    min-height $control-h-touch
+  #container #dialect-menu
+    height $control-h-touch
+    font-size $touch-font
+    -webkit-appearance none
+    appearance none
+    padding 0 30px 0 10px
+    background-image url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%234a4440' stroke-width='2'/%3E%3C/svg%3E")
+    background-repeat no-repeat
+    background-position right 10px center
+  nav a
+    min-height $nav-h-touch
+  nav .zd-look-picker
+    position relative
+    select
+      height $nav-h-touch
+      font-size $touch-font
+      -webkit-appearance none
+      appearance none
+      padding 0 26px 0 8px
+    // The chevron takes the select's text colour (the label's is the nav's).
+    &::after
+      content ""
+      position absolute
+      right 10px
+      top 50%
+      width 6px
+      height 6px
+      margin-top -5px
+      border-right 2px solid $mutedtext
+      border-bottom 2px solid $mutedtext
+      transform rotate(45deg)
+      pointer-events none
 
 // Keyboard focus is always visible (docs/2026-12-14-visual-review.md X8); :focus-visible leaves
 // mouse clicks alone. On the plum nav the ring is white.

@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const {cascaded, elementContrast, documentWithCss, builtPage} = require('./support/css-cascade');
+const {viewport, cascaded, elementContrast, documentWithCss, builtPage} = require('./support/css-cascade');
 const {localModalsHtml} = require('./support/local-modals-html');
 
 const root = path.join(__dirname, '..');
@@ -177,11 +177,16 @@ test('website: no fixed widths wider than a phone, wrapping nav and dialect colu
   const nav = $(index, 'nav');
   assert.equal(cascaded(index, nav, 'height'), 'auto');
   assert.equal(cascaded(index, nav, 'flex-wrap'), 'wrap');
-  // On a phone the nav is in the page flow and the footer follows the content.
-  const phone = {media: (text) => /max-width:\s*700px/.test(text)};
-  assert.equal(cascaded(index, nav, 'position', phone), 'sticky');
-  assert.equal(cascaded(index, $(index, 'footer'), 'position', phone), 'static');
-  assert.equal(cascaded(index, $(index, 'footer'), 'order', phone), '10');
+  // On a phone and on a tablet (where the links wrap to two rows) the nav is in the page flow and the
+  // footer follows the content; on a wide screen the nav is fixed over the page's top margin.
+  const phone = viewport(390, {touch: true});
+  for (const width of [320, 390, 768, 1023]) {
+    const at = viewport(width, {touch: true});
+    assert.equal(cascaded(index, nav, 'position', at), 'sticky', `${width}`);
+    assert.equal(cascaded(index, $(index, 'footer'), 'position', at), 'static', `${width}`);
+    assert.equal(cascaded(index, $(index, 'footer'), 'order', at), '10', `${width}`);
+  }
+  assert.equal(cascaded(index, nav, 'position', viewport(1024)), 'fixed');
 
   const pron = builtPage('pronunciation.html');
   assert.equal(cascaded(pron, $(pron, '#output-row'), 'flex-wrap'), 'wrap');

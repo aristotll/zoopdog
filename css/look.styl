@@ -52,6 +52,15 @@ html[data-zd-display="press"] {
 html[data-zd-display][data-zd-site] .zd-look-picker { color: var(--text); }
 html[data-zd-display][data-zd-site] .zd-look-picker select { color: var(--text); background: var(--surface); border-color: var(--control-line); }
 html[data-zd-display][data-zd-site] nav select:focus-visible { outline-color: var(--focus); }
+// The drawn chevron of the picker on touch screens (style.styl) takes the select's text colour too.
+html[data-zd-display][data-zd-site] .zd-look-picker::after { border-right-color: var(--text); border-bottom-color: var(--text); }
+// Phones and tablets (701-1023 px here; phones in each look's own block): the nav is in the page flow
+// (style.styl), so the room each look leaves above the page for a fixed nav goes. Split keeps its fixed
+// left rail (look-split.styl). docs/2026-12-18-responsive-polish.md R1.
+@media (min-width: 701px) and (max-width: 1023px) {
+  html[data-zd-display]:not([data-zd-display="split"])[data-zd-site] #main,
+  html[data-zd-display]:not([data-zd-display="split"])[data-zd-site][data-zd-page] #container { margin-top: 24px; }
+}
 
 @import 'look-conversation'
 @import 'look-ledger'

@@ -164,7 +164,23 @@ function builtPage(page, root = path.join(__dirname, '..', '..')) {
   return dom.window;
 }
 
+/**
+ * A `media` option for cascaded(): the media blocks a screen `width` px wide matches (max-/min-width),
+ * touch rules (pointer: coarse, hover: none) when `touch`, never reduced motion or print.
+ * @param {number} width @param {{touch?: boolean}} [options]
+ */
+function viewport(width, {touch = false} = {}) {
+  return {media: (text) => {
+    if (/prefers-reduced-motion|print/.test(text)) return false;
+    for (const m of text.matchAll(/max-width:\s*(\d+)px/g)) if (width > Number(m[1])) return false;
+    for (const m of text.matchAll(/min-width:\s*(\d+)px/g)) if (width < Number(m[1])) return false;
+    if (/pointer:\s*coarse|hover:\s*none/.test(text) && !touch) return false;
+    if (/pointer:\s*fine|hover:\s*hover/.test(text) && touch) return false;
+    return true;
+  }};
+}
+
 module.exports = {
-  splitSelectors, specificity, cascaded, parseColor, textColor, backgroundColor,
+  viewport, splitSelectors, specificity, cascaded, parseColor, textColor, backgroundColor,
   contrastRatio, elementContrast, documentWithCss, builtPage
 };

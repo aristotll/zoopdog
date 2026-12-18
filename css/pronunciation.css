@@ -40,7 +40,10 @@ html {
   position: relative;
 }
 #toggle-row {
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
   margin: 0 10px 10px;
 }
 #toggle-row .button {
@@ -48,9 +51,10 @@ html {
   font-size: 16px;
   line-height: 1.5;
   transition: all 0.3s ease;
-  margin: 0 3px;
-  padding: 3px 10px;
-  border-radius: 5px 5px 5px 5px;
+  min-height: 32px;
+  margin: 0;
+  padding: 3px 12px;
+  border-radius: 6px;
   border: 1px solid #4a4440;
   background: #ece2d0;
   color: #4a4440;
@@ -132,7 +136,7 @@ html {
   color: #26686c;
   background: #fff;
   border: 2px solid #26686c;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
 }
 #output-row .block .pron .show-all:hover {
@@ -178,6 +182,14 @@ footer > div {
 footer:hover {
   z-index: 300000000;
 }
+@media (max-width: 1023px) {
+  #main {
+    margin-top: 24px;
+  }
+  body #legend {
+    margin-top: 24px;
+  }
+}
 @media (max-width: 700px) {
   #main {
     width: calc(100% - 16px);
@@ -185,15 +197,8 @@ footer:hover {
   }
 }
 @media (pointer: coarse) {
-  #toggle-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-  }
   #toggle-row .button {
     min-height: 44px;
-    margin: 0;
   }
   #output-row .block .pron .show-all {
     min-height: 44px;

@@ -1,0 +1,14 @@
+// The website's one size scale (docs/2026-12-18-responsive-polish.md): control heights, the nav's height,
+// the control radius, the gap between controls in a row, and the font size every form control takes on a
+// touch screen (iOS Safari zooms the page in when a <select> or text field under 16 px is tapped).
+// Imported by style.styl and pronunciation.styl; the userscript CSS mirrors the same values.
+$control-h = 32px
+$control-h-touch = 44px
+$nav-h = 28px
+$nav-h-touch = 32px
+$radius-control = 6px
+$gap-control = 6px
+$touch-font = 16px
+// Up to here the nav wraps to two rows or more, so it sits in the page flow instead of over it.
+$tablet-max = 1023px
+$phone-max = 700px
