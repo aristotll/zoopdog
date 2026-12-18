@@ -1,6 +1,7 @@
 // out: zd-pron.css
 
 @import colors
+@import '../../css/design'
 
 .zoopdog-word
   font-family "DejaVuSansMono-Regular", sans-serif
@@ -156,3 +157,36 @@
     cursor default
     margin-top 10px
     margin-bottom 20px
+
+// -- Classic design layer (docs/2026-12-18-aesthetic-pass.md; $classic in css/design.styl): the notation
+// guide's sections are sunken cards under teal gradient headers, with hairlines between the symbol rows and
+// a reading measure for the descriptions. The phoneme chips keep their colours.
+{$classic} #legend
+  font-family $font-ui
+  color $ink
+  h2
+    font-size $fs-h2
+    letter-spacing 0.01em
+    padding 12px
+    background-color $accent
+    background-image linear-gradient(180deg, $accent-hi, $accent)
+    border-radius $radius-card $radius-card 0 0
+  dl
+    padding $s4 $s5 $s3
+    background-color $sunken
+    border-radius 0 0 $radius-card $radius-card
+    box-shadow $shadow-1
+    .note
+      color $muted
+      line-height 1.5
+      margin-bottom $s3
+    dd + dt
+      padding-top $s3
+      border-top 1px solid $hairline
+    dd
+      max-width 68ch
+      line-height $lh-read
+      margin-bottom $s3
+    label
+      color $muted
+      font-weight 800
