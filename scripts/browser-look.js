@@ -324,7 +324,9 @@ async function checkUserscriptLook({page, newPageUrl, script, hover, check}) {
     await page.locator('#zoopdog-userscript-popup').filter({hasText: /friend/}).waitFor();
   };
   const popup = page.locator('#zoopdog-userscript-popup');
-  const openAppearance = () => popup.locator('summary').filter({hasText: 'Appearance'}).click();
+  // Open by keyboard so the pointer stays over the originally hovered word. This matters
+  // when the existing corner check deliberately moves the floating card later.
+  const openAppearance = () => popup.locator('summary').filter({hasText: 'Appearance'}).press('Enter');
   await load();
   await openAppearance();
   const menu = popup.getByRole('combobox', {name: 'Look'});
