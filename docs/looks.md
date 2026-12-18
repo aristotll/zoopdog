@@ -55,6 +55,11 @@ areas and dictionary cards and makes key controls easier to tap without changing
 the selected Look. The website remembers this size per browser profile; each
 installed popup userscript remembers its own setting in the script manager.
 
+## Hai bố cục đối chiếu
+
+- **Script & Meaning** (Popup style): trong thẻ cho từng từ, những dòng Hán–Nôm có sẵn nằm ở một vùng và các nghĩa ở vùng kia. Popup hẹp xếp dọc; mục chỉ có một loại nội dung dùng cả hàng. Peek vẫn giữ đúng phần xem nhanh. Áp dụng cho trang thử và cả hai userscript, không tra lại từ hay thay giao diện trang đang đọc.
+- **Contrast Pairs** (View của Homophones): chọn một phương ngữ đang bật rồi đối chiếu câu nhập với một từ hoặc cụm đồng âm đã hiện. Danh sách và nút Show all gốc vẫn ở bên dưới. Bộ chọn chỉ liệt kê tối đa 100 kết quả đã hiện khác nhau. Đổi View hoặc chọn cặp không gọi thêm nguồn và không phát âm. Cặp đang chọn chỉ nằm trong bộ nhớ của trang; View vẫn được lưu như các View khác.
+
 ## View: bố cục theo từng công cụ
 
 **View** độc lập với Look và Large Type. Classic là mặc định; mỗi trang nhớ View riêng
