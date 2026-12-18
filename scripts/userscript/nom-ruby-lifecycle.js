@@ -89,17 +89,34 @@
 
   // A small fixed button in a closed shadow root (page CSS cannot restyle it, and the
   // attachShadow watcher only follows open roots). Click re-renders, double-click turns off.
+  // Placement (docs/2026-12-18-responsive-polish.md R8): with a mouse a 36 px circle in the bottom right
+  // corner; on a touch screen a 30 x 44 px tab docked flush to the right edge, so it covers a thin strip of
+  // the page instead of a 48 px square and a finger finds it at the edge. Both keep clear of the notch and
+  // the home indicator (safe-area insets; the plain offsets come first for browsers without env()). It
+  // sits under every other zoopdog layer (popup, highlighter, bars, toast, modals, the Google result tools:
+  // 2147483000-7), so it never covers them, and over ordinary page content.
+  var TOGGLE_Z = 2147482000;
   function createToggleButton() {
     var host = doc.createElement('div');
-    host.style.cssText = 'all:initial;position:fixed;right:12px;bottom:12px;z-index:2147483647;';
+    host.style.cssText = 'all:initial;position:fixed;right:0;bottom:0;width:0;height:0;z-index:' + TOGGLE_Z + ';';
     var root = host.attachShadow({mode: 'closed'});
     var style = doc.createElement('style');
     style.textContent = [
-      'button { font: 600 14px/1 sans-serif; width: 36px; height: 36px; border-radius: 50%;',
-      '  border: 0; background: #B6638F; color: #fff; cursor: pointer; opacity: .55;',
-      '  box-shadow: 0 1px 4px rgba(0,0,0,.35); }',
-      'button:hover { opacity: 1; }',
-      'button.off { background: #888; }'
+      'button { position: fixed; box-sizing: border-box; margin: 0; padding: 0;',
+      '  right: 12px; bottom: 12px;',
+      '  right: max(12px, calc(env(safe-area-inset-right) + 8px));',
+      '  bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));',
+      '  width: 36px; height: 36px; border-radius: 50%;',
+      '  font: 600 16px/1 sans-serif; text-align: center;',
+      '  border: 0; background: #8A3C66; color: #fff; cursor: pointer; opacity: .85;',
+      '  box-shadow: 0 1px 4px rgba(0,0,0,.35); -webkit-tap-highlight-color: transparent; }',
+      'button:hover, button:focus-visible { opacity: 1; }',
+      'button:focus-visible { outline: 2px solid #0b62d0; outline-offset: 2px; }',
+      'button.off { background: #5E5E63; }',
+      '@media (pointer: coarse) {',
+      '  button { right: 0; right: env(safe-area-inset-right); width: 30px; height: 44px;',
+      '    padding-left: 2px; border-radius: 22px 0 0 22px; box-shadow: -1px 1px 4px rgba(0,0,0,.3); }',
+      '}'
     ].join('\n');
     var button = doc.createElement('button');
     button.type = 'button';
