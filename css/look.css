@@ -1418,6 +1418,12 @@ html[data-zd-display="split"][data-zd-page="frame"] #zoopdog-popup-body .zd-defi
     width: auto;
   }
 }
+html[data-zd-display="split"][data-zd-site] nav .zd-look-picker::after {
+  top: auto;
+  bottom: 13px;
+  margin-top: 0;
+  right: 22px;
+}
 @media (max-width: 700px) {
   html[data-zd-display="split"][data-zd-site] body {
     padding-left: 0;
@@ -1445,6 +1451,12 @@ html[data-zd-display="split"][data-zd-page="frame"] #zoopdog-popup-body .zd-defi
   }
   html[data-zd-display="split"][data-zd-site] nav .zd-look-picker select {
     flex: 0 1 auto;
+  }
+  html[data-zd-display="split"][data-zd-site] nav .zd-look-picker::after {
+    top: 50%;
+    bottom: auto;
+    margin-top: -5px;
+    right: 18px;
   }
   html[data-zd-display="split"][data-zd-site] footer {
     left: 0;

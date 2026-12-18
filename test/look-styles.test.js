@@ -221,7 +221,8 @@ test('phones: every look rearranges for a narrow screen at the site\'s own 700 p
   for (const rule of tablet) {
     const names = Array.from(rule.style);
     if (rule.selector.startsWith('html[data-zd-display="split"]')) {
-      assert.ok(names.every((name) => ['position', 'width'].includes(name)), rule.selector);
+      // Split keeps its fixed rail there; its footer, in the flow, spans the content column.
+      assert.ok(names.every((name) => ['position', 'width'].includes(name)), `${rule.selector}: ${names}`);
     } else {
       assert.deepEqual(names, ['margin-top'], rule.selector);
       assert.equal(rule.style.getPropertyValue('margin-top').trim(), '24px');
