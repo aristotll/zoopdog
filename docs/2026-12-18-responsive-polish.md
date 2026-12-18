@@ -58,6 +58,7 @@ in height, radius, spacing or alignment), **touch** (tap target or iOS behaviour
 | R11 | Every page and look | 320–768 px | overflow | Measured: no element box ends past the right edge outside a scroller, except the demo page's dialect menu at 320 px in Conversation and Split (326 and 352 px). That one is the renderer's: WeasyPrint draws a `<select>` about 20em wide, a browser sizes it to "Quảng Nam". The measured heights confirm R5: on touch the menu is 31 px beside the 44 px Retry button. | The menu gets `max-width: 100%` anyway (R5). | Planned |
 | R12 | Popup frame, userscript popup | 320–480 px | overlap | The 📌 pin keeps clear of the headword (padding already reserved), senses wrap. | — | No issue |
 | R13 | Host pages under the 喃 toggle | phones | overlap | The userscript cannot add bottom padding to someone else's page without changing that page's layout; the docked tab (R8) is the fix within the rules. | — | Left (by design) |
+| R14 | Popup userscript (-local): "Set Chữ Nôm order" modal's Nôm field | all | group / polish | Found while testing R10: the Nôm field's own 20 px (`.zd-nom-order-pick`) loses to `.zd-modal label input` (15 px, more specific), so the Nôm characters are drawn at 15 px like the Latin fields. | The rule names the field inside the modal, so its 20 px applies. | Done |
 
 Counts by kind (an item can be more than one): overlap 4 (R1, R2, R8, R13), group 5 (R3, R5, R6, R7, R8),
 touch 5 (R3, R4, R8, R9, R10), overflow 1 guard (R11, a renderer artefact), polish 1 (R2).

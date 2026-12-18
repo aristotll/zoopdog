@@ -153,6 +153,11 @@
   cursor: pointer;
 }
 #zoopdog-userscript-popup-body .zd-action-btn:hover { background: #eaf4f4; }
+/* Touch screens: as easy to hit as the -local popup buttons and the review bar's (44 px;
+   docs/2026-12-18-responsive-polish.md R9). */
+@media (pointer: coarse) {
+  #zoopdog-userscript-popup-body .zd-action-btn { min-height: 44px; padding: 8px 14px; }
+}
 #zoopdog-userscript-popup-body .zd-action-btn:disabled {
   color: #4a4440;
   background: #ECE2D0;

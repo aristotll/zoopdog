@@ -225,7 +225,9 @@
   cursor: pointer;
 }
 .zd-nom-order-word[aria-pressed="true"] { border-color: #1a73e8; color: #1a73e8; }
-.zd-nom-order-pick { font-size: 20px; font-family: "Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB", serif; }
+/* The Nôm characters of the order form read larger; `.zd-modal label input` (15 px) used to win over a bare
+   class here (docs/2026-12-18-responsive-polish.md R14). */
+.zd-modal label input.zd-nom-order-pick { font-size: 20px; font-family: "Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB", serif; }
 
 .zd-entry-diff-list {
   margin: 0;
@@ -402,6 +404,8 @@
   .zd-field-button,
   .zd-modal-actions button { min-height: 44px; }
   .zd-explored-tools-button { min-height: 32px; min-width: 32px; }
+  /* 16 px text fields: iOS Safari zooms the page in on a field under 16 px (R10). */
+  .zd-modal label input { font-size: 16px; }
 }
 
 /* Phones: the modal takes the screen width (it was at least 336 px plus 26 px side padding, so the

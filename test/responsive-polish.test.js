@@ -141,3 +141,25 @@ test('phones: the Classic nav uses 14 px links, so it takes fewer rows on top of
   assert.equal(cascaded(window, link, 'font-size', TABLET), null);
   assert.equal(cascaded(window, window.document.querySelector('nav'), 'row-gap', PHONE), '4px');
 });
+
+test('popup userscripts on touch: the github build\'s Nôm button is 44 px like its -local siblings; modal fields take 16 px (R9, R10)', () => {
+  const {documentWithCss} = require('./support/css-cascade');
+  const {localModalsHtml} = require('./support/local-modals-html');
+  const html = '<div id="zoopdog-userscript-popup"><div id="zoopdog-userscript-popup-body">' +
+    '<button class="zd-action-btn">+ Đánh dấu Nôm</button>' +
+    '<div class="zd-local-actions"><button class="zd-local-btn">Set order</button></div></div></div>' +
+    `<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`;
+  const window = documentWithCss(html, ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']);
+  const $ = (selector) => window.document.querySelector(selector);
+  const touch = viewport(390, {touch: true});
+  assert.equal(cascaded(window, $('.zd-action-btn'), 'min-height', touch), '44px');
+  assert.equal(cascaded(window, $('.zd-local-btn'), 'min-height', touch), '44px');
+  // A mouse keeps the compact 28 px buttons.
+  assert.equal(cascaded(window, $('.zd-action-btn'), 'min-height', DESKTOP), '28px');
+  const fields = Array.from(window.document.querySelectorAll('.zd-modal label input:not([type="checkbox"])'));
+  assert.ok(fields.length >= 5);
+  for (const field of fields) {
+    assert.equal(cascaded(window, field, 'font-size', touch), field.classList.contains('zd-nom-order-pick') ? '20px' : '16px', field.id);
+    assert.equal(cascaded(window, field, 'font-size', DESKTOP), field.classList.contains('zd-nom-order-pick') ? '20px' : '15px', field.id);
+  }
+});
