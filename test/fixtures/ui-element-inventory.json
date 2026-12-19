@@ -1,11 +1,12 @@
 {
   "index.html": [
-    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorLookClassicConversationLedgerSplitDeckGlassP\"",
+    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorWorkspaceLookClassicConversationLedgerSplitD\"",
     "a href=index.html \"Home\"",
     "a href=popupdict.html \"Popup Dictionary\"",
     "a href=pronunciation.html \"Pronunciation Generator\"",
     "a href=pronguide.html \"Notation Guide\"",
     "a href=homophones.html \"Homophone Generator\"",
+    "a href=workspace.html \"Workspace\"",
     "label \"LookClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "select \"ClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "option value=classic \"Classic\"",
@@ -35,12 +36,13 @@
     "a href=popupdict.html \"Try it here firstPoint at (or tap) the sample text; nothing to install.\""
   ],
   "popupdict.html": [
-    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorLookClassicConversationLedgerSplitDeckGlassP\"",
+    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorWorkspaceLookClassicConversationLedgerSplitD\"",
     "a href=index.html \"Home\"",
     "a href=popupdict.html \"Popup Dictionary\"",
     "a href=pronunciation.html \"Pronunciation Generator\"",
     "a href=pronguide.html \"Notation Guide\"",
     "a href=homophones.html \"Homophone Generator\"",
+    "a href=workspace.html \"Workspace\"",
     "label \"LookClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "select \"ClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "option value=classic \"Classic\"",
@@ -76,12 +78,13 @@
     "p id=textcredit \"The sample text is an excerpt from Peace Is Every Step by Thích Nhất Hạnh.\""
   ],
   "pronunciation.html": [
-    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorLookClassicConversationLedgerSplitDeckGlassP\"",
+    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorWorkspaceLookClassicConversationLedgerSplitD\"",
     "a href=index.html \"Home\"",
     "a href=popupdict.html \"Popup Dictionary\"",
     "a href=pronunciation.html \"Pronunciation Generator\"",
     "a href=pronguide.html \"Notation Guide\"",
     "a href=homophones.html \"Homophone Generator\"",
+    "a href=workspace.html \"Workspace\"",
     "label \"LookClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "select \"ClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "option value=classic \"Classic\"",
@@ -116,12 +119,13 @@
     "h1 \"Sài Gòn\""
   ],
   "homophones.html": [
-    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorLookClassicConversationLedgerSplitDeckGlassP\"",
+    "nav \"HomePopup DictionaryPronunciation GeneratorNotation GuideHomophone GeneratorWorkspaceLookClassicConversationLedgerSplitD\"",
     "a href=index.html \"Home\"",
     "a href=popupdict.html \"Popup Dictionary\"",
     "a href=pronunciation.html \"Pronunciation Generator\"",
     "a href=pronguide.html \"Notation Guide\"",
     "a href=homophones.html \"Homophone Generator\"",
+    "a href=workspace.html \"Workspace\"",
     "label \"LookClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "select \"ClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "option value=classic \"Classic\"",
@@ -156,11 +160,12 @@
     "h1 \"Sài Gòn\""
   ],
   "pronguide.html": [
-    "nav \"ConsonantsVowelsLengthTones, Phonation, and StopsLookClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
+    "nav \"ConsonantsVowelsLengthTones, Phonation, and StopsWorkspaceLookClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "a href=#consonants \"Consonants\"",
     "a href=#vowels \"Vowels\"",
     "a href=#length \"Length\"",
     "a href=#register \"Tones, Phonation, and Stops\"",
+    "a href=workspace.html \"Workspace\"",
     "label \"LookClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "select \"ClassicConversationLedgerSplitDeckGlassPaperLacquerPress\"",
     "option value=classic \"Classic\"",
