@@ -12,8 +12,9 @@ const vm = require('node:vm');
 const {JSDOM} = require('jsdom');
 
 const root = path.join(__dirname, '..', '..');
-const WORKSPACE_SCRIPTS = ['zd-extension/js/zd-browser-runtime.js', 'js/workspace/ws-layout.js', 'js/workspace/ws-data.js', 'js/workspace/ws-widgets.js',
-  'js/workspace/ws-tiles.js', 'js/workspace/ws-board.js', 'js/workspace/ws-shell.js'];
+const WORKSPACE_SCRIPTS = ['zd-extension/js/zd-browser-runtime.js', 'js/workspace/ws-layout.js', 'js/workspace/ws-edit.js', 'js/workspace/ws-data.js',
+  'js/workspace/ws-widgets.js', 'js/workspace/ws-tiles.js', 'js/workspace/ws-board.js', 'js/workspace/ws-names.js', 'js/workspace/ws-drag.js',
+  'js/workspace/ws-lookup.js', 'js/workspace/ws-palette.js', 'js/workspace/ws-shell.js'];
 
 /** A canvas 2D context that accepts every call (jsdom has no canvas). */
 function stubCanvas(window) {

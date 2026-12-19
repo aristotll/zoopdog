@@ -14,16 +14,19 @@ const specs = widgets.specs();
 const fresh = () => layout.defaultWorkspace(specs);
 const current = (workspace) => workspace.layouts[workspace.current];
 
-test('presets: Reading (Phase 2), Pronunciation (Text and the three dialect readings) and Homophones, each a valid layout', () => {
-  assert.deepEqual(layout.PRESETS.map((preset) => preset.id), ['reading', 'pronunciation', 'homophones']);
+test('presets: Reading (Phase 2), Pronunciation (Text and the three dialect readings), Homophones and Compare (Phase 3), each a valid layout', () => {
+  assert.deepEqual(layout.PRESETS.map((preset) => preset.id), ['reading', 'pronunciation', 'homophones', 'compare']);
   const workspace = fresh();
-  assert.equal(workspace.v, 1);
+  assert.equal(workspace.v, 2);
   assert.equal(workspace.current, 'pronunciation');
   const summary = (id) => workspace.layouts[id].tiles.map((tile) => `${tile.widget}${Object.values(tile.params).map((value) => ':' + value).join('')}`);
   // Reading: the text, the dictionary to point at, a Sài Gòn reading and the vowels of the guide (plan, Phase 2).
   assert.deepEqual(summary('reading'), ['text', 'dictionary:saigon', 'reading:saigon', 'guide:vowels', 'about']);
   assert.deepEqual(summary('pronunciation'), ['text', 'reading:hanoi', 'reading:quangnam', 'reading:saigon', 'about']);
   assert.deepEqual(summary('homophones'), ['text', 'homophones:hanoi', 'homophones:saigon', 'about']);
+  // Compare: Text A and Text B side by side, each over its Hà Nội reading (Text A is left out of the params).
+  assert.deepEqual(summary('compare'), ['text', 'text:b', 'reading:hanoi', 'reading:hanoi:b', 'about']);
+  assert.ok(layout.preset('compare').sampleB);
   for (const preset of layout.PRESETS) {
     const ids = workspace.layouts[preset.id].tiles.map((tile) => tile.id);
     assert.equal(new Set(ids).size, ids.length, 'tile ids are unique');
@@ -89,7 +92,7 @@ test('invalid saved values fall back to the presets, never throw', () => {
   const presets = fresh();
   const cases = [
     ['not json', '{"v":1,'], ['null', 'null'], ['an array', '[1,2]'], ['a number', '42'],
-    ['a newer version', JSON.stringify({...presets, v: 2})], ['no version', JSON.stringify({layouts: presets.layouts})],
+    ['a newer version', JSON.stringify({...presets, v: 3})], ['no version', JSON.stringify({layouts: presets.layouts})],
     ['layouts not an object', JSON.stringify({v: 1, current: 'pronunciation', layouts: []})],
     ['only unknown widgets', JSON.stringify({v: 1, current: 'pronunciation', layouts: {pronunciation: {tiles: [{widget: 'evil'}]}}})]
   ];
@@ -130,7 +133,7 @@ test('a partly broken layout is repaired: bad tiles dropped, sizes clamped, sett
     {id: 'text-1', widget: 'text', params: {}, w: 1, h: 1, collapsed: true}
   ]);
   assert.deepEqual(workspace.layouts.homophones, fresh().layouts.homophones, 'a broken layout keeps its preset');
-  assert.deepEqual(Object.keys(workspace.layouts), ['reading', 'pronunciation', 'homophones']);
+  assert.deepEqual(Object.keys(workspace.layouts), ['reading', 'pronunciation', 'homophones', 'compare']);
   assert.equal(({}).tiles, undefined, 'no prototype pollution');
   // At most 24 tiles.
   const many = {v: 1, current: 'pronunciation', layouts: {pronunciation: {tiles: Array.from({length: 40}, () => ({widget: 'text'}))}}};

@@ -369,7 +369,8 @@ test('results equal Classic\'s: the same reading and homophones for the same tex
 test('contract: the Workspace calls no endpoint: no network API outside ws-data.js, no host in its sources, nothing fetched for a pronunciation board', async () => {
   const sources = fs.readdirSync(path.join(root, 'js/workspace')).filter((name) => name.endsWith('.js'))
     .map((name) => [name, read(`js/workspace/${name}`)]);
-  assert.equal(sources.length, 7);
+  // Phase 3 added ws-edit, ws-names, ws-drag, ws-lookup, ws-palette and ws-dict-tile (the tile out of ws-dictionary.js).
+  assert.equal(sources.length, 13);
   for (const [name, source] of sources) {
     // Phase 2: ws-data.js is the one reader of the site's files (an allowlist, test/workspace-dictionary.test.js).
     const network = name === 'ws-data.js' ? [] : [/\bfetch\s*\(/, /XMLHttpRequest/];
@@ -421,7 +422,8 @@ test('phone (390 px): one column in layout order, the actions in a bottom bar, p
   const actions = document.querySelector('.zd-ws-actions');
   assert.equal(cascaded(window, actions, 'position', phone), 'fixed');
   assert.equal(cascaded(window, actions, 'bottom', phone), '0');
-  assert.equal(cascaded(window, actions, 'grid-template-columns', phone), 'repeat(4, 1fr)');
+  // Find (Phase 3), Add, Arrange, Layout, Classic.
+  assert.equal(cascaded(window, actions, 'grid-template-columns', phone), 'repeat(5, 1fr)');
   assert.equal(cascaded(window, document.getElementById('zd-ws-tray'), 'position', phone), 'fixed');
   assert.equal(cascaded(window, document.querySelector('[data-zd-ws-group="width"]'), 'display', phone), 'none');
   assert.equal(cascaded(window, document.querySelector('.zd-ws-tile-body'), 'flex', phone), 'none');

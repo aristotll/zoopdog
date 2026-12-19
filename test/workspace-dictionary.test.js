@@ -14,6 +14,7 @@ const test = require('node:test');
 const {JSDOM} = require('jsdom');
 const {bootWorkspace, memoryStorage, settle, tileOrder, stubCanvas, guardNetwork, root} = require('./support/workspace-dom');
 const {documentWithCss, cascaded} = require('./support/css-cascade');
+const {PAYLOAD, ENTRIES, files, fakeDatabase, recordChannels, loadFrame} = require('./support/workspace-dictionary-fakes');
 const protocol = require('../zd-extension/js/zd-popup-protocol.js');
 const data = require('../js/workspace/ws-data.js');
 const dictionary = require('../js/workspace/ws-dictionary.js');
@@ -22,57 +23,6 @@ const widgets = require('../js/workspace/ws-widgets.js');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const click = (element) => element.dispatchEvent(new element.ownerDocument.defaultView.MouseEvent('click', {bubbles: true}));
 const tile = (document, id) => document.querySelector(`[data-tile-id="${id}"]`);
-
-// A two-entry dictionary, its metadata naming a revision-specific payload (no digest needed).
-const REVISION = 'a'.repeat(64);
-const PAYLOAD = `vnedict.${REVISION}.json`;
-const ENTRIES = [
-  {key: 'bạn', headwords: ['bạn'], en: [{def: 'friend; you', pos: 'n'}]},
-  {key: 'buổi sáng', headwords: ['buổi sáng'], en: [{def: 'morning', pos: 'n'}]},
-  {key: 'buổi', headwords: ['buổi'], en: [{def: 'session; part of the day', pos: 'n'}]}
-];
-const META = JSON.stringify({schemaVersion: 2, revision: REVISION, entryCount: ENTRIES.length, payload: PAYLOAD});
-const files = (extra = {}) => ({
-  'zd-extension/js/vnedict.meta.json': META,
-  [`zd-extension/js/${PAYLOAD}`]: JSON.stringify(ENTRIES),
-  'pronguide.html': read('pronguide.html'),
-  ...extra
-});
-
-/** An in-memory stand-in for the Dexie `entries` database: the calls createDexieAdapter and the lookup make. */
-function fakeDatabase() {
-  const rows = [];
-  const meta = new Map();
-  const lower = (text) => String(text).toLocaleLowerCase('vi');
-  const entries = {
-    count: async () => rows.length,
-    clear: async () => { rows.length = 0; },
-    bulkAdd: async (items) => { rows.push(...items); },
-    where: () => ({
-      startsWithIgnoreCase: (prefix) => ({uniqueKeys: async () => rows.flatMap((row) => row.headwords).filter((word) => lower(word).startsWith(lower(prefix)))}),
-      anyOfIgnoreCase: (words) => ({distinct: () => ({toArray: async () => rows.filter((row) => row.headwords.some((word) => words.map(lower).includes(lower(word))))})})
-    })
-  };
-  const metadata = {get: async (key) => meta.get(key), put: async (value) => { meta.set(value.key, value); }};
-  return {entries, metadata, rows, transaction: (_mode, _a, _b, work) => work()};
-}
-
-/** A MessageChannel stand-in whose first port records what is posted (jsdom has none). */
-function recordChannels(window) {
-  const channels = [];
-  window.MessageChannel = function MessageChannel() {
-    const sent = [];
-    const channel = {sent, port1: {postMessage: (message) => sent.push(message), start() {}, close() {}, onmessage: null}, port2: {postMessage() {}}};
-    channels.push(channel);
-    return channel;
-  };
-  return channels;
-}
-
-/** jsdom loads no frame: fire the load event the browser fires when frame.html has loaded. */
-function loadFrame(iframe) {
-  iframe.dispatchEvent(new iframe.ownerDocument.defaultView.Event('load'));
-}
 
 /** Makes `element` report a box at `top` (jsdom has no layout). */
 function placeAt(element, top, height = 340) {
