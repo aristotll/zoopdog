@@ -6,9 +6,9 @@
   const routes = new Map([
     ['index.html', ['launchpad', 'Launchpad']],
     ['popupdict.html', ['peek', 'Peek', 'deep-dive', 'Deep Dive']],
-    ['pronunciation.html', ['dialect-compare', 'Dialect Compare']],
+    ['pronunciation.html', ['dialect-compare', 'Dialect Compare', 'dialect-deck', 'Dialect Deck']],
     ['homophones.html', ['sound-map', 'Sound Map', 'word-list', 'Word List', 'contrast-pairs', 'Contrast Pairs']],
-    ['pronguide.html', ['reference', 'Reference', 'explore', 'Explore']]
+    ['pronguide.html', ['reference', 'Reference', 'explore', 'Explore', 'guide-panels', 'Guide Panels']]
   ]);
   const path = location.pathname.split('/').at(-1) || 'index.html';
   const available = routes.get(path);
@@ -93,7 +93,82 @@
     if (guideNav) guideNav.append(nav);
     else legend.prepend(nav);
     markers.forEach(anchor => choose.add(new Option(anchor.nextElementSibling?.textContent || anchor.id, anchor.id)));
-    const show = () => {
+    const panels = document.createElement('div');
+    panels.className = 'zd-guide-panels';
+    panels.hidden = true;
+    const controls = document.createElement('fieldset');
+    controls.className = 'zd-guide-controls';
+    controls.hidden = true;
+    const caption = document.createElement('legend');
+    caption.textContent = 'Symbol panels';
+    const noPanels = document.createElement('p');
+    noPanels.textContent = 'Choose a symbol group to open its panel.';
+    controls.append(caption);
+    legend.prepend(controls, panels);
+    const groupKey = 'zd.guide-panels.groups';
+    let checked = new Set(['consonants', 'vowels']);
+    try {
+      const saved = localStorage.getItem(groupKey);
+      if (saved !== null) checked = new Set(saved.split(',').filter(id => markers.some(marker => marker.id === id)));
+    } catch { /* defaults still work */ }
+    const groups = markers.flatMap(anchor => {
+      const heading = anchor.nextElementSibling;
+      const list = heading?.nextElementSibling;
+      if (!heading || !list) return [];
+      const title = heading.textContent?.trim() || anchor.id;
+      const panel = document.createElement('section');
+      panel.tabIndex = 0;
+      panel.setAttribute('aria-label', title);
+      const location = document.createComment('symbol group');
+      const option = document.createElement('label');
+      const toggle = document.createElement('input');
+      toggle.type = 'checkbox';
+      toggle.checked = checked.has(anchor.id);
+      toggle.addEventListener('change', () => {
+        if (toggle.checked) checked.add(anchor.id);
+        else checked.delete(anchor.id);
+        try { localStorage.setItem(groupKey, Array.from(checked).join(',')); } catch { /* still works */ }
+        showPanels();
+      });
+      option.append(toggle, document.createTextNode(title));
+      controls.append(option);
+      panels.append(panel);
+      return [{anchor, heading, list, panel, location, toggle}];
+    });
+    controls.append(noPanels);
+    const showPanels = (revealHash = false) => {
+      const active = root.dataset.zdView === 'guide-panels';
+      controls.hidden = panels.hidden = !active;
+      const hash = window.location.hash.slice(1);
+      groups.forEach(group => {
+        if (active) {
+          if (!group.location.isConnected) {
+            group.anchor.before(group.location);
+            group.panel.append(group.anchor, group.heading, group.list);
+          }
+          if (revealHash && group.anchor.id === hash) checked.add(hash);
+          group.toggle.checked = checked.has(group.anchor.id);
+          group.panel.hidden = !group.toggle.checked;
+        } else if (group.location.isConnected) {
+          group.location.replaceWith(group.anchor, group.heading, group.list);
+        }
+      });
+      noPanels.hidden = checked.size > 0;
+      if (active && revealHash) {
+        const destination = groups.find(group => group.anchor.id === hash);
+        if (destination) requestAnimationFrame(() => {
+          if (root.dataset.zdView === 'guide-panels' && window.location.hash.slice(1) === hash) {
+            destination.anchor.scrollIntoView({block: 'start'});
+          }
+        });
+      }
+      if (active || priorView === 'guide-panels') document.dispatchEvent(new Event('zd:guide-layout'));
+    };
+    let priorView = '';
+    const show = (revealHash = false) => {
+      const view = root.dataset.zdView || 'classic';
+      showPanels(revealHash || (view === 'guide-panels' && priorView !== view));
+      priorView = view;
       const selected = markers.find(anchor => anchor.id === location.hash.slice(1));
       if (selected) choose.value = selected.id;
       const explore = root.dataset.zdView === 'explore';
@@ -112,12 +187,13 @@
       show();
     });
     addEventListener('hashchange', () => {
-      show();
+      show(true);
       if (root.dataset.zdView === 'explore') {
         markers.find(anchor => anchor.id === location.hash.slice(1))?.scrollIntoView({block: 'start'});
       }
     });
-    document.addEventListener('zd:view-change', show);
+    document.addEventListener('zd:guide-jump', () => showPanels(true));
+    document.addEventListener('zd:view-change', () => show());
     show();
   }
 
@@ -214,6 +290,9 @@
       if (!query.trim()) status = 'Enter Vietnamese text to compare.';
       else if (query !== renderedQuery) status = 'Waiting for the current results…';
       else if (!block) status = 'Enable a dialect to compare its results.';
+      else if (block.querySelector('.pron > [data-zd-results-suppressed]')) {
+        status = 'Too many matches to list for this dialect. Try a shorter query.';
+      }
       else {
         const normalized = query.trim().normalize().toLocaleLowerCase('vi');
         const seen = new Set();

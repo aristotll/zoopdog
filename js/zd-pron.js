@@ -131,6 +131,7 @@ const homophoneMe = () => {
     if (typeof results === "number") {
       var warning = document.createElement("div")
       warning.classList.add("warning")
+      warning.setAttribute("data-zd-results-suppressed", "")
       warning.textContent = "The number of results is too large to show."
       zdParentDiv.appendChild(warning)
     } else {
