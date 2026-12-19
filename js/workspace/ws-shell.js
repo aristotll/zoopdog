@@ -34,8 +34,12 @@ function zdWsRefreshBar(board) {
   board.el.classic.setAttribute('href', zdWsClassicHref(board));
 }
 
-/** A move or resize from a tile button or key. @param {ZdWsBoard} board @param {string} id @param {string} action */
-function zdWsArrangeTile(board, id, action) {
+/**
+ * A move or resize from a tile button or key. A button keeps focus (or hands it to its tile at a
+ * limit); a key leaves focus on the control it was pressed on, which moved with its tile.
+ * @param {ZdWsBoard} board @param {string} id @param {string} action @param {boolean} [fromKey]
+ */
+function zdWsArrangeTile(board, id, action, fromKey = false) {
   const api = zdWorkspace.layout;
   const layout = zdWsLayoutNow(board);
   const name = zdWsTileNameById(board, id);
@@ -53,7 +57,8 @@ function zdWsArrangeTile(board, id, action) {
     ? `${name} moved to ${index + 1} of ${tiles.length}.`
     : `${name}: width ${tile.w} of ${api.MAX_COLUMNS}, height ${tile.h} of ${api.MAX_ROWS}.`;
   if (!zdWsCommit(board, next, message)) zdWsAnnounce(board, `${name} cannot go further.`);
-  zdWsFocusTile(board, id, action);
+  const active = board.document.activeElement;
+  if (!fromKey || !active || active === board.document.body) zdWsFocusTile(board, id, action);
 }
 
 /** Removes a tile and puts focus on its neighbour (or on Add when the board is empty). @param {ZdWsBoard} board @param {string} id */
@@ -124,7 +129,7 @@ function zdWsOnTileKey(board, event) {
   const action = /** @type {Record<string, string>} */ (ZD_WS_KEY_ACTIONS)[combo];
   if (!section || !action) return;
   event.preventDefault();
-  zdWsArrangeTile(board, /** @type {string} */ (/** @type {HTMLElement} */ (section).dataset.tileId), action);
+  zdWsArrangeTile(board, /** @type {string} */ (/** @type {HTMLElement} */ (section).dataset.tileId), action, true);
 }
 
 /** Shows or hides a bar popover (the Add tray, the Layout menu). @param {ZdWsBoard} board @param {'tray' | 'layout-menu'} name @param {boolean} open */
@@ -242,6 +247,17 @@ function zdWsApplyImport(board, text) {
   return true;
 }
 
+/** A picked file's text (FileReader where File#text is missing). @param {Window} win @param {Blob} file @returns {Promise<string>} */
+function zdWsReadFile(win, file) {
+  if (typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new /** @type {Window & {FileReader: typeof FileReader}} */ (/** @type {unknown} */ (win)).FileReader();
+    reader.addEventListener('load', () => resolve(String(reader.result)));
+    reader.addEventListener('error', () => reject(reader.error));
+    reader.readAsText(file);
+  });
+}
+
 /** Reads the file the reader picked. @param {ZdWsBoard} board */
 function zdWsOnImportFile(board) {
   const input = /** @type {HTMLInputElement} */ (board.el['import-file']);
@@ -250,7 +266,7 @@ function zdWsOnImportFile(board) {
   zdWsSetPopover(board, 'layout-menu', false);
   if (!file) return Promise.resolve(false);
   if (file.size > zdWorkspace.layout.MAX_FILE_BYTES) return Promise.resolve(zdWsImportFailed(board, 'The file is too large to be a workspace layout.'));
-  return file.text().then((text) => zdWsApplyImport(board, text), () => zdWsImportFailed(board, 'The file could not be read.'));
+  return zdWsReadFile(board.win, file).then((text) => zdWsApplyImport(board, text), () => zdWsImportFailed(board, 'The file could not be read.'));
 }
 
 /** Puts the current preset back to its built-in layout. @param {ZdWsBoard} board */

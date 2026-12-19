@@ -31,7 +31,7 @@ test('generated-site check detects drift without modifying tracked output', asyn
 test('every local file the built pages and the web-app manifest name exists', () => {
   const root = path.join(__dirname, '..');
   const missing = [];
-  for (const page of ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html', 'zd-extension/frame.html']) {
+  for (const page of ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html', 'workspace.html', 'zd-extension/frame.html']) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     for (const match of html.matchAll(/\b(?:href|src)=["']?([^"' >]+)/g)) {
       const link = match[1];
