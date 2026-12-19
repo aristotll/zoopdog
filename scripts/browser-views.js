@@ -84,7 +84,13 @@ async function checkPageViews({browser, base, check}) {
         await page.locator('#input').inputValue() === 'giảm giá'
         && await page.locator('.block.on .total:visible').count() === 2
         && await page.locator('.block.on p.homophone:visible').count() === 0);
+      // Re-entering the query schedules a debounced rebuild. Read the lists only once it finishes.
+      await page.evaluate(() => {
+        window.pairResultsReady = new Promise(resolve =>
+          document.addEventListener('zd:homophones-rendered', () => resolve(true), {once: true}));
+      });
       await page.locator('#input').fill('giảm giá');
+      await page.evaluate(() => window.pairResultsReady);
       const shownTotals = await page.locator('.block.on .total').allTextContents();
       const requestsBeforePair = requests.length;
       await select.selectOption('contrast-pairs');
@@ -93,15 +99,19 @@ async function checkPageViews({browser, base, check}) {
       await dialectChoice.selectOption('saigon');
       await matchChoice.locator('option').nth(1).waitFor({state: 'attached'});
       await matchChoice.focus();
-      await matchChoice.press('ArrowDown');
+      // Both candidates start with g. Type-ahead cycles them even on macOS where ArrowDown
+      // opens the native menu without selecting the next option.
+      const previous = await matchChoice.inputValue();
+      await matchChoice.press('g');
       const chosen = await matchChoice.inputValue();
       const sourceMatches = await page.locator('.block.on[dialect="saigon"] p.homophone').allTextContents();
       check('Contrast Pairs compares a keyboard-selected shown word without re-querying at ' + width + 'px',
-        sourceMatches.includes(chosen) && chosen !== 'giảm giá'
+        sourceMatches.includes(chosen) && chosen !== previous && chosen !== 'giảm giá'
         && await page.locator('.zd-contrast-pair dd').nth(0).textContent() === 'giảm giá'
         && await page.locator('.zd-contrast-pair dd').nth(1).textContent() === chosen
         && JSON.stringify(shownTotals) === JSON.stringify(await page.locator('.block.on .total').allTextContents())
-        && requests.length === requestsBeforePair);
+        && requests.length === requestsBeforePair,
+        JSON.stringify({previous, chosen, sourceMatches, extraRequests: requests.slice(requestsBeforePair)}));
       await select.selectOption('classic');
       await select.selectOption('contrast-pairs');
       check('Contrast Pairs restores its in-page selection and keeps existing results at ' + width + 'px',
@@ -131,6 +141,11 @@ async function checkPageViews({browser, base, check}) {
       });
       const frame = page.frameLocator('#zoopdog-popup');
       await frame.getByText('伴', {exact: true}).waitFor();
+      // The frame sends the mixed-content width after rendering the glosses. Its
+      // media query must see the resize before we measure the two columns.
+      const popupFrame = await (await page.locator('#zoopdog-popup').elementHandle()).contentFrame();
+      await popupFrame.waitForFunction(wide =>
+        window.innerWidth > 0 && matchMedia('(min-width: 360px)').matches === wide, width > 390);
       const cjk = frame.locator('li.zoopdog-cjk-def');
       const gloss = frame.getByText('second synthetic gloss', {exact: true});
       check('Script & Meaning keeps all actual senses, stacking only when narrow at ' + width + 'px',
@@ -188,6 +203,8 @@ async function checkFrameView({page, check}) {
     && !await popup.getByText('second synthetic gloss').isVisible());
   await popup.getByRole('button', {name: 'Deep Dive'}).click();
   await popup.getByText('second synthetic gloss').waitFor();
+  // The child paints immediately. The parent receives the postMessage on a later turn.
+  await page.waitForFunction(() => document.documentElement.dataset.zdView === 'deep-dive');
   check('Sandbox Deep Dive expands the same word and remembers it in the parent',
     await popup.getByText('first synthetic gloss').isVisible() && await menu.inputValue() === 'deep-dive');
   await popup.getByRole('button', {name: 'Peek'}).press('Escape');

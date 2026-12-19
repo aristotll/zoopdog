@@ -1054,6 +1054,7 @@ html[data-app-look="split"][data-zd-site] body {
   padding-left: 210px;
 }
 html[data-app-look="split"][data-zd-site] nav {
+  position: fixed;
   top: 0;
   bottom: 0;
   left: 0;
@@ -1431,6 +1432,7 @@ html[data-app-look="split"][data-zd-site] nav .zd-site-look::after {
     padding-left: 0;
   }
   html[data-app-look="split"][data-zd-site] nav {
+    position: sticky;
     bottom: auto;
     width: 100%;
     flex-direction: row;

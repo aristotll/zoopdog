@@ -112,6 +112,12 @@ html.zd-look-site[data-app-look]:not([data-app-look="classic"]) #toggle-row .but
 }
 /* Phoneme/tone swatches and canvas colors encode linguistic data and stay unchanged. */
 
+/* A very short reduced-motion transition on the rail can overlay the whole page
+   while its width shrinks. Move the rail and its content column together. */
+html.zd-look-site[data-app-look="split"] :is(body, nav, #main, #container, #legend) {
+  transition-property: none;
+}
+
 /* Shared layout rules for looks that change geometry. Keep DOM and keyboard order intact. */
 html.zd-look-site:is([data-app-look="focus"], [data-app-look="reading-desk"], [data-app-look="compact"], [data-app-look="gallery"], [data-app-look="ledger"]) {
   /* Switch canvas geometry immediately. The base reduced-motion wildcard sets a short

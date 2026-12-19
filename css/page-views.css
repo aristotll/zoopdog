@@ -103,5 +103,6 @@ html.zd-look-site :is(.zd-site-look select, .zd-view-choice select, .zd-large-ty
 }
 html.zd-look-site[data-large-type] :is(.zd-site-look select, .zd-view-choice select, .zd-large-type) { min-block-size: 44px; }
 @media (pointer: coarse) {
-  html.zd-look-site :is(.zd-site-look select, .zd-view-choice select, .zd-large-type) { min-block-size: 44px; }
+  html.zd-look-site :is(.zd-site-look select, .zd-view-choice select, .zd-large-type) { min-block-size: 44px; font-size: 16px; }
+  html.zd-look-site nav .zd-site-look select { padding-inline-end: 26px; }
 }

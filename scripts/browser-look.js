@@ -104,13 +104,25 @@ async function checkWebsiteLayouts({browser, base, check}) {
         }
         const editor = page.locator('#input');
         if (await editor.count()) await editor.fill('Xin chào các bạn');
+        await menu.selectOption('split');
+        const rail = await page.locator('nav').evaluate(nav => {
+          const rect = nav.getBoundingClientRect();
+          const main = document.querySelector('#main,#container,#legend').getBoundingClientRect();
+          return {left: rect.left, right: rect.right, main: main.left, bottom: rect.bottom, top: main.top};
+        });
+        check(name + ' Split navigation leaves room for the content at ' + width,
+          width > 700 ? rail.left === 0 && rail.right <= rail.main + 1 : rail.bottom <= rail.top + 1,
+          JSON.stringify(rail));
         const measures = {};
         for (const look of ['classic', ...layoutLooks]) {
           await menu.selectOption(look);
           const state = await page.evaluate(async () => {
-            // The site reduces transitions to 0.01ms; sample after that final frame, not
-            // while the registry has repainted its tokens but width still reflects the old look.
-            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            // Even reduced-motion transitions can start on the following frame. Wait until
+            // the layout and palette have actually settled before checking geometry and contrast.
+            await document.fonts.ready;
+            await Promise.allSettled(document.getAnimations()
+              .filter(animation => animation instanceof CSSTransition)
+              .map(animation => animation.finished));
             const query = (selector) => document.querySelector(selector);
             const widthOf = (selector) => query(selector)?.getBoundingClientRect().width || 0;
             return {
