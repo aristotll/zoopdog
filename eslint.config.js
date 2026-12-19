@@ -29,7 +29,7 @@ module.exports = [
   // (and from third-party libraries) below, instead of no-undef being switched off. `module` is
   // only touched behind a `typeof module` guard, for the files tests also load under Node.
   {
-    files: ['js/*.js', 'zd-extension/js/*.js'],
+    files: ['js/*.js', 'js/workspace/*.js', 'zd-extension/js/*.js'],
     languageOptions: {sourceType: 'script', ecmaVersion: 2024, globals: {...globals.browser, module: 'readonly'}},
     // Top-level declarations of a classic script are its public API, so only locals are checked.
     rules: {...bugRules, 'no-unused-vars': ['error', {vars: 'local', args: 'none', caughtErrors: 'none'}]}
@@ -42,6 +42,16 @@ module.exports = [
     ],
     'js/zd-pron.js': [
       'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'formatHomophonesLike', 'zdBrowserRuntime'
+    ],
+    // The Workspace's scripts share its namespace and call the pronunciation engines once loaded.
+    'js/workspace/ws-widgets.js': ['pronunciationGuide', 'getMultiWordHomophones', 'formatHomophonesLike', 'drawTonesAndGradients'],
+    'js/workspace/ws-tiles.js': ['zdWorkspace'],
+    'js/workspace/ws-board.js': ['zdWorkspace', 'zdWsRefreshBar'],
+    'js/workspace/ws-shell.js': [
+      'zdWorkspace', 'zdBrowserRuntime',
+      // ws-board.js
+      'ZD_WS_ELEMENT_IDS', 'zdWsStorage', 'zdWsLayoutNow', 'zdWsAnnounce', 'zdWsNotice', 'zdWsSave', 'zdWsLoadGroup',
+      'zdWsRefreshAll', 'zdWsRender', 'zdWsRebuild', 'zdWsCommit', 'zdWsTileNameById', 'zdWsFocusTile'
     ],
     'zd-extension/js/frame.js': ['Handlebars', 'zdPopupProtocol', 'zdGroupFrameSenses', 'pronunciationGuide', 'drawTonesAndGradients', 'zdLook'],
     'zd-extension/js/highlighter.js': ['zdWordSpans'], // zd-words.js

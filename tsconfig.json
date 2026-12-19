@@ -70,6 +70,13 @@
     "zd-extension/js/zd-pron-drawtones.js",
     "zd-extension/js/zd-pronguide.js",
     "js/zd-pron.js",
+    // The Workspace (docs/2026-12-19-free-layout-shell-plan.md); the .d.ts declares its namespace.
+    "js/workspace/ws-globals.d.ts",
+    "js/workspace/ws-layout.js",
+    "js/workspace/ws-widgets.js",
+    "js/workspace/ws-tiles.js",
+    "js/workspace/ws-board.js",
+    "js/workspace/ws-shell.js",
     "zd-extension/js/zd-frame-senses.js",
     "zd-extension/js/frame.js",
     "zd-extension/js/highlighter.js",
