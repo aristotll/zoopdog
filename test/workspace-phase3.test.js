@@ -560,3 +560,17 @@ test('tabs and pointing: a Dictionary in a hidden tab is not docked into; the Ho
   assert.ok(document.getElementById('zoopdog-popup'), 'the floating popup, not the hidden tab');
   assert.equal(channels[0].sent.filter((message) => message.type === 'populate').length, 0, 'nothing sent to the hidden frame');
 });
+
+test('drag with reduced motion: tiles still move under the pointer, nothing glides', async () => {
+  const w = bootWorkspace({storage: memoryStorage(), reducedMotion: true});
+  const {document, window} = w;
+  gridLayout(window);
+  click(document.getElementById('zd-ws-arrange'));
+  w.animations.length = 0;
+  pointer(tile(document, 'about-1').querySelector('[data-zd-ws-grip]'), 'pointerdown', 10, 210);
+  pointer(document.documentElement, 'pointermove', 250, 300);
+  pointer(document.documentElement, 'pointermove', 250, 50);
+  pointer(document.documentElement, 'pointerup', 250, 50);
+  assert.deepEqual(tileOrder(document), ['text-1', 'about-1', 'reading-1', 'reading-2', 'reading-3']);
+  assert.equal(w.animations.length, 0);
+});
