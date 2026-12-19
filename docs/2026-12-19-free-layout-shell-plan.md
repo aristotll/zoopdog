@@ -1,9 +1,11 @@
 # Plan: a Workspace shell beside Classic (2026-12-19)
 
 Status: **Phase 1 built** (2026-12-19; `dce2d97`, `5e98fc2`, `4ae0685`, `d8b0785`). **Phase 2 built**
-(2026-12-19; `ab02c4d`, `bcfef68`). Phases 3-4 are plans.
-How to use it: [User guide](#user-guide-phases-1-and-2) below; what differs from this plan: [Changed during
-build](#changed-during-build) and [Decided during build (Phase 2)](#decided-during-build-phase-2).
+(2026-12-19; `ab02c4d`, `bcfef68`). **Phase 3 built** (2026-12-19; `a6aa36d`, `092916a`, `6be93ee`, `f9e0535`,
+`a359c29`; the Classic popup headword fix `ec44090`). Phase 4 is a plan (owner's call).
+How to use it: [User guide](#user-guide-phases-1-and-2) and [Phase 3 additions](#user-guide-phase-3) below;
+what differs from this plan: [Changed during build](#changed-during-build), [Decided during build (Phase
+2)](#decided-during-build-phase-2) and [Decided during build (Phase 3)](#decided-during-build-phase-3).
 
 Owner's answers (2026-12-19, "Build phase 1"): 1. direction C, the recommendation below; 2. generators
 first (Phase 1 as written); 3. phones supported from Phase 1; 4. a "Workspace" link in Classic's nav (the
@@ -325,7 +327,7 @@ zoopdog has no server; "backend" here means the data files, the engines, the sha
 | 0 | This plan; owner picks | — | — |
 | 1 (built) | `workspace.html`, top bar, board (order, spans, tile menu, keys, Arrange mode), text bus, Text / Reading / Homophones / About, presets Pronunciation and Homophones, saved layout v1, the two-way switch | jsdom: registry, `normalizeWorkspace` (bad input → preset), move / resize reducers, keys and focus, live-region text, results equal to Classic's for the same text and dialect; contrast of the new tokens; `generated-site` file-link test includes the new page; Classic inventory unchanged but the one link | Delete the new files and the two build entries; remove the link |
 | 2 (built) | Dictionary tile, pointer lookup, IPA, Guide, preset Reading | Contract tests: with `fetch` / XHR stubbed, every request is one of `vnedict.meta.json`, the payload it names, `pronguide.html`; the workspace's Dexie schema equals `openEntriesDatabase` in `js/popupdict.js`; every message it sends passes `validateParentMessage`; no `8770` or `http(s)://` in workspace sources (the guide's existing Wikimedia audio is the one allowed host, user-triggered) | Same |
-| 3 | Tabs in a tile, pointer drag with glide, command palette, export / import, named layouts, Text A / Text B | Reducer and palette tests; import of hostile JSON; drag covered by `make browser-smoke` (real Chromium) | Same |
+| 3 (built) | Tabs in a tile, pointer drag with glide, command palette, named layouts, Text A / Text B, keyboard lookup (export / import came in Phase 1) | Reducer and palette tests; import of hostile JSON; drag in jsdom with a stand-in grid (`make browser-smoke` not run here) | Same |
 | 4 (owner) | Workspace as default with `?classic`; move the dictionary glue from `js/popupdict.js` into a shared file; tone colours from CSS; Classic using the widget parts | Existing Classic tests must stay green unchanged | Revert the phase's commits |
 
 Every phase: render sheets of Classic and the workspace at 1440, 1024, 768, 390 and 320 px for each preset (PNGs
@@ -448,3 +450,78 @@ tiles; `ws-reading-fresh-sheet.png`, `ws-tray-sheet.png`). The renderer draws no
 `frame.html` rendered on its own with the same entries and placed where the iframe is, with its body width
 cleared as the 2026-12-18 frame renders did (see TODO.md for what a browser may do there). It also shows no
 grid, no floating popup, no hover, focus or motion, and lacks the notation's DejaVu glyphs (boxes).
+
+## User guide (Phase 3)
+
+| | |
+| --- | --- |
+| Tabs in a tile | Open a tile's ⋯ (or Arrange) and press **Stack**: the next tile joins this one as a tab. The tabs sit in the tile's header (arrows, Home and End move between them; each tab's tile keeps its state while hidden). **Unstack** puts the tab on show back into a tile of its own, right after. At most six tabs in a tile; Remove removes the whole tile |
+| Drag | In **Arrange** mode each tile shows a ⠿ grip in its header. Press it and move: the tile follows the pointer and takes the place of the tile it is over; the others glide out of the way. Let go to keep the order (it is said aloud), press Escape to put everything back. Near the top or bottom of the window the page scrolls. The arrows, − / + and Alt+arrow keys still work |
+| Find | **Find** in the bar, or Ctrl+K (⌘K on a Mac), anywhere: type a few letters (marks optional: "sai gon" finds "Sài Gòn") to add a tile with a setting, open a layout, go to a tile or a tab, arrange, look up a word, save / rename / delete / reset a layout, export, import or open Classic. ↑ / ↓ choose, Enter runs, Esc closes |
+| Named layouts | Layout menu → **Save as a new layout…** keeps a copy of the board under a name (up to eight, in this browser and in the export file); it then appears after the built-in layouts and your changes go to it. **Rename “…”** and **Delete “…”** (press twice) act on your own layouts; the built-in ones have **Reset** instead |
+| Text A / Text B | The **Compare** layout has two Text tiles, each over its own Hà Nội reading. Adding a second Text tile anywhere makes it Text B; then every tile that reads text shows a Text A / Text B chip. Both texts are kept while you switch layouts (not across visits) |
+| Look up from the keyboard | With a Dictionary tile on the board, put the caret on a word in a Text tile and press Ctrl+Enter (⌘+Enter), or the tile's **Look up** button, or Find → "Look up the word at the caret": the entries show in the Dictionary tile (a collapsed one opens, a hidden tab is shown) and the result is said aloud. Pointing and tapping work as before |
+
+## Decided during build (Phase 3)
+
+Owner, 2026-12-19 02:38: "Remember always make decisions for me no need ask again". Each fork, the choice and
+why:
+
+- **Schema v2** (`zoopdogWorkspace`, the export file too): a v1 value migrates as it is (the migration step the
+  plan anticipated); v2 only adds optional parts. An older Workspace build reading v2 shows the built-in layouts
+  with its "could not be read" notice; Classic never reads it.
+- **Tabs are panes of one tile**: a tile is its first pane plus `tabs: [{id, widget, params}]` and `active`, so
+  every v1 tile is still valid and the reducers that move and size tiles are unchanged. Tabs are made with
+  **Stack with the next tile** / **Unstack** (keyboard-reachable buttons in the arrange panel and palette-free),
+  not by dragging one tile onto another: one gesture (drag) means one thing (move). Hidden tabs stay mounted, so
+  a Guide is not fetched again and a Dictionary keeps its entries. The tile is as big as the larger of the two
+  and never smaller than any pane's minimum. The tabs replace the heading in the header (the heading stays for
+  screen readers), drawn as the layouts' segmented switch; a tab says its widget, or its full name when two
+  tabs share a widget.
+- **Pointer drag** only by a grip shown in Arrange mode (the plan's "outside it tiles cannot be dragged by
+  accident"); the grip is not a tab stop (the panel's buttons and Alt+arrows are the keyboard way). The tile
+  takes the place of the tile under the pointer, with a hysteresis (a tile that just moved is not taken again
+  until the pointer leaves it) so sizes that differ cannot swap back and forth. Each step is saved; the
+  announcement comes on release. No SortableJS: a few dozen lines of pointer events with capture were enough.
+- **Text A / Text B**: a `source` setting on Text, Reading, IPA, Homophones and Dictionary, left out of the
+  layout at Text A (`omitDefault`), so a board with one text stores exactly what it stored before. Its chip shows
+  only when some tile reads Text B. A second Text tile defaults to Text B (that is how a comparison starts). New
+  preset **Compare** (Text A, Text B, Hà Nội reading of each, About); Pronunciation stays the default.
+- **Named layouts** are stored next to the presets as `my-<n>` with a `name` (unique ignoring case, presets'
+  labels included; control characters stripped; at most 40 characters; at most eight layouts). Save as copies the
+  current board and makes the copy current. Names are typed in a small form in the Layout menu (label, error in
+  the field's description, `aria-invalid`), not `prompt()`. Delete asks by a second press (the export file is the
+  backup); a deleted current layout opens Pronunciation.
+- **Palette** is named **Find** in the bar (a fifth action; on a phone the bottom bar has five), Ctrl+K / ⌘K
+  anywhere, even in a text field (it gives focus back on close). Commands are rebuilt each time it opens, so
+  they match the board. Add commands come one per value of the widget's first setting ("Add Reading · Sài Gòn").
+  A dialog with a combobox and listbox (`aria-activedescendant`), not a native `<dialog>` (jsdom and older
+  Safari), with its own backdrop; Tab stays in the field.
+- **Keyboard lookup** reads the word at the caret (or the one the caret just left) and the clause after it as
+  the pointer lookup reads a page (`zd-words.js` word characters, NFC), from a Text tile's field, or from a
+  selection in the pointable text. Key **Ctrl+Enter / ⌘+Enter** in the Text field (Alt+letter would type a
+  character on a Mac). The **Look up** button shows only with a Dictionary tile on the board; without one the key
+  says "Add a Dictionary tile to look words up." rather than downloading 9.7 MB unasked. The entries show in an
+  open Dictionary tile (on screen first); a collapsed one is opened, a hidden tab shown. Focus stays in the text.
+- **The Dictionary tile moved to `ws-dict-tile.js`** (the last file of the `dictionary` group), so
+  `ws-dictionary.js` keeps the service under the 600-line limit; the service gained `lookUp` for a word given as
+  text. Files: `ws-edit.js` (Phase 3 reducers), `ws-names.js`, `ws-drag.js`, `ws-lookup.js`, `ws-palette.js`.
+  `make quality-metrics` Z2 / Z3 / Z5 stay at 10 / 0 / 3.
+- **Classic's popup headword bug (verified, fixed, `ec44090`)**: `frame.js` set `#zoopdog-popup-body` to
+  `width: 0px` to measure the content and never cleared it; since `3e8c466` the `h1` wraps with
+  `overflow-wrap: anywhere`, so at 0 px it broke after every letter (in Classic's popup and the docked card)
+  and the height sent to the parent was that column's. Reproduced with the renderer (`frame-headword-sheet.png`:
+  the body left at 0 px stacks "b / u / ổ / i ..."). Fix: after measuring at 0 px, the body takes the measured
+  width before the contours are drawn and the size is sent; a frame with no layout keeps its natural width.
+  Test `test/frame-width.test.js` (fails on the old `frame.js`). This is the one Classic change of Phase 3.
+
+Proof: `test/workspace-phase3.test.js` (schema and migration, hostile imports, reducers, tabs pattern, Text A / B,
+named layouts, drag incl. Escape and reduced motion, palette, keyboard lookup, a hidden Dictionary tab not docked
+into), `test/frame-width.test.js`; the Phase 1 / 2 tests updated only where v2 changed a fact (the Compare preset,
+13 scripts, five phone actions). Render sheets outside the repository:
+`/mnt/project-files/visual-review/shell-phase3-2026-12-19/zoopdog/` (`ws-tabs-sheet.png`, `ws-compare-sheet.png`,
+`ws-arrange-sheet.png`, `ws-palette-sheet.png`, `ws-names-sheet.png`, `frame-headword-sheet.png`). The renderer
+draws no grid (floats of the same spans), does not wrap flex rows (the arrange panel's buttons overlap there; a
+browser wraps them), draws no iframe (the docked card is `frame.html` rendered apart and placed, scaled), and shows
+no hover, focus, pointer drag or motion (the mid-drag tile is posed by hand); the notation's DejaVu glyphs are boxes.
+

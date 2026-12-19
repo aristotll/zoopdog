@@ -899,3 +899,13 @@ floating popup when no open Dictionary tile is on screen), IPA and Guide tiles (
 sounds played only on a press), the Reading preset, and one allowlisted file reader (`ws-data.js`). Decisions
 in the plan's "Decided during build (Phase 2)". Tests `test/workspace-dictionary.test.js` (`bcfef68`). Sheets
 outside the repository (`/mnt/project-files/visual-review/shell-phase2-2026-12-19/zoopdog/`).
+
+### Workspace, Phase 3 (2026-12-19)
+
+Built the plan's Phase 3 on the owner's standing "make decisions for me": layout schema v2 with a v1 migration
+(`a6aa36d`); tabs in a tile (Stack / Unstack, the tabs pattern), pointer drag by a grip in Arrange mode with the
+others gliding (Escape puts it back), the Find palette (Ctrl+K / ⌘K), named layouts in the Layout menu, Text A /
+Text B with a Compare preset, and keyboard lookup (Ctrl+Enter / ⌘+Enter, Look up, the palette) (`092916a`,
+look `f9e0535`). Classic popup headword bug verified and fixed in `frame.js` (`ec44090`, `test/frame-width.test.js`).
+Tests `test/workspace-phase3.test.js` (`6be93ee`, `a359c29`). Decisions in the plan's "Decided during build
+(Phase 3)". Sheets outside the repository (`/mnt/project-files/visual-review/shell-phase3-2026-12-19/zoopdog/`).
