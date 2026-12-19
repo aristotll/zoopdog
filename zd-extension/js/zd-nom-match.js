@@ -292,7 +292,79 @@ function zdNomSegmentationChoices(termIndex, text, words, annotateAsciiTerms) {
     dp[i] = bestCost;
     choice[i] = best;
   }
+  zdNomAddOverlapTails(choice, n, function(/** @type {number} */ index) {
+    return zdNomWordMatchesAt(termIndex, text, words, index, annotateAsciiTerms, englishRun);
+  });
   return choice;
+}
+
+// Per-word split of a phrase value: the candidates of `value` ('a / b') that have exactly one
+// character per word of the phrase, each cut to the characters from word `from` on, rejoined.
+// Null when no candidate is per-word (the phrase cannot be cut apart safely).
+/** @param {string} value @param {number} from @param {number} wordCount */
+function zdNomPhraseTail(value, from, wordCount) {
+  /** @type {string[]} */
+  var tails = [];
+  value.split(' / ').forEach(function(/** @type {string} */ candidate) {
+    var chars = Array.from(candidate);
+    if (chars.length === wordCount) {
+      tails.push(chars.slice(from).join(''));
+    }
+  });
+  return tails.length ? tails.join(' / ') : null;
+}
+
+// Two real phrases can overlap on a shared word ("cách dùng" + "dùng từ" over "cách dùng từ"):
+// the cost model keeps only one, so the other's words past the overlap ("từ") were left with
+// their raw candidate list (自 / 祠 / ... / 詞). Both phrases are genuine, so the second one
+// still reads its remaining words: right after a multi-word match, a word that is bare or an
+// ambiguous single gets the TAIL of a phrase that starts inside that match and runs past it
+// (the shared word keeps the first phrase's reading: 格同 + 詞). Only per-word phrases (one
+// character per word) can be cut, a chosen multi-word phrase is never swallowed, and the
+// longest tail wins. Rewrites `choice` in place, so every reader of it sees the same cut.
+/** @param {any[]} choice @param {number} n @param {(index: number) => any[]} matchesAt */
+function zdNomAddOverlapTails(choice, n, matchesAt) {
+  var prev = null;
+  var j = 0;
+  while (j < n) {
+    var picked = choice[j];
+    if (prev && prev.end === j - 1 && (!picked || (picked.length === 1 && zdNomCandidateCount(picked.value) > 1))) {
+      var tail = zdNomOverlapTail(choice, n, matchesAt, prev, j);
+      if (tail) {
+        choice[j] = tail;
+        picked = tail;
+      }
+    }
+    if (!picked) {
+      j++;
+      continue;
+    }
+    prev = {index: j, end: j + picked.length - 1};
+    j += picked.length;
+  }
+}
+
+/** @param {any[]} choice @param {number} n @param {(index: number) => any[]} matchesAt @param {{index: number, end: number}} prev @param {number} j */
+function zdNomOverlapTail(choice, n, matchesAt, prev, j) {
+  var best = null;
+  for (var s = prev.index + 1; s < j; s++) {
+    var matches = matchesAt(s);
+    for (var m = 0; m < matches.length; m++) {
+      var end = s + matches[m].length - 1;
+      if (matches[m].length < 2 || end < j || end >= n || (best && end - j + 1 <= best.length)) {
+        continue;
+      }
+      var value = zdNomPhraseTail(matches[m].value, j - s, matches[m].length);
+      var swallows = false;
+      for (var p = j + 1; p <= end; p++) {
+        swallows = swallows || !!(choice[p] && choice[p].length > 1);
+      }
+      if (value && !swallows) {
+        best = {length: end - j + 1, value: value};
+      }
+    }
+  }
+  return best;
 }
 
 // Whether a run of words reads as plain English rather than (unaccented) Vietnamese: no
@@ -580,6 +652,7 @@ if (typeof module !== 'undefined' && module.exports) {
     zdNomWordMatchesAt: zdNomWordMatchesAt,
     zdNomBestSegmentation: zdNomBestSegmentation,
     zdNomSegmentationChoices: zdNomSegmentationChoices,
+    zdNomAddOverlapTails: zdNomAddOverlapTails,
     zdNomIsWordCode: zdNomIsWordCode,
     zdNomIsWhitespaceCode: zdNomIsWhitespaceCode,
     zdCreateNomMatcher: zdCreateNomMatcher

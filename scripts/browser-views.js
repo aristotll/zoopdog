@@ -5,6 +5,30 @@ const path = require('node:path');
 
 async function checkPageViews({browser, base, check}) {
   await checkStudyLayouts({browser, base, check});
+  for (const width of [390, 1100]) {
+    const context = await browser.newContext({viewport: {width, height: 840}, reducedMotion: 'reduce'});
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto(base + '/workspace.html');
+      await page.locator('.zd-ws-text').fill('Xin chào bạn');
+      await page.locator('[data-tile-id="reading-1"] .pron').waitFor();
+      await page.getByRole('button', {name: 'Homophones', exact: true}).click();
+      check('Workspace switches to homophones at ' + width, await page.locator('[data-zd-ws-preset="homophones"]').getAttribute('aria-pressed') === 'true');
+      await page.reload();
+      check('Workspace restores its selected layout at ' + width, await page.locator('[data-zd-ws-preset="homophones"]').getAttribute('aria-pressed') === 'true');
+      await page.locator('[data-zd-ws-preset="reading"]').click();
+      await page.locator('.zd-ws-dict-status[data-state^="ready-"]').waitFor({timeout: 30000});
+      const workspaceCache = await page.evaluate(async () => (await indexedDB.databases()).find(db => db.name === 'zoopdog-website-dictionary')?.version);
+      await page.goto(base + '/popupdict.html');
+      await page.locator('#dictionary-status').waitFor();
+      const classicCache = await page.evaluate(async () => (await indexedDB.databases()).find(db => db.name === 'zoopdog-website-dictionary')?.version);
+      check('Workspace and Classic share the grouped dictionary cache at ' + width, workspaceCache > 0 && classicCache === workspaceCache);
+      check('Workspace has no runtime errors at ' + width, errors.length === 0, JSON.stringify(errors));
+    } finally { await context.close(); }
+  }
+
   const folder = process.env.ZOOPDOG_VIEW_SCREENSHOTS;
   if (folder) fs.mkdirSync(folder, {recursive: true});
   for (const width of [390, 1100]) {

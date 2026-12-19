@@ -70,7 +70,7 @@ test('Classic → Workspace: every Classic page has one Workspace link, right be
     assert.equal(links.length, 1, page);
     assert.equal(links[0].textContent, 'Workspace');
     assert.equal(links[0].parentElement.tagName, 'NAV', page);
-    assert.ok(links[0].nextElementSibling.matches('label.zd-look-picker'), `${page}: next to Look`);
+    assert.ok(links[0].nextElementSibling.matches('label.zd-site-look'), `${page}: next to Look`);
     assert.doesNotMatch(read(page), /js\/workspace|css\/workspace/, page);
   }
 });
@@ -325,6 +325,7 @@ test('results equal Classic\'s: the same reading and homophones for the same tex
   const classic = (page) => {
     const dom = new JSDOM(read(page), {url: `https://zoopdog.test/${page}`, runScripts: 'outside-only', pretendToBeVisual: true});
     stubCanvas(dom.window);
+    dom.window.matchMedia = () => ({matches: false, addEventListener() {}, removeEventListener() {}});
     guardNetwork(dom.window);
     const context = dom.getInternalVMContext();
     for (const script of dom.window.document.querySelectorAll('script[src]')) {

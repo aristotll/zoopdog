@@ -2,7 +2,7 @@
 
 // The Workspace's dictionary (docs/2026-12-19-free-layout-shell-plan.md, Phase 2): the Classic demo
 // page's dictionary, reached through the same shared parts. One service per board installs the
-// dictionary once in this browser's IndexedDB `entries` (the demo page's database, same schema), looks
+// dictionary once in this browser's IndexedDB `zoopdog-website-dictionary` (the demo page's database, same schema), looks
 // words up as js/popupdict.js does, and shows the entries in the popup frame, unchanged
 // (zd-extension/frame.html over zd-popup-protocol.js, version 1, the same `populate` and `look`
 // messages):
@@ -43,21 +43,10 @@ const ZD_WS_LEGACY_PAYLOAD_URL = 'zd-extension/js/vnedict.json';
 // The marker of the elements whose words can be pointed at.
 const ZD_WS_POINT = '[data-zd-ws-point]';
 
-/**
- * The `entries` database's versions, exactly as js/popupdict.js's openEntriesDatabase declares them
- * (the same IndexedDB database in this browser: a different schema would make the two pages fight
- * over its version). test/workspace-dictionary.test.js compares the two.
- */
-const ZD_WS_ENTRIES_SCHEMA = Object.freeze([
-  Object.freeze({version: 2, stores: Object.freeze({entries: '++,vn,en'})}),
-  Object.freeze({version: 3, stores: Object.freeze({entries: '++,vn,en', metadata: '&key'})}),
-  Object.freeze({version: 4, stores: Object.freeze({entries: '&key,*headwords', metadata: '&key'})})
-]);
-
-/** Opens `entries` with the demo page's schema. @param {any} DexieClass */
+/** Open the same grouped cache as the Classic popup dictionary. @param {any} DexieClass */
 function zdWsOpenEntries(DexieClass) {
-  const db = new DexieClass('entries');
-  for (const step of ZD_WS_ENTRIES_SCHEMA) db.version(step.version).stores({...step.stores});
+  const db = new DexieClass('zoopdog-website-dictionary');
+  db.version(1).stores({entries: '&key,*headwords', metadata: '&key'});
   return db;
 }
 
@@ -485,7 +474,6 @@ function zdWsCreateDictionary(win, options) {
 }
 
 const zdWsDictionary = {
-  ENTRIES_SCHEMA: ZD_WS_ENTRIES_SCHEMA,
   FRAME_SRC: ZD_WS_FRAME_SRC,
   POINT: ZD_WS_POINT,
   create: zdWsCreateDictionary,

@@ -84,7 +84,7 @@ test('ws-data: an allowlist of three files; anything else is refused before any 
   await assert.rejects(reader.load('https://example.com/'), /does not read/);
 });
 
-test('the Workspace opens the `entries` database with exactly the demo page\'s schema (one IndexedDB database, no version fight)', () => {
+test('the Workspace opens the grouped dictionary database with exactly the demo page\'s schema (one IndexedDB database, no version fight)', () => {
   const record = () => {
     const versions = [];
     function FakeDexie(name) { this.name = name; }
@@ -92,13 +92,13 @@ test('the Workspace opens the `entries` database with exactly the demo page\'s s
     return {FakeDexie, versions};
   };
   const classic = record();
-  const source = read('js/popupdict.js').match(/function openEntriesDatabase\(\) \{[\s\S]*?\n\}/)[0];
-  vm.runInNewContext(`${source}\nresult = openEntriesDatabase()`, {Dexie: classic.FakeDexie});
+  const source = read('js/popupdict.js').match(/const db = new Dexie\("zoopdog-website-dictionary"\)[\s\S]*?\n  \}\)/)[0];
+  vm.runInNewContext(`${source}\nresult = db`, {Dexie: classic.FakeDexie});
   const mine = record();
   const db = dictionary.openEntries(mine.FakeDexie);
-  assert.equal(db.name, 'entries');
+  assert.equal(db.name, 'zoopdog-website-dictionary');
   assert.deepEqual(JSON.parse(JSON.stringify(mine.versions)), JSON.parse(JSON.stringify(classic.versions)));
-  assert.equal(mine.versions.length, 3);
+  assert.equal(mine.versions.length, 1);
 });
 
 test('Reading preset: Text, Dictionary (Sài Gòn), Reading (Sài Gòn), Guide (Vowels), About; it reads only the three allowed files', async () => {
@@ -109,7 +109,7 @@ test('Reading preset: Text, Dictionary (Sài Gòn), Reading (Sài Gòn), Guide (
   assert.equal(document.getElementById('zd-ws-classic').getAttribute('href'), 'popupdict.html');
   await settle(80);
   assert.deepEqual(w.requested.slice().sort(), [...widgets.GROUPS.pron, ...widgets.GROUPS.dictionary].sort(), 'both groups, once each');
-  assert.deepEqual(w.network.slice().sort(), ['fetch pronguide.html', `fetch zd-extension/js/${PAYLOAD}`, 'fetch zd-extension/js/vnedict.meta.json'].sort());
+  assert.deepEqual(w.network.slice().sort(), ['fetch pronguide.html', `fetch zd-extension/js/${PAYLOAD}`, 'fetch zd-extension/js/vnedict.meta.json', 'fetch zd-extension/js/vnedict.meta.json'].sort());
   const status = tile(document, 'dictionary-1').querySelector('.zd-ws-dict-status');
   assert.equal(status.textContent, 'Dictionary refreshed (3 entries).');
   assert.equal(status.dataset.state, 'ready-refreshed');

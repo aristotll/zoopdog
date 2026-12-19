@@ -146,6 +146,32 @@ test('the nom-ruby matcher resolves mới có duyên via the phrase that covers 
   assert.deepEqual(second, {index: 4, length: 8, nom: '固緣'});
 });
 
+test('overlapping phrases both read: cách dùng + dùng từ gives 格同 + 詞, not 格同 + 自', () => {
+  const map = {
+    'phân biệt': '分別',
+    'cách dùng': '格同',
+    'dùng từ': '用詞',
+    'từ': '自 / 祠 / 徐 / 詞'
+  };
+  const matcher = zdCreateNomMatcher(map);
+  const text = 'Phân biệt cách dùng từ';
+  const out = [];
+  let offset = 0;
+  let match;
+  while ((match = matcher.findNomMatch(text, offset))) {
+    out.push(text.substr(match.index, match.length) + '=' + match.nom);
+    offset = match.index + match.length;
+  }
+  assert.deepEqual(out, ['Phân biệt=分別', 'cách dùng=格同', 'từ=詞']);
+});
+
+test('an overlapping phrase that is not per-word is not cut', () => {
+  const matcher = zdCreateNomMatcher({'cách dùng': '格同', 'dùng từ': '用詞語', 'từ': '自 / 詞'});
+  const first = matcher.findNomMatch('cách dùng từ', 0);
+  const second = matcher.findNomMatch('cách dùng từ', first.index + first.length);
+  assert.equal(second.nom, '自 / 詞');
+});
+
 // -- the caseSensitive option ("Đỗ" the surname vs "đỗ" the word) --------
 
 test('a case-sensitive map overrides only the occurrence with its exact spelling', () => {

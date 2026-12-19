@@ -132,6 +132,50 @@ function zdNomWordMatchesAt(trie, text, words, index, annotateAsciiTerms, englis
   return matches;
 }
 
+// Overlapping phrases ("cách dùng" + "dùng từ"): after a multi-word match, a bare or ambiguous
+// single word takes the per-word TAIL of the longest phrase that starts inside that match and
+// runs past it. Written independently of the live engine's zdNomAddOverlapTails.
+function addOverlapTails(choice, n, matchesAt) {
+  var prevIndex = -1;
+  var prevEnd = -2;
+  var j = 0;
+  while (j < n) {
+    var picked = choice[j];
+    var ambiguous = !picked || (picked.length === 1 && picked.value.split(' / ').length > 1);
+    if (prevEnd === j - 1 && ambiguous) {
+      var best = null;
+      for (var s = prevIndex + 1; s < j; s++) {
+        matchesAt(s).forEach(function(m) {
+          var end = s + m.length - 1;
+          if (m.length < 2 || end < j || end >= n) {
+            return;
+          }
+          var tails = m.value.split(' / ').filter(function(c) { return Array.from(c).length === m.length; })
+            .map(function(c) { return Array.from(c).slice(j - s).join(''); });
+          var swallows = false;
+          for (var p = j + 1; p <= end; p++) {
+            swallows = swallows || Boolean(choice[p] && choice[p].length > 1);
+          }
+          if (tails.length && !swallows && (!best || end - j + 1 > best.length)) {
+            best = {length: end - j + 1, value: tails.join(' / ')};
+          }
+        });
+      }
+      if (best) {
+        choice[j] = best;
+        picked = best;
+      }
+    }
+    if (!picked) {
+      j++;
+      continue;
+    }
+    prevIndex = j;
+    prevEnd = j + picked.length - 1;
+    j += picked.length;
+  }
+}
+
 // The lowest-total-ambiguity way to cover `words` with trie matches, as an ordered list of
 // {index, length, value}. Same cost model as reader.nom's `_best_segmentation` in the
 // book-translator project: a multi-word phrase match costs 0 (a deliberately curated entry,
@@ -167,6 +211,9 @@ function zdNomBestSegmentation(trie, text, words, annotateAsciiTerms, englishRun
     dp[i] = bestCost;
     choice[i] = best;
   }
+  addOverlapTails(choice, n, function(index) {
+    return zdNomWordMatchesAt(trie, text, words, index, annotateAsciiTerms, englishRun);
+  });
 
   var segments = [];
   var idx = 0;
@@ -279,21 +326,21 @@ function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
   // `start` findNomMatch calls with (after splicing the previous match out) always agrees with
   // what a single whole-run computation would have chosen for that suffix.
   function matchAt(text, start) {
-    var words = zdNomRunWords(text, start);
-    if (!words.length) {
+    if (!zdNomRunWords(text, start).length) {
       return null;
     }
     // Whether the run reads as English is a property of the whole run, however far back it
-    // began -- not of the suffix this call happens to start at.
+    // began -- not of the suffix this call happens to start at. The same goes for overlap tails,
+    // which read the match before `start`, so the segmentation is of the whole run.
     var runStart = zdNomRunStart(text, start);
-    var englishRun = annotateAsciiTerms === 'safe' &&
-      zdNomLooksEnglish(trie, text, runStart === start ? words : zdNomRunWords(text, runStart));
+    var words = zdNomRunWords(text, runStart);
+    var englishRun = annotateAsciiTerms === 'safe' && zdNomLooksEnglish(trie, text, words);
     var segments = zdNomBestSegmentation(trie, text, words, annotateAsciiTerms, englishRun);
-    if (!segments.length || segments[0].index !== 0) {
+    var first = segments.find(function(seg) { return words[seg.index].start === start; });
+    if (!first) {
       return null;
     }
-    var first = segments[0];
-    var word = words[first.length - 1];
+    var word = words[first.index + first.length - 1];
     var length = word.end - start;
     var nom = first.value;
     if (caseSensitiveMap) {
