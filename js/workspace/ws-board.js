@@ -320,6 +320,7 @@ function zdWsRefreshAll(board) {
     });
   });
   board.el.empty.hidden = tiles.length > 0;
+  zdWsRefreshReadingRail(board);
   board.el.board.classList.toggle('has-dictionary', tiles.some((tile) => zdWorkspace.layout.panes(tile).some((pane) => pane.widget === 'dictionary')));
 }
 
@@ -399,3 +400,84 @@ function zdWsFocusTile(board, id, action) {
   else entry.parts.section.focus({preventScroll: true});
 }
 
+
+const ZD_WS_READING_RAIL_KEY = 'zoopdogWorkspaceReadingRail';
+
+/** Install the presentation switch without changing the board model. @param {ZdWsBoard} board @param {boolean} reset */
+function zdWsInitReadingRail(board, reset) {
+  const {document, el, storage} = board;
+  const root = document.documentElement;
+  try {
+    if (reset) storage?.removeItem(ZD_WS_READING_RAIL_KEY);
+    else if (storage?.getItem(ZD_WS_READING_RAIL_KEY) === 'on') root.classList.add('zd-ws-reading-rail');
+  } catch { /* Storage does not determine whether the current page can use the view. */ }
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'zd-ws-menu-item';
+  toggle.id = 'zd-ws-reading-rail-toggle';
+  toggle.textContent = 'Reading Rail';
+  toggle.title = 'Switch between the board grid and a reading column with a tile index';
+  toggle.setAttribute('aria-pressed', String(root.classList.contains('zd-ws-reading-rail')));
+  el['layout-menu'].querySelector('[data-zd-ws-command="reset"]')?.before(toggle);
+
+  const nav = document.createElement('nav');
+  nav.id = 'zd-ws-reading-rail-index';
+  nav.className = 'zd-ws-reading-rail-index';
+  nav.setAttribute('aria-labelledby', 'zd-ws-reading-rail-heading');
+  nav.hidden = true;
+  const heading = document.createElement('h2');
+  heading.id = 'zd-ws-reading-rail-heading';
+  heading.textContent = 'Jump to tile';
+  nav.append(heading, document.createElement('ol'));
+  el.board.before(nav);
+
+  toggle.addEventListener('click', () => {
+    const active = root.classList.toggle('zd-ws-reading-rail');
+    toggle.setAttribute('aria-pressed', String(active));
+    try {
+      if (active) storage?.setItem(ZD_WS_READING_RAIL_KEY, 'on');
+      else storage?.removeItem(ZD_WS_READING_RAIL_KEY);
+    } catch { /* Keep the view for this session even if saving fails. */ }
+    zdWsRefreshReadingRail(board);
+    zdWsRequestDraw(board);
+    zdWsSetPopover(board, 'layout-menu', false);
+    el.layout.focus({preventScroll: true});
+    zdWsAnnounce(board, active ? 'Reading Rail selected.' : 'Board grid selected.');
+  });
+  nav.addEventListener('click', (event) => {
+    const button = /** @type {Element} */ (event.target).closest('button[data-tile]');
+    const id = button?.getAttribute('data-tile');
+    const section = id ? board.entries.get(id)?.parts.section : null;
+    if (!section) return;
+    section.focus({preventScroll: true});
+    section.scrollIntoView?.({block: 'start'});
+  });
+}
+
+/** Keep the index in the real tile order, without re-creating existing controls or tiles. @param {ZdWsBoard} board */
+function zdWsRefreshReadingRail(board) {
+  const nav = board.document.getElementById('zd-ws-reading-rail-index');
+  if (!nav) return;
+  const tiles = zdWsLayoutNow(board).tiles;
+  nav.hidden = !tiles.length || board.arranging || !board.document.documentElement.classList.contains('zd-ws-reading-rail');
+  if (nav.hidden) return;
+  const list = /** @type {HTMLOListElement} */ (nav.querySelector('ol'));
+  const old = new Map(Array.from(list.children, (item) => [item.getAttribute('data-tile'), item]));
+  tiles.forEach((tile, i) => {
+    let item = old.get(tile.id);
+    if (!item) {
+      item = board.document.createElement('li');
+      item.setAttribute('data-tile', tile.id);
+      const button = board.document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('data-tile', tile.id);
+      item.appendChild(button);
+    }
+    old.delete(tile.id);
+    const button = /** @type {HTMLButtonElement} */ (item.firstElementChild);
+    const name = zdWsTileNameById(board, tile.id);
+    if (button.textContent !== name) button.textContent = name;
+    if (list.children[i] !== item) list.insertBefore(item, list.children[i] || null);
+  });
+  for (const item of old.values()) item.remove();
+}

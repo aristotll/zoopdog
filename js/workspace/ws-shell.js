@@ -296,6 +296,7 @@ function zdWsToggleArrange(board) {
   board.openPanel = null;
   zdWsRefreshAll(board);
   zdWsRefreshBar(board);
+  if (board.document.documentElement.classList.contains('zd-ws-reading-rail')) zdWsRequestDraw(board);
   zdWsAnnounce(board, board.arranging
     ? 'Arrange mode on. Move and resize tiles with the buttons on each tile, or with Alt and the arrow keys.'
     : 'Arrange mode off.');
@@ -500,6 +501,7 @@ function zdWsStart(win, options = {}) {
     data: zdWorkspace.data.create(win, options.loadText), dictionary: null, dictionaryOptions: options.dictionary || {},
     loader: zdWorkspace.widgets.createLoader(options.loadScript || ((src) => zdWorkspace.widgets.appendScript(document, src)))
   };
+  zdWsInitReadingRail(board, reset);
   zdWsBuildBar(board);
   zdWsWire(board);
   zdWsNotice(board, zdWsStartNotice(read.status, reset));
