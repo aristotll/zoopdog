@@ -349,3 +349,17 @@ owner (a device or a decision):
   already do) changes the brand face for readers without Fira Sans installed: an owner decision.
 - The demo page's mascot sits flush with the right edge of the new instructions card; the 2026-12-16 round's
   test pins its position to `right`. Insetting it by 12 px is a one-line change once the owner agrees.
+
+**Workspace, Phase 1 (2026-12-19).** Built: `docs/2026-12-19-free-layout-shell-plan.md` (user guide at its
+end). Needs the owner (a device or a decision):
+- Use it on the iPhone and the Mac: the bottom bar and its popovers, the dialect chips (native pickers), the
+  tile glide and focus rings, Safari in general (untested here); the renders cannot show grid, fixed bars,
+  hover, focus or motion.
+- Keep the last typed text across visits (`localStorage`, with a Clear item)? Not answered, so not kept.
+- Phase 2 (Dictionary tile with the popup frame docked, pointer lookup, IPA tile, Guide sections, the
+  Reading preset): go ahead?
+- Later, make the Workspace the default with `index.html?classic` as the way back (Phase 4): yes / later /
+  never?
+- The tone contours in the Workspace keep Classic's teal and plum (fixed in `zd-pron-drawtones.js`); reading
+  them from CSS is a shared-code change (Phase 4, optional).
+

@@ -873,3 +873,19 @@ layered shadows and hover / press states (`2d3bb43`). New motion only under
 `prefers-reduced-motion: no-preference`, none under `#output-row`. Tests: `test/aesthetic-pass.test.js`
 (`bc71aa1`), all failing on the old CSS; the morning round's tests and the element inventory pass unchanged.
 Before | after sheets outside the repository (`/mnt/project-files/visual-review/aesthetic-2026-12-18/zoopdog/`).
+
+### Workspace, Phase 1 (2026-12-19)
+
+Owner, 2026-12-19: "our current interfaces are still in the frame of the classic(old) and never transcends
+it ... free combine ... keep the backend code similar ... so that we can easily switch back??", then "Build
+phase 1". Built per `docs/2026-12-19-free-layout-shell-plan.md`: `workspace.html`, its own light "studio"
+sheet (`css/workspace.styl`) and scripts under `js/workspace/` (`dce2d97`): a board of tiles (Text, Reading,
+Homophones, About) in any order and size on a 4 / 2 / 1 column grid, two presets, a dialect chip per tile,
+collapse, a per-tile arrange panel, Arrange mode, Alt+arrow keys with focus kept and moves announced, one
+shared text, the pronunciation scripts loaded only when a tile needs them, layouts saved in this browser
+(`zoopdogWorkspace`, versioned, normalised, `?reset`) and exported to / imported from a file. Classic's one
+change is a "Workspace" link next to Look (`5e98fc2`, inventory fixture for that link only). Tests
+`test/workspace-layout.test.js`, `test/workspace-shell.test.js` (`4ae0685`), including a contract test that
+the Workspace calls no endpoint and results equal to Classic's pages. Phone Text tile fix `d8b0785`. Sheets
+outside the repository (`/mnt/project-files/visual-review/shell-2026-12-19/zoopdog/`).
+

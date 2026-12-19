@@ -1,6 +1,13 @@
 # Plan: a Workspace shell beside Classic (2026-12-19)
 
-Status: **plan only, nothing built.** Waiting for the owner's picks at the end.
+Status: **Phase 1 built** (2026-12-19; `dce2d97`, `5e98fc2`, `4ae0685`, `d8b0785`). Phases 2-4 are plans.
+How to use it: [User guide](#user-guide-phase-1) below; what differs from this plan: [Changed during
+build](#changed-during-build).
+
+Owner's answers (2026-12-19, "Build phase 1"): 1. direction C, the recommendation below; 2. generators
+first (Phase 1 as written); 3. phones supported from Phase 1; 4. a "Workspace" link in Classic's nav (the
+default stays Classic); 5. layouts in this browser only plus an export file; 6. no dependency. Keeping the
+last typed text was not answered, so it is not kept (this plan's default).
 
 Owner, 2026-12-19: "our current interfaces are still in the frame of the classic(old) and never transcends it.
 can we make break so that it is not limited to current layout? eg. free combine. but keep the backend code
@@ -343,3 +350,49 @@ kept outside the repo, as in earlier rounds), `make verify`, and a look on the M
 4. **Switch:** a "Workspace" link in Classic's nav, OK? And later make Workspace the default (with `?classic` to get back): yes / later / never?
 5. **Saved layouts and text:** this browser only (plus export file), OK? Keep the last typed text across visits: yes / no?
 6. **Dependency:** none (recommended) / a vendored SortableJS if touch drag needs it?
+
+## User guide (Phase 1)
+
+| | |
+| --- | --- |
+| Open it | The **Workspace** link in the nav of every Classic page (next to Look), or `workspace.html` |
+| Go back | The **Classic** link, always in the top bar (on a phone in the bottom bar). It opens the Classic page of the tile you last used (Reading → Pronunciation Generator, Homophones → Homophone Generator, About → Home). `index.html` always opens Classic |
+| If it looks broken | Layout menu → **Reset this layout**, or open `workspace.html?reset` (clears the saved layout). A saved layout that cannot be read is ignored and the built-in layouts are shown, with a notice |
+| Presets | **Pronunciation**: Text and the readings in Hà Nội, Quảng Nam and Sài Gòn. **Homophones**: Text and the homophones in Hà Nội and Sài Gòn. Each preset keeps your own changes; Reset puts it back |
+| Tiles | **Add** offers Text, Reading, Homophones, About. The chip next to a tile's title picks its dialect, so the same tile can sit twice with two dialects. ⌃ collapses a tile, ⋯ opens its arrange panel: Move ← →, Width − +, Height − +, Remove |
+| Arrange | **Arrange** opens every tile's panel at once over a dot grid. Keys anywhere on a tile's buttons: Alt+← / → move, Alt+Shift+← / → width, Alt+Shift+↑ / ↓ height (not inside the text field, where Alt+arrows move by word) |
+| Text | One text for every tile; it is not kept when you leave the page |
+| Export / import | Layout menu → **Export layout to a file** saves `zoopdog-workspace.json` (all presets); **Import layout from a file** replaces them. Nothing is sent anywhere |
+| Phone | One column in your order; the four actions at the bottom; each tile scrolls inside its height step |
+
+## Changed during build
+
+- Export and import of a layout file are in Phase 1 (owner's answer 3), not Phase 3.
+- Five scripts instead of a few: `ws-layout.js` (model, presets, storage, reducers, file), `ws-widgets.js`
+  (registry, script groups, widgets), `ws-tiles.js` (tile markup), `ws-board.js` (state and rendering),
+  `ws-shell.js` (bar, keys, export / import, boot); `ws-globals.d.ts` types the `zdWorkspace` namespace.
+- The Text widget is a `<textarea>`, as on the generators: a paste arrives as plain text, so
+  `cleanPastedHtml` (for editable `div`s) is not needed.
+- Reading draws with Classic's `drawTonesAndGradients` by rendering into `.block.on > .pron` (the class
+  names it queries); `.zd-pronunciation` was not used because it sets `white-space: nowrap`. No
+  `ResizeObserver`: the canvases sit inside their words, so a tile resize moves them along; the contours are
+  redrawn after every render.
+- Tiles can collapse (a stored `collapsed: true`, optional, schema still v1), for phones.
+- `workspace.html?reset` clears the saved layout (the safe way back inside the Workspace); Classic never
+  redirects, so `index.html` stays the safe URL.
+- Switching preset keeps a typed text; the previous preset's untouched sample gives way to the new one's.
+- Sizes: 4 columns from 1024 px, 2 from 600 px (a wider tile takes the row), 1 below; Width is hidden on
+  phones (one column). The About tile (the footer's credits) is in both presets.
+- The schema has no migration yet (v1 is the first); `migrate` and its use in the normaliser are tested
+  with an injected step table.
+- The Workspace link is in `pronguide.pug`'s own nav too (that page does not use `includes.pug`).
+
+Proof: `test/workspace-layout.test.js`, `test/workspace-shell.test.js` (including the contract test: no
+network API in `js/workspace/`, nothing fetched at run time, only local script groups loaded; readings and
+homophones equal to Classic's pages for the same text). Render sheets (Classic next to the Workspace, each
+preset at 390 and 1280 px, plus Arrange, Add, a tile panel, a custom board and an empty text) are outside
+the repository: `/mnt/project-files/visual-review/shell-2026-12-19/zoopdog/`. The renderer has no CSS
+grid (the board is drawn with floats of the same spans), no `position: fixed` on a phone-height page (the
+bottom bar and popovers sit at the end of the capture), no native `<select>`, no hover, focus or motion,
+and lacks the notation's DejaVu glyphs (boxes in the chips, as in its Classic renders).
+
