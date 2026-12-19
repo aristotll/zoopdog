@@ -349,3 +349,41 @@ owner (a device or a decision):
   already do) changes the brand face for readers without Fira Sans installed: an owner decision.
 - The demo page's mascot sits flush with the right edge of the new instructions card; the 2026-12-16 round's
   test pins its position to `right`. Insetting it by 12 px is a one-line change once the owner agrees.
+
+**Workspace, Phase 1 (2026-12-19).** Built: `docs/2026-12-19-free-layout-shell-plan.md` (user guide at its
+end). Needs the owner (a device or a decision):
+- Use it on the iPhone and the Mac: the bottom bar and its popovers, the dialect chips (native pickers), the
+  tile glide and focus rings, Safari in general (untested here); the renders cannot show grid, fixed bars,
+  hover, focus or motion.
+- Keep the last typed text across visits (`localStorage`, with a Clear item)? Not answered, so not kept.
+- Phase 2: built on 2026-12-19 (owner: "always make decisions for me"); see the next block.
+- Later, make the Workspace the default with `index.html?classic` as the way back (Phase 4): yes / later /
+  never?
+- The tone contours in the Workspace keep Classic's teal and plum (fixed in `zd-pron-drawtones.js`); reading
+  them from CSS is a shared-code change (Phase 4, optional).
+
+**Workspace, Phase 2 (2026-12-19).** Built: Dictionary tile, pointer lookup, IPA, Guide, Reading preset
+(`docs/2026-12-19-free-layout-shell-plan.md`, "Decided during build (Phase 2)"). Needs a device or the owner:
+- Point at and tap words on the Mac and the iPhone: the docked card, the floating card when the Dictionary
+  tile is collapsed or scrolled away, Shift to pin, the highlight after a tile scrolls; Safari untested here.
+- **Done (2026-12-19, Phase 3)**: the popup frame's headword broke one letter per line (reproduced with the
+  renderer; `frame.js` left the body at 0 px). Fixed in `frame.js` (`ec44090`, `test/frame-width.test.js`); a
+  look at Classic's popup on the Mac and the iPhone is still worth it (the popup's width now follows the
+  content as measured, the headword wraps within it).
+- **Done (2026-12-19, Phase 3)**: keyboard lookup (Ctrl+Enter / ⌘+Enter in a Text tile, its Look up button,
+  Find → "Look up the word at the caret").
+- **Done (2026-12-19, Phase 3)**: tabs in a tile, pointer drag, the Find palette, named layouts, Text A / Text B
+  (`docs/2026-12-19-free-layout-shell-plan.md`, "Decided during build (Phase 3)").
+
+**Workspace, Phase 3 (2026-12-19).** Needs a device or the owner:
+- Drag a tile by its grip with a mouse on the Mac and a finger on the iPhone (Arrange mode): the follow, the
+  others' glide, the scroll near the edges, Escape; `make browser-smoke` was not run here (not allowed in this
+  round), and jsdom has no layout, so drag is tested with a stand-in grid only.
+- Ctrl+K / ⌘K: a browser or an extension may keep the key (Firefox's search bar, some password managers); the
+  Find button always works. Check on the Mac's Safari and Chrome.
+- The tabs in a narrow tile on the iPhone (they scroll sideways in their track), the five-button bottom bar, the
+  name form in the Layout menu with the iPhone keyboard up.
+- Keep the two texts across visits (`localStorage`)? Still not kept, as for Phase 1's one text.
+- Phase 4 (Workspace as the default with `index.html?classic`, shared dictionary glue, tone colours from CSS):
+  yes / later / never?
+

@@ -12,11 +12,12 @@ const {atomicWrite} = require('./lib/fsutil');
 /** @typedef {{source: string, output: string, type: string, pretty?: boolean}} SiteInput */
 
 /** @type {SiteInput[]} */
-const pages = ['index', 'popupdict', 'pronunciation', 'homophones', 'pronguide']
+const pages = ['index', 'popupdict', 'pronunciation', 'homophones', 'pronguide', 'workspace']
   .map(name => ({source: `${name}.pug`, output: `${name}.html`, type: 'pug'}));
 pages.push({source: 'zd-extension/frame.pug', output: 'zd-extension/frame.html', type: 'pug', pretty: true});
 // css/look.styl imports its css/look-<id>.styl partials (docs/look.md); only look.css is written.
-const styles = ['css/style', 'css/pronunciation', 'css/look', 'zd-extension/css/zoopdog',
+// css/workspace is the Workspace's own sheet (docs/2026-12-19-free-layout-shell-plan.md).
+const styles = ['css/style', 'css/pronunciation', 'css/look', 'css/workspace', 'zd-extension/css/zoopdog',
   'zd-extension/css/zoopdog-frame', 'zd-extension/css/zd-pron']
   .map(name => ({source: `${name}.styl`, output: `${name}.css`, type: 'stylus'}));
 

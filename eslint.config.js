@@ -29,7 +29,7 @@ module.exports = [
   // (and from third-party libraries) below, instead of no-undef being switched off. `module` is
   // only touched behind a `typeof module` guard, for the files tests also load under Node.
   {
-    files: ['js/*.js', 'zd-extension/js/*.js'],
+    files: ['js/*.js', 'js/workspace/*.js', 'zd-extension/js/*.js'],
     languageOptions: {sourceType: 'script', ecmaVersion: 2024, globals: {...globals.browser, module: 'readonly'}},
     // Top-level declarations of a classic script are its public API, so only locals are checked.
     rules: {...bugRules, 'no-unused-vars': ['error', {vars: 'local', args: 'none', caughtErrors: 'none'}]}
@@ -48,7 +48,49 @@ module.exports = [
     'js/zd-pron.js': [
       'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'formatHomophonesLike', 'zdBrowserRuntime'
     ],
-    'zd-extension/js/frame.js': ['Handlebars', 'zdLooks', 'zdPopupProtocol', 'zdGroupFrameSenses', 'pronunciationGuide', 'drawTonesAndGradients'],
+    // The Workspace's scripts share its namespace and call the pronunciation engines once loaded.
+    'js/workspace/ws-widgets.js': ['pronunciationGuide', 'getMultiWordHomophones', 'formatHomophonesLike', 'drawTonesAndGradients', 'zdWorkspace'],
+    'js/workspace/ws-dictionary.js': [
+      'zdPopupProtocol', 'zdDictionaryRuntime', 'zdBrowserRuntime', 'Highlighter', 'ResultFrame',
+      // zd-words.js
+      'getWordAndContext', 'generateCandidates', 'zdMostWords', 'mouseInRects'
+    ],
+    'js/workspace/ws-tiles.js': ['zdWorkspace'],
+    // Under Node it requires ws-layout.js (behind the `typeof module` guard).
+    'js/workspace/ws-edit.js': ['zdWorkspace', 'require'],
+    'js/workspace/ws-dict-tile.js': ['zdWorkspace'],
+    'js/workspace/ws-board.js': ['zdWorkspace', 'zdWsRefreshBar', 'zdWsKeyLookup'],
+    'js/workspace/ws-names.js': [
+      'zdWorkspace',
+      // ws-board.js, ws-shell.js
+      'zdWsAnnounce', 'zdWsSave', 'zdWsRebuild', 'zdWsSetPopover', 'zdWsRefreshBar'
+    ],
+    'js/workspace/ws-drag.js': [
+      'zdWorkspace',
+      // ws-board.js
+      'zdWsLayoutNow', 'zdWsCommit', 'zdWsAnnounce', 'zdWsTileNameById', 'zdWsMotionOk', 'ZD_WS_GLIDE_MS'
+    ],
+    'js/workspace/ws-lookup.js': [
+      'zdWorkspace',
+      // ws-board.js
+      'zdWsLayoutNow', 'zdWsCommit', 'zdWsAnnounce'
+    ],
+    'js/workspace/ws-palette.js': [
+      'zdWorkspace',
+      // ws-board.js, ws-shell.js, ws-lookup.js
+      'zdWsLayoutNow', 'zdWsCommit', 'zdWsAnnounce', 'zdWsFocusTile', 'zdWsTwoTexts', 'zdWsAdd', 'zdWsSwitchPreset',
+      'zdWsToggleArrange', 'zdWsResetPreset', 'zdWsExport', 'zdWsSetPopover', 'zdWsKeyLookup', 'zdWsHasDictionary'
+    ],
+    'js/workspace/ws-shell.js': [
+      'zdWorkspace', 'zdBrowserRuntime',
+      // ws-board.js
+      'ZD_WS_ELEMENT_IDS', 'zdWsStorage', 'zdWsLayoutNow', 'zdWsAnnounce', 'zdWsNotice', 'zdWsSave', 'zdWsLoadGroup',
+      'zdWsRefreshAll', 'zdWsRender', 'zdWsRebuild', 'zdWsCommit', 'zdWsTileNameById', 'zdWsFocusTile', 'zdWsShownPane',
+      // ws-names.js, ws-drag.js, ws-palette.js
+      'zdWsRefreshLayoutMenu', 'zdWsOpenNameForm', 'zdWsDeleteCurrent', 'zdWsCloseNameForm', 'zdWsWireNames',
+      'zdWsWireDrag', 'zdWsWirePalette'
+    ],
+    'zd-extension/js/frame.js': ['Handlebars', 'zdLooks', 'zdPopupProtocol', 'zdGroupFrameSenses', 'pronunciationGuide', 'drawTonesAndGradients', 'zdLook'],
     'zd-extension/js/highlighter.js': ['zdWordSpans'], // zd-words.js
     'zd-extension/js/showframe.js': ['zdPopupProtocol'],
     'zd-extension/js/zd-pron-core.js': [

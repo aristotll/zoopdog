@@ -1,0 +1,99 @@
+//- output: workspace.html, pretty: false
+
+doctype html
+//- The Workspace (docs/2026-12-19-free-layout-shell-plan.md): a second interface beside Classic, a board of
+//- tiles in any order and size. It has its own stylesheet and scripts and loads nothing of Classic's look
+//- (css/style.css, css/look.css, the Look picker); the engines it calls are Classic's, loaded on demand.
+//- Classic is one tap away (the Classic link) and index.html always opens Classic.
+html(lang="en", data-zd-page="workspace")
+  head
+    link(rel='stylesheet', type='text/css', href='zd-extension/css/zd-pron.css')
+    link(rel='stylesheet', type='text/css', href='zd-extension/css/fonts/fonts.css')
+    link(rel='stylesheet', type='text/css', href='css/workspace.css')
+    title Zoopdog Workspace
+    include meta.pug
+
+  body
+    a.zd-ws-skip(href="#zd-ws-board") Skip to the board
+    header.zd-ws-bar
+      .zd-ws-brand
+        span.zd-ws-mark(aria-hidden="true") z
+        span.zd-ws-wordmark
+          | Zoopdog
+          span.zd-ws-wordmark-sub Workspace
+      #zd-ws-presets.zd-ws-presets(role="group", aria-label="Layouts")
+      //- On a phone these five sit in a bar at the bottom of the screen (css/workspace.styl).
+      .zd-ws-actions(role="group", aria-label="Workspace")
+        button#zd-ws-find.zd-ws-action(type="button", aria-expanded="false", aria-controls="zd-ws-palette", aria-keyshortcuts="Control+K Meta+K", title="Find a command (Ctrl+K)")
+          span.zd-ws-action-icon(aria-hidden="true") ⌕
+          span.zd-ws-action-label Find
+        button#zd-ws-add.zd-ws-action(type="button", aria-expanded="false", aria-controls="zd-ws-tray")
+          span.zd-ws-action-icon(aria-hidden="true") +
+          span.zd-ws-action-label Add
+        button#zd-ws-arrange.zd-ws-action(type="button", aria-pressed="false")
+          span.zd-ws-action-icon(aria-hidden="true") ⠿
+          span.zd-ws-action-label Arrange
+        button#zd-ws-layout.zd-ws-action(type="button", aria-expanded="false", aria-controls="zd-ws-layout-menu")
+          span.zd-ws-action-icon(aria-hidden="true") ⇵
+          span.zd-ws-action-label Layout
+        a#zd-ws-classic.zd-ws-action.zd-ws-classic(href="pronunciation.html", title="Open the Classic page")
+          span.zd-ws-action-icon(aria-hidden="true") ↩
+          span.zd-ws-action-label Classic
+        #zd-ws-tray.zd-ws-popover.zd-ws-tray(role="group", aria-label="Add a tile", hidden)
+        #zd-ws-layout-menu.zd-ws-popover.zd-ws-menu(role="group", aria-label="Layout", hidden)
+          button.zd-ws-menu-item(type="button", data-zd-ws-command="export") Export layout to a file
+          button.zd-ws-menu-item(type="button", data-zd-ws-command="import") Import layout from a file
+          button.zd-ws-menu-item(type="button", data-zd-ws-command="reset") Reset this layout
+          button.zd-ws-menu-item(type="button", data-zd-ws-command="save-as") Save as a new layout…
+          button.zd-ws-menu-item(type="button", data-zd-ws-command="rename", hidden) Rename this layout…
+          button.zd-ws-menu-item.zd-ws-menu-danger(type="button", data-zd-ws-command="delete", hidden) Delete this layout
+          //- Phase 3: the name of a new layout, or a new name (js/workspace/ws-names.js).
+          form#zd-ws-name-form.zd-ws-name-form(hidden, novalidate)
+            label#zd-ws-name-label(for="zd-ws-name-input") Name of the new layout
+            input#zd-ws-name-input.zd-ws-name-input(type="text", maxlength="40", autocomplete="off", spellcheck="false", aria-describedby="zd-ws-name-error")
+            p#zd-ws-name-error.zd-ws-name-error
+            .zd-ws-name-buttons
+              button#zd-ws-name-submit.zd-ws-button.zd-ws-primary(type="submit") Save
+              button.zd-ws-button.zd-ws-quiet(type="button", data-zd-ws-command="name-cancel") Cancel
+          p.zd-ws-menu-note
+            | Layouts are kept in this browser only. If the Workspace ever looks broken, open #[a(href="workspace.html?reset") workspace.html?reset] to clear the saved layout, or #[a(href="index.html") the Classic site].
+          input#zd-ws-import-file(type="file", accept=".json,application/json", hidden)
+    #zd-ws-notice.zd-ws-notice(role="status", hidden)
+      p#zd-ws-notice-text
+      button.zd-ws-button.zd-ws-quiet(type="button", data-zd-ws-command="dismiss") Dismiss
+    main.zd-ws-main
+      h1.zd-ws-visually-hidden Zoopdog Workspace
+      p#zd-ws-hint.zd-ws-hint-bar(hidden)
+        | Arrange mode: drag a tile by its ⠿ grip, or use the arrows and − / + on each tile, or Alt with the arrow keys (Alt+Shift to resize). Stack puts the next tile into this one as a tab.
+      #zd-ws-board.zd-ws-board
+      p#zd-ws-empty.zd-ws-empty(hidden) This layout has no tiles yet. Use Add to put one on the board.
+    //- Phase 3: the Find palette (js/workspace/ws-palette.js), a dialog with a combobox over a list of commands.
+    #zd-ws-palette.zd-ws-palette(hidden)
+      .zd-ws-palette-backdrop(data-zd-ws-command="palette-close")
+      .zd-ws-palette-box(role="dialog", aria-modal="true", aria-labelledby="zd-ws-palette-title")
+        h2#zd-ws-palette-title.zd-ws-visually-hidden Find a command
+        input#zd-ws-palette-input.zd-ws-palette-input(type="text", role="combobox", aria-expanded="true", aria-controls="zd-ws-palette-list", aria-autocomplete="list", autocomplete="off", spellcheck="false", aria-label="Find a command", placeholder="Add a tile, open a layout, go to a tile…")
+        ul#zd-ws-palette-list.zd-ws-palette-list(role="listbox", aria-label="Commands")
+        p#zd-ws-palette-empty.zd-ws-palette-empty(hidden) No command matches.
+        p.zd-ws-palette-keys(aria-hidden="true") ↑ ↓ to choose · Enter to run · Esc to close
+    #zd-ws-live.zd-ws-visually-hidden(aria-live="polite")
+    noscript
+      p.zd-ws-empty The Workspace needs JavaScript. #[a(href="index.html") Open the Classic site].
+    //- The About tile's content: the credits of the Classic footer (includes.pug).
+    template#zd-ws-about
+      p
+        | &copy; 2017 #[a(href="mailto:tabidots@gmail.com") Justin Douglas]. VNEDICT data by #[a(href="http://www.denisowski.org/Vietnamese/Vietnamese.html", target="_blank", rel="noopener") Paul Denisowski]. Wordlist by #[a(href="https://github.com/duyetdev/vietnamese-wordlist", target="_blank", rel="noopener") Hồ Ngọc Đức].
+      p
+        | Inspired by #[a(href="http://www.polarcloud.com/rikaichan/", target="_blank", rel="noopener") Rikaichan] and #[a(href="https://easypronunciation.com/", target="_blank", rel="noopener") EasyPronunciation.com]. The pronunciation data was compiled from #[a(href="https://en.wikipedia.org/wiki/Vietnamese_phonology", target="_blank", rel="noopener") Wikipedia], YouTube (#[a(href="https://www.youtube.com/channel/UCoHqnZy_SFICoaC0M-iLlRg", target="_blank", rel="noopener") 1], #[a(href="https://www.youtube.com/channel/UCWbQ6k9-GxboKL4gQE1bz3w", target="_blank", rel="noopener") 2], #[a(href="https://www.youtube.com/channel/UCA0ub9oR64O0x1F0PJkt2ZA", target="_blank", rel="noopener") 3]) and #[a(href="https://www.academia.edu/5346702/Vị_trí_của_tiếng_Quảng_Nam_trong_quá_trình_biến_đổi_âm_cuối_gốc_lưỡi", target="_blank", rel="noopener") a paper on Quảng Nam finals]. #[a(href="pronguide.html") The notation guide] explains every symbol.
+    script(src='zd-extension/js/zd-browser-runtime.js', defer)
+    script(src='js/workspace/ws-layout.js', defer)
+    script(src='js/workspace/ws-edit.js', defer)
+    script(src='js/workspace/ws-data.js', defer)
+    script(src='js/workspace/ws-widgets.js', defer)
+    script(src='js/workspace/ws-tiles.js', defer)
+    script(src='js/workspace/ws-board.js', defer)
+    script(src='js/workspace/ws-names.js', defer)
+    script(src='js/workspace/ws-drag.js', defer)
+    script(src='js/workspace/ws-lookup.js', defer)
+    script(src='js/workspace/ws-palette.js', defer)
+    script(src='js/workspace/ws-shell.js', defer)

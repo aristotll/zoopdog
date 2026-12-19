@@ -7,7 +7,8 @@
 // (test/support/css-cascade.js). Regenerate the fixture with ZD_WRITE_UI_INVENTORY=1 only when a
 // change of elements was meant (and agreed by the owner).
 // Agreed changes since: the Look picker (a labelled <select> at the end of each site page's nav;
-// owner 2026-12-17, "Add a picker"; docs/look.md), the only element added.
+// owner 2026-12-17, "Add a picker"; docs/look.md), and the Workspace link next to it (owner 2026-12-19,
+// "Build phase 1"; docs/2026-12-19-free-layout-shell-plan.md), the only elements added.
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

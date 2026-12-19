@@ -873,3 +873,39 @@ layered shadows and hover / press states (`2d3bb43`). New motion only under
 `prefers-reduced-motion: no-preference`, none under `#output-row`. Tests: `test/aesthetic-pass.test.js`
 (`bc71aa1`), all failing on the old CSS; the morning round's tests and the element inventory pass unchanged.
 Before | after sheets outside the repository (`/mnt/project-files/visual-review/aesthetic-2026-12-18/zoopdog/`).
+
+### Workspace, Phase 1 (2026-12-19)
+
+Owner, 2026-12-19: "our current interfaces are still in the frame of the classic(old) and never transcends
+it ... free combine ... keep the backend code similar ... so that we can easily switch back??", then "Build
+phase 1". Built per `docs/2026-12-19-free-layout-shell-plan.md`: `workspace.html`, its own light "studio"
+sheet (`css/workspace.styl`) and scripts under `js/workspace/` (`dce2d97`): a board of tiles (Text, Reading,
+Homophones, About) in any order and size on a 4 / 2 / 1 column grid, two presets, a dialect chip per tile,
+collapse, a per-tile arrange panel, Arrange mode, Alt+arrow keys with focus kept and moves announced, one
+shared text, the pronunciation scripts loaded only when a tile needs them, layouts saved in this browser
+(`zoopdogWorkspace`, versioned, normalised, `?reset`) and exported to / imported from a file. Classic's one
+change is a "Workspace" link next to Look (`5e98fc2`, inventory fixture for that link only). Tests
+`test/workspace-layout.test.js`, `test/workspace-shell.test.js` (`4ae0685`), including a contract test that
+the Workspace calls no endpoint and results equal to Classic's pages. Phone Text tile fix `d8b0785`. Sheets
+outside the repository (`/mnt/project-files/visual-review/shell-2026-12-19/zoopdog/`).
+
+### Workspace, Phase 2 (2026-12-19)
+
+Owner: "Build phase 1", then "Remember always make decisions for me no need ask again". Built the plan's
+Phase 2 (`ab02c4d`): a Dictionary tile (the demo page's dictionary in IndexedDB `entries`, same schema; the
+popup frame docked in the tile over the unchanged protocol, never shorter than `FRAME_BOUNDS.maxHeight`;
+status and Retry), pointer lookup in the Dictionary tile's text and in Homophones lists (docked, or the
+floating popup when no open Dictionary tile is on screen), IPA and Guide tiles (a section of `pronguide.html`,
+sounds played only on a press), the Reading preset, and one allowlisted file reader (`ws-data.js`). Decisions
+in the plan's "Decided during build (Phase 2)". Tests `test/workspace-dictionary.test.js` (`bcfef68`). Sheets
+outside the repository (`/mnt/project-files/visual-review/shell-phase2-2026-12-19/zoopdog/`).
+
+### Workspace, Phase 3 (2026-12-19)
+
+Built the plan's Phase 3 on the owner's standing "make decisions for me": layout schema v2 with a v1 migration
+(`a6aa36d`); tabs in a tile (Stack / Unstack, the tabs pattern), pointer drag by a grip in Arrange mode with the
+others gliding (Escape puts it back), the Find palette (Ctrl+K / ⌘K), named layouts in the Layout menu, Text A /
+Text B with a Compare preset, and keyboard lookup (Ctrl+Enter / ⌘+Enter, Look up, the palette) (`092916a`,
+look `f9e0535`). Classic popup headword bug verified and fixed in `frame.js` (`ec44090`, `test/frame-width.test.js`).
+Tests `test/workspace-phase3.test.js` (`6be93ee`, `a359c29`). Decisions in the plan's "Decided during build
+(Phase 3)". Sheets outside the repository (`/mnt/project-files/visual-review/shell-phase3-2026-12-19/zoopdog/`).
