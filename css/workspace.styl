@@ -635,8 +635,8 @@ for $h in 1..3
   // One column: width does nothing here.
   .zd-ws-arrange-group[data-zd-ws-group="width"]
     display none
-  .zd-ws-text
-    min-height 120px
+  .zd-ws-tile[data-widget="text"][data-h] .zd-ws-text
+    min-height 96px
 
 // Touch screens: 44 px targets; fields at 16 px or more (iOS does not zoom).
 @media (pointer: coarse)

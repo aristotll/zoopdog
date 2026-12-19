@@ -657,8 +657,8 @@ input {
   .zd-ws-arrange-group[data-zd-ws-group="width"] {
     display: none;
   }
-  .zd-ws-text {
-    min-height: 120px;
+  .zd-ws-tile[data-widget="text"][data-h] .zd-ws-text {
+    min-height: 96px;
   }
 }
 @media (pointer: coarse) {
