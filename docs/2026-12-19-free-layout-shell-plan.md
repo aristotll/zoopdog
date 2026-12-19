@@ -472,7 +472,7 @@ why:
   with its "could not be read" notice; Classic never reads it.
 - **Tabs are panes of one tile**: a tile is its first pane plus `tabs: [{id, widget, params}]` and `active`, so
   every v1 tile is still valid and the reducers that move and size tiles are unchanged. Tabs are made with
-  **Stack with the next tile** / **Unstack** (keyboard-reachable buttons in the arrange panel and palette-free),
+  **Stack with the next tile** / **Unstack** (keyboard-reachable buttons in the arrange panel),
   not by dragging one tile onto another: one gesture (drag) means one thing (move). Hidden tabs stay mounted, so
   a Guide is not fetched again and a Dictionary keeps its entries. The tile is as big as the larger of the two
   and never smaller than any pane's minimum. The tabs replace the heading in the header (the heading stays for
