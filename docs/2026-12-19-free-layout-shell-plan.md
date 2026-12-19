@@ -1,0 +1,345 @@
+# Plan: a Workspace shell beside Classic (2026-12-19)
+
+Status: **plan only, nothing built.** Waiting for the owner's picks at the end.
+
+Owner, 2026-12-19: "our current interfaces are still in the frame of the classic(old) and never transcends it.
+can we make break so that it is not limited to current layout? eg. free combine. but keep the backend code
+similar and the ui should be total standout . so that we can easily switch back?? brainstorm to give me the plan
+first"
+
+Read as: a second interface with its own markup and its own look, where the tools can be combined freely; the data
+files, engines and shared modules stay as they are; Classic stays exactly as it is and is one tap away.
+
+## 1. Where we are
+
+Every round so far changed the same five pages. The Look picker (`zd-extension/js/zd-look.js`, `docs/look.md`)
+puts `data-zd-display` on `<html>` and `css/look.css` restyles the page, under a hard rule: "Do not hide, collapse,
+reorder ... clip or relabel anything" (`docs/look.md`, Adding a look). The 2026-12-18 aesthetic pass refined
+Classic under the same rule. So each tool is still one page, one fixed arrangement and one text: you cannot see the
+Sài Gòn reading, its homophones, a dictionary entry and the notation for a vowel at once. The good news for a new
+shell: zoopdog has **no server of its own**. Everything is static files plus engines that run in the browser, and
+most engines are already page-independent.
+
+| Page family | Source | How it gets its data today | Reusable unchanged? |
+| --- | --- | --- | --- |
+| Home | `index.pug` | Static links (release download, demo link) | Content only |
+| Popup dictionary demo | `popupdict.pug`, `js/popupdict.js` | `zd-extension/js/vnedict.meta.json` then the payload it names, fetched (XHR on `file://`, `loadText`); installed into IndexedDB `entries` (Dexie, version 4) by `zdDictionaryRuntime.createCoordinator`; pointer → `Highlighter` + `zd-words.js` → `ResultFrame` (`showframe.js`) → sandboxed `zd-extension/frame.html` over a `MessageChannel` (`zd-popup-protocol.js`, version 1) | Modules yes (`zd-dictionary-runtime.js`, `highlighter.js`, `showframe.js`, `zd-popup-protocol.js`, `zd-words.js`). `js/popupdict.js` no: it is page glue (top-level `getElementById('textfield')`, Pace, a Safari `alert`) |
+| Pronunciation generator | `pronunciation.pug`, `js/zd-pron.js` | Computed in the browser: `pronunciationGuide(text)` → `{zd, ipa}` per dialect; `drawTonesAndGradients()` lays tone canvases over `.block.on .pron .zoopdog-word` | `ZDPronCore` (`zd-pron-core.js`) yes. `js/zd-pron.js` no: page glue on `#input` and `.button[dialect]` |
+| Homophone generator | `homophones.pug`, `js/zd-pron.js` | `getMultiWordHomophones(text, 10000)`, `realwords.js` lexicon, `formatHomophonesLike` | Same as above |
+| Notation guide | `pronguide.pug`, `zd-pronguide.js` | Static HTML (`#legend`, four sections); examples rendered with `pronunciationGuide`; phoneme audio from `upload.wikimedia.org` on click (existing) | The markup, by a same-origin fetch of `pronguide.html` |
+| Popup frame | `zd-extension/frame.pug`, `frame.js` | Messages only (`populate`, `look`, `lock`/`unlock`); Handlebars template; `zd-frame-senses.js` | Yes, as is (sandboxed) |
+| Userscripts | `scripts/userscript/`, built `*.user.js` | Public: embedded data. `-local`: book-translator `:8770` (`/v1/zoopdog/lookup`, `/speak`, `/ja-loanword`, ...) | Out of scope: they draw on other sites and keep their UI |
+
+Two facts that shape the plan:
+
+- `zd-pron-core.js` builds `ZDPronCore` when it loads, with `allPossibleRealWords` if `realwords.js` came first
+  (end of `zd-pron-core.js`). So the pronunciation group (incl. `realwords.js`, 54 KB) loads as one ordered group,
+  not lazily per widget.
+- `drawTonesAndGradients()` queries the whole document by class, and the tone colours are fixed hex in
+  `zd-pron-drawtones.js` (`colors`). A new shell can reuse it by reusing the class names; its canvases will draw in
+  the Classic teal/plum until that file reads colours from CSS (optional, Phase 4).
+
+## 2. Directions
+
+Effort: S = one round, M = two to three, L = four or more.
+
+### A. Studio: the existing pages as panels
+
+A new page splits the screen into panes; each pane is an `<iframe>` of an existing page (same origin, so the studio
+can hide each page's nav and footer from outside without editing Classic).
+
+```
++-- Studio -------------------------------- [Classic] --+
+| +-- pronunciation.html ---+ +-- popupdict.html -----+ |
+| | text / dialects / ...   | | sample text + popup   | |
+| +-------------------------+ +-----------------------+ |
+| +-- pronguide.html (scrolls) -----------------------+ |
++-------------------------------------------------------+
+```
+
+| | |
+| --- | --- |
+| Free combine | Pick pages per pane, split, resize. Each pane keeps its own text |
+| Reuses | Everything, untouched |
+| Backend | None |
+| Effort | S |
+| Risks | Not a standout: every pane is Classic inside. No shared text. Heavy (each pane loads its own scripts, fonts, look). Dead end for later phases |
+| Phone | Poor: panes become a pager of whole pages |
+
+### B. Tiling workspace (docking)
+
+An IDE-like screen with no gaps: panels split horizontally or vertically, drag the dividers, stack panels as tabs,
+save named layouts.
+
+```
++ Zoopdog  [Reading] [Compare] [+]                    Classic +
+| Text            || Sài Gòn reading      | Dictionary       |
+| Chào bạn! ...   || ʧaw ɓaŋ ...          | bạn  friend ...  |
+|                 ||----------------------+------------------|
+|                 || Homophones (SG) | Hà Nội | Guide: Vowels |
++---------------------------------------------------------------+
+```
+
+| | |
+| --- | --- |
+| Free combine | A split tree: any panel next to any other, any size, tabs in any pane |
+| Reuses | Engines and modules; new widget glue |
+| Backend | None |
+| Effort | L (split tree, divider drag, tab drag between panes, keyboard for all of it) |
+| Risks | Most code; split trees are fiddly with keyboard and screen readers; little to show until it all works |
+| Phone | Weak: a split tree has no good phone form; it would fall back to one pane with tabs |
+
+### C. Board: a bento grid of widgets (recommended core)
+
+A grid of tiles in your order. Each tile is one widget with its own settings (dialect, section). Add tiles from a
+tray, resize them in grid steps, move them, stack two widgets as tabs in one tile. Presets give a good start.
+
+```
++ Zoopdog Workspace   Reading · Pronunciation · Homophones · +    Arrange  Classic +
+| +- Text ------------------------------+ +- Dictionary --------+                  |
+| | Chào bạn! Bạn có khoẻ không?        | | bạn  friend; you    |                  |
+| +-------------------------------------+ +---------------------+                  |
+| +- Hà Nội ---------+ +- Sài Gòn ------+ +- Guide · Vowels ----+                  |
+| | reading + tones  | | reading + IPA  | | ă  short a ...      |                  |
+| +------------------+ +----------------+ +---------------------+                  |
+| +- Homophones · Sài Gòn  (20 of 179, Show all) -----------------+                |
++-----------------------------------------------------------------------------------+
+```
+
+| | |
+| --- | --- |
+| Free combine | Any set of widgets, any order, 4 widths x 3 heights, tabs in a tile, the same widget twice with other settings (Hà Nội next to Sài Gòn) |
+| Reuses | Engines and modules; one shared text for all tiles; the frame as is |
+| Backend | None |
+| Effort | M |
+| Risks | Grid steps are less free than B or D (on purpose: simple, accessible, phone-friendly) |
+| Phone | Good: one column in your order; tiles collapse; move up/down from the tile menu |
+
+### D. Infinite canvas of cards
+
+A zoomable board; cards anywhere; wires from a Text card to the cards it feeds, so two texts can be compared.
+
+```
+     . . . . . . . . . . . . . . . . . . . .
+     .  [Text A]---->[Hà Nội]     [Guide] .
+     .      \------->[Homophones]          .
+     .  [Text B]---->[Sài Gòn]             .
+     . . . . . . . . . . . . . . . . . . . .   (pinch / scroll to zoom)
+```
+
+| | |
+| --- | --- |
+| Free combine | The most: free position, size and data flow |
+| Reuses | Engines and modules |
+| Backend | None |
+| Effort | L |
+| Risks | Pan and zoom fight text selection and hover lookup; tone canvases measure their word and break under CSS zoom (`docs/look.md`: "Nothing is turned or scaled that holds a tone canvas"); hard to make keyboard and screen-reader friendly |
+| Phone | Poor: pinch and pan against tap-to-look-up |
+
+### E. Command-first focus shell
+
+One large text line and a command palette (`⌘K` or `/`). You type, then ask for views: "Sài Gòn", "homophones",
+"vowel ă". Results stack below as strips you can pin, reorder and close.
+
+```
++---------------------------------------------------------+
+|  Chào bạn! Bạn có khoẻ không?                      ⌘K   |
++---------------------------------------------------------+
+|  > homophones sài gòn_                                  |
+|    Homophones · Sài Gòn     Reading · Hà Nội   Guide ...|
++---------------------------------------------------------+
+|  [pinned] Sài Gòn reading ...                      x    |
+|  [pinned] Homophones · Sài Gòn ...                 x    |
+```
+
+| | |
+| --- | --- |
+| Free combine | Pinned strips in any order; one column |
+| Reuses | Engines and modules |
+| Backend | None |
+| Effort | M |
+| Risks | One column only; the palette must be learnt; mouse users find less |
+| Phone | Good (one column already) |
+
+### F. Widgets as self-contained parts (an enabler, not a UI)
+
+Pull the page glue into parts with a small contract (`mount`, `update`, `unmount`), shared by any new shell and,
+later, if wanted, by Classic.
+
+| | |
+| --- | --- |
+| Free combine | None by itself; it is what B, C, D and E are built from |
+| Reuses | Engines unchanged; replaces page glue only in the new shell (Classic keeps `js/zd-pron.js` and `js/popupdict.js` until the owner wants them shared) |
+| Backend | None |
+| Effort | M, inside whichever direction is picked |
+| Risks | If Classic is moved onto the parts too early, Classic changes; so not before Phase 4 |
+| Phone | n/a |
+
+Web components (`customElements`) would work in every browser the site targets, but plain classic scripts with a
+registry match the codebase (AGENTS.md: "plain JavaScript, no bundler, no transpilation, no framework") and keep
+the `file://` opening that `js/popupdict.js` supports (ES modules do not load from `file://`).
+
+## 3. Recommendation
+
+**C (Board) as the core, built from F (widget parts), with E's command palette as the fast way to add and find
+tiles (Phase 3), and B's tabs inside a tile.** Not D (touch, a11y and tone canvases), not A (not a standout, dead
+end), not full B (a lot of code, weak on phones).
+
+### How it sits beside Classic
+
+| Item | Decision |
+| --- | --- |
+| Entry | New page `workspace.html` from `workspace.pug`, its own stylesheet `css/workspace.css` (from `css/workspace.styl`) and scripts under `js/workspace/`. It does **not** load `css/style.css`, `css/look.css` or the Google Fonts import that `css/style.styl` has |
+| Loading | Classic scripts with `defer`, globals under one namespace `zdWorkspace` (like `zdLook`, `zdBrowserRuntime`). Script groups load once, in order, only when a widget of that group is on the board: `pron` (chroma, `zd-pron-data`, `realwords`, `zd-pron-format`, `zd-pron-core`, `zd-pron-functions`, `zd-pron-drawtones`), `dictionary` (dexie, `zd-words`, `zd-dictionary-runtime`, `zd-popup-protocol`, `highlighter`, `showframe`) |
+| Shared, unchanged | The data files, `ZDPronCore`, the dictionary runtime and its IndexedDB `entries` (installed once per browser, shared with the Classic demo page), the frame and its protocol; the storage pattern of `zd-look.js` (normalise, never throw) is copied, not changed |
+| Not shared | Classic page glue, `css/style.css`, the looks. The workspace has its own CSS and ignores the Look choice |
+| Switch | Classic → Workspace: one nav link "Workspace" on every Classic page (the only Classic change; one agreed addition to `test/fixtures/ui-element-inventory.json`). Workspace → Classic: a "Classic" button always in the top bar (phone: the bottom bar), which opens the Classic page that matches the focused tile (Reading → `pronunciation.html`, Homophones → `homophones.html`, Dictionary → `popupdict.html`, Guide → `pronguide.html`) |
+| Safe URL | Classic pages never redirect in Phases 1-3, so `index.html` always opens Classic. If the owner later makes Workspace the default (Phase 4), `index.html?classic` keeps opening Classic and clears the preference |
+
+### The widget contract
+
+```js
+zdWorkspace.register({
+  id: 'reading',                 // stored in layouts: keep stable
+  title: 'Reading',
+  group: 'pron',                 // script group it needs
+  params: {dialect: {values: ['hanoi', 'quangnam', 'saigon'], default: 'hanoi'}},
+  size: {min: {w: 1, h: 1}, default: {w: 2, h: 2}},
+  mount(element, context) {      // returns {update(change), unmount()}
+    // context.text()            the shared text (one debounced bus, 100 ms like js/zd-pron.js)
+    // context.pron(text)        pronunciationGuide(text), computed once per text for all tiles
+    // context.lookup            the dictionary service (Phase 2)
+    // context.params            this tile's settings
+    // context.announce(message) the board's polite live region
+  }
+});
+```
+
+Widgets in the first phases are the existing features only, regrouped:
+
+| Widget | From | Settings | Phase |
+| --- | --- | --- | --- |
+| Text | the generators' textarea; paste cleaned with `zdBrowserRuntime.cleanPastedHtml` | none | 1 |
+| Reading (notation + tone canvases) | `pronunciationGuide().zd`, `drawTonesAndGradients` (same class names) | dialect | 1 |
+| Homophones | `getMultiWordHomophones`, `formatHomophonesLike`, the "Show all N" button | dialect | 1 |
+| IPA | `pronunciationGuide().ipa` (today shown only above homophones) | dialect | 2 |
+| Dictionary | the frame, docked in a tile; status line and Retry from the coordinator's states | none | 2 |
+| Pointer lookup | hover (mouse) or tap (touch) on any Vietnamese text in Text and Homophones tiles; floating popup as on the demo page | dialect | 2 |
+| Guide | `#legend` of `pronguide.html`, fetched same-origin, one section per tile | section | 2 |
+| About | the footer's credits (VNEDICT, wordlist, sources): kept, as a tile or the menu | none | 1 |
+
+Two Text tiles (compare two sentences; other tiles choose "Text A" or "Text B") is Phase 3.
+
+The docked Dictionary tile hosts `zd-extension/frame.html` unchanged and sends the same `populate` and `look`
+messages; it ignores the frame's `resize` and `drag` messages instead of changing the protocol. [ASSUMPTION, to
+check in Phase 2: the frame's CSS reads well taller than the popup's 340 px `FRAME_BOUNDS.maxHeight`.]
+
+### Saved layouts
+
+| Item | Decision |
+| --- | --- |
+| Key | `localStorage["zoopdogWorkspace"]`, this browser and origin only, never sent anywhere (like `zoopdogLook`) |
+| Schema | `{v: 1, current: "reading", layouts: {"reading": {tiles: [{id, widget, params, w, h, tabs?}]}}}`; tile order = array order = DOM order = visual order |
+| Versioning | `normalizeWorkspace(value)` like `zdNormalizeLook`: unknown version, unknown widget, bad sizes or a throwing storage → the default preset; `migrate[v]` functions when the schema grows |
+| Text | The last text in `zoopdogWorkspaceText` only if the owner says yes (question 5); a "Clear" item in the menu |
+| Export / import | A JSON file (Blob download, file input), validated by the same normaliser; no network |
+| Presets | Built in, read-only, restorable: Reading (Text, Dictionary, Sài Gòn, Guide), Pronunciation (Text, three dialects), Homophones (Text, Hà Nội, Sài Gòn homophones) |
+
+### Dependencies
+
+None. The board is CSS grid plus a few hundred lines: order, spans, a tile menu, pointer drag as an extra. If drag
+on touch turns out hard, the one library worth naming is SortableJS (MIT, touch drag, vendored into `js/lib/`, no
+CDN); it is not needed for Phase 1 because moving works from the tile menu and the keyboard.
+
+### Accessibility
+
+- Each tile is a `<section>` with a heading; DOM order is the visual order (no `order`, no `dense`, as the looks).
+- An **Arrange** mode shows handles and grips; outside it tiles cannot be dragged by accident (touch).
+- Every move and resize has a button in the tile menu (Move earlier / later, Wider / Narrower, Taller / Shorter,
+  Remove) and keys on the focused tile handle: `Alt+←/→` move, `Alt+Shift+←/→` width, `Alt+Shift+↑/↓` height.
+  Focus stays on the moved tile; a live region says "Sài Gòn moved to 3 of 6".
+- The palette (Phase 3) is a dialog with the combobox / listbox pattern; `Esc` closes it.
+- The site's own limits: 44 px touch targets, 16 px touch fields, text 4.5:1, UI parts 3:1, visible focus.
+
+### Performance
+
+| Cost | How it is kept low |
+| --- | --- |
+| Scripts | Only the groups the board needs; Phase 1 boards load no Dexie and no dictionary |
+| Dictionary (9.7 MB JSON) | Installed once in IndexedDB, shared with the Classic demo page; only when a Dictionary or lookup tile is present |
+| Typing | One debounced text bus; `pronunciationGuide` once per text for all tiles; homophones only if a Homophones tile exists, as today with the 10000 limit and 20 shown |
+| Tone canvases | Redrawn after a tile resize (`ResizeObserver`); never scaled or animated |
+| Motion | `transform` and `opacity` only, on tile moves, never on outputs |
+
+## 4. Visual identity: "a light studio"
+
+The workspace must not look like Classic (warm paper, plum nav, teal) or any look. Light only (owner, 2026-12-14).
+
+| Part | Direction |
+| --- | --- |
+| Surface | Cool white page; in Arrange mode a faint dot grid (CSS gradient, no `url()`); tiles pure white, 14 px radius, one hairline border, a soft shadow only on the tile being moved |
+| Colour | One signature accent (an ultramarine blue) for focus, selection and the active preset; three quiet dialect tints used only on the tile header chip (Hà Nội, Quảng Nam, Sài Gòn), so the same dialect is the same colour everywhere. Every pair checked by tests like `test/aesthetic-pass.test.js` |
+| Type | Vietnamese content large in Charis SIL (already shipped locally as `CharisSILW` in `zd-extension/css/fonts/fonts.css`; full Vietnamese diacritics); the chrome small in the system face; notation and IPA keep their own fonts. No network fonts |
+| Chrome | A slim top bar: wordmark, preset tabs, "+ Add", "Arrange", "Classic". Phone: the same four in a bottom bar |
+| Tile header | Title, the settings chip (tap to change dialect or section), a menu button |
+| Motion | Tiles glide to their new place (about 180 ms), new tiles fade in, the palette scales in; all behind `prefers-reduced-motion: no-preference`; results never animate (they re-render on every keystroke) |
+| Tone canvases | Classic colours until `zd-pron-drawtones.js` reads CSS variables (Phase 4, optional, shared-code change) |
+
+The popup frame keeps its Classic paper card in Phase 2 (it gets the `look` message `classic`). A workspace skin for
+the frame would be a new look id in `ZD_LOOKS`; not planned unless asked.
+
+book-translator's `/control*` pages are not in this repository and stay dark; the `-local` userscripts'
+`/control/userscripts` page belongs to book-translator too. Nothing of them joins this shell.
+
+## 5. Backend impact
+
+zoopdog has no server; "backend" here means the data files, the engines, the shared modules and book-translator's
+`:8770` routes that the `-local` userscripts use.
+
+| Changes | Where |
+| --- | --- |
+| Two new build inputs | `scripts/build-site.js`: `workspace.pug` in `pages`, `css/workspace` in `styles` (so `make build-pages build-styles` and `make check-generated` cover them) |
+| New files | `workspace.pug` / `.html`, `css/workspace.styl` / `.css`, `js/workspace/*.js`, tests |
+| One Classic markup line | The "Workspace" nav link in `includes.pug` and `pronguide.pug`'s nav |
+
+| Not changed | |
+| --- | --- |
+| Data | `vnedict.json`, `vnedict.meta.json`, payload files, `realwords.js`, `zd-pron-data.js`, `zd-extension/db_src/**` (incl. `user_nom_entries/**`) |
+| Engines and modules | `zd-pron-core.js`, `zd-pron-functions.js`, `zd-pron-drawtones.js`, `zd-dictionary-runtime.js` (and the Dexie schema), `highlighter.js`, `showframe.js`, `zd-popup-protocol.js` (version 1, same messages), `frame.pug`, `zd-look.js` |
+| Classic | Its pages, CSS, scripts and the eight looks (apart from the nav link) |
+| Userscripts | Sources, builds, `#zoopdog_search`, settings, every `:8770` call; the workspace calls no `:8770` route |
+| Third-party code | `js/lib/**`, `zd-extension/js/lib/**` |
+
+## 6. Phased rollout
+
+| Phase | Ships | Tested by | Roll back |
+| --- | --- | --- | --- |
+| 0 | This plan; owner picks | — | — |
+| 1 | `workspace.html`, top bar, board (order, spans, tile menu, keys, Arrange mode), text bus, Text / Reading / Homophones / About, presets Pronunciation and Homophones, saved layout v1, the two-way switch | jsdom: registry, `normalizeWorkspace` (bad input → preset), move / resize reducers, keys and focus, live-region text, results equal to Classic's for the same text and dialect; contrast of the new tokens; `generated-site` file-link test includes the new page; Classic inventory unchanged but the one link | Delete the new files and the two build entries; remove the link |
+| 2 | Dictionary tile, pointer lookup, IPA, Guide, preset Reading | Contract tests: with `fetch` / XHR stubbed, every request is one of `vnedict.meta.json`, the payload it names, `pronguide.html`; the workspace's Dexie schema equals `openEntriesDatabase` in `js/popupdict.js`; every message it sends passes `validateParentMessage`; no `8770` or `http(s)://` in workspace sources (the guide's existing Wikimedia audio is the one allowed host, user-triggered) | Same |
+| 3 | Tabs in a tile, pointer drag with glide, command palette, export / import, named layouts, Text A / Text B | Reducer and palette tests; import of hostile JSON; drag covered by `make browser-smoke` (real Chromium) | Same |
+| 4 (owner) | Workspace as default with `?classic`; move the dictionary glue from `js/popupdict.js` into a shared file; tone colours from CSS; Classic using the widget parts | Existing Classic tests must stay green unchanged | Revert the phase's commits |
+
+Every phase: render sheets of Classic and the workspace at 1440, 1024, 768, 390 and 320 px for each preset (PNGs
+kept outside the repo, as in earlier rounds), `make verify`, and a look on the Mac and the iPhone by the owner.
+
+## 7. Risks and open questions
+
+| Risk | Mitigation |
+| --- | --- |
+| Two interfaces to keep | Widgets call the same engines; Classic stays the reference; contract tests catch drift |
+| Dexie schema drift between Classic and the workspace (IndexedDB version conflicts) | Contract test in Phase 2; extraction in Phase 4 |
+| `drawTonesAndGradients` draws every matching word on the page | Fine for a board of a few tiles; a scoped drawer is Phase 4 |
+| Safari: the demo page `alert`s "not compatible with Safari" (`wireDemoPage`) | The workspace does not copy the alert; Safari is untested here [UNVERIFIED], so the iPhone check matters |
+| Pointer lookup over generated readings (canvases over words) may hit the wrong node | Phase 2 limits lookup to Text and Homophones tiles first |
+| Grid steps may feel less "free" than the owner imagines | Tabs, duplicates with other settings and Text A/B in Phase 3; D stays possible later on the same widgets |
+| Saved text in localStorage is visible to anyone using the browser | Off unless the owner says yes; a Clear item |
+
+### Questions only the owner can decide
+
+1. **Direction:** C Board (recommended) / B Tiling / D Canvas / E Command-first / A Studio?
+2. **First tools:** generators first (Phase 1 as above) or popup dictionary first?
+3. **Phone:** supported from Phase 1 (one column) or desktop first?
+4. **Switch:** a "Workspace" link in Classic's nav, OK? And later make Workspace the default (with `?classic` to get back): yes / later / never?
+5. **Saved layouts and text:** this browser only (plus export file), OK? Keep the last typed text across visits: yes / no?
+6. **Dependency:** none (recommended) / a vendored SortableJS if touch drag needs it?
