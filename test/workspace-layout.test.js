@@ -14,12 +14,14 @@ const specs = widgets.specs();
 const fresh = () => layout.defaultWorkspace(specs);
 const current = (workspace) => workspace.layouts[workspace.current];
 
-test('presets: Pronunciation (Text and the three dialect readings) and Homophones, each a valid layout', () => {
-  assert.deepEqual(layout.PRESETS.map((preset) => preset.id), ['pronunciation', 'homophones']);
+test('presets: Reading (Phase 2), Pronunciation (Text and the three dialect readings) and Homophones, each a valid layout', () => {
+  assert.deepEqual(layout.PRESETS.map((preset) => preset.id), ['reading', 'pronunciation', 'homophones']);
   const workspace = fresh();
   assert.equal(workspace.v, 1);
   assert.equal(workspace.current, 'pronunciation');
-  const summary = (id) => workspace.layouts[id].tiles.map((tile) => `${tile.widget}${tile.params.dialect ? ':' + tile.params.dialect : ''}`);
+  const summary = (id) => workspace.layouts[id].tiles.map((tile) => `${tile.widget}${Object.values(tile.params).map((value) => ':' + value).join('')}`);
+  // Reading: the text, the dictionary to point at, a Sài Gòn reading and the vowels of the guide (plan, Phase 2).
+  assert.deepEqual(summary('reading'), ['text', 'dictionary:saigon', 'reading:saigon', 'guide:vowels', 'about']);
   assert.deepEqual(summary('pronunciation'), ['text', 'reading:hanoi', 'reading:quangnam', 'reading:saigon', 'about']);
   assert.deepEqual(summary('homophones'), ['text', 'homophones:hanoi', 'homophones:saigon', 'about']);
   for (const preset of layout.PRESETS) {
@@ -29,17 +31,19 @@ test('presets: Pronunciation (Text and the three dialect readings) and Homophone
   }
 });
 
-test('the registry has the Phase 1 widgets, refuses malformed or duplicate ones and names the script groups', () => {
-  assert.deepEqual(widgets.list().map((widget) => widget.id), ['text', 'reading', 'homophones', 'about']);
-  assert.deepEqual(widgets.list().map((widget) => widget.group), [null, 'pron', 'pron', null]);
+test('the registry has the Phase 1 and 2 widgets, refuses malformed or duplicate ones and names the script groups', () => {
+  assert.deepEqual(widgets.list().map((widget) => widget.id), ['text', 'reading', 'ipa', 'homophones', 'dictionary', 'guide', 'about']);
+  assert.deepEqual(widgets.list().map((widget) => widget.group), [null, 'pron', 'pron', 'pron', 'dictionary', 'pron', null]);
   assert.throws(() => widgets.register({id: 'reading', title: 'Again', group: null, mount() {}}), /registered already/);
   assert.throws(() => widgets.register({id: 'Bad id', title: 'x', group: null, mount() {}}), /id/);
   assert.throws(() => widgets.register({id: 'nomount', title: 'x', group: null}), /mount/);
-  assert.throws(() => widgets.register({id: 'nogroup', title: 'x', group: 'dictionary', mount() {}}), /script group/);
+  assert.throws(() => widgets.register({id: 'nogroup', title: 'x', group: 'sounds', mount() {}}), /script group/);
   assert.throws(() => widgets.register({id: 'baddefault', title: 'x', group: null, mount() {}, params: {a: {values: ['x'], default: 'y'}}}), /default/);
   // A Phase 1 board loads one group, and a board of Text and About none.
   assert.deepEqual(widgets.groupsFor(current(fresh())), ['pron']);
   assert.deepEqual(widgets.groupsFor({tiles: [{widget: 'text'}, {widget: 'about'}]}), []);
+  // The Reading preset needs both: the dictionary for its Dictionary tile, the engines for the rest.
+  assert.deepEqual(widgets.groupsFor(fresh().layouts.reading).sort(), ['dictionary', 'pron']);
   // The pronunciation group is the generators' scripts in load order (realwords before the core).
   const pron = widgets.GROUPS.pron;
   assert.ok(pron.indexOf('zd-extension/js/realwords.js') < pron.indexOf('zd-extension/js/zd-pron-core.js'));
@@ -126,7 +130,7 @@ test('a partly broken layout is repaired: bad tiles dropped, sizes clamped, sett
     {id: 'text-1', widget: 'text', params: {}, w: 1, h: 1, collapsed: true}
   ]);
   assert.deepEqual(workspace.layouts.homophones, fresh().layouts.homophones, 'a broken layout keeps its preset');
-  assert.deepEqual(Object.keys(workspace.layouts), ['pronunciation', 'homophones']);
+  assert.deepEqual(Object.keys(workspace.layouts), ['reading', 'pronunciation', 'homophones']);
   assert.equal(({}).tiles, undefined, 'no prototype pollution');
   // At most 24 tiles.
   const many = {v: 1, current: 'pronunciation', layouts: {pronunciation: {tiles: Array.from({length: 40}, () => ({widget: 'text'}))}}};

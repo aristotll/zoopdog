@@ -214,7 +214,7 @@ test('Add, remove, settings, collapse and Arrange mode', async () => {
   const add = document.getElementById('zd-ws-add');
   click(add);
   assert.equal(add.getAttribute('aria-expanded'), 'true');
-  assert.deepEqual(Array.from(document.querySelectorAll('[data-zd-ws-add]')).map((b) => b.dataset.zdWsAdd), ['text', 'reading', 'homophones', 'about']);
+  assert.deepEqual(Array.from(document.querySelectorAll('[data-zd-ws-add]')).map((b) => b.dataset.zdWsAdd), ['text', 'reading', 'ipa', 'homophones', 'dictionary', 'guide', 'about']);
   assert.equal(document.activeElement, document.querySelector('[data-zd-ws-add="text"]'));
   click(document.querySelector('[data-zd-ws-add="homophones"]'));
   assert.equal(document.getElementById('zd-ws-tray').hidden, true);
@@ -366,12 +366,14 @@ test('results equal Classic\'s: the same reading and homophones for the same tex
   }
 });
 
-test('contract: the Workspace calls no endpoint: no network API in its sources, nothing fetched at run time', async () => {
+test('contract: the Workspace calls no endpoint: no network API outside ws-data.js, no host in its sources, nothing fetched for a pronunciation board', async () => {
   const sources = fs.readdirSync(path.join(root, 'js/workspace')).filter((name) => name.endsWith('.js'))
     .map((name) => [name, read(`js/workspace/${name}`)]);
-  assert.equal(sources.length, 5);
+  assert.equal(sources.length, 7);
   for (const [name, source] of sources) {
-    for (const pattern of [/\bfetch\s*\(/, /XMLHttpRequest/, /sendBeacon/, /WebSocket/, /EventSource/, /importScripts/,
+    // Phase 2: ws-data.js is the one reader of the site's files (an allowlist, test/workspace-dictionary.test.js).
+    const network = name === 'ws-data.js' ? [] : [/\bfetch\s*\(/, /XMLHttpRequest/];
+    for (const pattern of [...network, /sendBeacon/, /WebSocket/, /EventSource/, /importScripts/,
       /https?:\/\//, /:8770/, /\/v1\//, /zoopdog_search/, /\.localhost/]) {
       assert.doesNotMatch(source, pattern, `${name}: ${pattern}`);
     }

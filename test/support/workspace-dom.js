@@ -12,7 +12,7 @@ const vm = require('node:vm');
 const {JSDOM} = require('jsdom');
 
 const root = path.join(__dirname, '..', '..');
-const WORKSPACE_SCRIPTS = ['zd-extension/js/zd-browser-runtime.js', 'js/workspace/ws-layout.js', 'js/workspace/ws-widgets.js',
+const WORKSPACE_SCRIPTS = ['zd-extension/js/zd-browser-runtime.js', 'js/workspace/ws-layout.js', 'js/workspace/ws-data.js', 'js/workspace/ws-widgets.js',
   'js/workspace/ws-tiles.js', 'js/workspace/ws-board.js', 'js/workspace/ws-shell.js'];
 
 /** A canvas 2D context that accepts every call (jsdom has no canvas). */
@@ -47,7 +47,23 @@ function memoryStorage(initial = {}, {throws = false} = {}) {
 }
 
 /**
- * @param {{storage?: object | null, url?: string, reducedMotion?: boolean, start?: boolean, failGroups?: boolean}} [options]
+ * Serves `files` (address → text, or an Error to fail it) to the window's fetch, recording each request
+ * in `network` like guardNetwork; any other address is refused. For the Phase 2 tiles that read the
+ * dictionary and the guide.
+ */
+function serveFiles(window, network, files) {
+  window.fetch = (url) => {
+    network.push(`fetch ${url}`);
+    const body = Object.prototype.hasOwnProperty.call(files, url) ? files[url] : undefined;
+    if (body === undefined || body instanceof Error) return Promise.reject(body || new Error('network refused in tests'));
+    if (typeof body === 'function') return Promise.resolve(body());
+    return Promise.resolve({ok: true, status: 200, text: () => Promise.resolve(body)});
+  };
+}
+
+/**
+ * @param {{storage?: object | null, url?: string, reducedMotion?: boolean, start?: boolean, failGroups?: boolean,
+ *   files?: Record<string, string | Error | Function>, dictionary?: object}} [options]
  */
 function bootWorkspace(options = {}) {
   const html = fs.readFileSync(path.join(root, 'workspace.html'), 'utf8');
@@ -55,6 +71,7 @@ function bootWorkspace(options = {}) {
   const {window} = dom;
   stubCanvas(window);
   const network = guardNetwork(window);
+  if (options.files) serveFiles(window, network, options.files);
   const animations = [];
   window.HTMLElement.prototype.animate = function animate(frames, timing) { animations.push({element: this, frames, timing}); return {}; };
   window.matchMedia = (query) => ({
@@ -74,6 +91,7 @@ function bootWorkspace(options = {}) {
   };
   const startOptions = {loadScript};
   if (options.storage !== undefined) startOptions.storage = options.storage;
+  if (options.dictionary) startOptions.dictionary = options.dictionary;
   const board = options.start === false ? null : window.zdWorkspace.start(window, startOptions);
   return {dom, window, document: window.document, board, requested, network, animations, run, startOptions};
 }
@@ -96,4 +114,4 @@ function withoutDrawing(element) {
   return copy.innerHTML;
 }
 
-module.exports = {WORKSPACE_SCRIPTS, bootWorkspace, memoryStorage, settle, tileOrder, withoutDrawing, stubCanvas, guardNetwork, root};
+module.exports = {WORKSPACE_SCRIPTS, bootWorkspace, serveFiles, memoryStorage, settle, tileOrder, withoutDrawing, stubCanvas, guardNetwork, root};
