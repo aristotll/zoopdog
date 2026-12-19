@@ -17,7 +17,11 @@ const ZD_WS_KEY_ACTIONS = Object.freeze({
 /** The Classic page for the tile last focused, or for the current preset. @param {ZdWsBoard} board */
 function zdWsClassicHref(board) {
   const entry = board.lastTile ? board.entries.get(board.lastTile) : null;
-  if (entry && entry.widget.classic) return entry.widget.classic;
+  // A Guide tile opens the guide at its section (pronguide.html#vowels).
+  if (entry && entry.widget.classic) {
+    const value = entry.widget.classicParam ? entry.tile.params[entry.widget.classicParam] : '';
+    return value ? `${entry.widget.classic}#${value}` : entry.widget.classic;
+  }
   const preset = zdWorkspace.layout.preset(board.workspace.current);
   return preset ? preset.classic : 'index.html';
 }
@@ -366,8 +370,12 @@ function zdWsResetFromAddress(win, storage) {
 
 /**
  * Boots the Workspace in `win`: reads the saved layout (or the presets), builds the bar and renders
- * the board. `options.loadScript` replaces the <script> loader (tests); `options.storage` the storage.
- * @param {Window} win @param {{loadScript?: (src: string) => Promise<void>, storage?: Storage | null}} [options]
+ * the board. `options.loadScript` replaces the <script> loader (tests); `options.storage` the storage;
+ * `options.loadText` the reader of the site's files and `options.dictionary` parts of the dictionary
+ * service (ws-dictionary.js: its database, adapter or digest), both for the tests.
+ * @param {Window} win
+ * @param {{loadScript?: (src: string) => Promise<void>, storage?: Storage | null, loadText?: (url: string) => Promise<string>,
+ *   dictionary?: Record<string, unknown>}} [options]
  * @returns {ZdWsBoard}
  */
 function zdWsStart(win, options = {}) {
@@ -385,6 +393,7 @@ function zdWsStart(win, options = {}) {
     win, document, storage, specs, workspace: read.workspace, text: preset ? preset.sample : '', arranging: false,
     openPanel: null, entries: new Map(), lastTile: null, textTimer: undefined, drawPending: false, pronCache: null,
     homophoneCache: null, savingWarned: read.status === 'unavailable', el,
+    data: zdWorkspace.data.create(win, options.loadText), dictionary: null, dictionaryOptions: options.dictionary || {},
     loader: zdWorkspace.widgets.createLoader(options.loadScript || ((src) => zdWorkspace.widgets.appendScript(document, src)))
   };
   zdWsBuildBar(board);

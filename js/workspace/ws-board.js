@@ -23,7 +23,10 @@
  *   lastTile: string | null, textTimer: number | undefined, drawPending: boolean,
  *   pronCache: {text: string, value: import('./ws-widgets').ZdWsGuide | null} | null,
  *   homophoneCache: {text: string, value: import('./ws-widgets').ZdWsHomophoneSets | null} | null,
- *   savingWarned: boolean, el: Record<string, HTMLElement>
+ *   savingWarned: boolean, el: Record<string, HTMLElement>,
+ *   data: ReturnType<typeof import('./ws-data').create>,
+ *   dictionary: ReturnType<typeof import('./ws-dictionary').create> | null,
+ *   dictionaryOptions: Record<string, unknown>
  * }} ZdWsBoard
  */
 
@@ -138,8 +141,25 @@ function zdWsContext(board, entry) {
       return engines ? engines.format(text, homophones) : homophones;
     },
     requestDraw: () => zdWsRequestDraw(board),
-    announce: (message) => zdWsAnnounce(board, message)
+    announce: (message) => zdWsAnnounce(board, message),
+    section: entry.parts.section,
+    dictionary: () => zdWsDictionaryService(board),
+    guidePage: () => board.data.guidePage()
   };
+}
+
+/**
+ * The board's one dictionary service (ws-dictionary.js), made when the first Dictionary tile mounts:
+ * the `dictionary` script group has run by then. Pointing works anywhere on the board.
+ * @param {ZdWsBoard} board
+ */
+function zdWsDictionaryService(board) {
+  if (!board.dictionary) {
+    board.dictionary = zdWorkspace.dictionary.create(board.win, {
+      ...board.dictionaryOptions, load: (url) => board.data.load(url), root: board.el.board
+    });
+  }
+  return board.dictionary;
 }
 
 /** A status line (and a Retry button after a failure) in a tile whose scripts are not loaded. @param {ZdWsEntry} entry @param {boolean} failed */
@@ -150,7 +170,9 @@ function zdWsShowLoading(entry, failed) {
   const line = document.createElement('p');
   line.className = failed ? 'zd-ws-hint zd-ws-error' : 'zd-ws-hint';
   line.setAttribute('role', 'status');
-  line.textContent = failed ? 'The pronunciation engine could not be loaded.' : 'Loading the pronunciation engine…';
+  const names = /** @type {Record<string, string>} */ (zdWorkspace.widgets.GROUP_NAMES);
+  const name = names[entry.widget.group || ''] || 'this tile';
+  line.textContent = failed ? `${name.charAt(0).toUpperCase()}${name.slice(1)} could not be loaded.` : `Loading ${name}…`;
   body.appendChild(line);
   if (failed) {
     const retry = document.createElement('button');

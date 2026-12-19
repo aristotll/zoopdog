@@ -44,7 +44,12 @@ module.exports = [
       'drawTonesAndGradients', 'pronunciationGuide', 'dialects', 'getMultiWordHomophones', 'formatHomophonesLike', 'zdBrowserRuntime'
     ],
     // The Workspace's scripts share its namespace and call the pronunciation engines once loaded.
-    'js/workspace/ws-widgets.js': ['pronunciationGuide', 'getMultiWordHomophones', 'formatHomophonesLike', 'drawTonesAndGradients'],
+    'js/workspace/ws-widgets.js': ['pronunciationGuide', 'getMultiWordHomophones', 'formatHomophonesLike', 'drawTonesAndGradients', 'zdWorkspace'],
+    'js/workspace/ws-dictionary.js': [
+      'zdPopupProtocol', 'zdDictionaryRuntime', 'zdBrowserRuntime', 'Highlighter', 'ResultFrame',
+      // zd-words.js
+      'getWordAndContext', 'generateCandidates', 'zdMostWords', 'mouseInRects'
+    ],
     'js/workspace/ws-tiles.js': ['zdWorkspace'],
     'js/workspace/ws-board.js': ['zdWorkspace', 'zdWsRefreshBar'],
     'js/workspace/ws-shell.js': [

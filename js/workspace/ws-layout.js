@@ -11,7 +11,7 @@
 // Every reader normalises: unknown version, unknown widget, bad sizes, a throwing storage or a
 // broken file give the preset back, never an exception.
 
-/** @typedef {{values: string[], default: string}} ZdWsParamSpec */
+/** @typedef {{values: string[], default: string, label?: string, labels?: Record<string, string>}} ZdWsParamSpec */
 /** @typedef {{w: number, h: number}} ZdWsSize */
 /** @typedef {{id: string, params?: Record<string, ZdWsParamSpec>, size?: {min?: ZdWsSize, default?: ZdWsSize}}} ZdWsWidgetSpec */
 /** @typedef {Record<string, ZdWsWidgetSpec>} ZdWsSpecs */
@@ -31,11 +31,24 @@ const ZD_WS_MAX_FILE_BYTES = 200000;
 const ZD_WS_TILE_ID = /^[a-z0-9-]{1,40}$/;
 
 /**
- * The built-in presets, in tab order. Ids are stored in browsers: keep them stable. `sample` is the
+ * The built-in presets, in tab order (the default, opened first, is Pronunciation, which downloads no
+ * dictionary). Ids are stored in browsers: keep them stable. `sample` is the
  * text the board starts with when that preset opens first (the matching Classic page's sample), and
  * `classic` the Classic page it corresponds to.
  */
 const ZD_WS_PRESETS = Object.freeze([
+  // Phase 2: the text, the dictionary to point at, a reading and a guide section side by side.
+  Object.freeze({
+    id: 'reading', label: 'Reading', classic: 'popupdict.html',
+    sample: 'Buổi sáng khi thức dậy, ta biết rằng ta có hai mươi bốn giờ trước mặt để sống.',
+    tiles: [
+      {widget: 'text', w: 4, h: 1},
+      {widget: 'dictionary', params: {dialect: 'saigon'}, w: 2, h: 3},
+      {widget: 'reading', params: {dialect: 'saigon'}, w: 2, h: 1},
+      {widget: 'guide', params: {section: 'vowels'}, w: 2, h: 2},
+      {widget: 'about', w: 4, h: 1}
+    ]
+  }),
   Object.freeze({
     id: 'pronunciation', label: 'Pronunciation', classic: 'pronunciation.html',
     sample: 'Chào bạn! Bạn có khoẻ không?',

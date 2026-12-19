@@ -18,10 +18,15 @@
 // The keys every tile's controls answer (ws-board.js, zdWsTileKey), for aria-keyshortcuts.
 const ZD_WS_TILE_KEYS = 'Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowUp Alt+Shift+ArrowDown';
 
-/** The tile's name in announcements and labels: "Reading (Sài Gòn)". @param {ZdWsTile} tile @param {ZdWsWidget} widget */
+/** A setting's value as people read it ("Sài Gòn", "Vowels"). @param {import('./ws-layout').ZdWsParamSpec} param @param {string} value */
+function zdWsParamLabel(param, value) {
+  return (param.labels && Object.prototype.hasOwnProperty.call(param.labels, value)) ? param.labels[value] : value;
+}
+
+/** The tile's name in announcements and labels: "Reading (Sài Gòn)", "Guide (Vowels)". @param {ZdWsTile} tile @param {ZdWsWidget} widget */
 function zdWsTileName(tile, widget) {
-  const dialect = tile.params.dialect;
-  return dialect ? `${widget.title} (${zdWorkspace.widgets.dialectLabel(dialect)})` : widget.title;
+  const [name, param] = Object.entries(widget.params || {})[0] || [];
+  return name && param ? `${widget.title} (${zdWsParamLabel(param, tile.params[name])})` : widget.title;
 }
 
 /** @param {Document} document @param {string} action @param {string} glyph @param {string} [className] */
@@ -75,7 +80,7 @@ function zdWsParamChip(document, name, param) {
   for (const value of param.values) {
     const option = document.createElement('option');
     option.value = value;
-    option.textContent = name === 'dialect' ? zdWorkspace.widgets.dialectLabel(value) : value;
+    option.textContent = zdWsParamLabel(param, value);
     select.appendChild(option);
   }
   return select;
@@ -148,7 +153,8 @@ function zdWsRefreshTile(parts, tile, widget, state) {
     const param = chip.dataset.zdWsParam || '';
     chip.value = tile.params[param];
     chip.dataset.value = tile.params[param];
-    chip.setAttribute('aria-label', `${widget.title}: ${param === 'dialect' ? 'dialect' : param}`);
+    const spec = (widget.params || {})[param];
+    chip.setAttribute('aria-label', `${widget.title}: ${(spec && spec.label) || param}`);
   }
   const collapsed = Boolean(tile.collapsed);
   section.classList.toggle('is-collapsed', collapsed);

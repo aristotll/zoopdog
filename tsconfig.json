@@ -73,6 +73,8 @@
     // The Workspace (docs/2026-12-19-free-layout-shell-plan.md); the .d.ts declares its namespace.
     "js/workspace/ws-globals.d.ts",
     "js/workspace/ws-layout.js",
+    "js/workspace/ws-data.js",
+    "js/workspace/ws-dictionary.js",
     "js/workspace/ws-widgets.js",
     "js/workspace/ws-tiles.js",
     "js/workspace/ws-board.js",

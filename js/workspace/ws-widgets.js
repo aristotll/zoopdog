@@ -1,11 +1,12 @@
 'use strict';
 
-// The Workspace's widget registry, its lazily loaded script groups and the Phase 1 widgets
-// (docs/2026-12-19-free-layout-shell-plan.md, "The widget contract"): Text, Reading, Homophones
-// and About. A widget is `{id, title, group, params, size, classic, mount(element, context)}`;
-// `mount` fills its tile's body and answers `{update(change), unmount()}`. The widgets call the same
-// engines Classic calls (pronunciationGuide, getMultiWordHomophones, formatHomophonesLike,
-// drawTonesAndGradients from zd-pron-*.js), so a reading here is the reading on pronunciation.html.
+// The Workspace's widget registry, its lazily loaded script groups and its widgets
+// (docs/2026-12-19-free-layout-shell-plan.md, "The widget contract"): Text, Reading, Homophones and
+// About (Phase 1); IPA, Dictionary (with pointer lookup) and Guide (Phase 2). A widget is
+// `{id, title, group, params, size, classic, mount(element, context)}`; `mount` fills its tile's body
+// and answers `{update(change), unmount()}`. The widgets call the same engines Classic calls
+// (pronunciationGuide, getMultiWordHomophones, formatHomophonesLike, drawTonesAndGradients from
+// zd-pron-*.js), so a reading here is the reading on pronunciation.html.
 
 /** @typedef {import('../../zd-extension/js/zd-pron-core').PronunciationGuide} ZdWsGuide */
 /** @typedef {Record<string, string[] | number>} ZdWsHomophoneSets */
@@ -20,14 +21,17 @@
  *   homophones: (text: string) => ZdWsHomophoneSets | null,
  *   format: (text: string, homophones: string[]) => string[],
  *   requestDraw: () => void,
- *   announce: (message: string) => void
+ *   announce: (message: string) => void,
+ *   section: HTMLElement,
+ *   dictionary: () => ReturnType<typeof import('./ws-dictionary').create>,
+ *   guidePage: () => Promise<string>
  * }} ZdWsContext
  */
 /** @typedef {{type: 'text' | 'params'}} ZdWsChange */
 /** @typedef {{update: (change: ZdWsChange) => void, unmount: () => void}} ZdWsInstance */
 /**
  * @typedef {import('./ws-layout').ZdWsWidgetSpec & {
- *   title: string, description: string, group: string | null, classic: string | null,
+ *   title: string, description: string, group: string | null, classic: string | null, classicParam?: string,
  *   mount: (element: HTMLElement, context: ZdWsContext) => ZdWsInstance
  * }} ZdWsWidget
  */
@@ -46,10 +50,23 @@ const ZD_WS_GROUPS = Object.freeze({
     'zd-extension/js/zd-pron-core.js',
     'zd-extension/js/zd-pron-functions.js',
     'zd-extension/js/zd-pron-drawtones.js'
+  ]),
+  // The demo page's dictionary parts (popupdict.pug's scripts, without its page glue), then the
+  // Workspace's own service over them. The frame loads its own scripts inside its iframe.
+  dictionary: Object.freeze([
+    'zd-extension/js/lib/dexie.min.js',
+    'zd-extension/js/zd-words.js',
+    'zd-extension/js/zd-dictionary-runtime.js',
+    'zd-extension/js/zd-popup-protocol.js',
+    'zd-extension/js/highlighter.js',
+    'zd-extension/js/showframe.js',
+    'js/workspace/ws-dictionary.js'
   ])
 });
+// What a tile says while its group loads or after it failed.
+const ZD_WS_GROUP_NAMES = Object.freeze({pron: 'the pronunciation engine', dictionary: 'the dictionary'});
 
-/** The dialect setting of the Reading and Homophones widgets, labelled as on the Classic pages. */
+/** The dialect setting of the Reading, IPA, Homophones and Dictionary widgets, labelled as on the Classic pages. */
 const ZD_WS_DIALECTS = Object.freeze([
   {id: 'hanoi', label: 'Hà Nội'},
   {id: 'quangnam', label: 'Quảng Nam'},
@@ -261,6 +278,8 @@ function zdWsFillHomophones(area, context, results, ipa) {
   area.appendChild(ipaLine);
   const formatted = context.format(context.text(), results);
   const list = zdWsElement(document, 'div', 'zd-ws-homophone-list');
+  // Pointer lookup: with a Dictionary tile on the board, these words can be pointed at (ws-dictionary.js).
+  list.dataset.zdWsPoint = '';
   /** @param {string[]} items */
   const append = (items) => items.forEach((item) => list.appendChild(zdWsElement(document, 'p', 'homophone', item)));
   append(formatted.slice(0, ZD_WS_HOMOPHONES_SHOWN));
@@ -307,17 +326,266 @@ function zdWsMountAbout(element, context) {
   return {update() {}, unmount() { wrapper.remove(); }};
 }
 
-const ZD_WS_DIALECT_PARAM = Object.freeze({values: ZD_WS_DIALECTS.map((dialect) => dialect.id), default: 'hanoi'});
+/** The IPA widget: the text in the IPA of one dialect (shown on homophones.html above the list). @type {ZdWsWidget['mount']} */
+function zdWsMountIpa(element, context) {
+  const area = zdWsElement(context.document, 'div', 'zd-ws-ipa');
+  area.lang = 'vi';
+  element.appendChild(area);
+  const render = () => {
+    const text = context.text();
+    if (!text.trim()) return zdWsShowHint(area, 'Type Vietnamese text in a Text tile to see its IPA.');
+    const guide = context.pron(text);
+    if (!guide) return zdWsShowHint(area, 'The pronunciation engine is not loaded.');
+    area.textContent = '';
+    const line = zdWsElement(context.document, 'div', 'ipa');
+    // The engine's own markup, as homophones.html inserts it.
+    line.innerHTML = guide[/** @type {ZdWsDialect} */ (context.params.dialect)].ipa;
+    area.appendChild(line);
+    return undefined;
+  };
+  render();
+  return {update: render, unmount() { area.remove(); }};
+}
 
-/** Registers the Phase 1 widgets (once). */
+/**
+ * The Dictionary widget: the shared text to point at (hover, or tap on a touch screen) and, under it,
+ * the popup frame docked in the tile showing the entries of the word last pointed at here or in a
+ * Homophones tile (ws-dictionary.js). The dialect chip picks the frame's pronunciation line.
+ * @type {ZdWsWidget['mount']}
+ */
+function zdWsMountDictionary(element, context) {
+  const document = context.document;
+  const service = context.dictionary();
+  const state = zdWsElement(document, 'div', 'zd-ws-dict-state');
+  const status = zdWsElement(document, 'p', 'zd-ws-dict-status');
+  status.setAttribute('role', 'status');
+  const retry = /** @type {HTMLButtonElement} */ (zdWsElement(document, 'button', 'zd-ws-button', 'Retry'));
+  retry.type = 'button';
+  retry.hidden = true;
+  state.append(status, retry);
+  const label = zdWsElement(document, 'p', 'zd-ws-dict-label', 'Point at a word, or tap it on a touch screen:');
+  label.id = `zd-ws-dict-label-${context.section.dataset.tileId}`;
+  const words = zdWsElement(document, 'div', 'zd-ws-dict-text');
+  words.lang = 'vi';
+  words.dataset.zdWsPoint = '';
+  words.setAttribute('role', 'region');
+  words.setAttribute('aria-labelledby', label.id);
+  const entry = zdWsElement(document, 'div', 'zd-ws-dict-entry');
+  const empty = zdWsElement(document, 'p', 'zd-ws-hint zd-ws-dict-empty', 'The entries of the word you point at show here.');
+  const frame = zdWorkspace.dictionary.dockFrame(document);
+  frame.element.hidden = true;
+  entry.append(empty, frame.element);
+  element.append(state, label, words, entry);
+  /** @type {unknown[] | null} */
+  let last = null;
+  const renderText = () => {
+    const text = context.text();
+    words.textContent = '';
+    const lines = text.split('\n').filter((line) => line.trim());
+    if (!lines.length) {
+      words.appendChild(zdWsElement(document, 'p', 'zd-ws-hint', 'Type Vietnamese text in a Text tile to look its words up.'));
+      return;
+    }
+    for (const line of lines) words.appendChild(zdWsElement(document, 'p', '', line));
+  };
+  renderText();
+  const unsubscribe = service.subscribe((readiness, busy) => {
+    status.textContent = busy && !readiness ? 'Loading the dictionary…' : zdWorkspace.dictionary.statusText(readiness);
+    status.dataset.state = readiness ? readiness.state : 'loading';
+    retry.hidden = !readiness || !['ready-stale', 'unavailable'].includes(readiness.state);
+    retry.disabled = busy;
+  });
+  const onRetry = () => { service.retry(); };
+  retry.addEventListener('click', onRetry);
+  const removeDock = service.addDock({
+    section: context.section,
+    frame,
+    dialect: () => context.params.dialect,
+    open: () => !context.section.classList.contains('is-collapsed'),
+    shown(results) {
+      last = results;
+      empty.hidden = true;
+      frame.element.hidden = false;
+    }
+  });
+  service.ensure();
+  return {
+    update(change) {
+      if (change.type === 'text') renderText();
+      // The entries on show switch to the new dialect's pronunciation line.
+      else if (change.type === 'params' && last) frame.populate(last, context.params.dialect);
+    },
+    unmount() {
+      unsubscribe();
+      removeDock();
+      retry.removeEventListener('click', onRetry);
+      frame.close();
+    }
+  };
+}
+
+/** The notation guide's sections (pronguide.html, `#legend`), by the id of their anchor. */
+const ZD_WS_GUIDE_SECTIONS = Object.freeze([
+  {id: 'consonants', label: 'Consonants'},
+  {id: 'vowels', label: 'Vowels'},
+  {id: 'length', label: 'Length'},
+  {id: 'register', label: 'Tones and stops'}
+]);
+// The guide's phoneme recordings (Wikimedia Commons, as on pronguide.html): the one other host the
+// Workspace may reach, and only when the reader presses a sound.
+const ZD_WS_GUIDE_AUDIO_HOST = 'upload.wikimedia.org';
+
+/** True for a guide recording the Workspace may play. @param {string | null} src */
+function zdWsGuideAudioAllowed(src) {
+  try {
+    const url = new URL(String(src));
+    return url.protocol === 'https:' && url.hostname === ZD_WS_GUIDE_AUDIO_HOST;
+  } catch (error) {
+    return false;
+  }
+}
+
+/**
+ * Makes an imported part of pronguide.html inert beyond its text and links: no scripts or embedded
+ * content, no event attributes, no ids (two Guide tiles may show the same section), links open apart.
+ * @param {Element} root
+ */
+function zdWsCleanGuide(root) {
+  for (const node of Array.from(root.querySelectorAll('script, style, iframe, object, embed, link, meta, form, template'))) node.remove();
+  for (const node of [root, ...Array.from(root.querySelectorAll('*'))]) {
+    for (const attribute of Array.from(node.attributes)) {
+      if (/^on/i.test(attribute.name) || attribute.name === 'id') node.removeAttribute(attribute.name);
+    }
+    if (node.tagName === 'A' && node.hasAttribute('href')) {
+      let safe = false;
+      try {
+        safe = /^https?:$/.test(new URL(String(node.getAttribute('href')), node.ownerDocument.baseURI).protocol);
+      } catch (error) {
+        safe = false;
+      }
+      if (safe) {
+        node.setAttribute('target', '_blank');
+        node.setAttribute('rel', 'noopener noreferrer');
+      } else node.removeAttribute('href');
+    }
+  }
+}
+
+/**
+ * The Guide widget: one section of the notation guide, read from pronguide.html (same site, once per
+ * page), its examples rendered by the pronunciation engine as on that page, its sounds played on a
+ * press (a button each, Enter or Space).
+ * @type {ZdWsWidget['mount']}
+ */
+function zdWsMountGuide(element, context) {
+  const document = context.document;
+  const win = /** @type {Window & typeof globalThis} */ (document.defaultView);
+  const area = zdWsElement(document, 'div', 'zd-ws-guide');
+  element.appendChild(area);
+  /** @type {string | null} */
+  let page = null;
+  let alive = true;
+  /** @type {HTMLAudioElement | null} */
+  let audio = null;
+  const render = () => {
+    if (page === null) return;
+    const section = context.params.section;
+    const parsed = new win.DOMParser().parseFromString(page, 'text/html');
+    const anchor = parsed.getElementById(section);
+    if (!anchor || !anchor.closest('#legend')) return zdWsShowHint(area, 'This section is not in the notation guide.');
+    area.textContent = '';
+    for (let node = anchor.nextElementSibling; node && !(node.tagName === 'A' && node.id); node = node.nextElementSibling) {
+      if (node.tagName === 'H2') continue;
+      const copy = /** @type {Element} */ (document.importNode(node, true));
+      zdWsCleanGuide(copy);
+      area.appendChild(copy);
+    }
+    const engines = zdWsEngines();
+    for (const example of Array.from(area.querySelectorAll('dt.zd'))) {
+      const source = (example.textContent || '').trim();
+      if (!source || !engines) continue;
+      example.innerHTML = engines.guide(source)[example.classList.contains('saigon') ? 'saigon' : 'hanoi'].zd;
+    }
+    for (const word of Array.from(area.querySelectorAll('dt.zd.toneless .zoopdog-word'))) word.setAttribute('tone', '');
+    for (const phoneme of Array.from(area.querySelectorAll('[audio]'))) {
+      const src = phoneme.getAttribute('audio');
+      phoneme.removeAttribute('audio');
+      if (!zdWsGuideAudioAllowed(src)) continue;
+      phoneme.classList.add('zd-ws-sound');
+      phoneme.setAttribute('role', 'button');
+      phoneme.setAttribute('tabindex', '0');
+      phoneme.setAttribute('aria-label', `Play the sound ${phoneme.textContent || ''}`.trim());
+      phoneme.setAttribute('data-zd-ws-sound', String(src));
+    }
+    context.requestDraw();
+    return undefined;
+  };
+  /** @param {Event} event */
+  const onPlay = (event) => {
+    const keyboard = event.type === 'keydown';
+    const key = keyboard ? /** @type {KeyboardEvent} */ (event).key : '';
+    if (keyboard && key !== 'Enter' && key !== ' ') return;
+    const sound = /** @type {Element} */ (event.target).closest('[data-zd-ws-sound]');
+    if (!sound) return;
+    event.preventDefault();
+    if (!audio) audio = new win.Audio();
+    audio.pause();
+    audio.src = String(sound.getAttribute('data-zd-ws-sound'));
+    const played = audio.play();
+    if (played && typeof played.catch === 'function') played.catch(() => context.announce('The sound could not be played.'));
+  };
+  area.addEventListener('click', onPlay);
+  area.addEventListener('keydown', onPlay);
+  const load = () => {
+    zdWsShowHint(area, 'Loading the notation guide…');
+    context.guidePage().then((text) => {
+      if (!alive) return;
+      page = text;
+      render();
+    }, () => {
+      if (!alive) return;
+      area.textContent = '';
+      const line = zdWsElement(document, 'p', 'zd-ws-hint zd-ws-error', 'The notation guide could not be loaded.');
+      line.setAttribute('role', 'status');
+      const again = /** @type {HTMLButtonElement} */ (zdWsElement(document, 'button', 'zd-ws-button', 'Retry'));
+      again.type = 'button';
+      again.addEventListener('click', load, {once: true});
+      area.append(line, again);
+    });
+  };
+  load();
+  return {
+    update(change) { if (change.type === 'params') render(); },
+    unmount() {
+      alive = false;
+      if (audio) audio.pause();
+      area.remove();
+    }
+  };
+}
+
+const ZD_WS_DIALECT_PARAM = Object.freeze({values: ZD_WS_DIALECTS.map((dialect) => dialect.id), default: 'hanoi', label: 'dialect',
+  labels: Object.freeze(Object.fromEntries(ZD_WS_DIALECTS.map((dialect) => [dialect.id, dialect.label])))});
+const ZD_WS_SECTION_PARAM = Object.freeze({values: ZD_WS_GUIDE_SECTIONS.map((section) => section.id), default: 'consonants', label: 'section',
+  labels: Object.freeze(Object.fromEntries(ZD_WS_GUIDE_SECTIONS.map((section) => [section.id, section.label])))});
+
+/** Registers the built-in widgets (once), in the Add tray's order. */
 function zdWsRegisterBuiltins() {
   if (zdWsRegistry.size) return;
   zdWsRegister({id: 'text', title: 'Text', description: 'The Vietnamese text every tile reads.', group: null, classic: null,
     size: {min: {w: 1, h: 1}, default: {w: 2, h: 1}}, mount: zdWsMountText});
   zdWsRegister({id: 'reading', title: 'Reading', description: 'The pronunciation in one dialect, with tone contours.', group: 'pron',
     classic: 'pronunciation.html', params: {dialect: ZD_WS_DIALECT_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 2}}, mount: zdWsMountReading});
+  zdWsRegister({id: 'ipa', title: 'IPA', description: 'The text in the International Phonetic Alphabet, in one dialect.', group: 'pron',
+    classic: 'homophones.html', params: {dialect: ZD_WS_DIALECT_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 1}}, mount: zdWsMountIpa});
   zdWsRegister({id: 'homophones', title: 'Homophones', description: 'Words that sound the same in one dialect, with the IPA.', group: 'pron',
     classic: 'homophones.html', params: {dialect: ZD_WS_DIALECT_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 3}}, mount: zdWsMountHomophones});
+  zdWsRegister({id: 'dictionary', title: 'Dictionary', description: 'Point at or tap a word to see its entries; words in Homophones tiles too.',
+    group: 'dictionary', classic: 'popupdict.html', params: {dialect: ZD_WS_DIALECT_PARAM}, size: {min: {w: 1, h: 2}, default: {w: 2, h: 3}},
+    mount: zdWsMountDictionary});
+  zdWsRegister({id: 'guide', title: 'Guide', description: 'One section of the notation guide: what each symbol sounds like.', group: 'pron',
+    classic: 'pronguide.html', classicParam: 'section', params: {section: ZD_WS_SECTION_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 2}},
+    mount: zdWsMountGuide});
   zdWsRegister({id: 'about', title: 'About', description: 'Credits: the dictionary, wordlist and sources.', group: null,
     classic: 'index.html', size: {min: {w: 1, h: 1}, default: {w: 4, h: 1}}, mount: zdWsMountAbout});
 }
@@ -327,6 +595,10 @@ zdWsRegisterBuiltins();
 const zdWsWidgets = {
   DIALECTS: ZD_WS_DIALECTS,
   GROUPS: ZD_WS_GROUPS,
+  GROUP_NAMES: ZD_WS_GROUP_NAMES,
+  GUIDE_SECTIONS: ZD_WS_GUIDE_SECTIONS,
+  cleanGuide: zdWsCleanGuide,
+  guideAudioAllowed: zdWsGuideAudioAllowed,
   HOMOPHONES_SHOWN: ZD_WS_HOMOPHONES_SHOWN,
   appendScript: zdWsAppendScript,
   createLoader: zdWsCreateLoader,

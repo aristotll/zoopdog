@@ -6,6 +6,20 @@ declare var zdWorkspace: {
   layout: typeof import('./ws-layout');
   widgets: typeof import('./ws-widgets');
   tiles: typeof import('./ws-tiles');
-  start?: (win: Window, options?: {loadScript?: (src: string) => Promise<void>, storage?: Storage | null}) => unknown;
+  data: typeof import('./ws-data');
+  // ws-dictionary.js is the last file of the `dictionary` script group: present once a Dictionary tile loaded it.
+  dictionary: typeof import('./ws-dictionary');
+  start?: (win: Window, options?: {loadScript?: (src: string) => Promise<void>, storage?: Storage | null,
+    loadText?: (url: string) => Promise<string>, dictionary?: Record<string, unknown>}) => unknown;
   current?: unknown;
 };
+
+// The Classic demo page's dictionary parts that the `dictionary` script group loads before
+// ws-dictionary.js (popupdict.pug's scripts); declared here as zd-page-globals.d.ts does for the pages.
+// (`Highlighter` is a global class of the type check already, from a userscript fragment; ws-dictionary.js
+// treats it as untyped.)
+declare var zdDictionaryRuntime: typeof import('../../zd-extension/js/zd-dictionary-runtime');
+declare var getWordAndContext: typeof import('../../zd-extension/js/zd-words').getWordAndContext;
+declare var generateCandidates: typeof import('../../zd-extension/js/zd-words').generateCandidates;
+declare var zdMostWords: typeof import('../../zd-extension/js/zd-words').zdMostWords;
+declare var mouseInRects: typeof import('../../zd-extension/js/zd-words').mouseInRects;
