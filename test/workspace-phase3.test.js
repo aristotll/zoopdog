@@ -290,6 +290,9 @@ test('named layouts: save the board under a name, refuse a taken one in the fiel
 
 /** Lays the board out in jsdom: tile n of the DOM order at column n % 4, row n / 4, 200 px cells. */
 function gridLayout(window) {
+  window.scrolled = [];
+  window.innerHeight = 800;
+  window.scrollBy = (x, y) => window.scrolled.push(y);
   window.HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
     if (!this.classList.contains('zd-ws-tile')) return {left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0};
     const index = Array.from(this.parentElement ? this.parentElement.children : []).indexOf(this);
@@ -338,6 +341,7 @@ test('drag: in Arrange mode the grip drags a tile onto another\'s place; the oth
   assert.deepEqual(tileOrder(document), ['text-1', 'about-1', 'reading-1', 'reading-2', 'reading-3']);
   pointer(document.documentElement, 'pointermove', 650, 50);
   assert.deepEqual(tileOrder(document), ['text-1', 'reading-1', 'reading-2', 'about-1', 'reading-3']);
+  assert.ok(window.scrolled.length && window.scrolled.every((dy) => dy < 0), 'near the top edge the page scrolls up');
   pointer(document.documentElement, 'pointerup', 650, 50);
   await settle(40);
   assert.equal(live(document), 'About moved to 4 of 5.');
@@ -526,4 +530,33 @@ test('keyboard lookup: from the palette, and a word the caret is in (pure); with
   key(text, {key: 'Enter', ctrlKey: true});
   await settle(40);
   assert.equal(live(plain.document), 'Add a Dictionary tile to look words up.');
+});
+
+test('tabs and pointing: a Dictionary in a hidden tab is not docked into; the Homophones tab beside it uses the floating popup', async () => {
+  const storage = boardOf('homophones', {homophones: {tiles: [
+    {id: 't', widget: 'text', w: 4, h: 1},
+    {id: 'h', widget: 'homophones', params: {dialect: 'hanoi'}, w: 2, h: 3, tabs: [{id: 'd', widget: 'dictionary', params: {dialect: 'saigon'}}]}
+  ]}});
+  const db = fakeDatabase();
+  const w = bootWorkspace({storage, files: files(), dictionary: {openDatabase: () => db, digest: null}});
+  const channels = recordChannels(w.window);
+  const {document, window} = w;
+  const field = document.querySelector('.zd-ws-text');
+  field.value = 'ba';
+  field.dispatchEvent(new window.Event('input'));
+  await settle(200);
+  const docked = tile(document, 'h').querySelector('#zd-ws-pane-d iframe');
+  assert.ok(docked, 'the Dictionary tab is mounted though hidden');
+  assert.equal(document.getElementById('zd-ws-pane-d').hidden, true);
+  loadFrame(docked);
+  const homophone = tile(document, 'h').querySelector('p.homophone');
+  homophone.textContent = 'bạn';
+  const node = homophone.firstChild;
+  window.getWordAndContext = () => ({node, begin: 0, word: 'bạn', context: 'bạn'});
+  document.elementFromPoint = () => homophone;
+  window.Range.prototype.getClientRects = () => [{left: 10, top: 10, right: 60, bottom: 30, width: 50, height: 20}];
+  w.board.dictionary.point({x: 20, y: 20});
+  await settle(10);
+  assert.ok(document.getElementById('zoopdog-popup'), 'the floating popup, not the hidden tab');
+  assert.equal(channels[0].sent.filter((message) => message.type === 'populate').length, 0, 'nothing sent to the hidden frame');
 });

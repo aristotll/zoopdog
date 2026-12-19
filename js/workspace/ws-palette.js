@@ -49,12 +49,12 @@ function zdWsAddCommands(board) {
   for (const widget of zdWorkspace.widgets.list()) {
     const [name, param] = Object.entries(widget.params || {}).find(([key]) => key !== 'source') || [];
     if (!name || !param) {
-      commands.push({id: `add-${widget.id}`, label: `Add ${widget.title}`, hint: 'Tile', run: () => zdWsAdd(board, widget.id)});
+      commands.push({id: `add-${widget.id}`, label: `Add ${widget.title}`, hint: 'New tile', run: () => zdWsAdd(board, widget.id)});
       continue;
     }
     for (const value of param.values) {
       const label = (param.labels && param.labels[value]) || value;
-      commands.push({id: `add-${widget.id}-${value}`, label: `Add ${widget.title} · ${label}`, hint: 'Tile',
+      commands.push({id: `add-${widget.id}-${value}`, label: `Add ${widget.title} · ${label}`, hint: 'New tile',
         run: () => zdWsAdd(board, widget.id, {[name]: value})});
     }
   }
@@ -133,7 +133,7 @@ function zdWsCreatePalette(board) {
       if (typeof current.scrollIntoView === 'function') current.scrollIntoView({block: 'nearest'});
     } else input.removeAttribute('aria-activedescendant');
   };
-  const render = () => {
+  const showMatches = () => {
     state.shown = zdWsFilterCommands(state.all, input.value);
     list.textContent = '';
     state.shown.forEach((command, index) => {
@@ -173,33 +173,45 @@ function zdWsCreatePalette(board) {
     input.value = '';
     root.hidden = false;
     board.el.find.setAttribute('aria-expanded', 'true');
-    render();
+    showMatches();
     input.focus();
   };
-  input.addEventListener('input', render);
+  zdWsPaletteEvents({root, input, list}, {state, showMatches, setActive, run, close});
+  return {open, close, get isOpen() { return !root.hidden; }, commands: () => state.all, shown: () => state.shown};
+}
+
+/**
+ * The palette's events: typing narrows the list; ↑ / ↓ move, Enter runs, Escape closes (Tab stays in the
+ * field); the pointer picks an option; a press on the backdrop closes.
+ * @param {{root: HTMLElement, input: HTMLInputElement, list: HTMLElement}} parts
+ * @param {{state: {active: number}, showMatches: () => void, setActive: (index: number) => void, run: (index: number) => void, close: (refocus: boolean) => void}} api
+ */
+function zdWsPaletteEvents(parts, api) {
+  const {root, input, list} = parts;
+  input.addEventListener('input', api.showMatches);
   input.addEventListener('keydown', (event) => {
     /** @type {Record<string, () => void>} */
     const keys = {
-      ArrowDown: () => setActive(state.active + 1), ArrowUp: () => setActive(state.active - 1),
-      Enter: () => run(state.active), Escape: () => close(true), Tab: () => {}
+      ArrowDown: () => api.setActive(api.state.active + 1), ArrowUp: () => api.setActive(api.state.active - 1),
+      Enter: () => api.run(api.state.active), Escape: () => api.close(true), Tab: () => {}
     };
     if (!Object.prototype.hasOwnProperty.call(keys, event.key)) return;
     event.preventDefault();
     event.stopPropagation();
     keys[event.key]();
   });
+  const optionOf = (/** @type {Event} */ event) => /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest('[role="option"]'));
   list.addEventListener('mousemove', (event) => {
-    const option = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest('[role="option"]'));
-    if (option && Number(option.dataset.index) !== state.active) setActive(Number(option.dataset.index));
+    const option = optionOf(event);
+    if (option && Number(option.dataset.index) !== api.state.active) api.setActive(Number(option.dataset.index));
   });
   list.addEventListener('click', (event) => {
-    const option = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest('[role="option"]'));
-    if (option) run(Number(option.dataset.index));
+    const option = optionOf(event);
+    if (option) api.run(Number(option.dataset.index));
   });
   root.addEventListener('click', (event) => {
-    if (/** @type {Element} */ (event.target).closest('[data-zd-ws-command="palette-close"]')) close(true);
+    if (/** @type {Element} */ (event.target).closest('[data-zd-ws-command="palette-close"]')) api.close(true);
   });
-  return {open, close, get isOpen() { return !root.hidden; }, commands: () => state.all, shown: () => state.shown};
 }
 
 /** Wires the Find button and Ctrl+K / ⌘K (anywhere on the page, even in a text field). @param {ZdWsBoard} board */

@@ -48,7 +48,10 @@ function zdWsRefreshBar(board) {
   if (shown.length !== ids.length || shown.some((button, i) => button.getAttribute('data-zd-ws-preset') !== ids[i] ||
       button.textContent !== zdWorkspace.edit.layoutLabel(board.workspace, ids[i]))) zdWsBuildLayoutTabs(board);
   for (const button of Array.from(board.el.presets.querySelectorAll('[data-zd-ws-preset]'))) {
-    button.setAttribute('aria-pressed', String(button.getAttribute('data-zd-ws-preset') === board.workspace.current));
+    const pressed = button.getAttribute('data-zd-ws-preset') === board.workspace.current;
+    button.setAttribute('aria-pressed', String(pressed));
+    // On a phone the layouts scroll sideways: keep the current one in view.
+    if (pressed && typeof button.scrollIntoView === 'function') button.scrollIntoView({block: 'nearest', inline: 'nearest'});
   }
   zdWsRefreshLayoutMenu(board);
   board.el.arrange.setAttribute('aria-pressed', String(board.arranging));

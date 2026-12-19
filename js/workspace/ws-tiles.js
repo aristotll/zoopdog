@@ -4,8 +4,9 @@
 // <section> named by its heading, a settings chip per setting of the pane it shows, a collapse button,
 // and the tile's arrange panel (Move earlier / later, Narrower / Wider, Shorter / Taller, Stack with the
 // next tile / Unstack, Remove) behind its "Arrange" button, or open on every tile in Arrange mode. A
-// tile with stacked panes (Phase 3) shows a tab list (the tabs pattern: arrows, Home, End) over one
-// tab panel per pane; a grip in the header is the pointer's handle in Arrange mode (ws-drag.js). The
+// tile with stacked panes (Phase 3) shows a tab list in its header in place of the heading (the tabs
+// pattern: arrows, Home, End), over one tab panel per pane; a grip in the header is the pointer's
+// handle in Arrange mode (ws-drag.js). The
 // buttons carry `data-zd-ws-action`; the board (ws-board.js) handles them by delegation and owns the state.
 
 /** @typedef {import('./ws-layout').ZdWsTile} ZdWsTile */
@@ -151,14 +152,17 @@ function zdWsBuildTile(document, tile, widget) {
   section.setAttribute('aria-labelledby', `zd-ws-title-${tile.id}`);
   const {header, title, chips, collapse, arrange} = zdWsTileHeader(document, tile, widget);
   const panel = zdWsArrangePanel(document, tile.id);
+  // In the header, after the (then visually hidden) heading: the tabs name the panes.
   const tabs = document.createElement('div');
   tabs.className = 'zd-ws-tabs';
   tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-labelledby', title.id);
   tabs.hidden = true;
+  header.insertBefore(tabs, chips);
   const body = document.createElement('div');
   body.className = 'zd-ws-tile-body';
   body.id = `zd-ws-body-${tile.id}`;
-  section.append(header, panel, tabs, body);
+  section.append(header, panel, body);
   return {section, body, panel, chips, tabs, arrange, collapse, title};
 }
 
@@ -174,14 +178,18 @@ function zdWsBuildPane(document, pane) {
 
 /**
  * The tab list and tab panels in step with the tile's panes: one tab per pane (kept, so focus stays on
- * it), the shown one selected and the only tab stop; hidden, with no tab roles, for a single pane.
- * @param {ZdWsTileParts} parts @param {ZdWsTilePane[]} panes @param {string} activeId @param {(pane: ZdWsTilePane) => string} name
+ * it), the shown one selected and the only tab stop; hidden, with no tab roles, for a single pane. A tab
+ * says its widget ("Dictionary"), or its full name when two panes share a widget ("Reading (Hà Nội)").
+ * @param {ZdWsTileParts} parts @param {ZdWsTilePane[]} panes @param {string} activeId
+ * @param {(pane: ZdWsTilePane) => string} name @param {(pane: ZdWsTilePane) => string} title
  */
-function zdWsRefreshTabs(parts, panes, activeId, name) {
+function zdWsRefreshTabs(parts, panes, activeId, name, title) {
   const {tabs, body} = parts;
   const document = tabs.ownerDocument;
   const stacked = panes.length > 1;
   tabs.hidden = !stacked;
+  parts.section.classList.toggle('is-stacked', stacked);
+  const shared = (/** @type {ZdWsTilePane} */ pane) => panes.filter((one) => one.widget === pane.widget).length > 1;
   /** @type {Map<string, HTMLButtonElement>} */
   const known = new Map();
   for (const node of Array.from(tabs.children)) known.set(/** @type {HTMLElement} */ (node).dataset.paneId || '', /** @type {HTMLButtonElement} */ (node));
@@ -199,7 +207,9 @@ function zdWsRefreshTabs(parts, panes, activeId, name) {
     }
     if (tabs.children[index] !== tab) tabs.insertBefore(tab, tabs.children[index] || null);
     const selected = pane.id === activeId;
-    tab.textContent = name(pane);
+    const full = name(pane);
+    tab.textContent = shared(pane) ? full : title(pane);
+    tab.title = full;
     tab.setAttribute('aria-selected', String(selected));
     // Roving: the selected tab is the tile's one tab stop (a button's own), the others are reached by arrows.
     if (selected) tab.removeAttribute('tabindex');
@@ -275,7 +285,7 @@ function zdWsRefreshTile(parts, tile, state) {
   if (pane.params.dialect) section.dataset.dialect = pane.params.dialect;
   else delete section.dataset.dialect;
   zdWsRefreshChips(parts, pane, widget, state.twoTexts);
-  zdWsRefreshTabs(parts, panes, pane.id, paneName);
+  zdWsRefreshTabs(parts, panes, pane.id, paneName, (one) => state.widget(one.widget).title);
   const collapsed = Boolean(tile.collapsed);
   section.classList.toggle('is-collapsed', collapsed);
   parts.body.hidden = collapsed;

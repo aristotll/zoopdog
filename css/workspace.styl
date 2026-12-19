@@ -280,7 +280,7 @@ button, select, textarea, input
   gap 8px
   margin-top 10px
 
-.zd-ws-primary
+.zd-ws-button.zd-ws-primary
   color #FFFFFF
   background $ws-accent
   border-color $ws-accent
@@ -473,11 +473,9 @@ for $h in 1..3
   letter-spacing 0.01em
   white-space nowrap
 
+// The chips' wrapper takes no box: the chips stay items of the header's row.
 .zd-ws-chips
-  display flex
-  flex-wrap wrap
-  gap 6px
-  min-width 0
+  display contents
 
 // The grip: the pointer's handle, shown only in Arrange mode (ws-drag.js); no keyboard stop (the panel
 // and Alt+arrows move tiles from the keyboard).
@@ -515,24 +513,35 @@ for $h in 1..3
   user-select none
   -webkit-user-select none
 
-// Tabs: panes stacked in one tile (the tabs pattern; the selected tab underlined in the accent).
+// Tabs: panes stacked in one tile, in the header in place of the heading, drawn as the layouts'
+// segmented switch (a sunken track, the shown tab a white pill in the accent).
+.zd-ws-tile.is-stacked .zd-ws-tile-title
+  position absolute
+  width 1px
+  height 1px
+  overflow hidden
+  clip rect(0 0 0 0)
+  white-space nowrap
+
 .zd-ws-tabs
   display flex
+  flex 0 1 auto
   gap 2px
-  padding 0 10px
+  min-width 0
+  padding 3px
   overflow-x auto
-  border-bottom 1px solid $ws-line
-  scrollbar-width thin
+  background $ws-sunken
+  border-radius 999px
+  scrollbar-width none
 
 .zd-ws-tab
   flex none
-  min-height 36px
-  margin-bottom -1px
+  min-height 28px
   padding 0 12px
   border 0
-  border-bottom 2px solid transparent
+  border-radius 999px
   font-size 13px
-  font-weight 600
+  font-weight 650
   color $ws-muted
   background transparent
   white-space nowrap
@@ -541,7 +550,8 @@ for $h in 1..3
     color $ws-ink
   &[aria-selected="true"]
     color $ws-accent
-    border-bottom-color $ws-accent
+    background $ws-surface
+    box-shadow 0 1px 2px rgba(20, 27, 45, 0.14)
 
 // The settings chip: a native <select> drawn as a pill, its chevron two gradients (no image).
 .zd-ws-chip
@@ -643,6 +653,10 @@ for $h in 1..3
   display inline-flex
   align-items center
   gap 4px
+
+// The panel's groups and buttons wrap to a new line rather than squeeze into each other.
+.zd-ws-arrange > *, .zd-ws-arrange-group > *
+  flex none
 
 .zd-ws-arrange-label
   min-width 3.6em
@@ -941,7 +955,9 @@ for $h in 1..3
     width 100%
     overflow-x auto
   .zd-ws-preset
-    flex 1
+    flex 1 0 auto
+    padding 0 9px
+    font-size 13px
   .zd-ws-actions
     position fixed
     left 0
