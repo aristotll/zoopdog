@@ -17,12 +17,14 @@
  *   params: Record<string, string>,
  *   text: () => string,
  *   setText: (value: string) => void,
+ *   lookUp: (field: HTMLTextAreaElement) => void,
  *   pron: (text: string) => ZdWsGuide | null,
  *   homophones: (text: string) => ZdWsHomophoneSets | null,
  *   format: (text: string, homophones: string[]) => string[],
  *   requestDraw: () => void,
  *   announce: (message: string) => void,
  *   section: HTMLElement,
+ *   pane: HTMLElement,
  *   dictionary: () => ReturnType<typeof import('./ws-dictionary').create>,
  *   guidePage: () => Promise<string>
  * }} ZdWsContext
@@ -60,7 +62,8 @@ const ZD_WS_GROUPS = Object.freeze({
     'zd-extension/js/zd-popup-protocol.js',
     'zd-extension/js/highlighter.js',
     'zd-extension/js/showframe.js',
-    'js/workspace/ws-dictionary.js'
+    'js/workspace/ws-dictionary.js',
+    'js/workspace/ws-dict-tile.js'
   ])
 });
 // What a tile says while its group loads or after it failed.
@@ -209,7 +212,21 @@ function zdWsMountText(element, context) {
   field.value = context.text();
   const onInput = () => context.setText(field.value);
   field.addEventListener('input', onInput);
+  // Keyboard lookup (Phase 3): Ctrl+Enter (⌘+Enter on a Mac) looks up the word at the caret.
+  const onKey = (/** @type {KeyboardEvent} */ event) => {
+    if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    context.lookUp(field);
+  };
+  field.addEventListener('keydown', onKey);
+  field.setAttribute('aria-keyshortcuts', 'Control+Enter Meta+Enter');
   const bar = zdWsElement(document, 'div', 'zd-ws-text-bar');
+  // Shown only while a Dictionary tile is on the board (css/workspace.styl, `.has-dictionary`).
+  const look = /** @type {HTMLButtonElement} */ (zdWsElement(document, 'button', 'zd-ws-button zd-ws-lookup', 'Look up'));
+  look.type = 'button';
+  look.title = 'Look up the word at the caret (Ctrl+Enter)';
+  look.addEventListener('click', () => context.lookUp(field));
+  bar.appendChild(look);
   const clear = /** @type {HTMLButtonElement} */ (zdWsElement(document, 'button', 'zd-ws-button zd-ws-quiet', 'Clear'));
   clear.type = 'button';
   clear.addEventListener('click', () => {
@@ -220,11 +237,13 @@ function zdWsMountText(element, context) {
   bar.appendChild(clear);
   element.append(field, bar);
   return {
-    update(change) {
-      if (change.type === 'text' && field.value !== context.text()) field.value = context.text();
+    update() {
+      // A text change, or Text A / Text B switched: show the text this tile edits.
+      if (field.value !== context.text()) field.value = context.text();
     },
     unmount() {
       field.removeEventListener('input', onInput);
+      field.removeEventListener('keydown', onKey);
     }
   };
 }
@@ -504,6 +523,10 @@ function zdWsMountGuide(element, context) {
   };
 }
 
+// Text A / Text B (Phase 3): which text a tile reads, or a Text tile edits. Left out of a layout at
+// Text A, so a layout with one text reads as before.
+const ZD_WS_SOURCE_PARAM = Object.freeze({values: ['a', 'b'], default: 'a', label: 'text', omitDefault: true,
+  labels: Object.freeze({a: 'Text A', b: 'Text B'})});
 const ZD_WS_DIALECT_PARAM = Object.freeze({values: ZD_WS_DIALECTS.map((dialect) => dialect.id), default: 'hanoi', label: 'dialect',
   labels: Object.freeze(Object.fromEntries(ZD_WS_DIALECTS.map((dialect) => [dialect.id, dialect.label])))});
 const ZD_WS_SECTION_PARAM = Object.freeze({values: ZD_WS_GUIDE_SECTIONS.map((section) => section.id), default: 'consonants', label: 'section',
@@ -513,18 +536,18 @@ const ZD_WS_SECTION_PARAM = Object.freeze({values: ZD_WS_GUIDE_SECTIONS.map((sec
 function zdWsRegisterBuiltins() {
   if (zdWsRegistry.size) return;
   zdWsRegister({id: 'text', title: 'Text', description: 'The Vietnamese text every tile reads.', group: null, classic: null,
-    size: {min: {w: 1, h: 1}, default: {w: 2, h: 1}}, mount: zdWsMountText});
+    params: {source: ZD_WS_SOURCE_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 1}}, mount: zdWsMountText});
   zdWsRegister({id: 'reading', title: 'Reading', description: 'The pronunciation in one dialect, with tone contours.', group: 'pron',
-    classic: 'pronunciation.html', params: {dialect: ZD_WS_DIALECT_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 2}}, mount: zdWsMountReading});
+    classic: 'pronunciation.html', params: {dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 2}}, mount: zdWsMountReading});
   zdWsRegister({id: 'ipa', title: 'IPA', description: 'The text in the International Phonetic Alphabet, in one dialect.', group: 'pron',
-    classic: 'homophones.html', params: {dialect: ZD_WS_DIALECT_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 1}}, mount: zdWsMountIpa});
+    classic: 'homophones.html', params: {dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 1}}, mount: zdWsMountIpa});
   zdWsRegister({id: 'homophones', title: 'Homophones', description: 'Words that sound the same in one dialect, with the IPA.', group: 'pron',
-    classic: 'homophones.html', params: {dialect: ZD_WS_DIALECT_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 3}}, mount: zdWsMountHomophones});
+    classic: 'homophones.html', params: {dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 3}}, mount: zdWsMountHomophones});
   zdWsRegister({id: 'dictionary', title: 'Dictionary', description: 'Point at or tap a word to see its entries; words in Homophones tiles too.',
-    group: 'dictionary', classic: 'popupdict.html', params: {dialect: ZD_WS_DIALECT_PARAM}, size: {min: {w: 1, h: 2}, default: {w: 2, h: 3}},
-    // Its tile lives with the dictionary service (ws-dictionary.js, the last file of its group, loaded
+    group: 'dictionary', classic: 'popupdict.html', params: {dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM}, size: {min: {w: 1, h: 2}, default: {w: 2, h: 3}},
+    // Its tile lives with the dictionary service (ws-dict-tile.js, the last file of its group, loaded
     // before a tile of the group mounts), so a board without a Dictionary tile loads none of it.
-    mount: (element, context) => zdWorkspace.dictionary.mountTile(element, context)});
+    mount: (element, context) => zdWorkspace.dictTile.mount(element, context)});
   zdWsRegister({id: 'guide', title: 'Guide', description: 'One section of the notation guide: what each symbol sounds like.', group: 'pron',
     classic: 'pronguide.html', classicParam: 'section', params: {section: ZD_WS_SECTION_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 2}},
     mount: zdWsMountGuide});

@@ -14,9 +14,10 @@
 //     demo page) when the word was pointed at outside a Dictionary tile and no open Dictionary tile is
 //     on screen (a collapsed tile, or one scrolled away on a phone).
 // Pointer lookup: hover (mouse) or tap (touch, pen) a Vietnamese word in any element marked
-// `data-zd-ws-point` (the Dictionary tile's copy of the text, the Homophones lists). This file is the
-// last of the `dictionary` script group (ws-widgets.js), so it runs after Dexie, zd-words.js,
-// zd-dictionary-runtime.js, zd-popup-protocol.js, highlighter.js and showframe.js.
+// `data-zd-ws-point` (the Dictionary tile's copy of the text, the Homophones lists); or, from the keyboard
+// (Phase 3), the word at the caret or the selection, given as text (`lookUp`). The Dictionary tile itself
+// is ws-dict-tile.js. This file comes late in the `dictionary` script group (ws-widgets.js), after Dexie,
+// zd-words.js, zd-dictionary-runtime.js, zd-popup-protocol.js, highlighter.js and showframe.js.
 
 /** @typedef {{key: string, headwords: string[], en: {def: string, pos: string, headword?: string}[]}} ZdWsEntry */
 /** @typedef {{node: Text, begin: number, word: string, context: string}} ZdWsOrigin */
@@ -279,9 +280,36 @@ function zdWsClearMarks(state) {
 /** Where a lookup from `area` shows: its own Dictionary tile, an open one on screen, or null (floating). @param {ZdWsPointing} state @param {Element} area */
 function zdWsDockFor(state, area) {
   const section = area.closest('.zd-ws-tile');
-  for (const dock of state.docks) if (dock.section === section) return dock;
+  for (const dock of state.docks) if (dock.section === section && dock.open()) return dock;
   for (const dock of state.docks) if (dock.open() && zdWsOnScreen(state.win, dock.frame.element)) return dock;
   return null;
+}
+
+/**
+ * Looks up a word given as text (a keyboard lookup: the word at the caret or the selection, Phase 3) and
+ * shows its entries in an open Dictionary tile, one on screen first. Answers what happened: `found` (with
+ * the first headword, the number of entries and the tile's section), `none`, `closed` (no open Dictionary
+ * tile), `unavailable` or `stale` (a newer lookup took over).
+ * @param {ZdWsPointing} state @param {{word: string, context: string}} origin
+ * @returns {Promise<{status: string, headword?: string, count?: number, section?: HTMLElement}>}
+ */
+async function zdWsLookUpWord(state, origin) {
+  const docks = Array.from(state.docks).filter((dock) => dock.open());
+  const dock = docks.find((one) => zdWsOnScreen(state.win, one.frame.element)) || docks[0];
+  if (!dock) return {status: 'closed'};
+  zdWsForget(state);
+  zdWsClearMarks(state);
+  const task = state.tasks.begin();
+  const isCurrent = () => state.tasks.isCurrent(task);
+  const readiness = await state.installer.ensure();
+  if (!isCurrent()) return {status: 'stale'};
+  if (readiness.state === zdDictionaryRuntime.STATES.UNAVAILABLE) return {status: 'unavailable'};
+  const found = await zdWsFindEntries(state.db, {...origin, node: /** @type {any} */ (null), begin: 0}, isCurrent);
+  if (!isCurrent()) return {status: 'stale'};
+  if (!found) return {status: 'none'};
+  await dock.frame.populate(found.results, dock.dialect());
+  dock.shown(found.results);
+  return {status: 'found', headword: found.results[0].headwords[0], count: found.results.length, section: dock.section};
 }
 
 /**
@@ -448,98 +476,11 @@ function zdWsCreateDictionary(win, options) {
     },
     /** @param {{x: number, y: number}} mouse */
     point: (mouse) => zdWsPoint(state, mouse),
+    /** @param {{word: string, context: string}} origin */
+    lookUp: (origin) => zdWsLookUpWord(state, origin),
     get docks() { return state.docks.size; },
     get floating() { return state.floating; },
     get highlighter() { return state.highlighter; }
-  };
-}
-
-/** @param {Document} document @param {string} tag @param {string} [className] @param {string} [text] */
-function zdWsDictElement(document, tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
-}
-
-/** The Dictionary tile's status line and Retry button. @param {Document} document */
-function zdWsDictState(document) {
-  const state = zdWsDictElement(document, 'div', 'zd-ws-dict-state');
-  const status = zdWsDictElement(document, 'p', 'zd-ws-dict-status');
-  status.setAttribute('role', 'status');
-  const retry = /** @type {HTMLButtonElement} */ (zdWsDictElement(document, 'button', 'zd-ws-button', 'Retry'));
-  retry.type = 'button';
-  retry.hidden = true;
-  state.append(status, retry);
-  return {state, status, retry};
-}
-
-/** The shared text as plain lines to point at (or a hint when it is empty). @param {HTMLElement} words @param {string} text */
-function zdWsDictText(words, text) {
-  const document = words.ownerDocument;
-  words.textContent = '';
-  const lines = text.split('\n').filter((line) => line.trim());
-  if (!lines.length) words.appendChild(zdWsDictElement(document, 'p', 'zd-ws-hint', 'Type Vietnamese text in a Text tile to look its words up.'));
-  for (const line of lines) words.appendChild(zdWsDictElement(document, 'p', '', line));
-}
-
-/**
- * The Dictionary widget's tile (ws-widgets.js registers it; it mounts once this group has run): the
- * install's status and Retry, the shared text to point at (hover, or tap on a touch screen) and, under
- * it, the docked frame with the entries of the word last pointed at here or in a Homophones tile. The
- * dialect chip picks the frame's pronunciation line.
- * @type {import('./ws-widgets').ZdWsWidget['mount']}
- */
-function zdWsMountDictionary(element, context) {
-  const document = context.document;
-  const service = context.dictionary();
-  const {state, status, retry} = zdWsDictState(document);
-  const label = zdWsDictElement(document, 'p', 'zd-ws-dict-label', 'Point at a word, or tap it on a touch screen:');
-  label.id = `zd-ws-dict-label-${context.section.dataset.tileId}`;
-  const words = zdWsDictElement(document, 'div', 'zd-ws-dict-text');
-  words.lang = 'vi';
-  words.dataset.zdWsPoint = '';
-  words.setAttribute('role', 'region');
-  words.setAttribute('aria-labelledby', label.id);
-  const entry = zdWsDictElement(document, 'div', 'zd-ws-dict-entry');
-  const empty = zdWsDictElement(document, 'p', 'zd-ws-hint zd-ws-dict-empty', 'The entries of the word you point at show here.');
-  const frame = zdWsDockFrame(document);
-  frame.element.hidden = true;
-  entry.append(empty, frame.element);
-  element.append(state, label, words, entry);
-  zdWsDictText(words, context.text());
-  /** @type {unknown[] | null} */
-  let last = null;
-  const unsubscribe = service.subscribe((readiness, busy) => {
-    status.textContent = busy && !readiness ? 'Loading the dictionary…' : zdWsStatusText(readiness);
-    status.dataset.state = readiness ? readiness.state : 'loading';
-    retry.hidden = !readiness || !['ready-stale', 'unavailable'].includes(readiness.state);
-    retry.disabled = busy;
-  });
-  const onRetry = () => { service.retry(); };
-  retry.addEventListener('click', onRetry);
-  const removeDock = service.addDock({
-    section: context.section, frame, dialect: () => context.params.dialect,
-    open: () => !context.section.classList.contains('is-collapsed'),
-    shown(results) {
-      last = results;
-      empty.hidden = true;
-      frame.element.hidden = false;
-    }
-  });
-  service.ensure();
-  return {
-    update(change) {
-      if (change.type === 'text') zdWsDictText(words, context.text());
-      // The entries on show switch to the new dialect's pronunciation line.
-      else if (change.type === 'params' && last) frame.populate(last, context.params.dialect);
-    },
-    unmount() {
-      unsubscribe();
-      removeDock();
-      retry.removeEventListener('click', onRetry);
-      frame.close();
-    }
   };
 }
 
@@ -550,7 +491,6 @@ const zdWsDictionary = {
   create: zdWsCreateDictionary,
   dockFrame: zdWsDockFrame,
   findEntries: zdWsFindEntries,
-  mountTile: zdWsMountDictionary,
   onScreen: zdWsOnScreen,
   openEntries: zdWsOpenEntries,
   statusText: zdWsStatusText

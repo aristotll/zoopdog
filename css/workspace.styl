@@ -240,12 +240,138 @@ button, select, textarea, input
   font-size 13px
   color $ws-muted
 
+.zd-ws-menu-danger
+  color $ws-danger
+
+// The name of a new layout, or a new name (ws-names.js).
+.zd-ws-name-form
+  margin 4px 0
+  padding 10px 12px
+  border-top 1px solid $ws-line
+  label
+    display block
+    margin-bottom 6px
+    font-size 13px
+    font-weight 650
+
+.zd-ws-name-input
+  width 100%
+  min-height $ws-control-h
+  padding 6px 10px
+  border 1px solid $ws-control-line
+  border-radius 8px
+  background $ws-surface
+  &:focus
+    outline none
+    border-color $ws-accent
+    box-shadow 0 0 0 3px $ws-accent-tint
+  &[aria-invalid="true"]
+    border-color $ws-danger
+
+.zd-ws-name-error
+  margin 6px 0 0
+  font-size 13px
+  color $ws-danger
+  &:empty
+    display none
+
+.zd-ws-name-buttons
+  display flex
+  gap 8px
+  margin-top 10px
+
+.zd-ws-primary
+  color #FFFFFF
+  background $ws-accent
+  border-color $ws-accent
+  &:hover:not(:disabled)
+    background #23379E
+
 .zd-ws-menu-note
   margin 4px 0 2px
   padding 8px 12px 6px
   border-top 1px solid $ws-line
   font-size 13px
   color $ws-muted
+
+// -- The Find palette (ws-palette.js): a dialog over the page, a field over a list of commands.
+.zd-ws-palette
+  position fixed
+  inset 0
+  z-index 40
+
+.zd-ws-palette-backdrop
+  position absolute
+  inset 0
+  background rgba(20, 27, 45, 0.28)
+
+.zd-ws-palette-box
+  position relative
+  width calc(100vw - 24px)
+  max-width 560px
+  margin 12vh auto 0
+  overflow hidden
+  background $ws-surface
+  border 1px solid $ws-line
+  border-radius 16px
+  box-shadow $ws-shadow-pop
+
+.zd-ws-palette-input
+  display block
+  width 100%
+  min-height 54px
+  padding 14px 18px
+  border 0
+  border-bottom 1px solid $ws-line
+  font-size 17px
+  background $ws-surface
+  &:focus
+    outline none
+    box-shadow inset 0 -2px 0 $ws-accent
+
+.zd-ws-palette-list
+  max-height min(52vh, 420px)
+  margin 0
+  padding 6px
+  overflow auto
+  list-style none
+
+.zd-ws-palette-option
+  display flex
+  align-items center
+  justify-content space-between
+  gap 12px
+  min-height 40px
+  padding 8px 12px
+  border-radius $ws-radius-control
+  font-size 15px
+  cursor pointer
+  &[aria-selected="true"]
+    color $ws-accent
+    background $ws-accent-tint
+
+.zd-ws-palette-hint
+  flex none
+  padding 1px 8px
+  font-size 12px
+  font-weight 600
+  color $ws-muted
+  background $ws-sunken
+  border-radius 999px
+
+.zd-ws-palette-empty
+  margin 0
+  padding 18px
+  text-align center
+  color $ws-muted
+
+.zd-ws-palette-keys
+  margin 0
+  padding 8px 16px
+  font-size 12px
+  color $ws-muted
+  background $ws-wash
+  border-top 1px solid $ws-line
 
 // -- Notice under the bar (storage, import)
 .zd-ws-notice
@@ -345,6 +471,77 @@ for $h in 1..3
   font-size 14px
   font-weight 700
   letter-spacing 0.01em
+  white-space nowrap
+
+.zd-ws-chips
+  display flex
+  flex-wrap wrap
+  gap 6px
+  min-width 0
+
+// The grip: the pointer's handle, shown only in Arrange mode (ws-drag.js); no keyboard stop (the panel
+// and Alt+arrows move tiles from the keyboard).
+.zd-ws-grip
+  display none
+  align-items center
+  justify-content center
+  flex none
+  width 24px
+  min-height 32px
+  margin-left -8px
+  border-radius 6px
+  font-size 16px
+  line-height 1
+  color $ws-muted
+  cursor grab
+  touch-action none
+  user-select none
+  &:hover
+    color $ws-accent
+    background $ws-accent-tint
+.is-arranging .zd-ws-grip
+  display inline-flex
+
+// The tile under the pointer: lifted above the others, which glide out of its way.
+.zd-ws-tile.is-dragging
+  position relative
+  z-index 6
+  border-color $ws-accent
+  box-shadow $ws-shadow-pop
+  cursor grabbing
+  .zd-ws-grip
+    cursor grabbing
+.zd-ws-board.is-dragging-tile
+  user-select none
+  -webkit-user-select none
+
+// Tabs: panes stacked in one tile (the tabs pattern; the selected tab underlined in the accent).
+.zd-ws-tabs
+  display flex
+  gap 2px
+  padding 0 10px
+  overflow-x auto
+  border-bottom 1px solid $ws-line
+  scrollbar-width thin
+
+.zd-ws-tab
+  flex none
+  min-height 36px
+  margin-bottom -1px
+  padding 0 12px
+  border 0
+  border-bottom 2px solid transparent
+  font-size 13px
+  font-weight 600
+  color $ws-muted
+  background transparent
+  white-space nowrap
+  cursor pointer
+  &:hover
+    color $ws-ink
+  &[aria-selected="true"]
+    color $ws-accent
+    border-bottom-color $ws-accent
 
 // The settings chip: a native <select> drawn as a pill, its chevron two gradients (no image).
 .zd-ws-chip
@@ -375,6 +572,10 @@ for $h in 1..3
   &[data-value="saigon"]
     color $ws-saigon-ink
     background-color $ws-saigon-bg
+  // Text A / Text B: the neutral pill (the dialect tints stay for dialects).
+  &[data-zd-ws-param="source"]
+    color $ws-ink
+    background-color $ws-sunken
 
 .zd-ws-tile-tools
   display flex
@@ -456,11 +657,25 @@ for $h in 1..3
   margin-left auto
   color $ws-danger
 
+// Stack / Unstack: words, not glyphs (what they do is not obvious from a symbol).
+.zd-ws-arrange .zd-ws-text-action
+  min-height 30px
+  padding 0 10px
+
 .zd-ws-tile-body
+  display flex
+  flex-direction column
   flex 1
   min-height 0
   overflow auto
   padding 14px 16px 16px
+
+// One pane per tab; the widget fills it.
+.zd-ws-pane
+  display flex
+  flex-direction column
+  flex 1 0 auto
+  min-width 0
 
 .zd-ws-hint
   margin 0
@@ -472,9 +687,9 @@ for $h in 1..3
   color $ws-danger
 
 // -- Text
-.zd-ws-tile[data-widget="text"] .zd-ws-tile-body
-  display flex
-  flex-direction column
+.zd-ws-pane[data-widget="text"]
+  flex 1 1 auto
+  min-height 0
   gap 8px
 
 .zd-ws-text
@@ -496,6 +711,13 @@ for $h in 1..3
 .zd-ws-text-bar
   display flex
   justify-content flex-end
+  gap 8px
+
+// Keyboard lookup: only while a Dictionary tile is on the board.
+.zd-ws-lookup
+  display none
+.has-dictionary .zd-ws-lookup
+  display inline-flex
 
 // One row high: the field shrinks so Clear stays in view.
 .zd-ws-tile[data-widget="text"][data-h="1"] .zd-ws-text
@@ -555,9 +777,7 @@ for $h in 1..3
 // -- Dictionary: the status line, the text to point at, the docked frame (zd-extension/frame.html,
 // its own paper card) under it. The frame is never shorter than the popup's 340 px (ws-dictionary.js),
 // so a short tile scrolls instead of clipping it.
-.zd-ws-tile[data-widget="dictionary"] .zd-ws-tile-body
-  display flex
-  flex-direction column
+.zd-ws-pane[data-widget="dictionary"]
   gap 8px
 
 .zd-ws-dict-state
@@ -729,7 +949,7 @@ for $h in 1..3
     bottom 0
     z-index 25
     display grid
-    grid-template-columns repeat(4, 1fr)
+    grid-template-columns repeat(5, 1fr)
     gap 4px
     margin 0
     padding 6px 8px calc(6px + env(safe-area-inset-bottom, 0px))
@@ -754,6 +974,8 @@ for $h in 1..3
     width auto
     max-height 70vh
     overflow auto
+  .zd-ws-palette-box
+    margin-top 8px
   .zd-ws-notice
     margin 12px 12px 0
   .zd-ws-main
@@ -788,8 +1010,14 @@ for $h in 1..3
 
 // Touch screens: 44 px targets; fields at 16 px or more (iOS does not zoom).
 @media (pointer: coarse)
-  .zd-ws-action, .zd-ws-preset, .zd-ws-button, .zd-ws-chip, .zd-ws-tray-item, .zd-ws-menu-item
+  .zd-ws-action, .zd-ws-preset, .zd-ws-button, .zd-ws-chip, .zd-ws-tray-item, .zd-ws-menu-item, .zd-ws-tab,
+  .zd-ws-arrange .zd-ws-text-action, .zd-ws-palette-option, .zd-ws-name-input
     min-height $ws-touch
+  .zd-ws-grip
+    width $ws-touch
+    min-height $ws-touch
+  .zd-ws-name-input, .zd-ws-palette-input
+    font-size 16px
   .zd-ws-icon, .zd-ws-arrange .zd-ws-icon
     width $ws-touch
     min-height $ws-touch
@@ -809,8 +1037,10 @@ for $h in 1..3
     transition background-color 120ms ease, border-color 120ms ease, color 120ms ease
   .zd-ws-collapse span
     transition transform 160ms ease
-  .zd-ws-popover:not([hidden])
+  .zd-ws-popover:not([hidden]), .zd-ws-palette:not([hidden]) .zd-ws-palette-box
     animation zd-ws-pop 140ms ease-out
+  .zd-ws-tab
+    transition color 120ms ease, border-color 120ms ease
   @keyframes zd-ws-pop
     from
       opacity 0

@@ -4,6 +4,14 @@
 // the browser; ws-board.js and ws-shell.js are plain scripts that read it.
 declare var zdWorkspace: {
   layout: typeof import('./ws-layout');
+  edit: typeof import('./ws-edit');
+  drag: {dropTarget: (rects: {left: number, top: number, right: number, bottom: number}[], point: {x: number, y: number}, skip: number) => number, SLOP: number};
+  lookup: {wordAt: (text: string, offset: number, isWordChar: (ch: string) => boolean) => {word: string, context: string, begin: number} | null};
+  palette: {filter: (commands: {id: string, label: string, hint: string, run: () => void}[], query: string) => {id: string, label: string, hint: string, run: () => void}[],
+    fold: (text: string) => string, MAX: number};
+  names: {refreshMenu: (board: any) => void};
+  // ws-dict-tile.js is the last file of the `dictionary` script group, after ws-dictionary.js.
+  dictTile: typeof import('./ws-dict-tile');
   widgets: typeof import('./ws-widgets');
   tiles: typeof import('./ws-tiles');
   data: typeof import('./ws-data');
@@ -23,3 +31,4 @@ declare var getWordAndContext: typeof import('../../zd-extension/js/zd-words').g
 declare var generateCandidates: typeof import('../../zd-extension/js/zd-words').generateCandidates;
 declare var zdMostWords: typeof import('../../zd-extension/js/zd-words').zdMostWords;
 declare var mouseInRects: typeof import('../../zd-extension/js/zd-words').mouseInRects;
+declare var zdIsWordChar: typeof import('../../zd-extension/js/zd-words').zdIsWordChar;

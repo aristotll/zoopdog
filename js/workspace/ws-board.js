@@ -1,8 +1,9 @@
 'use strict';
 
 // The Workspace board (docs/2026-12-19-free-layout-shell-plan.md, Phase 1): boots workspace.html,
-// keeps the state (the saved workspace, the one shared text, Arrange mode), renders the tiles of the
-// current preset in layout order, and answers the top bar (presets, Add, Arrange, Layout, Classic),
+// keeps the state (the saved workspace, the shared texts A and B, Arrange mode), renders the tiles of the
+// current layout in layout order, each with its panes (one per tab, Phase 3, each widget mounted once and
+// kept while its tab is hidden), and answers the top bar (presets, Add, Arrange, Layout, Classic),
 // the tiles' buttons and keys, export and import. Every change goes through a pure reducer of
 // ws-layout.js, is saved to this browser, re-rendered and announced in the polite live region.
 // Classic is one tap away: the Classic link is always in the bar and opens the Classic page of the
@@ -11,19 +12,22 @@
 
 /** @typedef {import('./ws-layout').ZdWsLayout} ZdWsLayout */
 /** @typedef {import('./ws-layout').ZdWsTile} ZdWsTile */
+/** @typedef {import('./ws-layout').ZdWsPane} ZdWsPane */
 /** @typedef {import('./ws-layout').ZdWsWorkspace} ZdWsWorkspace */
 /** @typedef {import('./ws-widgets').ZdWsWidget} ZdWsWidget */
 /** @typedef {import('./ws-widgets').ZdWsInstance} ZdWsInstance */
-/** @typedef {{tile: ZdWsTile, widget: ZdWsWidget, parts: import('./ws-tiles').ZdWsTileParts, instance: ZdWsInstance | null}} ZdWsEntry */
+/** @typedef {{pane: ZdWsPane, widget: ZdWsWidget, body: HTMLElement, instance: ZdWsInstance | null}} ZdWsPaneEntry */
+/** @typedef {{tile: ZdWsTile, parts: import('./ws-tiles').ZdWsTileParts, panes: Map<string, ZdWsPaneEntry>}} ZdWsEntry */
 /**
  * @typedef {{
  *   win: Window, document: Document, storage: Storage | null, specs: import('./ws-layout').ZdWsSpecs,
- *   workspace: ZdWsWorkspace, text: string, arranging: boolean, openPanel: string | null,
+ *   workspace: ZdWsWorkspace, texts: Record<string, string>, arranging: boolean, openPanel: string | null,
  *   entries: Map<string, ZdWsEntry>, loader: ReturnType<typeof import('./ws-widgets').createLoader>,
  *   lastTile: string | null, textTimer: number | undefined, drawPending: boolean,
- *   pronCache: {text: string, value: import('./ws-widgets').ZdWsGuide | null} | null,
- *   homophoneCache: {text: string, value: import('./ws-widgets').ZdWsHomophoneSets | null} | null,
- *   savingWarned: boolean, el: Record<string, HTMLElement>,
+ *   pronCache: Map<string, import('./ws-widgets').ZdWsGuide | null>,
+ *   homophoneCache: Map<string, import('./ws-widgets').ZdWsHomophoneSets | null>,
+ *   savingWarned: boolean, el: Record<string, HTMLElement>, dragging: string | null, lastField: HTMLTextAreaElement | null,
+ *   palette: {open: () => void, close: (refocus: boolean) => void, isOpen: boolean} | null,
  *   data: ReturnType<typeof import('./ws-data').create>,
  *   dictionary: ReturnType<typeof import('./ws-dictionary').create> | null,
  *   dictionaryOptions: Record<string, unknown>
@@ -34,7 +38,8 @@
 const ZD_WS_TEXT_DELAY = 100;
 const ZD_WS_GLIDE_MS = 180;
 const ZD_WS_ELEMENT_IDS = ['board', 'presets', 'add', 'tray', 'arrange', 'layout', 'layout-menu', 'import-file',
-  'classic', 'notice', 'notice-text', 'live', 'hint', 'empty'];
+  'classic', 'notice', 'notice-text', 'live', 'hint', 'empty', 'find', 'palette', 'name-form', 'name-input', 'name-label',
+  'name-error', 'name-submit'];
 
 /** `window.localStorage`, or null where reading it throws (blocked storage). @param {Window} win */
 function zdWsStorage(win) {
@@ -78,24 +83,42 @@ function zdWsSave(board) {
   return saved;
 }
 
+// Results kept per text: the two texts (A, B) and the ones just typed over.
+const ZD_WS_CACHE_SIZE = 4;
+
+/**
+ * `compute(text)` once per text for every tile (null, uncached, while the engines are not loaded), in a
+ * small cache that forgets the oldest text.
+ * @template T @param {Map<string, T | null>} cache @param {string} text @param {(engines: NonNullable<ReturnType<typeof zdWorkspace.widgets.engines>>) => T} compute
+ */
+function zdWsCached(cache, text, compute) {
+  if (cache.has(text)) return /** @type {T | null} */ (cache.get(text));
+  const engines = zdWorkspace.widgets.engines();
+  if (!engines) return null;
+  const value = compute(engines);
+  cache.set(text, value);
+  if (cache.size > ZD_WS_CACHE_SIZE) cache.delete(/** @type {string} */ (cache.keys().next().value));
+  return value;
+}
+
 /** The engines' answer for `text`, computed once per text for every tile. @param {ZdWsBoard} board @param {string} text */
 function zdWsPron(board, text) {
-  let cache = board.pronCache;
-  if (!cache || cache.text !== text) {
-    const engines = zdWorkspace.widgets.engines();
-    cache = board.pronCache = {text, value: engines ? engines.guide(text) : null};
-  }
-  return cache.value;
+  return zdWsCached(board.pronCache, text, (engines) => engines.guide(text));
 }
 
 /** Homophones of `text` (only computed when a Homophones tile asks), once per text. @param {ZdWsBoard} board @param {string} text */
 function zdWsHomophones(board, text) {
-  let cache = board.homophoneCache;
-  if (!cache || cache.text !== text) {
-    const engines = zdWorkspace.widgets.engines();
-    cache = board.homophoneCache = {text, value: engines ? engines.homophones(text, 10000) : null};
-  }
-  return cache.value;
+  return zdWsCached(board.homophoneCache, text, (engines) => engines.homophones(text, 10000));
+}
+
+/** True when a tile of the current layout reads or edits Text B (the board then names Text A and B). @param {ZdWsBoard} board */
+function zdWsTwoTexts(board) {
+  return zdWsLayoutNow(board).tiles.some((tile) => zdWorkspace.layout.panes(tile).some((pane) => pane.params.source === 'b'));
+}
+
+/** The text a pane reads or edits ('a' or 'b'). @param {ZdWsPane} pane */
+function zdWsSourceOf(pane) {
+  return pane.params.source === 'b' ? 'b' : 'a';
 }
 
 /** Draws the tone contours once after the tiles of this frame have rendered. @param {ZdWsBoard} board */
@@ -118,22 +141,32 @@ function zdWsRequestDraw(board) {
   });
 }
 
-/** Sets the shared text; every tile re-renders once typing pauses. @param {ZdWsBoard} board @param {string} value */
-function zdWsSetText(board, value) {
-  board.text = value;
+/** Every mounted pane of the board. @param {ZdWsBoard} board */
+function zdWsPaneEntries(board) {
+  return Array.from(board.entries.values()).flatMap((entry) => Array.from(entry.panes.values()));
+}
+
+/** Sets text `source` (A or B); every tile re-renders once typing pauses. @param {ZdWsBoard} board @param {string} source @param {string} value */
+function zdWsSetText(board, source, value) {
+  board.texts[source] = value;
   board.win.clearTimeout(board.textTimer);
   board.textTimer = board.win.setTimeout(() => {
-    for (const entry of board.entries.values()) if (entry.instance) entry.instance.update({type: 'text'});
+    for (const pane of zdWsPaneEntries(board)) if (pane.instance) pane.instance.update({type: 'text'});
   }, ZD_WS_TEXT_DELAY);
 }
 
-/** @param {ZdWsBoard} board @param {ZdWsEntry} entry @returns {import('./ws-widgets').ZdWsContext} */
-function zdWsContext(board, entry) {
+/** @param {ZdWsBoard} board @param {ZdWsEntry} entry @param {ZdWsPaneEntry} paneEntry @returns {import('./ws-widgets').ZdWsContext} */
+function zdWsContext(board, entry, paneEntry) {
   return {
     document: board.document,
-    get params() { return entry.tile.params; },
-    text: () => board.text,
-    setText: (value) => zdWsSetText(board, value),
+    get params() {
+      // Settings left out at their default (Text A) read as that default.
+      const defaults = Object.fromEntries(Object.entries(paneEntry.widget.params || {}).map(([name, param]) => [name, param.default]));
+      return {...defaults, ...paneEntry.pane.params};
+    },
+    text: () => board.texts[zdWsSourceOf(paneEntry.pane)] || '',
+    setText: (value) => zdWsSetText(board, zdWsSourceOf(paneEntry.pane), value),
+    lookUp: (field) => zdWsKeyLookup(board, field),
     pron: (text) => zdWsPron(board, text),
     homophones: (text) => zdWsHomophones(board, text),
     format: (text, homophones) => {
@@ -143,6 +176,7 @@ function zdWsContext(board, entry) {
     requestDraw: () => zdWsRequestDraw(board),
     announce: (message) => zdWsAnnounce(board, message),
     section: entry.parts.section,
+    pane: paneEntry.body,
     dictionary: () => zdWsDictionaryService(board),
     guidePage: () => board.data.guidePage()
   };
@@ -162,9 +196,9 @@ function zdWsDictionaryService(board) {
   return board.dictionary;
 }
 
-/** A status line (and a Retry button after a failure) in a tile whose scripts are not loaded. @param {ZdWsEntry} entry @param {boolean} failed */
+/** A status line (and a Retry button after a failure) in a pane whose scripts are not loaded. @param {ZdWsPaneEntry} entry @param {boolean} failed */
 function zdWsShowLoading(entry, failed) {
-  const body = entry.parts.body;
+  const body = entry.body;
   const document = body.ownerDocument;
   body.textContent = '';
   const line = document.createElement('p');
@@ -184,57 +218,109 @@ function zdWsShowLoading(entry, failed) {
   }
 }
 
-/** Loads a script group, then mounts the tiles that waited for it. @param {ZdWsBoard} board @param {string} group */
+/** Loads a script group, then mounts the panes that waited for it. @param {ZdWsBoard} board @param {string} group */
 function zdWsLoadGroup(board, group) {
-  const waiting = () => Array.from(board.entries.values()).filter((entry) => entry.widget.group === group && !entry.instance);
-  for (const entry of waiting()) zdWsShowLoading(entry, false);
+  const waiting = () => Array.from(board.entries.values()).flatMap((entry) => Array.from(entry.panes.values(), (pane) => ({entry, pane})))
+    .filter(({pane}) => pane.widget.group === group && !pane.instance);
+  for (const {pane} of waiting()) zdWsShowLoading(pane, false);
   return board.loader.load(group).then(() => {
-    for (const entry of waiting()) zdWsMountEntry(board, entry);
+    for (const {entry, pane} of waiting()) zdWsMountPane(board, entry, pane);
+    zdWsRequestDraw(board);
   }, () => {
-    for (const entry of waiting()) zdWsShowLoading(entry, true);
+    for (const {pane} of waiting()) zdWsShowLoading(pane, true);
   });
 }
 
-/** Mounts a tile's widget, or waits for its script group first. @param {ZdWsBoard} board @param {ZdWsEntry} entry */
-function zdWsMountEntry(board, entry) {
-  const group = entry.widget.group;
+/** Mounts a pane's widget, or waits for its script group first. @param {ZdWsBoard} board @param {ZdWsEntry} entry @param {ZdWsPaneEntry} pane */
+function zdWsMountPane(board, entry, pane) {
+  const group = pane.widget.group;
   if (group && !board.loader.loaded(group)) {
     zdWsLoadGroup(board, group);
     return;
   }
-  entry.parts.body.textContent = '';
-  entry.instance = entry.widget.mount(entry.parts.body, zdWsContext(board, entry));
+  pane.body.textContent = '';
+  pane.instance = pane.widget.mount(pane.body, zdWsContext(board, entry, pane));
+}
+
+/** @param {ZdWsPaneEntry} pane */
+function zdWsUnmountPane(pane) {
+  if (pane.instance) pane.instance.unmount();
+  pane.instance = null;
+  pane.body.remove();
 }
 
 /** @param {ZdWsBoard} board @param {ZdWsEntry} entry */
 function zdWsUnmountEntry(board, entry) {
-  if (entry.instance) entry.instance.unmount();
-  entry.instance = null;
+  for (const pane of entry.panes.values()) zdWsUnmountPane(pane);
+  entry.panes.clear();
   entry.parts.section.remove();
   board.entries.delete(entry.tile.id);
 }
 
-/** A new entry (built and mounted) for `tile`. @param {ZdWsBoard} board @param {ZdWsTile} tile */
+/** A new entry (its section built; its panes come from zdWsSyncPanes) for `tile`. @param {ZdWsBoard} board @param {ZdWsTile} tile */
 function zdWsCreateEntry(board, tile) {
-  const widget = /** @type {ZdWsWidget} */ (zdWorkspace.widgets.get(tile.widget));
-  const parts = zdWorkspace.tiles.build(board.document, tile, widget);
+  const shown = zdWorkspace.layout.activePane(tile);
+  const parts = zdWorkspace.tiles.build(board.document, tile, /** @type {ZdWsWidget} */ (zdWorkspace.widgets.get(shown.widget)));
   /** @type {ZdWsEntry} */
-  const entry = {tile, widget, parts, instance: null};
+  const entry = {tile, parts, panes: new Map()};
   board.entries.set(tile.id, entry);
   return entry;
+}
+
+/**
+ * Brings a tile's panes in step with its tabs: drops panes that left, mounts new ones (a pane whose widget
+ * changed, when the tile's own pane was unstacked, is mounted afresh), tells those whose settings changed,
+ * and keeps the bodies in tab order. A shown pane that was hidden redraws its contours.
+ * @param {ZdWsBoard} board @param {ZdWsEntry} entry @param {ZdWsTile} tile
+ */
+function zdWsSyncPanes(board, entry, tile) {
+  const panes = zdWorkspace.layout.panes(tile);
+  const ids = new Set(panes.map((pane) => pane.id));
+  for (const [id, pane] of Array.from(entry.panes)) {
+    const now = panes.find((one) => one.id === id);
+    if (!ids.has(id) || !now || now.widget !== pane.pane.widget) {
+      zdWsUnmountPane(pane);
+      entry.panes.delete(id);
+    }
+  }
+  const body = entry.parts.body;
+  panes.forEach((pane, index) => {
+    let known = entry.panes.get(pane.id);
+    const changed = known && JSON.stringify(known.pane.params) !== JSON.stringify(pane.params);
+    if (!known) {
+      known = {pane, widget: /** @type {ZdWsWidget} */ (zdWorkspace.widgets.get(pane.widget)), body: zdWorkspace.tiles.buildPane(board.document, pane), instance: null};
+      entry.panes.set(pane.id, known);
+    }
+    known.pane = pane;
+    if (body.children[index] !== known.body) body.insertBefore(known.body, body.children[index] || null);
+    if (!known.instance && !known.body.childNodes.length) zdWsMountPane(board, entry, known);
+    else if (changed && known.instance) known.instance.update({type: 'params'});
+  });
+}
+
+/** The pane a tile's entry shows. @param {ZdWsEntry} entry */
+function zdWsShownPane(entry) {
+  const pane = zdWorkspace.layout.activePane(entry.tile);
+  return /** @type {ZdWsPaneEntry} */ (entry.panes.get(pane.id));
 }
 
 /** Brings every tile's markup in step with the board state. @param {ZdWsBoard} board */
 function zdWsRefreshAll(board) {
   const tiles = zdWsLayoutNow(board).tiles;
+  const twoTexts = zdWsTwoTexts(board);
+  const widget = (/** @type {string} */ id) => /** @type {ZdWsWidget} */ (zdWorkspace.widgets.get(id));
   tiles.forEach((tile, index) => {
     const entry = /** @type {ZdWsEntry} */ (board.entries.get(tile.id));
-    zdWorkspace.tiles.refresh(entry.parts, tile, entry.widget, {
+    const next = tiles[index + 1];
+    zdWorkspace.tiles.refresh(entry.parts, tile, {
       index, count: tiles.length, open: board.openPanel === tile.id, arranging: board.arranging,
-      columns: zdWorkspace.layout.MAX_COLUMNS, rows: zdWorkspace.layout.MAX_ROWS
+      columns: zdWorkspace.layout.MAX_COLUMNS, rows: zdWorkspace.layout.MAX_ROWS, widget, twoTexts,
+      min: zdWorkspace.layout.tileMin(tile, board.specs), maxTabs: zdWorkspace.layout.MAX_TABS,
+      nextPanes: next ? zdWorkspace.layout.panes(next).length : 0
     });
   });
   board.el.empty.hidden = tiles.length > 0;
+  board.el.board.classList.toggle('has-dictionary', tiles.some((tile) => zdWorkspace.layout.panes(tile).some((pane) => pane.widget === 'dictionary')));
 }
 
 /** Slides each moved tile from where it was (and fades new ones in), if motion is welcome. @param {ZdWsBoard} board @param {Map<string, DOMRect>} before */
@@ -242,7 +328,8 @@ function zdWsGlide(board, before) {
   if (!zdWsMotionOk(board.win)) return;
   for (const [id, entry] of board.entries) {
     const section = entry.parts.section;
-    if (typeof section.animate !== 'function') continue;
+    // The tile under the pointer follows it (ws-drag.js); only the others glide.
+    if (typeof section.animate !== 'function' || id === board.dragging) continue;
     const old = before.get(id);
     const now = section.getBoundingClientRect();
     if (!old) {
@@ -265,13 +352,10 @@ function zdWsRender(board) {
   const ids = new Set(layout.tiles.map((tile) => tile.id));
   for (const entry of Array.from(board.entries.values())) if (!ids.has(entry.tile.id)) zdWsUnmountEntry(board, entry);
   layout.tiles.forEach((tile, index) => {
-    const known = board.entries.get(tile.id);
-    const entry = known || zdWsCreateEntry(board, tile);
-    const paramsChanged = known && JSON.stringify(known.tile.params) !== JSON.stringify(tile.params);
+    const entry = board.entries.get(tile.id) || zdWsCreateEntry(board, tile);
     entry.tile = tile;
     if (container.children[index] !== entry.parts.section) container.insertBefore(entry.parts.section, container.children[index] || null);
-    if (!known) zdWsMountEntry(board, entry);
-    else if (paramsChanged && entry.instance) entry.instance.update({type: 'params'});
+    zdWsSyncPanes(board, entry, tile);
   });
   zdWsRefreshAll(board);
   const focusable = /** @type {HTMLElement | null} */ (active);
@@ -299,10 +383,11 @@ function zdWsCommit(board, layout, message) {
   return true;
 }
 
-/** @param {ZdWsBoard} board @param {string} id */
+/** The name of the pane tile `id` shows ("Reading (Sài Gòn)"). @param {ZdWsBoard} board @param {string} id */
 function zdWsTileNameById(board, id) {
   const entry = board.entries.get(id);
-  return entry ? zdWorkspace.tiles.name(entry.tile, entry.widget) : 'Tile';
+  const pane = entry ? zdWsShownPane(entry) : null;
+  return pane ? zdWorkspace.tiles.name(pane.pane, pane.widget, zdWsTwoTexts(board)) : 'Tile';
 }
 
 /** Focuses `element`, or the tile itself when it can no longer take focus (a disabled button). @param {ZdWsBoard} board @param {string} id @param {string} [action] */

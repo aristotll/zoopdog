@@ -51,12 +51,39 @@ module.exports = [
       'getWordAndContext', 'generateCandidates', 'zdMostWords', 'mouseInRects'
     ],
     'js/workspace/ws-tiles.js': ['zdWorkspace'],
-    'js/workspace/ws-board.js': ['zdWorkspace', 'zdWsRefreshBar'],
+    // Under Node it requires ws-layout.js (behind the `typeof module` guard).
+    'js/workspace/ws-edit.js': ['zdWorkspace', 'require'],
+    'js/workspace/ws-dict-tile.js': ['zdWorkspace'],
+    'js/workspace/ws-board.js': ['zdWorkspace', 'zdWsRefreshBar', 'zdWsKeyLookup'],
+    'js/workspace/ws-names.js': [
+      'zdWorkspace',
+      // ws-board.js, ws-shell.js
+      'zdWsAnnounce', 'zdWsSave', 'zdWsRebuild', 'zdWsSetPopover', 'zdWsRefreshBar'
+    ],
+    'js/workspace/ws-drag.js': [
+      'zdWorkspace',
+      // ws-board.js
+      'zdWsLayoutNow', 'zdWsCommit', 'zdWsAnnounce', 'zdWsTileNameById', 'zdWsMotionOk', 'ZD_WS_GLIDE_MS'
+    ],
+    'js/workspace/ws-lookup.js': [
+      'zdWorkspace',
+      // ws-board.js
+      'zdWsLayoutNow', 'zdWsCommit', 'zdWsAnnounce'
+    ],
+    'js/workspace/ws-palette.js': [
+      'zdWorkspace',
+      // ws-board.js, ws-shell.js, ws-lookup.js
+      'zdWsLayoutNow', 'zdWsCommit', 'zdWsAnnounce', 'zdWsFocusTile', 'zdWsTwoTexts', 'zdWsAdd', 'zdWsSwitchPreset',
+      'zdWsToggleArrange', 'zdWsResetPreset', 'zdWsExport', 'zdWsSetPopover', 'zdWsKeyLookup', 'zdWsHasDictionary'
+    ],
     'js/workspace/ws-shell.js': [
       'zdWorkspace', 'zdBrowserRuntime',
       // ws-board.js
       'ZD_WS_ELEMENT_IDS', 'zdWsStorage', 'zdWsLayoutNow', 'zdWsAnnounce', 'zdWsNotice', 'zdWsSave', 'zdWsLoadGroup',
-      'zdWsRefreshAll', 'zdWsRender', 'zdWsRebuild', 'zdWsCommit', 'zdWsTileNameById', 'zdWsFocusTile'
+      'zdWsRefreshAll', 'zdWsRender', 'zdWsRebuild', 'zdWsCommit', 'zdWsTileNameById', 'zdWsFocusTile', 'zdWsShownPane',
+      // ws-names.js, ws-drag.js, ws-palette.js
+      'zdWsRefreshLayoutMenu', 'zdWsOpenNameForm', 'zdWsDeleteCurrent', 'zdWsCloseNameForm', 'zdWsWireNames',
+      'zdWsWireDrag', 'zdWsWirePalette'
     ],
     'zd-extension/js/frame.js': ['Handlebars', 'zdPopupProtocol', 'zdGroupFrameSenses', 'pronunciationGuide', 'drawTonesAndGradients', 'zdLook'],
     'zd-extension/js/highlighter.js': ['zdWordSpans'], // zd-words.js
