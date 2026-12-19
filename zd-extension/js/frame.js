@@ -31,6 +31,8 @@ function sendSize(ofWhat) {
 
 /** @param {{results: unknown[], dialect?: unknown}} message a validated `populate` message */
 function renderResults(message) {
+  // Width 0 first, so the frame measures the content's own width (the senses' 200 px minimum, the
+  // pronunciation line), not the width the parent gave the previous result.
   popupBody.style.width = '0px';
   // English senses first, the Hán/Nôm-only ones joined on one line (zd-frame-senses.js).
   const results = /** @type {{en: import('./zd-frame-senses').ZdFrameSense[]}[]} */ (message.results)
@@ -46,6 +48,11 @@ function renderResults(message) {
     const source = element.textContent || '';
     element.innerHTML = pronunciationGuide(source)[dialect].zd;
   });
+  // Then lay it out at that width: left at 0, the headword (`overflow-wrap: anywhere`, so long compounds
+  // wrap) would break after every letter and the height sent would be that column's. A frame with no
+  // layout (hidden) measures 0 and keeps its natural width.
+  const width = popupBody.scrollWidth;
+  popupBody.style.width = width > 0 ? `${width}px` : '';
   drawTonesAndGradients();
   sendSize(popupBody);
 }
