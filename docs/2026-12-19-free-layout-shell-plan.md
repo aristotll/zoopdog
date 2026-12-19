@@ -433,6 +433,10 @@ plan's recommendation; where the plan was silent or could not work as written, t
   `pronguide.html`); everything else is refused before a request. The `dictionary` script group is the demo
   page's own parts plus `js/workspace/ws-dictionary.js`; the database is the demo page's `entries` with the
   same schema (a test compares them).
+- **The Dictionary tile's markup lives in `ws-dictionary.js`** with its service (the widget's `mount` calls
+  `zdWorkspace.dictionary.mountTile`, which exists once its group ran), so a board without a Dictionary tile
+  loads none of it; the service is small top-level functions (no file over 600 lines, no function over 80,
+  `make quality-metrics` Z2 / Z3 / Z5 back at their Phase 1 values).
 - **IPA** shows the engine's IPA as one block, the same markup as `homophones.html` (a test compares them).
 - Add tray order: Text, Reading, IPA, Homophones, Dictionary, Guide, About.
 

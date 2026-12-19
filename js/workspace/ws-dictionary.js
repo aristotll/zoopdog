@@ -162,30 +162,30 @@ function zdWsOnScreen(win, element) {
 }
 
 /**
- * The board's dictionary service: one install, one database, one highlighter, one floating popup.
- * `options` replaces parts for the tests (the database, the coordinator's adapter, the digest).
- * @param {Window} win
- * @param {{
- *   load: (url: string) => Promise<string>, root: HTMLElement,
- *   openDatabase?: () => any, createAdapter?: (db: any) => any, digest?: ((text: string) => Promise<string>) | null
- * }} options
+ * The SHA-256 the coordinator checks a legacy payload with, where the page has SubtleCrypto (a secure
+ * context), else null; as the demo page.
+ * @param {Window & typeof globalThis} win
  */
-function zdWsCreateDictionary(win, options) {
-  const document = win.document;
-  const scope = /** @type {Window & typeof globalThis & {Dexie?: unknown}} */ (win);
-  const db = options.openDatabase ? options.openDatabase() : zdWsOpenEntries(scope.Dexie);
-  const subtle = scope.crypto && scope.crypto.subtle;
-  const digest = options.digest !== undefined ? options.digest : (subtle ? async (/** @type {string} */ text) => {
-    const bytes = new TextEncoder().encode(text);
-    const result = await subtle.digest('SHA-256', bytes);
+function zdWsDigest(win) {
+  const subtle = win.crypto && win.crypto.subtle;
+  if (!subtle) return null;
+  return async (/** @type {string} */ text) => {
+    const result = await subtle.digest('SHA-256', new TextEncoder().encode(text));
     return Array.from(new Uint8Array(result), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  } : null);
+  };
+}
+
+/**
+ * The install: one coordinator over `db`, its latest outcome and whether it is running, told to every
+ * subscriber (the Dictionary tiles' status lines).
+ * @param {any} db @param {{load: (url: string) => Promise<string>, createAdapter?: (db: any) => any, digest: ((text: string) => Promise<string>) | null}} options
+ */
+function zdWsCreateInstaller(db, options) {
   /** @type {Set<(readiness: ZdWsReadiness | null, busy: boolean) => void>} */
   const listeners = new Set();
-  /** @type {ZdWsReadiness | null} */
-  let readiness = null;
-  let busy = false;
-  const report = () => { for (const listener of listeners) listener(readiness, busy); };
+  /** @type {{readiness: ZdWsReadiness | null, busy: boolean, current: Promise<ZdWsReadiness> | null}} */
+  const state = {readiness: null, busy: false, current: null};
+  const notify = () => { for (const listener of listeners) listener(state.readiness, state.busy); };
   const coordinator = zdDictionaryRuntime.createCoordinator({
     adapter: options.createAdapter ? options.createAdapter(db) : zdDictionaryRuntime.createDexieAdapter(db),
     fetchMetadata: async () => {
@@ -197,218 +197,349 @@ function zdWsCreateDictionary(win, options) {
       }
     },
     fetchDictionaryText: (metadata) => options.load(metadata.payload ? `zd-extension/js/${metadata.payload}` : ZD_WS_LEGACY_PAYLOAD_URL),
-    digest: digest || undefined,
-    onState: (state) => {
-      readiness = state;
-      report();
+    digest: options.digest || undefined,
+    onState: (readiness) => {
+      state.readiness = readiness;
+      notify();
     }
   });
-  /** @type {Promise<ZdWsReadiness> | null} */
-  let current = null;
   /** @param {boolean} force */
   const install = (force) => {
-    busy = true;
-    report();
-    current = coordinator.ensureReady({force}).then((state) => {
-      readiness = state;
-      busy = false;
-      report();
-      return state;
+    state.busy = true;
+    notify();
+    state.current = coordinator.ensureReady({force}).then((readiness) => {
+      state.readiness = readiness;
+      state.busy = false;
+      notify();
+      return readiness;
     });
-    return current;
+    return state.current;
   };
-
-  /** @type {Set<ZdWsDock>} */
-  const docks = new Set();
-  const tasks = zdBrowserRuntime.createLatestTask();
-  /** @type {{oldWord: string | null, pendingMouse: {x: number, y: number} | null, pendingFrame: number}} */
-  const hover = {oldWord: null, pendingMouse: null, pendingFrame: 0};
-  /** @type {any} */
-  let highlighter = null;
-  /** @type {ResultFrame | null} */
-  let floating = null;
-  const marker = () => {
-    // highlighter.js's class (the type check knows a userscript class of the same name).
-    if (!highlighter) highlighter = new (/** @type {any} */ (Highlighter))();
-    return highlighter;
-  };
-  const popup = () => {
-    if (!floating) {
-      const frame = new ResultFrame(ZD_WS_FRAME_SRC);
-      frame.onToggleLock = () => toggleLock();
-      floating = frame;
-    }
-    return floating;
-  };
-  const toggleLock = () => {
-    if (!floating) return;
-    marker().toggleLock();
-    floating.toggleLock();
-  };
-  const invalidate = () => {
-    hover.pendingMouse = null;
-    tasks.invalidate();
-    hover.oldWord = null;
-  };
-  const hideResult = () => {
-    if (highlighter) highlighter.off();
-    if (floating) floating.hide();
-  };
-  /** Where a lookup from `area` shows: its own Dictionary tile, an open one on screen, or null (floating). @param {Element} area */
-  const dockFor = (area) => {
-    const section = area.closest('.zd-ws-tile');
-    for (const dock of docks) if (dock.section === section) return dock;
-    for (const dock of docks) if (dock.open() && zdWsOnScreen(win, dock.frame.element)) return dock;
-    return null;
-  };
-  const firstDialect = () => {
-    for (const dock of docks) return dock.dialect();
-    return 'hanoi';
-  };
-
-  /**
-   * Looks up the word at `mouse` (viewport coordinates) when it is inside a pointable element, as
-   * the demo page's hover does; true when nothing more is to be done, false when a newer point took
-   * over or nothing was found.
-   * @param {{x: number, y: number}} mouse
-   */
-  async function point(mouse) {
-    if (!docks.size) return true;
-    if (floating && floating.locked) return true;
-    if (highlighter && highlighter.highlights.length && mouseInRects(mouse, highlighter.highlights)) return true;
-    const origin = /** @type {ZdWsOrigin | null} */ (getWordAndContext(mouse));
-    const element = document.elementFromPoint(mouse.x, mouse.y);
-    const area = element ? element.closest(ZD_WS_POINT) : null;
-    if (!origin || !origin.word || !element || !area || !area.contains(origin.node)) {
-      invalidate();
-      hideResult();
-      return true;
-    }
-    hideResult();
-    if (Array.from(element.childNodes).indexOf(origin.node) === -1) {
-      invalidate();
-      return true;
-    }
-    if (origin.word === hover.oldWord) return true;
-    hover.oldWord = origin.word;
-    const task = tasks.begin();
-    const isCurrent = () => tasks.isCurrent(task);
-    const state = await (current || install(false));
-    if (!isCurrent()) return false;
-    if (state.state === zdDictionaryRuntime.STATES.UNAVAILABLE) {
-      hover.oldWord = null;
-      return false;
-    }
-    try {
-      const found = await zdWsFindEntries(db, origin, isCurrent);
-      if (!found) {
-        if (isCurrent()) hover.oldWord = null;
-        return false;
-      }
-      const dock = dockFor(area);
-      if (dock) {
-        marker().on(origin.node, origin.begin, found.words);
-        await dock.frame.populate(found.results, dock.dialect());
-        if (!isCurrent()) return false;
-        dock.shown(found.results);
-      } else {
-        const frame = popup();
-        frame.dialect = firstDialect();
-        await frame.inject();
-        if (!isCurrent()) return false;
-        marker().on(origin.node, origin.begin, found.words);
-        await frame.populate(found.results);
-        if (!isCurrent()) return false;
-        if (marker().highlights.length) await frame.show(marker().highlights[0]);
-      }
-      win.setTimeout(() => {
-        if (isCurrent()) hover.oldWord = null;
-      }, 500);
-      return true;
-    } catch (error) {
-      if (isCurrent()) hover.oldWord = null;
-      console.error('Workspace: dictionary lookup failed.', error);
-      return false;
-    }
-  }
-
-  // Pointing, by delegation on the board: mouse moves are coalesced to one lookup per frame (only the
-  // latest point is kept); touch and pen look up on the tap, as on the demo page.
-  const root = options.root;
-  root.addEventListener('mousemove', (event) => {
-    if (!docks.size) return;
-    const target = /** @type {Element} */ (event.target);
-    if (!target.closest || !target.closest(ZD_WS_POINT)) return;
-    const mouse = {x: event.clientX, y: event.clientY};
-    if (typeof win.requestAnimationFrame !== 'function') {
-      point(mouse);
-      return;
-    }
-    hover.pendingMouse = mouse;
-    if (hover.pendingFrame) return;
-    hover.pendingFrame = win.requestAnimationFrame(() => {
-      const latest = hover.pendingMouse;
-      hover.pendingFrame = 0;
-      hover.pendingMouse = null;
-      if (latest) point(latest);
-    });
-  });
-  root.addEventListener('pointerup', (event) => {
-    if (!docks.size || event.pointerType === 'mouse') return;
-    const target = /** @type {Element} */ (event.target);
-    if (target.closest && target.closest(ZD_WS_POINT)) point({x: event.clientX, y: event.clientY});
-  });
-  root.addEventListener('mouseout', (event) => {
-    const target = /** @type {Element} */ (event.target);
-    const next = /** @type {Element | null} */ (event.relatedTarget);
-    const area = target.closest ? target.closest(ZD_WS_POINT) : null;
-    if (area && !(next && area.contains(next))) {
-      invalidate();
-      hideResult();
-    }
-  });
-  // A scroll or resize moves the words away from the marks drawn over them.
-  const away = () => {
-    invalidate();
-    hideResult();
-    if (highlighter) highlighter.resize();
-  };
-  win.addEventListener('resize', away);
-  document.addEventListener('scroll', () => { invalidate(); hideResult(); }, true);
-  // Shift pins the floating popup, as on the demo page; not while typing (capitals).
-  win.addEventListener('keydown', (event) => {
-    if (event.key !== 'Shift' || !floating) return;
-    const target = /** @type {Element | null} */ (event.target);
-    if (target && target.closest && target.closest('textarea, input, select, [contenteditable="true"]')) return;
-    toggleLock();
-  });
-
   return {
-    /** Starts the install (once); the promise settles with its outcome, never rejects. */
-    ensure: () => current || install(false),
+    /** Starts the install (once); the promise settles with its outcome, never rejects. @returns {Promise<ZdWsReadiness>} */
+    ensure: () => state.current || install(false),
     /** Installs again from the files (Retry). */
     retry: () => install(true),
     /** @param {(readiness: ZdWsReadiness | null, busy: boolean) => void} listener */
     subscribe(listener) {
       listeners.add(listener);
-      listener(readiness, busy);
+      listener(state.readiness, state.busy);
       return () => { listeners.delete(listener); };
-    },
+    }
+  };
+}
+
+/**
+ * The pointing state of a board: the docked tiles, the latest lookup task, the word last looked up, the
+ * pending mouse point, and the highlighter and floating popup (made on first use).
+ * @typedef {{
+ *   win: Window, db: any, installer: ReturnType<typeof zdWsCreateInstaller>, docks: Set<ZdWsDock>,
+ *   tasks: ReturnType<typeof zdBrowserRuntime.createLatestTask>,
+ *   oldWord: string | null, pendingMouse: {x: number, y: number} | null, pendingFrame: number,
+ *   highlighter: any, floating: ResultFrame | null
+ * }} ZdWsPointing
+ */
+
+/** The highlighter (highlighter.js's class; the type check knows a userscript class of that name). @param {ZdWsPointing} state */
+function zdWsMarker(state) {
+  if (!state.highlighter) state.highlighter = new (/** @type {any} */ (Highlighter))();
+  return state.highlighter;
+}
+
+/** Pins or unpins the floating popup and its highlight (Shift, as on the demo page). @param {ZdWsPointing} state */
+function zdWsTogglePin(state) {
+  if (!state.floating) return;
+  zdWsMarker(state).toggleLock();
+  state.floating.toggleLock();
+}
+
+/** The floating popup, made on first use. @param {ZdWsPointing} state */
+function zdWsPopup(state) {
+  if (!state.floating) {
+    const frame = new ResultFrame(ZD_WS_FRAME_SRC);
+    frame.onToggleLock = () => zdWsTogglePin(state);
+    state.floating = frame;
+  }
+  return state.floating;
+}
+
+/** Forgets the lookup under way and the word last looked up. @param {ZdWsPointing} state */
+function zdWsForget(state) {
+  state.pendingMouse = null;
+  state.tasks.invalidate();
+  state.oldWord = null;
+}
+
+/** Clears the highlight and hides the floating popup (unless pinned); a docked card keeps its entries. @param {ZdWsPointing} state */
+function zdWsClearMarks(state) {
+  if (state.highlighter) state.highlighter.off();
+  if (state.floating) state.floating.hide();
+}
+
+/** Where a lookup from `area` shows: its own Dictionary tile, an open one on screen, or null (floating). @param {ZdWsPointing} state @param {Element} area */
+function zdWsDockFor(state, area) {
+  const section = area.closest('.zd-ws-tile');
+  for (const dock of state.docks) if (dock.section === section) return dock;
+  for (const dock of state.docks) if (dock.open() && zdWsOnScreen(state.win, dock.frame.element)) return dock;
+  return null;
+}
+
+/**
+ * Shows `found` for `origin`: highlight, then the docked card, or the floating popup by the word with the
+ * first Dictionary tile's dialect. False when a newer point took over.
+ * @param {ZdWsPointing} state @param {Element} area @param {ZdWsOrigin} origin @param {{results: ZdWsEntry[], words: number}} found @param {() => boolean} isCurrent
+ */
+async function zdWsShowFound(state, area, origin, found, isCurrent) {
+  const dock = zdWsDockFor(state, area);
+  if (dock) {
+    zdWsMarker(state).on(origin.node, origin.begin, found.words);
+    await dock.frame.populate(found.results, dock.dialect());
+    if (!isCurrent()) return false;
+    dock.shown(found.results);
+    return true;
+  }
+  const frame = zdWsPopup(state);
+  const first = state.docks.values().next().value;
+  frame.dialect = first ? first.dialect() : 'hanoi';
+  await frame.inject();
+  if (!isCurrent()) return false;
+  zdWsMarker(state).on(origin.node, origin.begin, found.words);
+  await frame.populate(found.results);
+  if (!isCurrent()) return false;
+  if (zdWsMarker(state).highlights.length) await frame.show(zdWsMarker(state).highlights[0]);
+  return true;
+}
+
+/**
+ * Looks up the word at `mouse` (viewport coordinates) when it is inside a pointable element, as the demo
+ * page's hover does; true when nothing more is to be done, false when a newer point took over or nothing
+ * was found.
+ * @param {ZdWsPointing} state @param {{x: number, y: number}} mouse
+ */
+async function zdWsPoint(state, mouse) {
+  if (!state.docks.size || (state.floating && state.floating.locked)) return true;
+  if (state.highlighter && state.highlighter.highlights.length && mouseInRects(mouse, state.highlighter.highlights)) return true;
+  const origin = /** @type {ZdWsOrigin | null} */ (getWordAndContext(mouse));
+  const element = state.win.document.elementFromPoint(mouse.x, mouse.y);
+  const area = element ? element.closest(ZD_WS_POINT) : null;
+  if (!origin || !origin.word || !element || !area || !area.contains(origin.node)) {
+    zdWsForget(state);
+    zdWsClearMarks(state);
+    return true;
+  }
+  zdWsClearMarks(state);
+  if (Array.from(element.childNodes).indexOf(origin.node) === -1) {
+    zdWsForget(state);
+    return true;
+  }
+  if (origin.word === state.oldWord) return true;
+  state.oldWord = origin.word;
+  const task = state.tasks.begin();
+  const isCurrent = () => state.tasks.isCurrent(task);
+  const readiness = await state.installer.ensure();
+  if (!isCurrent()) return false;
+  if (readiness.state === zdDictionaryRuntime.STATES.UNAVAILABLE) {
+    state.oldWord = null;
+    return false;
+  }
+  try {
+    const found = await zdWsFindEntries(state.db, origin, isCurrent);
+    const shown = found ? await zdWsShowFound(state, area, origin, found, isCurrent) : false;
+    if (!found && isCurrent()) state.oldWord = null;
+    if (shown) state.win.setTimeout(() => { if (isCurrent()) state.oldWord = null; }, 500);
+    return shown;
+  } catch (error) {
+    if (isCurrent()) state.oldWord = null;
+    console.error('Workspace: dictionary lookup failed.', error);
+    return false;
+  }
+}
+
+/**
+ * Pointing, by delegation on the board: mouse moves are coalesced to one lookup per frame (only the
+ * latest point is kept); touch and pen look up on the tap, as on the demo page. A scroll or resize clears
+ * the marks (the words moved away from them); Shift pins the floating popup, not while typing.
+ * @param {ZdWsPointing} state @param {HTMLElement} root
+ */
+function zdWsWirePointing(state, root) {
+  const {win} = state;
+  const inArea = (/** @type {EventTarget | null} */ target) => {
+    const element = /** @type {Element | null} */ (target);
+    return element && element.closest ? element.closest(ZD_WS_POINT) : null;
+  };
+  root.addEventListener('mousemove', (event) => {
+    if (!state.docks.size || !inArea(event.target)) return;
+    const mouse = {x: event.clientX, y: event.clientY};
+    if (typeof win.requestAnimationFrame !== 'function') {
+      zdWsPoint(state, mouse);
+      return;
+    }
+    state.pendingMouse = mouse;
+    if (state.pendingFrame) return;
+    state.pendingFrame = win.requestAnimationFrame(() => {
+      const latest = state.pendingMouse;
+      state.pendingFrame = 0;
+      state.pendingMouse = null;
+      if (latest) zdWsPoint(state, latest);
+    });
+  });
+  root.addEventListener('pointerup', (event) => {
+    if (state.docks.size && event.pointerType !== 'mouse' && inArea(event.target)) zdWsPoint(state, {x: event.clientX, y: event.clientY});
+  });
+  root.addEventListener('mouseout', (event) => {
+    const area = inArea(event.target);
+    const next = /** @type {Element | null} */ (event.relatedTarget);
+    if (area && !(next && area.contains(next))) {
+      zdWsForget(state);
+      zdWsClearMarks(state);
+    }
+  });
+  win.addEventListener('resize', () => {
+    zdWsForget(state);
+    zdWsClearMarks(state);
+    if (state.highlighter) state.highlighter.resize();
+  });
+  win.document.addEventListener('scroll', () => {
+    zdWsForget(state);
+    zdWsClearMarks(state);
+  }, true);
+  win.addEventListener('keydown', (event) => {
+    if (event.key !== 'Shift' || !state.floating) return;
+    const target = /** @type {Element | null} */ (event.target);
+    if (target && target.closest && target.closest('textarea, input, select, [contenteditable="true"]')) return;
+    zdWsTogglePin(state);
+  });
+}
+
+/**
+ * The board's dictionary service: one install, one database, one highlighter, one floating popup.
+ * `options` replaces parts for the tests (the database, the coordinator's adapter, the digest).
+ * @param {Window} win
+ * @param {{
+ *   load: (url: string) => Promise<string>, root: HTMLElement,
+ *   openDatabase?: () => any, createAdapter?: (db: any) => any, digest?: ((text: string) => Promise<string>) | null
+ * }} options
+ */
+function zdWsCreateDictionary(win, options) {
+  const scope = /** @type {Window & typeof globalThis & {Dexie?: unknown}} */ (win);
+  const db = options.openDatabase ? options.openDatabase() : zdWsOpenEntries(scope.Dexie);
+  const digest = options.digest !== undefined ? options.digest : zdWsDigest(scope);
+  const installer = zdWsCreateInstaller(db, {load: options.load, createAdapter: options.createAdapter, digest});
+  /** @type {ZdWsPointing} */
+  const state = {
+    win, db, installer, docks: new Set(), tasks: zdBrowserRuntime.createLatestTask(),
+    oldWord: null, pendingMouse: null, pendingFrame: 0, highlighter: null, floating: null
+  };
+  zdWsWirePointing(state, options.root);
+  return {
+    ensure: installer.ensure,
+    retry: installer.retry,
+    subscribe: installer.subscribe,
     /** @param {ZdWsDock} dock */
     addDock(dock) {
-      docks.add(dock);
+      state.docks.add(dock);
       return () => {
-        docks.delete(dock);
-        if (!docks.size) {
-          invalidate();
-          hideResult();
+        state.docks.delete(dock);
+        if (!state.docks.size) {
+          zdWsForget(state);
+          zdWsClearMarks(state);
         }
       };
     },
-    point,
-    get docks() { return docks.size; },
-    get floating() { return floating; },
-    get highlighter() { return highlighter; }
+    /** @param {{x: number, y: number}} mouse */
+    point: (mouse) => zdWsPoint(state, mouse),
+    get docks() { return state.docks.size; },
+    get floating() { return state.floating; },
+    get highlighter() { return state.highlighter; }
+  };
+}
+
+/** @param {Document} document @param {string} tag @param {string} [className] @param {string} [text] */
+function zdWsDictElement(document, tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+/** The Dictionary tile's status line and Retry button. @param {Document} document */
+function zdWsDictState(document) {
+  const state = zdWsDictElement(document, 'div', 'zd-ws-dict-state');
+  const status = zdWsDictElement(document, 'p', 'zd-ws-dict-status');
+  status.setAttribute('role', 'status');
+  const retry = /** @type {HTMLButtonElement} */ (zdWsDictElement(document, 'button', 'zd-ws-button', 'Retry'));
+  retry.type = 'button';
+  retry.hidden = true;
+  state.append(status, retry);
+  return {state, status, retry};
+}
+
+/** The shared text as plain lines to point at (or a hint when it is empty). @param {HTMLElement} words @param {string} text */
+function zdWsDictText(words, text) {
+  const document = words.ownerDocument;
+  words.textContent = '';
+  const lines = text.split('\n').filter((line) => line.trim());
+  if (!lines.length) words.appendChild(zdWsDictElement(document, 'p', 'zd-ws-hint', 'Type Vietnamese text in a Text tile to look its words up.'));
+  for (const line of lines) words.appendChild(zdWsDictElement(document, 'p', '', line));
+}
+
+/**
+ * The Dictionary widget's tile (ws-widgets.js registers it; it mounts once this group has run): the
+ * install's status and Retry, the shared text to point at (hover, or tap on a touch screen) and, under
+ * it, the docked frame with the entries of the word last pointed at here or in a Homophones tile. The
+ * dialect chip picks the frame's pronunciation line.
+ * @type {import('./ws-widgets').ZdWsWidget['mount']}
+ */
+function zdWsMountDictionary(element, context) {
+  const document = context.document;
+  const service = context.dictionary();
+  const {state, status, retry} = zdWsDictState(document);
+  const label = zdWsDictElement(document, 'p', 'zd-ws-dict-label', 'Point at a word, or tap it on a touch screen:');
+  label.id = `zd-ws-dict-label-${context.section.dataset.tileId}`;
+  const words = zdWsDictElement(document, 'div', 'zd-ws-dict-text');
+  words.lang = 'vi';
+  words.dataset.zdWsPoint = '';
+  words.setAttribute('role', 'region');
+  words.setAttribute('aria-labelledby', label.id);
+  const entry = zdWsDictElement(document, 'div', 'zd-ws-dict-entry');
+  const empty = zdWsDictElement(document, 'p', 'zd-ws-hint zd-ws-dict-empty', 'The entries of the word you point at show here.');
+  const frame = zdWsDockFrame(document);
+  frame.element.hidden = true;
+  entry.append(empty, frame.element);
+  element.append(state, label, words, entry);
+  zdWsDictText(words, context.text());
+  /** @type {unknown[] | null} */
+  let last = null;
+  const unsubscribe = service.subscribe((readiness, busy) => {
+    status.textContent = busy && !readiness ? 'Loading the dictionary…' : zdWsStatusText(readiness);
+    status.dataset.state = readiness ? readiness.state : 'loading';
+    retry.hidden = !readiness || !['ready-stale', 'unavailable'].includes(readiness.state);
+    retry.disabled = busy;
+  });
+  const onRetry = () => { service.retry(); };
+  retry.addEventListener('click', onRetry);
+  const removeDock = service.addDock({
+    section: context.section, frame, dialect: () => context.params.dialect,
+    open: () => !context.section.classList.contains('is-collapsed'),
+    shown(results) {
+      last = results;
+      empty.hidden = true;
+      frame.element.hidden = false;
+    }
+  });
+  service.ensure();
+  return {
+    update(change) {
+      if (change.type === 'text') zdWsDictText(words, context.text());
+      // The entries on show switch to the new dialect's pronunciation line.
+      else if (change.type === 'params' && last) frame.populate(last, context.params.dialect);
+    },
+    unmount() {
+      unsubscribe();
+      removeDock();
+      retry.removeEventListener('click', onRetry);
+      frame.close();
+    }
   };
 }
 
@@ -419,6 +550,7 @@ const zdWsDictionary = {
   create: zdWsCreateDictionary,
   dockFrame: zdWsDockFrame,
   findEntries: zdWsFindEntries,
+  mountTile: zdWsMountDictionary,
   onScreen: zdWsOnScreen,
   openEntries: zdWsOpenEntries,
   statusText: zdWsStatusText
