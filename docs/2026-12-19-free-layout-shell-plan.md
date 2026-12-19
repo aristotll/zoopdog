@@ -1,8 +1,9 @@
 # Plan: a Workspace shell beside Classic (2026-12-19)
 
-Status: **Phase 1 built** (2026-12-19; `dce2d97`, `5e98fc2`, `4ae0685`, `d8b0785`). Phases 2-4 are plans.
-How to use it: [User guide](#user-guide-phase-1) below; what differs from this plan: [Changed during
-build](#changed-during-build).
+Status: **Phase 1 built** (2026-12-19; `dce2d97`, `5e98fc2`, `4ae0685`, `d8b0785`). **Phase 2 built**
+(2026-12-19; `ab02c4d`, `bcfef68`). Phases 3-4 are plans.
+How to use it: [User guide](#user-guide-phases-1-and-2) below; what differs from this plan: [Changed during
+build](#changed-during-build) and [Decided during build (Phase 2)](#decided-during-build-phase-2).
 
 Owner's answers (2026-12-19, "Build phase 1"): 1. direction C, the recommendation below; 2. generators
 first (Phase 1 as written); 3. phones supported from Phase 1; 4. a "Workspace" link in Classic's nav (the
@@ -322,8 +323,8 @@ zoopdog has no server; "backend" here means the data files, the engines, the sha
 | Phase | Ships | Tested by | Roll back |
 | --- | --- | --- | --- |
 | 0 | This plan; owner picks | — | — |
-| 1 | `workspace.html`, top bar, board (order, spans, tile menu, keys, Arrange mode), text bus, Text / Reading / Homophones / About, presets Pronunciation and Homophones, saved layout v1, the two-way switch | jsdom: registry, `normalizeWorkspace` (bad input → preset), move / resize reducers, keys and focus, live-region text, results equal to Classic's for the same text and dialect; contrast of the new tokens; `generated-site` file-link test includes the new page; Classic inventory unchanged but the one link | Delete the new files and the two build entries; remove the link |
-| 2 | Dictionary tile, pointer lookup, IPA, Guide, preset Reading | Contract tests: with `fetch` / XHR stubbed, every request is one of `vnedict.meta.json`, the payload it names, `pronguide.html`; the workspace's Dexie schema equals `openEntriesDatabase` in `js/popupdict.js`; every message it sends passes `validateParentMessage`; no `8770` or `http(s)://` in workspace sources (the guide's existing Wikimedia audio is the one allowed host, user-triggered) | Same |
+| 1 (built) | `workspace.html`, top bar, board (order, spans, tile menu, keys, Arrange mode), text bus, Text / Reading / Homophones / About, presets Pronunciation and Homophones, saved layout v1, the two-way switch | jsdom: registry, `normalizeWorkspace` (bad input → preset), move / resize reducers, keys and focus, live-region text, results equal to Classic's for the same text and dialect; contrast of the new tokens; `generated-site` file-link test includes the new page; Classic inventory unchanged but the one link | Delete the new files and the two build entries; remove the link |
+| 2 (built) | Dictionary tile, pointer lookup, IPA, Guide, preset Reading | Contract tests: with `fetch` / XHR stubbed, every request is one of `vnedict.meta.json`, the payload it names, `pronguide.html`; the workspace's Dexie schema equals `openEntriesDatabase` in `js/popupdict.js`; every message it sends passes `validateParentMessage`; no `8770` or `http(s)://` in workspace sources (the guide's existing Wikimedia audio is the one allowed host, user-triggered) | Same |
 | 3 | Tabs in a tile, pointer drag with glide, command palette, export / import, named layouts, Text A / Text B | Reducer and palette tests; import of hostile JSON; drag covered by `make browser-smoke` (real Chromium) | Same |
 | 4 (owner) | Workspace as default with `?classic`; move the dictionary glue from `js/popupdict.js` into a shared file; tone colours from CSS; Classic using the widget parts | Existing Classic tests must stay green unchanged | Revert the phase's commits |
 
@@ -351,19 +352,24 @@ kept outside the repo, as in earlier rounds), `make verify`, and a look on the M
 5. **Saved layouts and text:** this browser only (plus export file), OK? Keep the last typed text across visits: yes / no?
 6. **Dependency:** none (recommended) / a vendored SortableJS if touch drag needs it?
 
-## User guide (Phase 1)
+## User guide (Phases 1 and 2)
 
 | | |
 | --- | --- |
 | Open it | The **Workspace** link in the nav of every Classic page (next to Look), or `workspace.html` |
-| Go back | The **Classic** link, always in the top bar (on a phone in the bottom bar). It opens the Classic page of the tile you last used (Reading → Pronunciation Generator, Homophones → Homophone Generator, About → Home). `index.html` always opens Classic |
+| Go back | The **Classic** link, always in the top bar (on a phone in the bottom bar). It opens the Classic page of the tile you last used (Reading → Pronunciation Generator, Homophones and IPA → Homophone Generator, Dictionary → the popup dictionary demo, Guide → the notation guide at its section, About → Home). `index.html` always opens Classic |
 | If it looks broken | Layout menu → **Reset this layout**, or open `workspace.html?reset` (clears the saved layout). A saved layout that cannot be read is ignored and the built-in layouts are shown, with a notice |
-| Presets | **Pronunciation**: Text and the readings in Hà Nội, Quảng Nam and Sài Gòn. **Homophones**: Text and the homophones in Hà Nội and Sài Gòn. Each preset keeps your own changes; Reset puts it back |
-| Tiles | **Add** offers Text, Reading, Homophones, About. The chip next to a tile's title picks its dialect, so the same tile can sit twice with two dialects. ⌃ collapses a tile, ⋯ opens its arrange panel: Move ← →, Width − +, Height − +, Remove |
+| Presets | **Reading**: Text, Dictionary, the Sài Gòn reading and the Vowels of the guide. **Pronunciation** (opens first): Text and the readings in Hà Nội, Quảng Nam and Sài Gòn. **Homophones**: Text and the homophones in Hà Nội and Sài Gòn. Each preset keeps your own changes; Reset puts it back |
+| Tiles | **Add** offers Text, Reading, IPA, Homophones, Dictionary, Guide, About. The chip next to a tile's title picks its dialect, so the same tile can sit twice with two dialects. ⌃ collapses a tile, ⋯ opens its arrange panel: Move ← →, Width − +, Height − +, Remove |
 | Arrange | **Arrange** opens every tile's panel at once over a dot grid. Keys anywhere on a tile's buttons: Alt+← / → move, Alt+Shift+← / → width, Alt+Shift+↑ / ↓ height (not inside the text field, where Alt+arrows move by word) |
 | Text | One text for every tile; it is not kept when you leave the page |
+| Dictionary | Shows the text again: point at a word (or tap it on a touch screen) and its entries show in the dictionary card under it, longest match first, as on the demo page. Words in a Homophones tile can be pointed at too. The chip picks the dialect of the card's pronunciation line. The first time, the dictionary (9.7 MB) is downloaded and kept in this browser, shared with the demo page; the status line says when it is ready, and Retry appears if it could not be loaded |
+| Floating card | When the Dictionary tile is collapsed, or scrolled out of view (a phone), the entries show in the demo page's floating card next to the word instead; Shift pins it (not while typing), Shift again closes it |
+| IPA | The text in the IPA of one dialect (the line shown above the homophones on the Classic page) |
+| Guide | One section of the notation guide (Consonants, Vowels, Length, Tones and stops; the chip switches). A blue symbol plays its recording (Wikimedia Commons) when you click it or press Enter / Space on it; nothing is fetched from there before that. The Classic link opens the guide at that section |
 | Export / import | Layout menu → **Export layout to a file** saves `zoopdog-workspace.json` (all presets); **Import layout from a file** replaces them. Nothing is sent anywhere |
-| Phone | One column in your order; the four actions at the bottom; each tile scrolls inside its height step |
+| Phone | One column in your order; the four actions at the bottom; each tile scrolls inside its height step (the Dictionary tile grows with its card) |
+| Safari | Not tested here. The Workspace does not show the demo page's "not compatible with Safari" alert |
 
 ## Changed during build
 
@@ -396,3 +402,45 @@ grid (the board is drawn with floats of the same spans), no `position: fixed` on
 bottom bar and popovers sit at the end of the capture), no native `<select>`, no hover, focus or motion,
 and lacks the notation's DejaVu glyphs (boxes in the chips, as in its Classic renders).
 
+
+## Decided during build (Phase 2)
+
+Owner, 2026-12-19 02:38: "Remember always make decisions for me no need ask again". Each fork took the
+plan's recommendation; where the plan was silent or could not work as written, the choice and the reason:
+
+- **Pointer lookup is part of the Dictionary widget, not a tile of its own.** The plan's table lists it as a
+  widget with a dialect, over the Text and Homophones tiles. The Text tile is a `<textarea>` (Phase 1), whose
+  words cannot be pointed at, so the Dictionary tile shows the shared text again as plain lines to point at,
+  and Homophones lists are pointable whenever a Dictionary tile is on the board. Its dialect is the Dictionary
+  tile's chip (the plan gave the Dictionary no setting; the frame's `populate` needs a dialect).
+- **Where the entries show:** in the Dictionary tile whose text was pointed at; for a Homophones word, in an
+  open Dictionary tile that is on screen; otherwise in the demo page's floating popup (`ResultFrame`,
+  unchanged: `FRAME_BOUNDS`, Shift pins). So collapsing the Dictionary tile gives the demo page's behaviour,
+  and a phone, where the Dictionary tile may be scrolled away, still shows the card by the word.
+- **FRAME_BOUNDS and the docked frame** (the plan's [ASSUMPTION]): `frame.js` hides its scroll bar for a
+  result up to 300 px, so the docked iframe is never shorter than `FRAME_BOUNDS.maxHeight` (340 px) and grows
+  with the tile; a taller result scrolls inside the frame. Its `resize`, `drag` and `toggle-lock` messages are
+  validated and ignored; the protocol is unchanged (version 1). Minimum tile size 1 x 2.
+- **Safari:** no alert (the plan's note); untested here, so it stays an owner check.
+- **Reading preset** is the first tab, as in the plan's sketch, but **Pronunciation stays the default** (opened
+  first), so a first visit downloads no 9.7 MB dictionary. Reading: Text 4 x 1, Dictionary (Sài Gòn) 2 x 3,
+  Reading (Sài Gòn) 2 x 1, Guide (Vowels) 2 x 2, About; sample: the demo page's first sentence.
+- **Guide** reads `pronguide.html` once per page (same site; XHR on `file://`), takes the section between its
+  anchor and the next, drops the `h2` (the chip names the section), strips ids, scripts and event attributes,
+  opens links apart, renders the examples with the engine as that page does, and turns each Wikimedia
+  recording into a button (Enter / Space) whose sound is fetched only on a press; any other host is dropped.
+- **One reader for files**, `js/workspace/ws-data.js`, with an allowlist (the metadata, the payload it names,
+  `pronguide.html`); everything else is refused before a request. The `dictionary` script group is the demo
+  page's own parts plus `js/workspace/ws-dictionary.js`; the database is the demo page's `entries` with the
+  same schema (a test compares them).
+- **IPA** shows the engine's IPA as one block, the same markup as `homophones.html` (a test compares them).
+- Add tray order: Text, Reading, IPA, Homophones, Dictionary, Guide, About.
+
+Proof: `test/workspace-dictionary.test.js` (each test fails without its feature; two were checked by breaking
+the docked routing / frame height and the allowlist). Render sheets outside the repository:
+`/mnt/project-files/visual-review/shell-phase2-2026-12-19/zoopdog/` (`reading-sheet.png`: Classic demo page |
+Reading preset after pointing at "Buổi sáng", 390 and 1280; `guide-sheet.png`: Classic guide | IPA and Guide
+tiles; `ws-reading-fresh-sheet.png`, `ws-tray-sheet.png`). The renderer draws no iframe: the docked card is
+`frame.html` rendered on its own with the same entries and placed where the iframe is, with its body width
+cleared as the 2026-12-18 frame renders did (see TODO.md for what a browser may do there). It also shows no
+grid, no floating popup, no hover, focus or motion, and lacks the notation's DejaVu glyphs (boxes).

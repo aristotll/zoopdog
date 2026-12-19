@@ -356,10 +356,23 @@ end). Needs the owner (a device or a decision):
   tile glide and focus rings, Safari in general (untested here); the renders cannot show grid, fixed bars,
   hover, focus or motion.
 - Keep the last typed text across visits (`localStorage`, with a Clear item)? Not answered, so not kept.
-- Phase 2 (Dictionary tile with the popup frame docked, pointer lookup, IPA tile, Guide sections, the
-  Reading preset): go ahead?
+- Phase 2: built on 2026-12-19 (owner: "always make decisions for me"); see the next block.
 - Later, make the Workspace the default with `index.html?classic` as the way back (Phase 4): yes / later /
   never?
 - The tone contours in the Workspace keep Classic's teal and plum (fixed in `zd-pron-drawtones.js`); reading
   them from CSS is a shared-code change (Phase 4, optional).
+
+**Workspace, Phase 2 (2026-12-19).** Built: Dictionary tile, pointer lookup, IPA, Guide, Reading preset
+(`docs/2026-12-19-free-layout-shell-plan.md`, "Decided during build (Phase 2)"). Needs a device or the owner:
+- Point at and tap words on the Mac and the iPhone: the docked card, the floating card when the Dictionary
+  tile is collapsed or scrolled away, Shift to pin, the highlight after a tile scrolls; Safari untested here.
+- [UNVERIFIED, needs a real browser] The popup frame's headword (`h1`) may break one letter per line:
+  `frame.js` sets `#zoopdog-popup-body` to `width: 0px` before rendering and never clears it, and since
+  `3e8c466` the `h1` has `white-space: normal; overflow-wrap: anywhere`. This would hit Classic's popup and the
+  docked card alike. The renderer cannot show it (the 2026-12-18 frame renders cleared the width). If a
+  browser confirms it, the fix is in the shared frame (`frame.js` or `zoopdog-frame.styl`), a Classic change
+  left for the owner's OK.
+- Keyboard users cannot look a word up (pointer only, as on the demo page); a "look up the word at the caret"
+  key or a search field in the Dictionary tile would be new behaviour (Phase 3 candidate).
+- Phase 3 (tabs in a tile, pointer drag, command palette, named layouts, Text A / Text B): go ahead?
 

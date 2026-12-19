@@ -889,3 +889,13 @@ change is a "Workspace" link next to Look (`5e98fc2`, inventory fixture for that
 the Workspace calls no endpoint and results equal to Classic's pages. Phone Text tile fix `d8b0785`. Sheets
 outside the repository (`/mnt/project-files/visual-review/shell-2026-12-19/zoopdog/`).
 
+### Workspace, Phase 2 (2026-12-19)
+
+Owner: "Build phase 1", then "Remember always make decisions for me no need ask again". Built the plan's
+Phase 2 (`ab02c4d`): a Dictionary tile (the demo page's dictionary in IndexedDB `entries`, same schema; the
+popup frame docked in the tile over the unchanged protocol, never shorter than `FRAME_BOUNDS.maxHeight`;
+status and Retry), pointer lookup in the Dictionary tile's text and in Homophones lists (docked, or the
+floating popup when no open Dictionary tile is on screen), IPA and Guide tiles (a section of `pronguide.html`,
+sounds played only on a press), the Reading preset, and one allowlisted file reader (`ws-data.js`). Decisions
+in the plan's "Decided during build (Phase 2)". Tests `test/workspace-dictionary.test.js` (`bcfef68`). Sheets
+outside the repository (`/mnt/project-files/visual-review/shell-phase2-2026-12-19/zoopdog/`).
