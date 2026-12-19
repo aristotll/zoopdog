@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 async function checkPageViews({browser, base, check}) {
+  await checkStudyLayouts({browser, base, check});
   const folder = process.env.ZOOPDOG_VIEW_SCREENSHOTS;
   if (folder) fs.mkdirSync(folder, {recursive: true});
   for (const width of [390, 1100]) {
@@ -213,4 +214,126 @@ async function checkFrameView({page, check}) {
     await menu.evaluate(el => document.activeElement === el));
 }
 
-module.exports = {checkPageViews, checkFrameView};
+
+async function checkStudyLayouts({browser, base, check}) {
+  const folder = process.env.ZOOPDOG_VIEW_SCREENSHOTS;
+  if (folder) fs.mkdirSync(folder, {recursive: true});
+  for (const width of [390, 1100]) {
+    const context = await browser.newContext({viewport: {width, height: 840}, hasTouch: width === 390, reducedMotion: 'reduce'});
+    try {
+      await context.route('**/*', route => new URL(route.request().url()).origin === base
+        ? route.continue() : route.fulfill({status: 204, body: ''}));
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.addInitScript(() => {
+        window.studyPlayed = [];
+        HTMLMediaElement.prototype.play = function () {
+          window.studyPlayed.push(this.getAttribute('src'));
+          return Promise.resolve();
+        };
+      });
+      const view = page.getByRole('combobox', {name: 'View', exact: true});
+      const look = page.getByRole('combobox', {name: 'Look', exact: true});
+      const screenshot = async (name) => {
+        check(name + ' has no page overflow at ' + width, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        if (folder) await page.screenshot({path: path.join(folder, name + '-' + width + '.png')});
+      };
+      await page.goto(base + '/pronunciation.html');
+      check('Dialect Deck is opt-in at ' + width, await view.inputValue() === 'classic');
+      await page.locator('#input').fill('Chào bạn hôm nay');
+      const dialect = page.getByRole('button', {name: 'Quảng Nam'});
+      if (await dialect.getAttribute('aria-pressed') !== 'true') await dialect.click();
+      await view.selectOption('dialect-deck');
+      const deck = page.getByRole('region', {name: 'Dialect deck'});
+      await deck.locator('canvas').first().waitFor({state: 'attached'});
+      const source = deck.locator('.zd-deck-source');
+      const next = deck.getByRole('button', {name: 'Next segment'});
+      const back = deck.getByRole('button', {name: 'Previous segment'});
+      check('Deck shows all enabled dialects and real notation at ' + width,
+        await source.textContent() === 'Chào'
+        && await deck.getByRole('heading', {name: 'Quảng Nam'}).isVisible()
+        && await deck.locator('canvas').count() > 0);
+      await next.press('Space');
+      check('Deck can advance with keyboard without moving focus at ' + width, await source.textContent() === 'bạn'
+        && await next.evaluate(node => document.activeElement === node));
+      await back.click();
+      check('Deck returns to first segment without losing source at ' + width, await source.textContent() === 'Chào'
+        && await page.locator('#input').inputValue() === 'Chào bạn hôm nay' && await back.getAttribute('aria-disabled') === 'true');
+      await page.locator('#input').fill(' ');
+      check('Blank input has no stale card at ' + width, await deck.getByRole('status').textContent() === 'Type Vietnamese text above to start the deck.'
+        && await deck.locator('.zd-deck-cards > section').count() === 0);
+      await page.locator('#input').fill('Chào bạn hôm nay');
+      await look.selectOption('split');
+      check('Split leaves only one pronunciation result interface at ' + width,
+        !await page.locator('#output-row').isVisible() && await deck.isVisible());
+      await screenshot('Dialect-Deck');
+      await page.reload();
+      check('Deck preference reloads at ' + width, await view.inputValue() === 'dialect-deck');
+      await view.selectOption('classic');
+      check('Original dialect output is restored at ' + width, await page.locator('#output-row').isVisible());
+
+      await page.goto(base + '/pronguide.html');
+      const canonical = await page.locator('#vowels').elementHandle();
+      await view.selectOption('guide-panels');
+      const panels = page.locator('.zd-guide-panels > section:visible');
+      const vowels = page.getByRole('checkbox', {name: 'Vowels'});
+      await vowels.uncheck();
+      await page.getByRole('checkbox', {name: 'Length', exact: true}).check();
+      await page.waitForFunction(() => document.querySelectorAll('.zd-guide-panels > section:not([hidden])').length === 2);
+      const boxes = await panels.evaluateAll(nodes => nodes.map(node => {
+        const {x, y} = node.getBoundingClientRect(); return {x, y};
+      }));
+      check('Guide panels actually split on desktop and stack on phone at ' + width,
+        width === 390 ? boxes[1].y > boxes[0].y && boxes[1].x === boxes[0].x : boxes[1].x > boxes[0].x && boxes[1].y === boxes[0].y);
+      await page.getByRole('link', {name: 'Vowels', exact: true}).click();
+      await page.waitForFunction(() => document.querySelector('#vowels').parentElement.getBoundingClientRect().height > 0);
+      check('Link reveals a closed panel with its original node at ' + width,
+        await vowels.isChecked() && await canonical.evaluate(node => node === document.getElementById('vowels'))
+        && page.url().endsWith('#vowels'));
+      const phoneme = page.locator('.zd-guide-panels > section[aria-label="Vowels"] span[audio]').first();
+      const audioUrl = await phoneme.getAttribute('audio');
+      await phoneme.click();
+      check('One native phoneme click plays one unchanged URL at ' + width, await page.evaluate(url =>
+        window.studyPlayed.length === 1 && window.studyPlayed[0] === url, audioUrl));
+      await page.getByRole('checkbox', {name: 'Length', exact: true}).uncheck();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await screenshot('Guide-Panels');
+      await page.reload();
+      check('Guide choice and open groups survive reload and a deep link at ' + width,
+        await view.inputValue() === 'guide-panels' && await vowels.isChecked() && await panels.count() === 2);
+      await view.selectOption('classic');
+      check('Classic restores the native guide sequence at ' + width,
+        await page.locator('#legend > #vowels + h2 + dl').count() === 1);
+
+      // Replace only the offline engine response. The real native renderer and View own the
+      // numeric suppression marker and distinguish it from an ordinary empty result.
+      await page.route('**/zd-pron-functions.js', async route => {
+        const response = await route.fetch();
+        const body = (await response.text()).replace('const getMultiWordHomophones  = ZDPronCore.getMultiWordHomophones',
+          'const getMultiWordHomophones = () => ({hanoi: 10001, quangnam: [], saigon: ["khác"]})');
+        await route.fulfill({response, body});
+      });
+      await page.goto(base + '/homophones.html');
+      await page.locator('#input').fill('giảm giá');
+      await view.selectOption('contrast-pairs');
+      await page.waitForFunction(() => document.querySelector('.zd-contrast-panel [role="status"]')?.textContent.includes('Too many'));
+      const match = page.getByRole('combobox', {name: 'Existing homophone'});
+      const comparisonDialect = page.getByRole('combobox', {name: 'Comparison dialect'});
+      check('Suppressed results explain how to recover without a selectable match at ' + width,
+        await match.isDisabled() && await page.locator('.block[dialect="hanoi"] [data-zd-results-suppressed]').isVisible());
+      for (const name of ['Quảng Nam', 'Sài Gòn']) {
+        const button = page.getByRole('button', {name});
+        if (await button.getAttribute('aria-pressed') !== 'true') await button.click();
+      }
+      await comparisonDialect.selectOption('quangnam');
+      check('Genuinely empty and suppressed dialects stay distinct at ' + width,
+        await match.isDisabled() && await page.getByRole('status').textContent() === 'No distinct homophone is shown for this dialect.');
+      await comparisonDialect.selectOption('saigon');
+      check('A normal dialect still offers its existing match at ' + width, !await match.isDisabled() && await match.inputValue() === 'khác');
+      check('No runtime errors in study views at ' + width, errors.length === 0, JSON.stringify(errors));
+    } finally { await context.close(); }
+  }
+}
+
+module.exports = {checkPageViews, checkFrameView, checkStudyLayouts};

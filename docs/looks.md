@@ -92,3 +92,23 @@ nghĩa thành các dòng có số và đường kẻ. Cả bốn giữ nguyên d
 Popup style độc lập với Look, View (Classic/Peek/Deep Dive) và Large Type.
 Trang demo nhớ lựa chọn theo trình duyệt; mỗi userscript nhớ riêng qua trình quản
 lý script. Không ghi vào bộ nhớ của website đang đọc. Đổi kiểu không tra từ lại.
+
+## Bố cục học theo từng bước
+
+- **Dialect Deck** (View, Pronunciation): lật từng đoạn của câu bằng Previous/Next
+  và xem cách đọc của mọi phương ngữ đang bật ngay trên cùng một thẻ bài, kể cả
+  trên điện thoại. Cùng một bộ tách đoạn và cùng ký hiệu như Dialect Compare; đó
+  vẫn là chế độ xem bảng khi cần đối chiếu cả câu cùng lúc. Sửa câu sẽ quay về đoạn
+  đầu, đổi View không sửa câu hay bật/tắt phương ngữ.
+- **Guide Panels** (View, Notation Guide): chọn các nhóm ký hiệu muốn mở. Màn hình
+  rộng đặt hai khung cạnh nhau để đọc song song; điện thoại xếp thành một cột.
+  Các liên kết tới nhóm vẫn mở đúng mục, kể cả khi khung đang đóng, và nút âm
+  mẫu vẫn phát cùng âm thanh. Trình duyệt nhớ các nhóm đã chọn; không lưu văn bản
+  người dùng nhập.
+- **Contrast Pairs**: khi bộ đồng âm báo quá nhiều kết quả để hiển thị, View
+  giải thích giới hạn và gợi ý thử câu ngắn hơn, thay vì báo không có mục khác
+  để so sánh. Giới hạn, danh sách và cách tra không đổi.
+
+Ý tưởng chọn và ghép công cụ từ bản thử nghiệm Workspace được áp dụng ở phạm vi
+nhỏ trong Guide Panels. Không thêm một bộ chọn giao diện, một kho lưu riêng cho
+toàn Workspace hay một bản sao của dữ liệu. Classic vẫn là mặc định.

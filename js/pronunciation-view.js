@@ -11,6 +11,8 @@ let comparisonDialect = "hanoi"
 /** @type {string | null} */
 let comparisonInput = null
 let comparisonLimit = 80
+/** @param {string} input */
+const segmentsIn = input => (input.normalize().match(wordUnitsRegex) || []).filter(unit => unit.trim())
 function updateDialectComparison() {
   const showing = document.documentElement.dataset.zdView === "dialect-compare"
   comparison.hidden = !showing
@@ -26,7 +28,7 @@ function updateDialectComparison() {
     comparisonInput = input
     comparisonLimit = 80
   }
-  const units = (input.normalize().match(wordUnitsRegex) || []).filter(unit => unit.trim())
+  const units = segmentsIn(input)
   comparison.replaceChildren()
   if (!units.length) {
     comparison.textContent = "Type Vietnamese text above to compare pronunciations."
@@ -101,11 +103,11 @@ function updateDialectComparison() {
 }
 
 document.addEventListener("zd:view-change", updateDialectComparison)
-document.addEventListener("zd:look-change", () => { if (!comparison.hidden) requestAnimationFrame(drawTonesAndGradients) })
-document.addEventListener("zd:text-size-change", () => { if (!comparison.hidden) requestAnimationFrame(drawTonesAndGradients) })
+document.addEventListener("zd:look-change", () => { if (!comparison.hidden || !dialectDeck.hidden) requestAnimationFrame(drawTonesAndGradients) })
+document.addEventListener("zd:text-size-change", () => { if (!comparison.hidden || !dialectDeck.hidden) requestAnimationFrame(drawTonesAndGradients) })
 document.getElementById("toggle-row")?.addEventListener("click", () => queueMicrotask(updateDialectComparison))
 matchMedia("(max-width: 650px)").addEventListener("change", () => {
-  if (!comparison.hidden) requestAnimationFrame(drawTonesAndGradients)
+  if (!comparison.hidden || !dialectDeck.hidden) requestAnimationFrame(drawTonesAndGradients)
 })
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let comparisonTimer
@@ -116,3 +118,83 @@ pageInput().addEventListener("input", () => {
   }
 })
 document.addEventListener("DOMContentLoaded", updateDialectComparison)
+
+
+// A step-through deck uses the same source segmentation and renderer as Dialect Compare,
+// but keeps every enabled dialect visible for the current segment, even on phones.
+const dialectDeck = document.createElement("section")
+dialectDeck.className = "zd-dialect-deck"
+dialectDeck.setAttribute("aria-label", "Dialect deck")
+dialectDeck.hidden = true
+comparison.after(dialectDeck)
+const deckSource = document.createElement("p")
+deckSource.className = "zd-deck-source"
+deckSource.lang = "vi"
+const deckStatus = document.createElement("p")
+deckStatus.setAttribute("role", "status")
+const deckCards = document.createElement("div")
+deckCards.className = "zd-deck-cards"
+/** @param {string} label */
+const deckButton = label => {
+  const button = document.createElement("button")
+  button.type = "button"
+  button.textContent = label
+  return button
+}
+const deckPrev = deckButton("Previous")
+deckPrev.setAttribute("aria-label", "Previous segment")
+const deckNext = deckButton("Next")
+deckNext.setAttribute("aria-label", "Next segment")
+const deckNav = document.createElement("div")
+deckNav.className = "zd-deck-nav"
+deckNav.append(deckPrev, deckStatus, deckNext)
+dialectDeck.append(deckSource, deckCards, deckNav)
+let deckPosition = 0
+let deckInput = ""
+/** @type {string[]} */
+let deckUnits = []
+const refreshDeck = () => {
+  dialectDeck.hidden = document.documentElement.dataset.zdView !== "dialect-deck"
+  if (dialectDeck.hidden) return
+  const input = pageInput().value
+  if (input !== deckInput) {
+    deckInput = input
+    deckPosition = 0
+    deckUnits = segmentsIn(input)
+  }
+  const token = deckUnits[deckPosition]
+  deckSource.textContent = token || ""
+  deckSource.hidden = !token
+  deckCards.replaceChildren()
+  deckPrev.hidden = deckNext.hidden = !token
+  deckPrev.setAttribute("aria-disabled", String(deckPosition === 0))
+  deckNext.setAttribute("aria-disabled", String(deckPosition + 1 >= deckUnits.length))
+  const status = token ? `Segment ${deckPosition + 1} of ${deckUnits.length}` : "Type Vietnamese text above to start the deck."
+  if (deckStatus.textContent !== status) deckStatus.textContent = status
+  if (!token) return
+  const pronunciations = pronunciationGuide(token)
+  dialects.forEach(dialect => {
+    const button = pageElement(`.button[dialect=${dialect}]`)
+    if (!button.classList.contains("on")) return
+    const card = document.createElement("section")
+    const heading = document.createElement("h2")
+    heading.lang = "vi"
+    heading.textContent = button.textContent
+    const pronunciation = document.createElement("div")
+    pronunciation.className = "zd-deck-notation"
+    pronunciation.innerHTML = pronunciations[dialect].zd
+    card.append(heading, pronunciation)
+    deckCards.append(card)
+  })
+  requestAnimationFrame(drawTonesAndGradients)
+}
+deckPrev.addEventListener("click", () => {
+  if (deckPosition > 0) { deckPosition--; refreshDeck() }
+})
+deckNext.addEventListener("click", () => {
+  if (deckPosition + 1 < deckUnits.length) { deckPosition++; refreshDeck() }
+})
+document.addEventListener("zd:view-change", refreshDeck)
+document.getElementById("toggle-row")?.addEventListener("click", () => queueMicrotask(refreshDeck))
+pageInput().addEventListener("input", refreshDeck)
+document.addEventListener("DOMContentLoaded", refreshDeck)

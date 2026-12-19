@@ -183,7 +183,7 @@ const drawTone = (word, tone) => {
 }
 
 const drawTonesAndGradients = () => {
-  Array.from(/** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".block.on .pron .zoopdog-word, .zd-compare:not([hidden]) .zoopdog-word, dt.zd .zoopdog-word, .zd-pronunciation .zoopdog-word"))).forEach(word => {
+  Array.from(/** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".block.on .pron .zoopdog-word, .zd-compare:not([hidden]) .zoopdog-word, .zd-dialect-deck:not([hidden]) .zoopdog-word, dt.zd .zoopdog-word, .zd-pronunciation .zoopdog-word"))).forEach(word => {
     drawGradients(word)
     var tone = word.getAttribute("tone")
     if (tone) drawTone(word, tone)
