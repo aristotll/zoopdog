@@ -103,7 +103,7 @@ module.exports = [
     // Under Node it requires ws-layout.js (behind the `typeof module` guard).
     'js/workspace/ws-edit.js': ['zdWorkspace', 'require'],
     'js/workspace/ws-dict-tile.js': ['zdWorkspace'],
-    'js/workspace/ws-board.js': ['zdWorkspace', 'zdWsRefreshBar', 'zdWsKeyLookup'],
+    'js/workspace/ws-board.js': ['zdWorkspace', 'zdWsRefreshBar', 'zdWsKeyLookup', 'zdWsSetPopover'],
     'js/workspace/ws-names.js': [
       'zdWorkspace',
       // ws-board.js, ws-shell.js
@@ -165,6 +165,8 @@ module.exports = [
       'zdWsTileNameById',
       'zdWsFocusTile',
       'zdWsShownPane',
+      'zdWsInitBoardPresentations',
+      'zdWsRequestDraw',
       // ws-names.js, ws-drag.js, ws-palette.js
       'zdWsRefreshLayoutMenu',
       'zdWsOpenNameForm',

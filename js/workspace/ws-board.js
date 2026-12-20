@@ -375,6 +375,8 @@ function zdWsRefreshAll(board) {
     });
   });
   board.el.empty.hidden = tiles.length > 0;
+  zdWsRefreshReadingRail(board);
+  zdWsRefreshSourceDock(board);
   board.el.board.classList.toggle(
     'has-dictionary',
     tiles.some((tile) => zdWorkspace.layout.panes(tile).some((pane) => pane.widget === 'dictionary'))
@@ -466,4 +468,142 @@ function zdWsFocusTile(board, id, action) {
     : null;
   if (button && !button.disabled && !button.closest('[hidden]')) button.focus({ preventScroll: true });
   else entry.parts.section.focus({ preventScroll: true });
+}
+
+const ZD_WS_READING_RAIL_KEY = 'zoopdogWorkspaceReadingRail';
+const ZD_WS_SOURCE_DOCK_KEY = 'zoopdogWorkspaceSourceDock';
+
+/** Install the presentation switch without changing the board model. @param {ZdWsBoard} board @param {boolean} reset */
+function zdWsInitBoardPresentations(board, reset) {
+  const { document, el, storage } = board;
+  const root = document.documentElement;
+  try {
+    if (reset) {
+      storage?.removeItem(ZD_WS_READING_RAIL_KEY);
+      storage?.removeItem(ZD_WS_SOURCE_DOCK_KEY);
+    } else if (storage?.getItem(ZD_WS_SOURCE_DOCK_KEY) === 'on') root.classList.add('zd-ws-source-dock');
+    else if (storage?.getItem(ZD_WS_READING_RAIL_KEY) === 'on') root.classList.add('zd-ws-reading-rail');
+  } catch {
+    /* Storage does not determine whether the current page can use the view. */
+  }
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'zd-ws-menu-item';
+  toggle.id = 'zd-ws-reading-rail-toggle';
+  toggle.textContent = 'Reading Rail';
+  toggle.title = 'Switch between the board grid and a reading column with a tile index';
+  toggle.setAttribute('aria-pressed', String(root.classList.contains('zd-ws-reading-rail')));
+  const dock = document.createElement('button');
+  dock.type = 'button';
+  dock.className = 'zd-ws-menu-item';
+  dock.id = 'zd-ws-source-dock-toggle';
+  dock.textContent = 'Source Dock';
+  dock.title = 'Keep the first expanded Text tile beside the results on a wide screen';
+  dock.setAttribute('aria-pressed', String(root.classList.contains('zd-ws-source-dock')));
+  el['layout-menu'].querySelector('[data-zd-ws-command="reset"]')?.before(toggle, dock);
+
+  const nav = document.createElement('nav');
+  nav.id = 'zd-ws-reading-rail-index';
+  nav.className = 'zd-ws-reading-rail-index';
+  nav.setAttribute('aria-labelledby', 'zd-ws-reading-rail-heading');
+  nav.hidden = true;
+  const heading = document.createElement('h2');
+  heading.id = 'zd-ws-reading-rail-heading';
+  heading.textContent = 'Jump to tile';
+  nav.append(heading, document.createElement('ol'));
+  el.board.before(nav);
+
+  /** @param {'rail' | 'dock'} choice */
+  function choose(choice) {
+    const rail = choice === 'rail' && !root.classList.contains('zd-ws-reading-rail');
+    const source = choice === 'dock' && !root.classList.contains('zd-ws-source-dock');
+    root.classList.toggle('zd-ws-reading-rail', rail);
+    root.classList.toggle('zd-ws-source-dock', source);
+    toggle.setAttribute('aria-pressed', String(rail));
+    dock.setAttribute('aria-pressed', String(source));
+    try {
+      if (rail) storage?.setItem(ZD_WS_READING_RAIL_KEY, 'on');
+      else storage?.removeItem(ZD_WS_READING_RAIL_KEY);
+      if (source) storage?.setItem(ZD_WS_SOURCE_DOCK_KEY, 'on');
+      else storage?.removeItem(ZD_WS_SOURCE_DOCK_KEY);
+    } catch {
+      /* Keep the view for this session even if saving fails. */
+    }
+    zdWsRefreshReadingRail(board);
+    const docked = zdWsRefreshSourceDock(board);
+    zdWsRequestDraw(board);
+    zdWsSetPopover(board, 'layout-menu', false);
+    el.layout.focus({ preventScroll: true });
+    zdWsAnnounce(
+      board,
+      rail
+        ? 'Reading Rail selected.'
+        : source
+          ? docked
+            ? 'Source Dock selected.'
+            : 'Source Dock selected. Put an expanded Text tile first, followed by your results.'
+          : 'Board grid selected.'
+    );
+  }
+  toggle.addEventListener('click', () => choose('rail'));
+  dock.addEventListener('click', () => choose('dock'));
+  nav.addEventListener('click', (event) => {
+    const button = /** @type {Element} */ (event.target).closest('button[data-tile]');
+    const id = button?.getAttribute('data-tile');
+    const section = id ? board.entries.get(id)?.parts.section : null;
+    if (!section) return;
+    section.focus({ preventScroll: true });
+    section.scrollIntoView?.({ block: 'start' });
+  });
+}
+
+/** Keep the index in the real tile order, without re-creating existing controls or tiles. @param {ZdWsBoard} board */
+function zdWsRefreshReadingRail(board) {
+  const nav = board.document.getElementById('zd-ws-reading-rail-index');
+  if (!nav) return;
+  const tiles = zdWsLayoutNow(board).tiles;
+  nav.hidden =
+    !tiles.length || board.arranging || !board.document.documentElement.classList.contains('zd-ws-reading-rail');
+  if (nav.hidden) return;
+  const list = /** @type {HTMLOListElement} */ (nav.querySelector('ol'));
+  const old = new Map(Array.from(list.children, (item) => [item.getAttribute('data-tile'), item]));
+  tiles.forEach((tile, i) => {
+    let item = old.get(tile.id);
+    if (!item) {
+      item = board.document.createElement('li');
+      item.setAttribute('data-tile', tile.id);
+      const button = board.document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('data-tile', tile.id);
+      item.appendChild(button);
+    }
+    old.delete(tile.id);
+    const button = /** @type {HTMLButtonElement} */ (item.firstElementChild);
+    const name = zdWsTileNameById(board, tile.id);
+    if (button.textContent !== name) button.textContent = name;
+    if (list.children[i] !== item) list.insertBefore(item, list.children[i] || null);
+  });
+  for (const item of old.values()) item.remove();
+}
+
+/**
+ * Dock only the first expanded Text tile, keeping DOM, keyboard and visual order aligned.
+ * A stacked first tile is a source only while its visible tab is Text.
+ * @param {ZdWsBoard} board
+ */
+function zdWsRefreshSourceDock(board) {
+  const tiles = zdWsLayoutNow(board).tiles;
+  const first = tiles[0];
+  const active = board.document.documentElement.classList.contains('zd-ws-source-dock');
+  const dock =
+    active &&
+    !board.arranging &&
+    tiles.length > 1 &&
+    !!first &&
+    !first.collapsed &&
+    zdWorkspace.layout.activePane(first).widget === 'text';
+  board.el.board.classList.toggle('has-source-dock', dock);
+  if (dock) board.el.board.style.setProperty('--zd-ws-source-rows', String(tiles.length - 1));
+  else board.el.board.style.removeProperty('--zd-ws-source-rows');
+  return dock;
 }

@@ -451,6 +451,10 @@ tiles; `ws-reading-fresh-sheet.png`, `ws-tray-sheet.png`). The renderer draws no
 cleared as the 2026-12-18 frame renders did (see TODO.md for what a browser may do there). It also shows no
 grid, no floating popup, no hover, focus or motion, and lacks the notation's DejaVu glyphs (boxes).
 
+## Optional Reading Rail presentation
+
+In Workspace, choose **Layout → Reading Rail** for a full-width vertical reading column and an index of the current tiles. The index sits beside the column on wide screens and above it on phones. Jumping focuses and scrolls to the real tile, even if collapsed. Press **Reading Rail** again to return to the saved grid. **Arrange** temporarily shows the grid so the normal size and order controls still describe what you see. The presentation is saved in this browser (and cleared by `?reset`), not included in an exported board, and never changes Classic or reloads the tools.
+
 ## User guide (Phase 3)
 
 | | |
@@ -525,3 +529,7 @@ draws no grid (floats of the same spans), does not wrap flex rows (the arrange p
 browser wraps them), draws no iframe (the docked card is `frame.html` rendered apart and placed, scaled), and shows
 no hover, focus, pointer drag or motion (the mid-drag tile is posed by hand); the notation's DejaVu glyphs are boxes.
 
+
+### Optional Workspace presentation: Source Dock
+
+From **Layout → Source Dock**, keep the first expanded Text tile beside live results (sticky on wide screens, stacked on narrow screens). Put Text first in Arrange; if the first tile is collapsed, shows a non-Text tab, or has no result beside it, the regular grid stays visible. Arrange always uses the regular grid. Choosing Source Dock replaces Reading Rail until switched back. This browser remembers the presentation, not the typed text; layout files and Classic are unchanged. The visual split is inspired by [Dockview](https://github.com/dockview/dockview), implemented with the existing DOM and no new dependency.

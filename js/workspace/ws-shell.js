@@ -336,6 +336,9 @@ function zdWsToggleArrange(board) {
   board.openPanel = null;
   zdWsRefreshAll(board);
   zdWsRefreshBar(board);
+  const root = board.document.documentElement;
+  if (root.classList.contains('zd-ws-reading-rail') || root.classList.contains('zd-ws-source-dock'))
+    zdWsRequestDraw(board);
   zdWsAnnounce(
     board,
     board.arranging
@@ -575,6 +578,7 @@ function zdWsStart(win, options = {}) {
       options.loadScript || ((src) => zdWorkspace.widgets.appendScript(document, src))
     ),
   };
+  zdWsInitBoardPresentations(board, reset);
   zdWsBuildBar(board);
   zdWsWire(board);
   zdWsNotice(board, zdWsStartNotice(read.status, reset));
