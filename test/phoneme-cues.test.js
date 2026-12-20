@@ -22,7 +22,7 @@ const CUE_INK = '#4a4440';
 // A word as zd-pron-core.js writes it (onset, transition vowel, long vowel, long ending, short vowel), with the
 // letter overlay drawTone's drawGradients adds: a clone of .phonemes with the class blank-bg.
 const WORD = `<div class='zoopdog-word' tone='˧˥'><div class='phonemes'><span class='phonemic-unit consonant'>k</span><span class='phonemic-unit glide'>w</span><span class='phonemic-unit long-vowel'>aː</span><span class='phonemic-unit short-vowel'>ă</span><span class='phonemic-unit long-consonant consonant'>ŋ</span></div><div class='source-word'>x</div></div>`;
-const EXPECTED = {consonant: null, glide: `3px dotted ${CUE_INK}`, 'long-vowel': `3px double ${CUE_INK}`, 'short-vowel': null, 'long-consonant': `3px double ${CUE_INK}`};
+const EXPECTED = {consonant: '4px solid transparent', glide: `4px dotted ${CUE_INK}`, 'long-vowel': `4px double ${CUE_INK}`, 'short-vowel': '4px solid transparent', 'long-consonant': `4px double ${CUE_INK}`};
 
 /** The chips of the first word put into `container` of a built page, with its overlay. */
 function chips(window, container) {
@@ -60,7 +60,13 @@ test('a transition vowel has a dotted line, a long vowel or long ending a double
       for (const unit of units) {
         const value = cascaded(window, unit, 'border-bottom');
         assert.equal(value, EXPECTED[kind(unit)], `${page} ${look}: ${kind(unit)} chip`);
+        // The fill stops above the strip, so the line is on the page, not on the chip's colour; !important
+        // outranks the inline gradient drawGradients puts on a transition vowel.
+        assert.equal(cascaded(window, unit, 'background-clip'), 'padding-box', `${page} ${look}: ${kind(unit)} clip`);
       }
+      const glide = units.find((unit) => kind(unit) === 'glide');
+      glide.style.background = 'linear-gradient(to right, rgb(1, 2, 3) 0%, rgb(4, 5, 6) 100%)';
+      assert.equal(cascaded(window, glide, 'background-clip'), 'padding-box', `${page} ${look}: inline gradient`);
       // The overlay of white letters is a clone: it must stay without a line, or it would draw a second one.
       for (const unit of overlay) assert.equal(cascaded(window, unit, 'border-bottom'), null, `${page} ${look}: overlay`);
     }
@@ -74,13 +80,13 @@ test('the Workspace (which loads zd-pron.css) has the same cues', () => {
   for (const unit of units) assert.equal(cascaded(dom.window, unit, 'border-bottom'), EXPECTED[kind(unit)], kind(unit));
 });
 
-test('the cue adds no width or height: only a bottom border, on the chip spans, which are inline', () => {
+test('the cue adds no width or height: only a bottom border (and the fill\'s clip), on the chip spans, which are inline', () => {
   const {document} = new JSDOM(`<style>${read('zd-extension/css/zd-pron.css')}</style>`).window;
   const rules = Array.from(document.styleSheets[0].cssRules).filter((rule) => rule.selectorText && /\.phonemic-unit/.test(rule.selectorText) && rule.style.getPropertyValue('border-bottom'));
-  assert.equal(rules.length, 3);
+  assert.equal(rules.length, 4);
   for (const rule of rules) {
-    assert.deepEqual(Array.from(rule.style).filter((name) => !name.startsWith('border-bottom')), [], rule.selectorText);
-    assert.match(rule.selectorText, /\.phonemes:not\(\.blank-bg\) \.phonemic-unit\.(?:glide|long-vowel|long-consonant)$/);
+    assert.deepEqual(Array.from(rule.style).filter((name) => !name.startsWith('border-bottom') && name !== 'background-clip'), [], rule.selectorText);
+    assert.match(rule.selectorText, /\.phonemes:not\(\.blank-bg\) \.phonemic-unit(?:\.(?:glide|long-vowel|long-consonant))?$/);
   }
   const window = builtPage('pronunciation.html');
   const {units} = chips(window, '#output-row .block .pron');
@@ -108,8 +114,8 @@ test('$phoneme-cues is the switch: `none` emits no cue rule, so going back is on
   const source = read('zd-extension/css/zd-pron.styl').replace(/^@import '\.\.\/\.\.\/css\/design'$/m, (line) => `${line}\n$phoneme-cues = none`);
   const css = await new Promise((resolve, reject) => stylus(source).set('filename', path.join(root, 'zd-extension/css/zd-pron.styl'))
     .render((error, out) => error ? reject(error) : resolve(out)));
-  assert.doesNotMatch(css, /border-bottom: 3px (?:dotted|double)/);
-  assert.match(read('zd-extension/css/zd-pron.css'), /border-bottom: 3px dotted #4a4440/);
+  assert.doesNotMatch(css, /border-bottom: 4px (?:dotted|double|solid)|background-clip/);
+  assert.match(read('zd-extension/css/zd-pron.css'), /border-bottom: 4px dotted #4a4440/);
 });
 
 test('the notation guide says what the lines mean, in words', () => {

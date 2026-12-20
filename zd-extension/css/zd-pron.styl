@@ -73,15 +73,20 @@
 // dotted line under its chip, a long vowel or a long ending a double line, all in one ink ($cue-ink). An
 // inline box's bottom border sits below its letters and adds no width or height to the line, so the letter
 // overlay (.blank-bg, a clone left without it) and the tone canvas, which measures the word, land exactly
-// where they did. Everywhere the chips are: Classic, every look, the popup frame and the Workspace.
+// where they did. Every chip gets the 4 px strip (clear on the others), and its fill stops above it
+// (padding-box; !important outranks the gradient drawGradients writes inline on a transition vowel), so the
+// line is drawn on the page under the chip, never on the chip's own colour, and all chips keep one height.
+// Everywhere the chips are: Classic, every look, the popup frame and the Workspace.
 if $phoneme-cues == lines
   .zoopdog-word .phonemes:not(.blank-bg) .phonemic-unit
+    border-bottom 4px solid transparent
+    background-clip padding-box !important
     &.glide
-      border-bottom 3px dotted $cue-ink
+      border-bottom 4px dotted $cue-ink
     &.long-vowel
-      border-bottom 3px double $cue-ink
+      border-bottom 4px double $cue-ink
     &.long-consonant
-      border-bottom 3px double $cue-ink
+      border-bottom 4px double $cue-ink
 
 .block .zoopdog-word
   &:hover
