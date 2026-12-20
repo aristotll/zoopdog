@@ -78,7 +78,7 @@ function lookValue(element, property, phone = false) {
 
 test('the 2026-12-20 looks are in the picker, after the earlier ones, and switch back to Classic in one step', () => {
   const ids = zdLook.LOOKS.map((look) => look.id);
-  assert.deepEqual(ids.slice(-NEW_LOOKS.length), NEW_LOOKS);
+  assert.deepEqual(ids.slice(ids.indexOf('press') + 1, ids.indexOf('press') + 1 + NEW_LOOKS.length), NEW_LOOKS);
   for (const id of NEW_LOOKS) {
     const {document} = builtPage('pronunciation.html');
     assert.ok(document.querySelector(`select[data-zd-look] option[value="${id}"]`), id);

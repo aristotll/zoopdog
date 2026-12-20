@@ -56,6 +56,11 @@ html[data-zd-display="dongho"] {
   --accent: #9E2F1F; --on-accent: #FFF8EA; --tint: #F6E1D6; --line: #D9C9A3; --control-line: #7D6A4F; --focus: #9E2F1F;
   --ink: #2A2420; --ochre: #E3B04B; --leaf: #9DBB72; --rose: #E8A792;
 }
+html[data-zd-display="northsouth"] {
+  --bg: #F3F4F1; --surface: #FFFFFF; --surface2: #E9ECE8; --text: #1A1D21; --muted: #4C535C;
+  --accent: #A82A20; --on-accent: #FFFFFF; --tint: #F7E7E4; --line: #D3D7DB; --control-line: #737B85; --focus: #1E4E8C;
+  --rail: #A82A20; --stop: #FFFFFF;
+}
 html[data-zd-display="press"] {
   --bg: #F6F3EA; --surface: #FFFDF7; --surface2: #EDE8DC; --text: #121212; --muted: #4A4640;
   --accent: #8C1D16; --on-accent: #FFFFFF; --tint: #F2E8DA; --line: #CFC8BA; --control-line: #7D766A; --focus: #8C1D16;
@@ -96,6 +101,8 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 @import 'look-exhibit'
 // -- print looks (the same doc): Đông Hồ (C1). No motion.
 @import 'look-dongho'
+// -- the same doc's second batch: North to south (L2, a layout look; no motion).
+@import 'look-northsouth'
 
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official
