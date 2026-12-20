@@ -593,3 +593,13 @@ test('Chinese text gets Jyutping only, and a reading request that fails leaves t
     assert.match(w.document.documentElement.dataset.zoopdogCjkError, /^reading: HTTP 503; fetch: offline \(1\)$/);
   });
 });
+
+test('a translation a translator appends INSIDE a Nom ruby is annotated, the Nom reading is not', async (t) => {
+  await withCjkPage(t, '<body><h1><ruby class="zoopdog-nom-ruby">nguyên tắc<font lang="ja"><br><font>原則</font></font><rt class="zoopdog-nom-rt">原則</rt></ruby></h1></body>', 'https://example.test/', async (w, start) => {
+    start();
+    await sleep(1200);
+    const h1 = w.document.querySelector('h1');
+    assert.equal(h1.querySelectorAll('font ruby.zd-cjk-ruby').length, 1, 'the translation inside the Nom ruby has its reading');
+    assert.equal(h1.querySelectorAll('rt.zoopdog-nom-rt ruby').length, 0, 'the Nom reading itself is left alone');
+  });
+});

@@ -200,3 +200,6 @@ therefore split into a shared core and two renderers; a site picks one.
 mode and the pin icon, `.zd-local-actions`, modals and bars stay excluded). Dictionary lines and any async translation
 a translator extension adds to the popup (any language: Vietnamese gets Chữ Nôm, Han and kana get CJK readings) are
 handled by the same scan as the page. `test/popup-not-annotated.test.js` guards it.
+
+A translator (Immersive Translate) appends its translation INSIDE the Nom `<ruby>` that wraps a popup headword, so
+cjk-ruby also annotates the base text of `ruby.zoopdog-nom-ruby` (its `<rt>` and every other foreign ruby stay excluded).

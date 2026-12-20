@@ -369,6 +369,7 @@ __ZOOPDOG_NOM_ANNOTATE__
       cancelScanContinuation();
       mutationHandler(observer.takeRecords());
       var worked = changedNodes.size > 0 || newNodes.size > 0 || scanJob !== null;
+      if (mode === 'ruby' && hoistForeignFromRubies()) worked = true;
 
       if (changedNodes.size) {
         var changed = [...changedNodes];

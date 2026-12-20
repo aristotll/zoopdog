@@ -71,7 +71,9 @@
     var HAN_WORD_JA = /[\p{Unified_Ideograph}々〆]+(?:[ぁ-ゖ]{1,2})?/u;
     var PARTICLE_START = /^[はがをにでとのもへや]/;
     var KANA = /[ぁ-ゖァ-ヺ]/;
-    var EXCLUDED_SELECTOR = 'ruby,rt,rp,script,style,noscript,select,textarea,input,template,[contenteditable="true"],[contenteditable=""],[id^="zoopdog-userscript-"]:not(#zoopdog-userscript-popup):not(#zoopdog-userscript-popup-body),[id^="zoopdog-nom-review-"],.zd-local-actions';
+    // A translator appends its translation INSIDE the Nom <ruby> that wraps a headword, so that ruby's base text
+    // is annotated like any other text (its <rt> stays excluded); every other <ruby> is off limits.
+    var EXCLUDED_SELECTOR = 'ruby:not(.zoopdog-nom-ruby),rt,rp,script,style,noscript,select,textarea,input,template,[contenteditable="true"],[contenteditable=""],[id^="zoopdog-userscript-"]:not(#zoopdog-userscript-popup):not(#zoopdog-userscript-popup-body),[id^="zoopdog-nom-review-"],.zd-local-actions';
     // Not the same list as EXCLUDED_TAGS in nom-ruby.runtime.js; they are not unified because changing
     // either changes what that script annotates. Compared with it, this one also skips template, and
     // lacks rp, button, option, code, pre, kbd and samp (rp is still covered by EXCLUDED_SELECTOR).
@@ -291,7 +293,7 @@ __ZOOPDOG_USERSCRIPT_COMMON__
             if (mode !== 'ruby' && holder && holder.closest && holder.closest('#zoopdog-userscript-popup')) return;
             if (siteFix.exclude && holder && holder.closest && holder.closest(siteFix.exclude)) return;
             if (node.nodeType === Node.ELEMENT_NODE) {
-                if (EXCLUDED_TAGS[node.tagName.toLowerCase()] || node.isContentEditable) return;
+                if ((EXCLUDED_TAGS[node.tagName.toLowerCase()] && !node.classList.contains('zoopdog-nom-ruby')) || node.isContentEditable) return;
                 if (node.shadowRoot) watchShadow(node.shadowRoot);
                 Array.from(node.childNodes).forEach(scanTextNodes);
             } else if (node.nodeType === Node.TEXT_NODE) {

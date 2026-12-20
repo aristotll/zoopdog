@@ -97,6 +97,8 @@ function createDom() {
     // Only the selectors the runtime asks for: removeAnnotations' ruby class, and `*` (every descendant
     // element), which the scan job uses to prefill its computed-style cache.
     querySelectorAll(selector) {
+      // The translator-wrapper selector of hoistForeignFromRubies: no foreign wrapper exists in these fakes.
+      if (/^ruby\.zoopdog-nom-ruby > font/.test(selector)) return [];
       assert.ok(selector === 'ruby.zoopdog-nom-ruby' || selector === '*', selector);
       const found = [];
       (function walk(node) {

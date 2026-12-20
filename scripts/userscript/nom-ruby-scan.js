@@ -129,6 +129,28 @@
 
   var MAX_RESCAN_PASSES = 8;
 
+  // A page translator (Immersive Translate, Trancy) appends its translation INSIDE the element that holds a block's
+  // whole text -- here our own <ruby>. The base of that ruby then spans the translation (a second line), so the
+  // reading is centred over both and drifts away from the word. Move the translator's <font> wrapper out, right
+  // behind the ruby (cjk-ruby does the same for its rubies). Bounded per ruby so a translator that moves it back
+  // cannot loop forever.
+  var HOIST_LIMIT = 6;
+  function hoistForeignFromRubies() {
+    var moved = 0;
+    if (typeof doc.querySelectorAll !== 'function') return 0;
+    var found = doc.querySelectorAll('ruby.zoopdog-nom-ruby > font, ruby.zoopdog-nom-ruby > [class*="immersive-translate"], ruby.zoopdog-nom-ruby > [class*="trancy"]');
+    if (!found) return 0;
+    Array.prototype.forEach.call(found, function(child) {
+      var ruby = child.parentNode;
+      var count = Number(ruby.dataset.zdHoisted || 0);
+      if (count >= HOIST_LIMIT || !ruby.parentNode) return;
+      ruby.dataset.zdHoisted = String(count + 1);
+      ruby.parentNode.insertBefore(child, ruby.nextSibling);
+      moved++;
+    });
+    return moved;
+  }
+
   // Drops every queued node that an also-queued ancestor's scan would reach anyway. A node under
   // an excluded element is kept: scanning the ancestor stops at the exclusion, so only a direct
   // scan of the node itself ever looks at it.

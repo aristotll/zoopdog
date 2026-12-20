@@ -311,7 +311,7 @@
         // Words queued on an earlier page (or while the server was off) are submitted now.
         if (!learnKicked) { learnKicked = true; if (isLocalBuild() && Object.keys(readLearn()).length) scheduleLearn(LEARN_DELAY_MS); }
         try {
-            doc.documentElement.dataset.zoopdogCjkStatus = 'build=diag2 converter=' + converterStage +
+            doc.documentElement.dataset.zoopdogCjkStatus = 'build=diag3 converter=' + converterStage +
                 ' queued=' + queue.size + ' inflight=' + inflight.size + ' labels=' + labels.size;
         } catch (ignored) { /* best effort */ }
         var now = Date.now();
