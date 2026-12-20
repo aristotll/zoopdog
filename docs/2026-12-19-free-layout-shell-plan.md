@@ -529,3 +529,7 @@ draws no grid (floats of the same spans), does not wrap flex rows (the arrange p
 browser wraps them), draws no iframe (the docked card is `frame.html` rendered apart and placed, scaled), and shows
 no hover, focus, pointer drag or motion (the mid-drag tile is posed by hand); the notation's DejaVu glyphs are boxes.
 
+
+### Optional Workspace presentation: Source Dock
+
+From **Layout → Source Dock**, keep the first expanded Text tile beside live results (sticky on wide screens, stacked on narrow screens). Put Text first in Arrange; if the first tile is collapsed, shows a non-Text tab, or has no result beside it, the regular grid stays visible. Arrange always uses the regular grid. Choosing Source Dock replaces Reading Rail until switched back. This browser remembers the presentation, not the typed text; layout files and Classic are unchanged. The visual split is inspired by [Dockview](https://github.com/dockview/dockview), implemented with the existing DOM and no new dependency.

@@ -86,7 +86,7 @@ module.exports = [
       // ws-board.js
       'ZD_WS_ELEMENT_IDS', 'zdWsStorage', 'zdWsLayoutNow', 'zdWsAnnounce', 'zdWsNotice', 'zdWsSave', 'zdWsLoadGroup',
       'zdWsRefreshAll', 'zdWsRender', 'zdWsRebuild', 'zdWsCommit', 'zdWsTileNameById', 'zdWsFocusTile', 'zdWsShownPane',
-      'zdWsInitReadingRail', 'zdWsRequestDraw',
+      'zdWsInitBoardPresentations', 'zdWsRequestDraw',
       // ws-names.js, ws-drag.js, ws-palette.js
       'zdWsRefreshLayoutMenu', 'zdWsOpenNameForm', 'zdWsDeleteCurrent', 'zdWsCloseNameForm', 'zdWsWireNames',
       'zdWsWireDrag', 'zdWsWirePalette'
