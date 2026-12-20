@@ -1,0 +1,105 @@
+// The Đông Hồ look (css/look.styl, docs/look.md, docs/2026-12-20-style-ideas-research.md C1). $site scopes the
+// website pages, $frame the popup frame.
+$site = 'html[data-zd-display="dongho"][data-zd-site]'
+$frame = 'html[data-zd-display="dongho"][data-zd-page="frame"]'
+
+// Đông Hồ: the folk woodblock prints of Bắc Ninh, kept light. The page is giấy điệp, the shell-powder paper:
+// warm off-white with a faint sparkle (an inline SVG speck tile, 5 % ink). The inks are flat, one block per
+// colour: charcoal text and thick printed outlines, earth-red headings and the nav band, ochre, leaf green and
+// rose blocks under the dialect names (each a different block, as a print's colours are). Headings carry a
+// 1 px second outline set 3 px off, as when a colour block lands a little out of register; never on text, and
+// never on the readings. Yellow is only ever a fill under charcoal ink, never a text colour. No motion; no
+// shadows but the print's own flat offset. The phoneme chips keep their colours.
+$shell = unquote('url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27180%27 height=%27180%27%3E%3Cfilter id=%27s%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%270.85%27 numOctaves=%271%27 seed=%2711%27/%3E%3CfeColorMatrix values=%270 0 0 0 0.62 0 0 0 0 0.5 0 0 0 0 0.3 0 0 0 10 -7.2%27/%3E%3C/filter%3E%3Crect width=%27180%27 height=%27180%27 filter=%27url(%23s)%27 opacity=%270.05%27/%3E%3C/svg%3E")')
+$print-head = 700 22px/1.25 $bookserif
+// -- website shell
+{$site} { background: $shell, var(--bg); color: var(--text); }
+{$site} body { background: transparent; color: var(--text); }
+// The nav is an earth-red band over a charcoal rule; the page you are on is an ochre block.
+{$site} nav { background: var(--accent); border-bottom: 3px solid var(--ink); box-shadow: none; gap: 2px; }
+{$site} nav a { color: var(--on-accent); margin: 0; padding: 4px 12px; border-radius: 2px; font-family: $bookserif; font-weight: 700; }
+{$site} nav a.active, {$site} nav a:active { color: var(--ink); background: var(--ochre); }
+{$site} nav .zd-look-picker { margin: 0 0 0 12px; color: var(--on-accent); }
+{$site} nav .zd-look-picker select { border-color: var(--on-accent); border-radius: 2px; }
+{$site} nav a:focus-visible, {$site} nav select:focus-visible { outline: 2px solid var(--on-accent); outline-offset: 2px; }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 2px solid var(--ink); border-bottom: 0; border-radius: 2px 2px 0 0; box-shadow: none; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+{$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+// The print's second outline: a 1 px frame in the red block, 3 px off register, behind headings only.
+{$site} #output-row .block h1, {$site} #legend h2, {$site}[data-zd-page="index"] #container > h1.main-header, {$frame} #zoopdog-popup-body h1 { position: relative; }
+{$site} #output-row .block h1::after, {$site} #legend h2::after, {$site}[data-zd-page="index"] #container > h1.main-header::after { content: ""; position: absolute; top: 3px; left: 3px; right: -3px; bottom: -3px; border: 1px solid var(--accent); border-radius: 2px; }
+// -- pronunciation / homophones
+{$site} #main { max-width: 920px; margin-top: 68px; }
+// Panes are printed sheets: paper inside a thick charcoal outline.
+{$site} #input-wrapper #input, {$site} #output-row .block.on { background: var(--surface); border: 2px solid var(--ink); box-shadow: none; }
+{$site} #input-wrapper #input { width: 100%; margin: 0; padding: 16px 22px; border-radius: 3px; color: var(--text); font-size: 16pt; }
+// Dialect switches: ochre blocks in charcoal ink; the chosen ones earth red.
+{$site} #toggle-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 16px 0 22px; }
+{$site} #toggle-row .button { margin: 0; padding: 4px 16px; border-radius: 2px; background: var(--ochre); color: var(--ink); border: 2px solid var(--ink); font-family: $bookserif; font-weight: 700; box-shadow: none; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--ink); }
+{$site} #output-row { background: transparent; gap: 18px; }
+{$site} #output-row .block.on { margin: 0; border-radius: 3px; }
+// Each dialect's name sits on its own colour block: leaf for Hà Nội, rose for Quảng Nam, ochre for Sài Gòn.
+{$site} #output-row .block h1 { margin: 0; padding: 9px 12px 7px; text-align: left; background: var(--leaf); color: var(--ink); font: $print-head; letter-spacing: 0.01em; border-radius: 1px 1px 0 0; border-bottom: 2px solid var(--ink); }
+{$site} #output-row .block[dialect="quangnam"] h1 { background: var(--rose); }
+{$site} #output-row .block[dialect="saigon"] h1 { background: var(--ochre); }
+{$site} #output-row .block .pron { margin: 0; padding: 22px 14px 4px; background: transparent; border-radius: 0; box-shadow: none; }
+{$site} #output-row .block .pron > div { margin-bottom: 22px; }
+{$site} #output-row .block .pron p.empty-hint { color: var(--muted); }
+// Homophones: the IPA is a small printed cartouche, the rows split by thin ink lines.
+{$site} #output-row .block .pron.homophones { padding-top: 12px; }
+{$site} #output-row .block .pron .total { display: block; margin: 0 0 8px; padding: 0; background: none; color: var(--muted); text-align: right; font-size: 12px; }
+{$site} #output-row .block .pron .ipa { margin: 0 0 12px; padding: 10px 14px 6px; border-radius: 2px; background: var(--tint); color: var(--text); border: 2px solid var(--ink); box-shadow: none; }
+{$site} #output-row .block .pron p.homophone { margin: 0; padding: 6px 4px; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 13pt; }
+{$site} #output-row .block .pron .warning { border-radius: 2px; max-width: none; text-align: left; }
+{$site} #output-row .block .pron .show-all { margin: 12px 0 16px; border-radius: 2px; border: 2px solid var(--ink); background: var(--ochre); color: var(--ink); font-family: $bookserif; font-weight: 700; box-shadow: none; }
+// -- index: a framed print: a charcoal frame, a red rule inside it, the title an earth-red block
+{$site}[data-zd-page="index"] #container { max-width: 640px; height: auto; margin-top: 84px; padding: 28px 32px 32px; background: var(--surface); border: 3px solid var(--ink); border-radius: 3px; box-shadow: inset 0 0 0 6px var(--surface), inset 0 0 0 7px var(--accent); }
+{$site}[data-zd-page="index"] #container #logo { width: 108px; height: 108px; margin: 0 auto 8px; }
+{$site}[data-zd-page="index"] #container > h1.main-header { display: block; margin: 10px 0; padding: 10px 12px 12px; background: var(--accent); color: var(--on-accent); font-family: $bookserif; font-size: 44px; letter-spacing: 0.02em; border: 2px solid var(--ink); border-radius: 2px; box-shadow: none; }
+{$site}[data-zd-page="index"] #container > p.subtitle { margin: 4px 0; color: var(--muted); }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] .emph { background: var(--ochre); color: var(--ink); }
+// A grid, so both prints take the taller one's height.
+{$site}[data-zd-page="index"] #get-started { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0 0; }
+{$site}[data-zd-page="index"] #get-started .cta-card { border: 2px solid var(--ink); border-radius: 3px; background: var(--surface); color: var(--text); padding: 14px 16px; box-shadow: none; }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { color: var(--accent); font-family: $bookserif; }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-text { color: var(--muted); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: var(--ochre); color: var(--ink); border-color: var(--ink); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-title { color: var(--ink); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-text { color: var(--ink); }
+// -- popupdict.html demo: the how-to sits beside a leaf-green block, the sample text is a printed sheet
+{$site}[data-zd-page="popupdict"] #container { max-width: 760px; }
+{$site} #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) { color: var(--muted); background: var(--surface); border: 1px solid var(--line); box-shadow: none; }
+{$site} #container #dictionary-retry { background: var(--accent); color: var(--on-accent); border: 2px solid var(--ink); border-radius: 2px; box-shadow: none; }
+{$site} #container #instructions { width: 100%; margin: 12px 0 0; padding: 10px 92px 10px 18px; color: var(--text); background-color: var(--surface); border: 2px solid var(--ink); border-left: 10px solid var(--leaf); border-radius: 3px; box-shadow: none; background-position: right 12px center; }
+{$site} #container #textfield { margin: 14px 0 0; padding: 18px 24px; color: var(--text); background: var(--surface); border: 2px solid var(--ink); border-radius: 3px; box-shadow: none; }
+{$site} #container #textcredit { color: var(--muted); }
+// -- pronguide: earth-red heading blocks over printed sheets
+{$site} #legend { max-width: 900px; }
+{$site} #legend h2 { margin: 32px 5px 0; padding: 9px 12px 7px; text-align: left; background: var(--accent); color: var(--on-accent); font: $print-head; border: 2px solid var(--ink); border-radius: 2px 2px 0 0; }
+{$site} #legend dl { margin: 0 5px; padding: 16px 22px 12px; background: var(--surface); border: 2px solid var(--ink); border-top: 0; border-radius: 0 0 3px 3px; box-shadow: none; }
+{$site} #legend dl > p.note { color: var(--muted); }
+{$site} #legend dl > label { color: var(--accent); font-weight: 700; }
+{$site} #legend dl > dt { margin-top: 12px; }
+{$site} #legend dl > dd { padding: 4px 0 8px; border-bottom: 1px solid var(--line); }
+// -- the popup frame: shell paper, the headword over an earth-red rule
+{$frame} { background: $shell, var(--bg); }
+{$frame} body { background: transparent; }
+{$frame} #zoopdog-popup-body h1 { margin: 2px 0 6px; padding: 2px 30px 6px 0; color: var(--ink); font-family: $bookserif; border-bottom: 3px solid var(--accent); }
+{$frame} #zoopdog-popup-body ul li { margin: 0; padding: 4px 0; color: var(--text); border-bottom: 1px solid var(--line); }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+{$frame} .zd-definition:not(:last-child) ul { border-bottom: 2px solid var(--ink); }
+// -- phones
+@media (max-width: 700px) {
+  {$site} nav { padding: 6px; }
+  {$site} nav a { font-size: 13px; padding: 3px 8px; }
+  {$site} #main { margin-top: 16px; width: auto; margin-left: 10px; margin-right: 10px; }
+  {$site} #input-wrapper #input { padding: 12px 16px; font-size: 14pt; }
+  {$site}[data-zd-page="index"] #container { margin: 16px 8px 0; width: auto; padding: 22px 18px 24px; }
+  {$site}[data-zd-page="index"] #container > h1.main-header { font-size: 34px; }
+  {$site}[data-zd-page="index"] #get-started { grid-template-columns: minmax(0, 1fr); }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site} #container #instructions { padding-right: 64px; }
+  {$site} #container #textfield { padding: 14px 16px; }
+  {$site} #legend dl { padding: 12px 12px 14px; }
+}

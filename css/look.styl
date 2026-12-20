@@ -51,6 +51,11 @@ html[data-zd-display="exhibit"] {
   --bg: #F2F2EE; --surface: #FFFFFF; --surface2: #E9E9E4; --text: #1A1A1A; --muted: #525252;
   --accent: #6A3E12; --on-accent: #FFFFFF; --tint: #F4ECE1; --line: #D6D6D0; --control-line: #767670; --focus: #6A3E12;
 }
+html[data-zd-display="dongho"] {
+  --bg: #F6EFDD; --surface: #FBF6EA; --surface2: #EFE4C8; --text: #2A2420; --muted: #5A4A3C;
+  --accent: #9E2F1F; --on-accent: #FFF8EA; --tint: #F6E1D6; --line: #D9C9A3; --control-line: #7D6A4F; --focus: #9E2F1F;
+  --ink: #2A2420; --ochre: #E3B04B; --leaf: #9DBB72; --rose: #E8A792;
+}
 html[data-zd-display="press"] {
   --bg: #F6F3EA; --surface: #FFFDF7; --surface2: #EDE8DC; --text: #121212; --muted: #4A4640;
   --accent: #8C1D16; --on-accent: #FFFFFF; --tint: #F2E8DA; --line: #CFC8BA; --control-line: #7D766A; --focus: #8C1D16;
@@ -89,6 +94,8 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 // (T3). No motion.
 @import 'look-specimen'
 @import 'look-exhibit'
+// -- print looks (the same doc): Đông Hồ (C1). No motion.
+@import 'look-dongho'
 
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official

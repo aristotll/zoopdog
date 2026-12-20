@@ -20,7 +20,7 @@ const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const LOOK_CSS = read('css/look.css');
 const PHONE = {media: (text) => /max-width:\s*700px/.test(text)};
-const NEW_LOOKS = ['specimen', 'exhibit'];
+const NEW_LOOKS = ['specimen', 'exhibit', 'dongho'];
 
 /** {token: value} of one look's token block in css/look.css. */
 function tokens(id) {
@@ -313,4 +313,60 @@ test('exhibit: the home page is the room\'s wall text, flush left; the credits a
   assert.equal(lookValue(footer, 'font-size'), '12px');
   assert.equal(lookValue(footer, 'text-align'), 'left');
   assert.equal(lookValue(footer, 'border-top'), '1px solid var(--line)');
+});
+
+// -- Đông Hồ (C1)
+
+test('dongho: the woodblock inks keep text readable; yellow, green and rose are only fills under charcoal ink', () => {
+  const t = tokens('dongho');
+  for (const fill of ['ochre', 'leaf', 'rose', 'tint', 'surface', 'bg', 'surface2']) assert.ok(ratio(t.ink, t[fill]) >= 4.5, `ink on ${fill}`);
+  assert.ok(ratio(t['on-accent'], t.accent) >= 4.5, 'paper-white on the earth-red band and headings');
+  for (const bg of ['bg', 'surface', 'surface2']) assert.ok(ratio(t.ink, t[bg]) >= 3, `printed outline on ${bg}`);
+  for (const rule of lookRules().filter((entry) => entry.selector.includes('"dongho"'))) {
+    assert.doesNotMatch(rule.style.getPropertyValue('color'), /--(?:ochre|leaf|rose)\b/, `${rule.selector}: a fill colour as text`);
+    // The second outline is never a text effect.
+    assert.equal(rule.style.getPropertyValue('text-shadow'), '', rule.selector);
+  }
+  // Where a fill is used, the text on it is charcoal ink (or the accent's paper white on red).
+  const window = page('pronunciation.html', 'dongho');
+  const fills = {hanoi: 'var(--leaf)', quangnam: 'var(--rose)', saigon: 'var(--ochre)'};
+  for (const [dialect, fill] of Object.entries(fills)) {
+    const title = window.document.querySelector(`.block[dialect="${dialect}"] h1`);
+    assert.equal(lookValue(title, 'background'), fill, dialect);
+    assert.equal(lookValue(title, 'color'), 'var(--ink)', dialect);
+  }
+  const button = window.document.querySelector('#toggle-row .button');
+  assert.equal(lookValue(button, 'background'), 'var(--ochre)');
+  assert.equal(lookValue(button, 'color'), 'var(--ink)');
+});
+
+test('dongho: thick printed outlines on the panes; a 1 px second outline off register behind headings only', () => {
+  const window = page('pronunciation.html', 'dongho');
+  for (const selector of ['#input-wrapper #input', '#output-row .block.on']) {
+    assert.equal(lookValue(window.document.querySelector(selector), 'border'), '2px solid var(--ink)', selector);
+  }
+  const offsets = lookRules().filter((entry) => entry.selector.includes('"dongho"') && /::after/.test(entry.selector));
+  assert.equal(offsets.length, 1);
+  const [offset] = offsets;
+  assert.equal(offset.style.getPropertyValue('border'), '1px solid var(--accent)');
+  assert.equal(offset.style.getPropertyValue('content'), '""');
+  for (const selector of splitSelectors(offset.selector)) assert.match(selector, /(?:\bh1|\bh2)(?:\.main-header)?::after$/, selector);
+  // Offset 3 px down and right, the same size as the heading: never over the readings below it (their pane
+  // has 12 px or more of padding above them).
+  assert.deepEqual(['top', 'left', 'right', 'bottom'].map((name) => offset.style.getPropertyValue(name)), ['3px', '3px', '-3px', '-3px']);
+  // Its headings are positioned, so the frame stays with them.
+  for (const [file, selector] of [['pronunciation.html', '#output-row .block h1'], ['pronguide.html', '#legend h2'], ['index.html', '#container > h1.main-header']]) {
+    const doc = page(file, 'dongho');
+    assert.equal(lookValue(doc.document.querySelector(selector), 'position'), 'relative', `${file} ${selector}`);
+  }
+});
+
+test('dongho: the shell-paper sparkle is an inline SVG at 5 % ink or less, on the page and the frame', () => {
+  const textures = lookRules().filter((entry) => entry.selector.includes('"dongho"') && /data:image\/svg\+xml/.test(entry.style.getPropertyValue('background')));
+  assert.equal(textures.length, 2);
+  for (const {selector, style} of textures) {
+    const svg = decodeURIComponent(style.getPropertyValue('background').match(/url\("?data:image\/svg\+xml,([^"]*)"?\)/)[1]);
+    assert.ok(Number(svg.match(/<rect[^>]*opacity='([\d.]+)'/)[1]) <= 0.05, selector);
+    assert.match(style.getPropertyValue('background'), /, var\(--bg\)$/, selector);
+  }
 });
