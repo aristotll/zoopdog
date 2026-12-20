@@ -5,9 +5,9 @@ Owner, 2026-12-20: "brainstorm more styles, maybe search github/ gitlab/ online 
 
 **Status (2026-12-20, evening): the pick (D1 Tone staff + D2 Tone atlas) is built** as section 4 says, with the
 deviations in "Changed during build" at the end: `1db84cb` and `5687286` (tone staff), `1f8cfd7` (Tones tile).
-Owner, after the picks were announced: "impl all of them carefully". The other 13 ideas are built in two batches;
-the table below is the status per idea, and "Changed during build (batch 1)" at the end says what differs from
-the idea as written.
+Owner, after the picks were announced: "impl all of them carefully". The other 13 ideas are built in two batches,
+both done; the table below is the status per idea, and "Changed during build (batch 1)" and "(batch 2)" at the end
+say what differs from each idea as written.
 
 | Idea | Shipped as | Status |
 | --- | --- | --- |
@@ -18,15 +18,15 @@ the idea as written.
 | C1 Đông Hồ | Look `dongho` (menu label "Đông Hồ") | Built `3696326` |
 | C2 Tone hues | Part of the Specimen look (tone bars under the words) | Built `3d8e422` (with T1) |
 | C3 Pattern-coded phonemes | Classic change, everywhere the chips are (switch `$phoneme-cues`) | Built `b0f5a95`, `4f04c36` |
-| L1 Intrinsic dialect columns | | Next batch |
-| L2 North to south | | Next batch |
-| M1 Look morph | | Next batch |
-| M2 Guide progress | | Next batch |
+| L1 Intrinsic dialect columns | Classic change (switch `$dialect-switcher`; Classic only) | Built `ee935e6` |
+| L2 North to south | Look `northsouth` (menu label "North to south") | Built `ed30019` |
+| M1 Look morph | `zd-look.js` (`zdLook.morph`), every site page | Built `ab93caf` |
+| M2 Guide progress | Classic change on the notation guide (CSS only, gated) | Built `cbc56e5` |
 | D1 Tone staff | Classic change (gated) | Built `1db84cb`, `5687286` |
 | D2 Tone atlas | Workspace tile | Built `1f8cfd7` |
-| D3 Joined tone letters | | Next batch |
-| A1 Calm reading | | Next batch |
-| P1 Chunky | | Next batch |
+| D3 Joined tone letters | Test-only: already true (see batch 2 below) | Built as guards `7d54d81` |
+| A1 Calm reading | Look `calm` (menu label "Calm reading") | Built `6e608ab` |
+| P1 Chunky | Look `chunky` | Built `20a86b6` |
 
 This doc began as a plan; nothing in the code changed with the research itself. Every idea below is an idea taken
 from a source we read; no code or asset is copied. Where a source's licence matters (code, fonts, data), it is
@@ -338,3 +338,23 @@ hover and focus, a real browser's OpenType shaping (whether `cv75` and the joine
 showing the chosen look (the 2026-12-18 snapshots keep "Classic" in the menu), and sticky / fixed positions (the
 fixed footer sits over the 800 px viewport's bottom in some sheets, as in Classic).
 
+## Changed during build (batch 2: L1, L2, M1, M2, D3, A1, P1; 2026-12-20)
+
+Each choice under the owner's standing "make decisions for me". Render sheets (not in the repository):
+`/mnt/project-files/visual-review/ideas2-2026-12-20/zoopdog/sheets/`.
+
+| Idea | As written | Built | Why |
+| --- | --- | --- | --- |
+| D3 | Set the IPA line in Charis so `˧˩˦` reads as one contour glyph; "[ASSUMPTION], render first" | Nothing to change: the check found it already so. The shipped `CharisSIL-R.woff` joins the five tone letters in `ccmp` (chained-context lookups pick one of five contour forms of each letter by its neighbour; read from the WOFF's GSUB by `test/support/woff-tables.js`), browsers apply `ccmp` by default, and every IPA line (the homophones line, the hover IPA, the Workspace IPA and Homophones tiles) already names Charis SIL first. Shipped as guards (`test/joined-tone-letters.test.js`): the GSUB joining, Charis first on every IPA line in Classic and every look (desktop and phone), no tracking on the IPA line (letter-spacing pulls the joined pieces apart), and no sheet turning `ccmp` off | A change would have been a no-op; the guards keep it true (Calm reading's +0.035 em tracking would otherwise have broken it). How a browser shapes it is still a device check (TODO.md) |
+| L1 | Three columns to one by the container's width, not the 700 px viewport; also inside Workspace tiles | Classic already wraps by the row's width (no viewport rule; `flex-wrap` with 240 px columns), and the Workspace shows one dialect per tile. What was wrong was the 2 + 1 wrap at 600-900 px windows (two columns and a lone wider third). Built the Switcher on the row: with all three shown (`:has()`), `flex-basis: calc((720px - 100%) * 999) !important` (720 px = three 240 px columns, no gap), so they are all in a row or all stacked. Classic only; `$dialect-switcher = none` in `css/design.styl` turns it off | At 720 px of row and wider the basis is 0, as the page script's inline `flex: 1` already made it, so desktop is unchanged; phones already stacked. It changes the arrangement only in the 600-900 px band, keeps order and elements, and removes an unequal column, so it ships in Classic with a switch rather than as a menu choice. `!important` outranks the inline `flex: 1`; browsers without `:has()` keep the old wrap |
+| L2 | A line with a stop per dialect block, vertical on phones, horizontal on desktop; index start links as stations | As written, as a railway line (the Thống Nhất line runs Hà Nội to Sài Gòn): white stops ringed in red, the dialect name under each stop, the reading on a white card below; the line runs only from the first shown station to the last (`:not(.block.on ~ .block.on)` and `:not(:has(~ .block.on))`), so switching Hà Nội off moves the start. The desktop row does not wrap (columns shrink instead), so the line never breaks. The guide's sections are stations down the left; the popup's senses hang from its headword | "The line must not run under tone canvases": it sits at the station names (desktop) or left of the cards (phones), and the cards keep 30 px above their first words for the canvases (tested). The stops are drawn over the line (`z-index`) |
+| M1 | Cross-fade on a look change where View Transitions exist and motion is allowed | As written, for the picker only: the saved look on load, a change from another tab and the frame's look switch at once. The stored id is written before the transition starts; the attribute, picker and frame message end the same. A skipped transition's rejected `ready` promise is caught (no console error) | Earlier "needs owner OK" (2026-12-17); decided yes under the standing rule, since the result is the same and it is off under reduced motion and where unsupported |
+| M2 | The guide's section bar fills as you scroll, no element added, static where unsupported | The nav's own `::after`, a 3 px line in the page colour on the plum nav, `animation-timeline: scroll(root block)` scaling it from 0 to the full width; inside `@supports (animation-timeline: scroll())` and `prefers-reduced-motion: no-preference`, so elsewhere nothing is drawn (rather than a static full bar, which would read as "done"). Classic only | The looks restyle the nav (Split makes it a side rail, where a bottom edge means nothing) |
+| A1 | Cream, 18 px, 1.5, +0.035 em, flush left, ≤ 66 ch, no italics; yellow focus with a thick ink bar, checked 3:1 on every surface | As written, in Verdana / Noto Sans / DejaVu Sans (local, full Vietnamese); links underlined. The no-italics rule is `!important`, since the pages set italics with id selectors (the guide's note, the empty hint, the popup's headword). Focus: GOV.UK's pattern for links and buttons (yellow fill, ink text, ink bar under); a yellow ring with an ink inner edge for the text box, the sample text and menus (what is typed keeps its background); a chosen dialect switch keeps an accent ring while focused. The chips and the IPA line stay untracked | The yellow itself is 1.25:1 on the cream page and cannot carry 3:1 there; the ink bar does (18:1 or more on every surface) and ink on the yellow is 14.5:1, which is what the test checks |
+| P1 | Round, thick shapes, a 4 px ledge that collapses when pressed, big radii, bright but light | As written: the dialect switches, nav links, home start links and the demo's Retry drop 4 px onto their ledge (0.08 s, `transform` and `box-shadow` only, off under reduced motion through the looks' reduced-motion block); cards on a static 6 px ledge; a warm page, one green, sky / sun / coral tints under the dialect names, ink on all of them. "Show all" sits under `#output-row`, so it keeps a static ledge and does not drop | "Can read as childish": plain type (`ui-rounded` where the system has it, else Fira Sans), no mascots, no bounce, the readings untouched |
+
+What the renderer cannot show: M1 (a view transition), M2 (a scroll timeline), P1's press and A1's focus (no
+interaction), the picker showing the chosen look (the snapshots keep "Classic" in the menu), Verdana (the renderer
+machine has DejaVu Sans, the third face in Calm's list), `ui-rounded` (Apple only), and canvases except where
+`render.py` replays the real `drawTone` into SVG (pronunciation and guide sheets). `classic-l1-820.png` shows L1:
+Classic at an 820 px window before (2 + 1) and after (all three stacked).

@@ -413,3 +413,22 @@ Needs a device or the owner:
   white and help elsewhere; `ruby-align: space-around` needs Chrome 128+ / Safari 18.2+ (older ones centre, as
   before).
 - Fluid type on a mid-size tablet (768-1024 px): the headings now sit between the phone and desktop sizes.
+
+**Style ideas, batch 2 (2026-12-20).** Built: North to south, Calm reading, Chunky, the look morph, dialect columns
+that switch as one, guide progress; the joined tone letters were already true and are now tested
+(`docs/2026-12-20-style-ideas-research.md`, status table and "Changed during build (batch 2)"). Needs a device or
+the owner:
+- The look morph in Chrome / Edge 111+ and Safari 18+: a short cross-fade when a look is picked, none with
+  Reduce Motion on. Too slow or distracting? Removing the `zdMorphLook` call in the picker's change handler
+  (`zd-extension/js/zd-look.js`) puts back the instant switch.
+- Guide progress needs scroll timelines (Chrome 115+, Safari 26+; Firefox only behind a flag): check the line on
+  the notation guide's nav fills as the page scrolls, on desktop (fixed nav) and a phone (sticky nav).
+- Dialect columns that switch as one: on an iPad in portrait (768-834 px) the three dialects now stack instead of
+  two plus one. If two columns were preferred there, `$dialect-switcher = none` in `css/design.styl` puts back the
+  2 + 1 wrap.
+- Joined tone letters in a real browser: the font joins them (checked in its tables, and the WeasyPrint render
+  joined them); does Safari on the iPhone show ˧˩˦ on the homophones IPA line as one contour?
+- Calm reading on Windows and the Mac uses Verdana (the render had DejaVu Sans): is the yellow focus clear on
+  the blue chosen switches, and are the 66-character lines comfortable at 18 px?
+- Chunky's press on a touch screen: the 4 px drop shows only while the finger is down (`:active`); is it felt,
+  and does `ui-rounded` (Apple) or Fira Sans read well?

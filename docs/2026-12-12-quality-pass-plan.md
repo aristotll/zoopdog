@@ -930,3 +930,15 @@ the backend, the endpoints and the frame protocol are unchanged. Tests `test/flu
 `test/phoneme-cues.test.js`, `test/interlinear-ruby.test.js`, `test/look-type-print.test.js`. Sheets outside the
 repository (`/mnt/project-files/visual-review/ideas-2026-12-20/zoopdog/sheets/`).
 
+### Style ideas, batch 2 (2026-12-20)
+
+The other seven of the research doc's ideas (status table at its top, deviations in its "Changed during build
+(batch 2)"): three new looks in the Look menu, North to south (`ed30019`), Calm reading (`6e608ab`) and Chunky
+(`20a86b6`); a cross-fade when a look is picked, where the browser has View Transitions and motion is allowed
+(`ab93caf`); in Classic, dialect columns that switch as one on 600-900 px windows (`ee935e6`, switch
+`$dialect-switcher`) and a scroll progress line on the notation guide's nav (`cbc56e5`); and the joined tone
+letters, found already true and kept by tests (`7d54d81`). The backend, the endpoints, the frame protocol and
+Classic's desktop and phone layouts are unchanged. Tests `test/joined-tone-letters.test.js`,
+`test/guide-progress.test.js`, `test/dialect-switcher.test.js`, `test/look-northsouth.test.js`,
+`test/look-calm.test.js`, `test/look-chunky.test.js`, and the look-morph cases in `test/look.test.js`. Sheets
+outside the repository (`/mnt/project-files/visual-review/ideas2-2026-12-20/zoopdog/sheets/`).
