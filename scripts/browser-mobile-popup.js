@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { buildUserscript, readRuntimeSources, VARIANTS } = require('./build-popupdict-userscript');
 const { loadPlaywright, GM_SHIM } = require('./lib/playwright');
+const { atomicWrite } = require('./lib/fsutil');
 
 const dictionary = {
   'sinh hoạt': [
@@ -143,7 +144,7 @@ async function main() {
       async function screenshot(name) {
         if (output && (width === 390 || (name === 'compare' && width === 820))) {
           const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
-          fs.writeFileSync(path.join(output, `${width}-${name}.png`), Buffer.from(data, 'base64'));
+          atomicWrite(path.join(output, `${width}-${name}.png`), Buffer.from(data, 'base64'));
         }
       }
       async function fits() {
