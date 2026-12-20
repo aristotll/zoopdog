@@ -52,8 +52,9 @@ never tested there.
 - `make stay-webkit` (not part of verify): the minified release builds in WebKit, Safari's engine, on an
   emulated iPhone 15 (touch screen, phone width), in Stay's content world: a tap shows the popup and it fits the
   width, nom-ruby annotates (also text added later, also on a page whose CSP refuses inline scripts),
-  cjk-ruby puts Jyutping on Han text. Needs `npx playwright install webkit` once; it runs on macOS. It could not
-  run in the cloud session that wrote it (browser downloads are blocked there), so its first run is on the Mac.
+  cjk-ruby puts Jyutping on Han text. GitHub Actions runs it on Linux and macOS for every pull request and every
+  push to master or claude/quality-pass (`.github/workflows/stay-webkit.yml`), so no local machine needs WebKit;
+  first run 2026-12-20, 13 of 13 checks passed on both. Locally it needs `npx playwright install webkit` once.
 
 ## What only the real iPhone shows
 
