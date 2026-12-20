@@ -19,6 +19,7 @@
     this.body.id = 'zoopdog-userscript-popup-body';
     this.container.appendChild(this.lockIcon);
     this.container.appendChild(this.body);
+    this.bindScrollBar();
     zooBindPopupLook(this.container, () => this.keepLookInView());
     document.body.appendChild(this.container);
     this.locked = false;
@@ -83,6 +84,7 @@
     style.left = clampInto(left, view.left, view.left + view.width - box.width) + 'px';
     style.top = clampInto(top, view.top, view.top + view.height - box.height) + 'px';
     style.bottom = 'auto';
+    this.syncScrollBar();
   };
 
   // Changing layout can grow a visible card after its placement. Pull its actual visual bounds
@@ -96,6 +98,7 @@
     var top = clampInto(box.top, view.top, view.top + view.height - box.height);
     if (left !== box.left) style.left = (parseFloat(style.left) || 0) + left - box.left + 'px';
     if (top !== box.top) style.top = (parseFloat(style.top) || 0) + top - box.top + 'px';
+    this.syncScrollBar();
   };
 
   // The pin icon is the drag handle while the popup is locked; the spot is remembered.
@@ -122,9 +125,84 @@
     });
   };
 
+  // A visible scroll bar on the popup's right edge: the native one is an invisible overlay on macOS and on
+  // phones, so a card cut off at the bottom looked complete. Shown only while content lies outside the
+  // card; click the track to jump, drag the thumb (mouse or finger) to scroll. Wheel and touch scrolling stay
+  // native on the container. Kept in sync from scroll, resize of the card or its content, and show().
+  ResultPopup.prototype.bindScrollBar = function() {
+    var popup = this;
+    var track = document.createElement('div');
+    track.id = 'zoopdog-userscript-popup-bar';
+    var thumb = document.createElement('div');
+    thumb.id = 'zoopdog-userscript-popup-thumb';
+    track.appendChild(thumb);
+    this.container.appendChild(track);
+    this.scrollTrack = track;
+    this.scrollThumb = thumb;
+
+    this.container.addEventListener('scroll', function() { popup.syncScrollBar(); });
+    if (typeof ResizeObserver === 'function') {
+      var observer = new ResizeObserver(function() { popup.syncScrollBar(); });
+      observer.observe(this.container);
+      observer.observe(this.body);
+    }
+
+    track.addEventListener('pointerdown', function(event) {
+      if (event.button !== 0 && event.pointerType === 'mouse') return;
+      event.preventDefault();
+      event.stopPropagation();
+      var c = popup.container;
+      var trackBox = track.getBoundingClientRect();
+      var thumbBox = thumb.getBoundingClientRect();
+      var ratio = c.scrollHeight / trackBox.height;
+      var grab = event.target === thumb ? event.clientY - thumbBox.top : thumbBox.height / 2;
+      /** @param {PointerEvent} e */
+      function moveTo(e) { c.scrollTop = (e.clientY - trackBox.top - grab) * ratio; }
+      moveTo(event);
+      try { track.setPointerCapture(event.pointerId); } catch (error) { /* capture is a nicety */ }
+      /** @param {PointerEvent} e */
+      function onMove(e) { moveTo(e); }
+      function onUp() {
+        track.removeEventListener('pointermove', onMove);
+        track.removeEventListener('pointerup', onUp);
+        track.removeEventListener('pointercancel', onUp);
+      }
+      track.addEventListener('pointermove', onMove);
+      track.addEventListener('pointerup', onUp);
+      track.addEventListener('pointercancel', onUp);
+    });
+  };
+
+  ResultPopup.prototype.syncScrollBar = function() {
+    try {
+      this.syncScrollBarNow();
+    } catch (error) {
+      this.container.dataset.lastError = 'scrollbar ' + String(error);
+    }
+  };
+
+  ResultPopup.prototype.syncScrollBarNow = function() {
+    var c = this.container;
+    var track = this.scrollTrack;
+    var thumb = this.scrollThumb;
+    if (!track || !thumb || c.style.visibility !== 'visible') return;
+    var overflow = c.scrollHeight - c.clientHeight > 2;
+    track.style.display = overflow ? 'block' : 'none';
+    if (!overflow) return;
+    var box = c.getBoundingClientRect();
+    track.style.left = (box.right - 14) + 'px';
+    track.style.top = (box.top + 10) + 'px';
+    track.style.height = Math.max(0, box.height - 20) + 'px';
+    var h = track.clientHeight;
+    var thumbH = Math.max(28, h * c.clientHeight / c.scrollHeight);
+    thumb.style.height = thumbH + 'px';
+    thumb.style.top = ((h - thumbH) * c.scrollTop / (c.scrollHeight - c.clientHeight)) + 'px';
+  };
+
   /** @param {Array<[string[], ZooSense[]]>} results one entry per headword, as renderDefinition takes */
   ResultPopup.prototype.populate = function(results) {
     zooSetHTML(this.body, results.map(renderDefinition).join(''));
+    this.container.scrollTop = 0;
   };
 
   var OBSTACLE_MIN_SIZE = 20;
@@ -203,10 +281,11 @@
 
     // Fit the popup to the visible area: cap its size, then clamp its position.
     style.maxWidth = Math.max(0, Math.min(400, view.width - 2 * margin)) + 'px';
-    style.maxHeight = Math.min(Math.max(280, view.height * 0.5), room) + 'px';
+    style.maxHeight = Math.min(Math.max(320, view.height * 0.65), room) + 'px';
     style.visibility = 'visible';
 
     this.place(rect, placeAbove);
+    this.syncScrollBar();
     this.scheduleObstacleRecheck(rect, placeAbove);
   };
 
@@ -291,6 +370,7 @@
     if (box.right > viewRight - margin || box.left < view.left + margin) {
       style.left = clampInto(box.left, view.left + margin, viewRight - box.width - margin) + 'px';
     }
+    this.syncScrollBar();
   };
 
   // True when the visible area moved or zoomed since the popup was placed, so its
@@ -308,6 +388,7 @@
       return true;
     }
     this.container.style.visibility = 'hidden';
+    if (this.scrollTrack) this.scrollTrack.style.display = 'none';
   };
 
   ResultPopup.prototype.toggleLock = function() {

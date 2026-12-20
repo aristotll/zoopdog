@@ -13,7 +13,8 @@ test('overlay labels sit below the popup dictionary, never over it', () => {
   assert.ok(overlayZ < popupZ, 'overlay z-index ' + overlayZ + ' must be below popup ' + popupZ);
 });
 
-test('both annotators leave zoopdog UI (the popup) alone', () => {
+test('both annotators leave zoopdog UI alone but annotate the popup body', () => {
   assert.match(read('nom-ruby-scan.js'), /id\.indexOf\('zoopdog-'\) === 0/);
-  assert.match(read('cjk-ruby.runtime.js'), /\[id\^="zoopdog-userscript-"\]/);
+  assert.match(read('nom-ruby-scan.js'), /zoopdog-userscript-popup-body/);
+  assert.match(read('cjk-ruby.runtime.js'), /\[id\^="zoopdog-userscript-"\]:not\(#zoopdog-userscript-popup\):not\(#zoopdog-userscript-popup-body\)/);
 });

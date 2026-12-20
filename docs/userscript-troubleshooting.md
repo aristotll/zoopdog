@@ -193,3 +193,10 @@ therefore split into a shared core and two renderers; a site picks one.
   throttled Google endpoint on each tab switch. Now `interruptions` is bumped when the tab is hidden or shown and when the
   phone goes offline or online; a failure across such a moment earns no endpoint cool-down and a "soft" back-off, and only
   soft back-off is cleared on return. A real refusal (429, 5xx) while online and visible keeps its back-off.
+
+## Popup text is annotated like page text (2026-12-20)
+
+`#zoopdog-userscript-popup` and its body are no longer excluded from nom-ruby and cjk-ruby (ruby mode only; overlay
+mode and the pin icon, `.zd-local-actions`, modals and bars stay excluded). Dictionary lines and any async translation
+a translator extension adds to the popup (any language: Vietnamese gets Chữ Nôm, Han and kana get CJK readings) are
+handled by the same scan as the page. `test/popup-not-annotated.test.js` guards it.

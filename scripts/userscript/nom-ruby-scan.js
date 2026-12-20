@@ -180,7 +180,13 @@
     // another script (zoopdog-cjk-ruby) had wrapped, leaving the translation inside its <ruby>.
     // The popup dictionary and the other zoopdog panels are not page text: annotating them put ruby inside
     // the entries and drew overlay labels over the popup.
-    if (element.id && element.id.indexOf('zoopdog-') === 0) return true;
+    // The popup's own body is the exception (ruby mode only): its dictionary text and async translation are
+    // ordinary text in any language and get the same Nom annotation as page text. Its action buttons and the
+    // other zoopdog panels stay excluded.
+    if (element.id && element.id.indexOf('zoopdog-') === 0) {
+      return overlay || (element.id !== 'zoopdog-userscript-popup' && element.id !== 'zoopdog-userscript-popup-body');
+    }
+    if (element.className && /(?:^|\s)zd-local-actions(?:\s|$)/.test(String(element.className))) return true;
     if (tag === 'ruby') return /(?:^|\s)zoopdog-nom-ruby(?:\s|$)/.test(String(element.className || ''));
     return tag in EXCLUDED_TAGS || element.isContentEditable;
   }
