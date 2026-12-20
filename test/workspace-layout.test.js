@@ -34,9 +34,9 @@ test('presets: Reading (Phase 2), Pronunciation (Text and the three dialect read
   }
 });
 
-test('the registry has the Phase 1 and 2 widgets, refuses malformed or duplicate ones and names the script groups', () => {
-  assert.deepEqual(widgets.list().map((widget) => widget.id), ['text', 'reading', 'ipa', 'homophones', 'dictionary', 'guide', 'about']);
-  assert.deepEqual(widgets.list().map((widget) => widget.group), [null, 'pron', 'pron', 'pron', 'dictionary', 'pron', null]);
+test('the registry has the Phase 1 and 2 widgets and Tones, refuses malformed or duplicate ones and names the script groups', () => {
+  assert.deepEqual(widgets.list().map((widget) => widget.id), ['text', 'reading', 'ipa', 'homophones', 'dictionary', 'guide', 'tones', 'about']);
+  assert.deepEqual(widgets.list().map((widget) => widget.group), [null, 'pron', 'pron', 'pron', 'dictionary', 'pron', 'pron', null]);
   assert.throws(() => widgets.register({id: 'reading', title: 'Again', group: null, mount() {}}), /registered already/);
   assert.throws(() => widgets.register({id: 'Bad id', title: 'x', group: null, mount() {}}), /id/);
   assert.throws(() => widgets.register({id: 'nomount', title: 'x', group: null}), /mount/);

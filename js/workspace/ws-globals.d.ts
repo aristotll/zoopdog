@@ -17,6 +17,8 @@ declare var zdWorkspace: {
   data: typeof import('./ws-data');
   // ws-dictionary.js is the last file of the `dictionary` script group: present once a Dictionary tile loaded it.
   dictionary: typeof import('./ws-dictionary');
+  // ws-tones.js is the last file of the `pron` script group: present once a pronunciation tile loaded it.
+  tones: typeof import('./ws-tones');
   start?: (win: Window, options?: {loadScript?: (src: string) => Promise<void>, storage?: Storage | null,
     loadText?: (url: string) => Promise<string>, dictionary?: Record<string, unknown>}) => unknown;
   current?: unknown;

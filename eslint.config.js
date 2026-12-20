@@ -54,6 +54,8 @@ module.exports = [
     // Under Node it requires ws-layout.js (behind the `typeof module` guard).
     'js/workspace/ws-edit.js': ['zdWorkspace', 'require'],
     'js/workspace/ws-dict-tile.js': ['zdWorkspace'],
+    // The `pron` group's names (zd-pron-data.js, zd-pron-drawtones.js), loaded before it.
+    'js/workspace/ws-tones.js': ['zdWorkspace', 'tones', 'drawTone', 'zdToneStyle'],
     'js/workspace/ws-board.js': ['zdWorkspace', 'zdWsRefreshBar', 'zdWsKeyLookup'],
     'js/workspace/ws-names.js': [
       'zdWorkspace',
