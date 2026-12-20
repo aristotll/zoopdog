@@ -523,3 +523,8 @@ feature whose server side drives a CDP tab) opens its tab in the `empty` profile
 open; otherwise the server opens it in the profile that is already running, so no extra Chrome window or processes appear. A tab
 that names its profile (a login in `Cheng`) is unchanged. Mirror: book-translator `scripts/cdp_tab.py` (`_open_in_profile`),
 `.claude/rules/online-auth-caching.md`.
+
+**Notes "Join with…" (2026-12-20).** The join button opens a pick list with a check box before each row: a click on the row's
+text joins at once; ticked boxes show a "Join selected (n)" confirm (server `choose.multi`) that sends `withs`. A finished join is
+copied and fills the Notes field of the Chữ Nôm form (`zooWireNotesAll(..., notesInput)`). Mirror: book-translator
+`shared/suggest.js`, `docs/server_driven_entry_modals.md`.
