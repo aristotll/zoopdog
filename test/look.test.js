@@ -95,3 +95,20 @@ test('a look picked on a site page cross-fades once; reduced motion, no API, a t
   assert.deepEqual(run({ api: 'throw' }), { transitions: 1, painted: 1, look: 'calm', stored: ['calm'] });
   assert.deepEqual(run({ site: false }), { transitions: 0, painted: 1, look: 'calm', stored: ['calm'] });
 });
+
+test('every Look the registry offers has the shared --zd-look-* palette, so look-site.css never paints an undefined colour', () => {
+  // look-site.css sets html/body to var(--zd-look-paper) for every look except Classic; a look with no block in
+  // look-tokens.css left the page transparent (dark text on the browser's own canvas, found by the look sweep
+  // after the 2026-12-20 quality-pass merge brought six looks that only had look.styl tokens).
+  const { window } = new JSDOM('', { runScripts: 'outside-only' });
+  const looks = window.eval(read('zd-extension/js/zd-looks.js') + '\nzdLooks;');
+  const tokens = read('css/look-tokens.css');
+  for (const { id } of looks.options) {
+    if (id === 'classic') continue;
+    const block = tokens.match(new RegExp(`\\[data-app-look="${id}"\\] \\{([^}]*)\\}`));
+    assert.ok(block, `${id} has a block in look-tokens.css`);
+    for (const name of ['paper', 'card', 'edge', 'ink', 'accent', 'muted', 'panel', 'nav', 'nav-ink']) {
+      assert.match(block[1], new RegExp(`--zd-look-${name}:`), `${id} --zd-look-${name}`);
+    }
+  }
+});
