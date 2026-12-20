@@ -154,8 +154,14 @@
   var mode = zdChooseMode(MODE_OPTIONS);
   var overlay = null;
 
+  // Interlinear ruby (docs/2026-12-20-style-ideas-research.md, T2; the W3C ruby placement rules): a reading
+  // of a multi-syllable word (情感 over "tình cảm") is spread over its base, so each character sits over its
+  // own syllable (space-around; browsers before it centre, as before); the reading never takes the host
+  // line's emphasis (italic slants and synthesises Nôm glyphs, small caps and upper case do nothing for it,
+  // wide tracking pulls a pair apart); and a thin paper halo keeps it readable where it crosses a picture or
+  // a busy background (on white it is invisible). The size stays max(0.65em, 10px), not the W3C half size.
   var rubyCss = [
-    'ruby.zoopdog-nom-ruby { ruby-position: over; }',
+    'ruby.zoopdog-nom-ruby { ruby-position: over; ruby-align: space-around; }',
     'ruby.zoopdog-nom-ruby > rt.zoopdog-nom-rt {',
     // The brand plum darkened to AA for small text on white (7.19:1; #B6638F was 4.06:1), and never
     // below 10 px: 0.65 em of a 13 px caption left complex Nôm at ~8.5 px.
@@ -163,6 +169,11 @@
     "  font-family: 'Zoopdog Nom Na Tong', sans-serif;",
     '  font-size: max(0.65em, 10px);',
     '  font-weight: 600;',
+    '  font-style: normal;',
+    '  font-variant: normal;',
+    '  text-transform: none;',
+    '  letter-spacing: normal;',
+    '  text-shadow: 0 0 1px #FFFFFF, 0 0 2px #FFFFFF;',
     '  line-height: 1;',
     '  user-select: none;',
     '}'
