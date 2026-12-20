@@ -23,7 +23,8 @@ const ZD_LOOKS = Object.freeze([
   {id: 'paper', label: 'Paper'},
   {id: 'lacquer', label: 'Lacquer'},
   {id: 'press', label: 'Press'},
-  {id: 'specimen', label: 'Specimen'}
+  {id: 'specimen', label: 'Specimen'},
+  {id: 'exhibit', label: 'Exhibit'}
 ].map((look) => Object.freeze(look)));
 const ZD_DEFAULT_LOOK = 'classic';
 const ZD_LOOK_STORAGE_KEY = 'zoopdogLook';

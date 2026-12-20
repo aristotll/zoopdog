@@ -133,6 +133,19 @@ html[data-zd-display="specimen"] {
   --hue-nga: #855680;
   --hue-nang: #4e7545;
 }
+html[data-zd-display="exhibit"] {
+  --bg: #f2f2ee;
+  --surface: #fff;
+  --surface2: #e9e9e4;
+  --text: #1a1a1a;
+  --muted: #525252;
+  --accent: #6a3e12;
+  --on-accent: #fff;
+  --tint: #f4ece1;
+  --line: #d6d6d0;
+  --control-line: #767670;
+  --focus: #6a3e12;
+}
 html[data-zd-display="press"] {
   --bg: #f6f3ea;
   --surface: #fffdf7;
@@ -4252,6 +4265,448 @@ html[data-zd-display="specimen"] .zoopdog-word[tone="˨˩˨̰"]::after {
   }
   html[data-zd-display="specimen"][data-zd-site] #legend h2 {
     font-size: 28px;
+  }
+}
+html[data-zd-display="exhibit"][data-zd-site],
+html[data-zd-display="exhibit"][data-zd-site] body {
+  background: var(--bg);
+  color: var(--text);
+}
+html[data-zd-display="exhibit"][data-zd-site] body {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-weight: 400;
+}
+html[data-zd-display="exhibit"][data-zd-site] nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  gap: 4px;
+}
+html[data-zd-display="exhibit"][data-zd-site] nav a {
+  color: var(--text);
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 0;
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+html[data-zd-display="exhibit"][data-zd-site] nav a.active,
+html[data-zd-display="exhibit"][data-zd-site] nav a:active {
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  background: transparent;
+}
+html[data-zd-display="exhibit"][data-zd-site] nav .zd-look-picker {
+  margin: 0 0 0 12px;
+  font-size: 14px;
+}
+html[data-zd-display="exhibit"][data-zd-site] nav .zd-look-picker select {
+  border-radius: 0;
+}
+html[data-zd-display="exhibit"][data-zd-site] footer > div {
+  background: var(--surface);
+  color: var(--muted);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.6;
+}
+html[data-zd-display="exhibit"][data-zd-site] footer a,
+html[data-zd-display="exhibit"][data-zd-site] #main a,
+html[data-zd-display="exhibit"][data-zd-site] #legend a,
+html[data-zd-display="exhibit"][data-zd-site] #container a:not(.cta-card) {
+  color: var(--accent);
+}
+html[data-zd-display="exhibit"][data-zd-site] :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+html[data-zd-display="exhibit"][data-zd-site] #main {
+  max-width: 1120px;
+  margin-top: 84px;
+  padding: 0 24px;
+}
+html[data-zd-display="exhibit"][data-zd-site] #input-wrapper #input {
+  width: 100%;
+  margin: 0;
+  min-height: 140px;
+  padding: 22px 28px;
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 21px;
+  font-weight: 300;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site] #toggle-row {
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 28px;
+}
+html[data-zd-display="exhibit"][data-zd-site] #toggle-row .button {
+  margin: 0;
+  padding: 4px 16px;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--control-line);
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site] #toggle-row .button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row {
+  background: transparent;
+  gap: 32px;
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block.on {
+  margin: 0;
+  padding: 22px 26px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block h1 {
+  margin: 0;
+  padding: 0 0 10px;
+  text-align: left;
+  background: none;
+  color: var(--text);
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--text);
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block .pron {
+  margin: 0;
+  padding: 26px 0 4px;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block .pron > div {
+  margin-bottom: 26px;
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block .pron p.empty-hint {
+  color: var(--muted);
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block .pron.homophones {
+  padding-top: 12px;
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block .pron .total {
+  display: block;
+  margin: 0 0 10px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block .pron .ipa {
+  margin: 0 0 12px;
+  padding: 10px 14px 6px;
+  border-radius: 0;
+  background: var(--tint);
+  color: var(--text);
+  border: 0;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block .pron p.homophone {
+  margin: 0;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block .pron .warning {
+  border-radius: 0;
+  max-width: none;
+  text-align: left;
+}
+html[data-zd-display="exhibit"][data-zd-site] #output-row .block .pron .show-all {
+  margin: 14px 0 18px;
+  border-radius: 0;
+  border-width: 1px;
+  border-color: var(--control-line);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #container {
+  max-width: 880px;
+  height: auto;
+  margin-top: 96px;
+  padding: 0 24px;
+  text-align: left;
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #container #logo {
+  width: 84px;
+  height: 84px;
+  margin: 0 0 18px;
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #container > p.subtitle {
+  margin: 6px 0;
+  color: var(--muted);
+  font-style: normal;
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #container > p.subtitle[lang] {
+  font-size: 19px;
+  font-weight: 300;
+  color: var(--text);
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #container > p.subtitle[lang] .emph {
+  background: var(--tint);
+  color: var(--accent);
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #container > h1.main-header {
+  display: block;
+  margin: 10px 0 12px;
+  padding: 0 0 14px;
+  background: none;
+  color: var(--text);
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 60px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  border-radius: 0;
+  border-bottom: 1px solid var(--text);
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #container > p.subtitle:not([lang]) {
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.45;
+  max-width: 30em;
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #get-started {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin: 36px 0 0;
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #get-started .cta-card {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  padding: 18px 22px;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #get-started .cta-card .cta-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--text);
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #get-started .cta-card .cta-text {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #get-started .cta-card.primary {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 4px 0 var(--accent);
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #get-started .cta-card.primary .cta-title {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #get-started .cta-card.primary .cta-text {
+  color: var(--muted);
+}
+html[data-zd-display="exhibit"][data-zd-site][data-zd-page="popupdict"] #container {
+  max-width: 800px;
+}
+html[data-zd-display="exhibit"][data-zd-site] #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) {
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site] #container #dictionary-retry {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site] #container #instructions {
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 12px 92px 12px 18px;
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  background-position: right 12px center;
+  font-size: 14px;
+  line-height: 1.6;
+}
+html[data-zd-display="exhibit"][data-zd-site] #container #textfield {
+  margin: 18px 0 0;
+  padding: 26px 30px;
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px;
+  font-weight: 300;
+  line-height: 1.8;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site] #container #textcredit {
+  color: var(--muted);
+  font-size: 12px;
+}
+html[data-zd-display="exhibit"][data-zd-site] #legend {
+  max-width: 960px;
+}
+html[data-zd-display="exhibit"][data-zd-site] #legend h2 {
+  margin: 40px 5px 0;
+  padding: 0 0 10px;
+  text-align: left;
+  background: none;
+  color: var(--text);
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  border: 0;
+  border-bottom: 1px solid var(--text);
+  border-radius: 0;
+}
+html[data-zd-display="exhibit"][data-zd-site] #legend dl {
+  margin: 0 5px;
+  padding: 20px 26px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="exhibit"][data-zd-site] #legend dl > p.note {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 46em;
+}
+html[data-zd-display="exhibit"][data-zd-site] #legend dl > label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+html[data-zd-display="exhibit"][data-zd-site] #legend dl > dt {
+  margin: 0;
+  padding: 14px 0 6px;
+}
+html[data-zd-display="exhibit"][data-zd-site] #legend dl > dd {
+  margin: 0;
+  padding: 0 0 12px;
+  max-width: 62ch;
+  line-height: 1.65;
+  border-bottom: 1px solid var(--line);
+}
+html[data-zd-display="exhibit"][data-zd-page="frame"],
+html[data-zd-display="exhibit"][data-zd-page="frame"] body {
+  background: var(--surface);
+}
+html[data-zd-display="exhibit"][data-zd-page="frame"] #zoopdog-popup-body h1 {
+  color: var(--text);
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  margin: 2px 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--text);
+}
+html[data-zd-display="exhibit"][data-zd-page="frame"] #zoopdog-popup-body ul li {
+  margin: 0;
+  padding: 5px 0;
+  color: var(--text);
+  line-height: 1.5;
+  border-bottom: 1px solid var(--line);
+}
+html[data-zd-display="exhibit"][data-zd-page="frame"] #zoopdog-popup-body ul li .zoopdog-headword {
+  color: var(--accent);
+}
+html[data-zd-display="exhibit"][data-zd-page="frame"] .zd-definition:not(:last-child) ul {
+  border-bottom: 1px solid var(--text);
+}
+@media (max-width: 700px) {
+  html[data-zd-display="exhibit"][data-zd-site] nav {
+    padding: 6px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site] nav a {
+    font-size: 13px;
+    padding: 3px 8px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site] #main {
+    margin-top: 16px;
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0 12px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site] #input-wrapper #input {
+    padding: 14px 16px;
+    font-size: 18px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site] #output-row .block.on {
+    padding: 16px 16px 4px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #container {
+    margin: 20px 0 0;
+    width: auto;
+    padding: 0 16px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #container > h1.main-header {
+    font-size: 42px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #container > p.subtitle:not([lang]) {
+    font-size: 18px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site][data-zd-page="index"] #get-started {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site][data-zd-page="popupdict"] #container {
+    height: auto;
+  }
+  html[data-zd-display="exhibit"][data-zd-site] #container #instructions {
+    padding-right: 64px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site] #container #textfield {
+    padding: 16px 18px;
+  }
+  html[data-zd-display="exhibit"][data-zd-site] #legend dl {
+    padding: 14px 16px 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

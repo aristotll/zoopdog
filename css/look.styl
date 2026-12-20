@@ -47,6 +47,10 @@ html[data-zd-display="specimen"] {
   --accent: #1F4A7A; --on-accent: #FFFFFF; --tint: #E8EEF6; --line: #D9D6CE; --control-line: #7A766E; --focus: #1F4A7A;
   --hue-ngang: #416C98; --hue-huyen: #10777C; --hue-sac: #94554B; --hue-hoi: #85612B; --hue-nga: #855680; --hue-nang: #4E7545;
 }
+html[data-zd-display="exhibit"] {
+  --bg: #F2F2EE; --surface: #FFFFFF; --surface2: #E9E9E4; --text: #1A1A1A; --muted: #525252;
+  --accent: #6A3E12; --on-accent: #FFFFFF; --tint: #F4ECE1; --line: #D6D6D0; --control-line: #767670; --focus: #6A3E12;
+}
 html[data-zd-display="press"] {
   --bg: #F6F3EA; --surface: #FFFDF7; --surface2: #EDE8DC; --text: #121212; --muted: #4A4640;
   --accent: #8C1D16; --on-accent: #FFFFFF; --tint: #F2E8DA; --line: #CFC8BA; --control-line: #7D766A; --focus: #8C1D16;
@@ -81,8 +85,10 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 @import 'look-lacquer'
 @import 'look-press'
 
-// -- type looks (docs/2026-12-20-style-ideas-research.md): Specimen (T1, with the tone hues of C2). No motion.
+// -- type looks (docs/2026-12-20-style-ideas-research.md): Specimen (T1, with the tone hues of C2) and Exhibit
+// (T3). No motion.
 @import 'look-specimen'
+@import 'look-exhibit'
 
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official

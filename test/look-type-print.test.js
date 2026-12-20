@@ -20,6 +20,7 @@ const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const LOOK_CSS = read('css/look.css');
 const PHONE = {media: (text) => /max-width:\s*700px/.test(text)};
+const NEW_LOOKS = ['specimen', 'exhibit'];
 
 /** {token: value} of one look's token block in css/look.css. */
 function tokens(id) {
@@ -77,8 +78,8 @@ function lookValue(element, property, phone = false) {
 
 test('the 2026-12-20 looks are in the picker, after the earlier ones, and switch back to Classic in one step', () => {
   const ids = zdLook.LOOKS.map((look) => look.id);
-  assert.ok(ids.includes('specimen'));
-  for (const id of ['specimen']) {
+  assert.deepEqual(ids.slice(-NEW_LOOKS.length), NEW_LOOKS);
+  for (const id of NEW_LOOKS) {
     const {document} = builtPage('pronunciation.html');
     assert.ok(document.querySelector(`select[data-zd-look] option[value="${id}"]`), id);
     zdLook.apply(document.documentElement, id);
@@ -90,7 +91,7 @@ test('the 2026-12-20 looks are in the picker, after the earlier ones, and switch
 
 test('none of the 2026-12-20 looks moves: no animation or transition, nothing to switch off for reduced motion', () => {
   for (const rule of lookRules()) {
-    if (!/data-zd-display="(?:specimen)"/.test(rule.selector)) continue;
+    if (!NEW_LOOKS.some((id) => rule.selector.includes(`data-zd-display="${id}"`))) continue;
     for (const property of ['animation', 'animation-name', 'transition', 'transform']) {
       assert.equal(rule.style.getPropertyValue(property), '', `${rule.selector} { ${property} }`);
     }
@@ -274,4 +275,42 @@ test('tone hues: only in Specimen; the bar is a pseudo-element under the word, s
     window.document.querySelector('#output-row .block .pron').insertAdjacentHTML('beforeend', '<div class="zoopdog-word" tone="˧˥"></div>');
     assert.equal(afterStyle(window, window.document.querySelector('.zoopdog-word'), 'content'), null, look);
   }
+});
+
+// -- Exhibit (T3)
+
+test('exhibit: every result is a white label panel, its title over a hairline; flush left, sans, no shadows', () => {
+  const window = page('pronunciation.html', 'exhibit');
+  const block = window.document.querySelector('#output-row .block.on');
+  const title = block.querySelector('h1');
+  assert.equal(lookValue(block, 'background'), 'var(--surface)');
+  assert.equal(lookValue(block, 'border'), '1px solid var(--line)');
+  assert.equal(lookValue(block, 'border-radius'), '0');
+  assert.equal(lookValue(title, 'border-bottom'), '1px solid var(--text)');
+  assert.equal(lookValue(title, 'text-align'), 'left');
+  const guide = page('pronguide.html', 'exhibit');
+  assert.equal(lookValue(guide.document.querySelector('#legend h2'), 'border-bottom'), '1px solid var(--text)');
+  const frame = page('zd-extension/frame.html', 'exhibit');
+  frame.document.querySelector('#zoopdog-popup-body').innerHTML = '<div class="zd-definition"><h1 lang="vi">đi</h1><ul><li>to go</li></ul></div>';
+  assert.equal(lookValue(frame.document.querySelector('#zoopdog-popup-body h1'), 'border-bottom'), '1px solid var(--text)');
+  // Sans throughout, no double rules or shadows (which would make it Press or Glass).
+  for (const rule of lookRules().filter((entry) => entry.selector.includes('"exhibit"'))) {
+    assert.doesNotMatch(rule.style.getPropertyValue('font-family'), /(?<!sans-)serif\b|Charis|Noto Serif/, rule.selector);
+    for (const name of ['border', 'border-top', 'border-bottom']) assert.doesNotMatch(rule.style.getPropertyValue(name), /double/, rule.selector);
+    assert.doesNotMatch(rule.style.getPropertyValue('box-shadow'), /\d+px \d+px [1-9]/, rule.selector);
+  }
+});
+
+test('exhibit: the home page is the room\'s wall text, flush left; the credits a small tombstone line', () => {
+  const home = page('index.html', 'exhibit');
+  const container = home.document.querySelector('#container');
+  assert.equal(lookValue(container, 'text-align'), 'left');
+  assert.equal(lookValue(home.document.querySelector('#container > h1.main-header'), 'font-size'), '60px');
+  assert.equal(lookValue(home.document.querySelector('#container > h1.main-header'), 'font-size', true), '42px');
+  assert.equal(lookValue(home.document.querySelector('#get-started'), 'grid-template-columns'), '1fr 1fr');
+  assert.equal(lookValue(home.document.querySelector('#get-started'), 'grid-template-columns', true), 'minmax(0, 1fr)');
+  const footer = home.document.querySelector('footer > div');
+  assert.equal(lookValue(footer, 'font-size'), '12px');
+  assert.equal(lookValue(footer, 'text-align'), 'left');
+  assert.equal(lookValue(footer, 'border-top'), '1px solid var(--line)');
 });
