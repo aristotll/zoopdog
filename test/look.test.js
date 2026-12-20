@@ -29,9 +29,10 @@ function memoryStorage({deny = false, initial = {}} = {}) {
 
 /**
  * A built site page in jsdom with zd-look.js running for real (its own <script> in <head>), the
- * page's other scripts left out. `storage` replaces window.localStorage before the script runs.
+ * page's other scripts left out. `storage` replaces window.localStorage before the script runs;
+ * `before(window)`, if given, runs just before it too.
  */
-function sitePage(page, storage) {
+function sitePage(page, storage, before) {
   const html = fs.readFileSync(path.join(root, `${page}.html`), 'utf8')
     .replace(/<script\b[^>]*><\/script>/g, '')
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
@@ -40,6 +41,7 @@ function sitePage(page, storage) {
     Object.defineProperty(dom.window, 'localStorage', {configurable: true,
       get() { if (storage === 'deny') throw new Error('SecurityError'); return storage; }});
   }
+  if (before) before(dom.window);
   dom.window.eval(LOOK_SCRIPT);
   // The script ran in <head> time (the document still loading); it wires the picker on DOMContentLoaded.
   const {document} = dom.window;
@@ -184,6 +186,83 @@ test('a page follows a change made in another same-origin tab, and ignores other
   fire(null); // localStorage.clear() in the other tab
   assert.equal(html.hasAttribute('data-zd-display'), false);
   assert.equal(select.value, 'classic');
+});
+
+/**
+ * A View Transitions stand-in: records each call and keeps the update callback to run later, as a browser
+ * runs it after capturing the old page; its `ready` rejects, as a skipped transition's does.
+ */
+function viewTransitions(window, {motion = 'no-preference', throws = false} = {}) {
+  const calls = [];
+  window.document.startViewTransition = (update) => {
+    if (throws) throw new Error('InvalidStateError');
+    calls.push(update);
+    return {ready: Promise.reject(new Error('AbortError: skipped')), finished: Promise.resolve()};
+  };
+  window.matchMedia = (query) => ({media: query, matches: query === `(prefers-reduced-motion: ${motion})`});
+  return calls;
+}
+
+test('look morph: a picked look cross-fades where View Transitions exist and motion is allowed, with the same result', async () => {
+  const storage = memoryStorage();
+  const window = await sitePage('pronunciation', storage);
+  const html = window.document.documentElement;
+  const select = window.document.querySelector('select[data-zd-look]');
+  const calls = viewTransitions(window);
+  select.value = 'press';
+  select.dispatchEvent(new window.Event('change'));
+  assert.equal(calls.length, 1, 'one transition');
+  assert.equal(storage.data.get('zoopdogLook'), 'press', 'the choice is stored at once');
+  assert.equal(html.hasAttribute('data-zd-display'), false, 'the page changes inside the transition');
+  calls[0]();
+  calls[0]();
+  assert.equal(html.getAttribute('data-zd-display'), 'press');
+  assert.equal(select.value, 'press');
+  // Back to Classic the same way: one step.
+  select.value = 'classic';
+  select.dispatchEvent(new window.Event('change'));
+  calls[1]();
+  assert.equal(html.hasAttribute('data-zd-display'), false);
+  assert.equal(storage.data.get('zoopdogLook'), 'classic');
+  // The rejected `ready` of a skipped transition is handled (an unhandled rejection would fail this test).
+  await new Promise((resolve) => setImmediate(resolve));
+});
+
+test('look morph: instant under reduced motion, without the API, when matchMedia is missing, or when starting one throws', async () => {
+  const cases = [
+    ['reduced motion', (window) => viewTransitions(window, {motion: 'reduce'})],
+    ['no API', (window) => { const calls = viewTransitions(window); delete window.document.startViewTransition; return calls; }],
+    ['no matchMedia', (window) => { const calls = viewTransitions(window); window.matchMedia = undefined; return calls; }],
+    ['matchMedia throws', (window) => { const calls = viewTransitions(window); window.matchMedia = () => { throw new Error('x'); }; return calls; }],
+    ['start throws', (window) => viewTransitions(window, {throws: true})]
+  ];
+  for (const [label, setup] of cases) {
+    const storage = memoryStorage();
+    const window = await sitePage('homophones', storage);
+    const calls = setup(window);
+    const select = window.document.querySelector('select[data-zd-look]');
+    select.value = 'ledger';
+    select.dispatchEvent(new window.Event('change'));
+    assert.equal(calls.length, 0, label);
+    assert.equal(window.document.documentElement.getAttribute('data-zd-display'), 'ledger', label);
+    assert.equal(storage.data.get('zoopdogLook'), 'ledger', label);
+  }
+});
+
+test('look morph: the saved look on load and a change from another tab never cross-fade', async () => {
+  const storage = memoryStorage({initial: {zoopdogLook: 'deck'}});
+  let calls = [];
+  const window = await sitePage('index', storage, (win) => { calls = viewTransitions(win); });
+  assert.equal(window.document.documentElement.getAttribute('data-zd-display'), 'deck');
+  storage.data.set('zoopdogLook', 'glass');
+  window.dispatchEvent(Object.assign(new window.Event('storage'), {key: 'zoopdogLook', storageArea: storage}));
+  assert.equal(window.document.documentElement.getAttribute('data-zd-display'), 'glass');
+  assert.equal(calls.length, 0);
+  // zdLook.morph on its own: runs the update once, through the transition when one is available.
+  let runs = 0;
+  assert.equal(zdLook.morph(window, () => { runs += 1; }), true);
+  calls[0]();
+  assert.equal(runs, 1);
 });
 
 test('the choice is never sent to a server: zd-look.js makes no request; the page scripts never read its key (the popup frame only gets the look id from its page)', () => {
