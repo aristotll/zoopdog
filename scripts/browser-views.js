@@ -476,8 +476,9 @@ async function checkStudyLayouts({ browser, base, check }) {
       // numeric suppression marker and distinguish it from an ordinary empty result.
       await page.route('**/zd-pron-functions.js', async (route) => {
         const response = await route.fetch();
+        // Layout-independent: Prettier owns the spacing of the source line.
         const body = (await response.text()).replace(
-          'const getMultiWordHomophones  = ZDPronCore.getMultiWordHomophones',
+          /const getMultiWordHomophones\s*=\s*ZDPronCore\.getMultiWordHomophones/,
           'const getMultiWordHomophones = () => ({hanoi: 10001, quangnam: [], saigon: ["khác"]})'
         );
         await route.fulfill({ response, body });

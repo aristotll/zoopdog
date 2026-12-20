@@ -97,10 +97,14 @@ async function checkWebsiteLooks({ browser, base, check }) {
     const menu = page.getByRole('combobox', { name: 'Look' });
     const fallback = (await menu.inputValue()) === 'classic';
     await menu.selectOption('reading-room');
-    check(
-      'blocked storage does not prevent a current-page switch',
-      fallback && (await rootLook(page)) === 'reading-room'
-    );
+    // A picked look may cross-fade in (View Transitions): the page's change lands a frame later.
+    const switched = await page
+      .waitForFunction(() => document.documentElement.dataset.appLook === 'reading-room', null, { timeout: 2000 })
+      .then(
+        () => true,
+        () => false
+      );
+    check('blocked storage does not prevent a current-page switch', fallback && switched);
   } finally {
     await blocked.close();
   }
