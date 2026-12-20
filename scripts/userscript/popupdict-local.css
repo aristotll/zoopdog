@@ -537,6 +537,24 @@
 .zd-notes-all-pick-text {
   cursor: pointer;
 }
+/* Host pages (Tailwind resets, user styles) set appearance:none on inputs, which hides the tick: restore a native box. */
+.zd-notes-all-pick input[type='checkbox'] {
+  -webkit-appearance: checkbox;
+  appearance: auto;
+  display: inline-block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0 2px 0 0;
+  padding: 0;
+  cursor: pointer;
+  accent-color: #0b62d0;
+}
+.zd-notes-all-pick-all {
+  border-bottom: 1px solid #dcdce0;
+  padding-bottom: 2px;
+  color: #666;
+}
 .zd-notes-all-pick-text:hover {
   text-decoration: underline;
 }

@@ -54,7 +54,7 @@ interface ZooNomForm {
 /** A server-made button: a GET; `choose` adds a pick list (its value goes in `param`), `disabled` is the reason it is off. */
 interface ZooNotesAction {
   label: string; path: string; params?: Record<string, string>; disabled?: string;
-  choose?: {param: string, prompt: string, options: {value: string, label: string}[], multi?: {param: string, label: string}};
+  choose?: {param: string, prompt: string, options: {value: string, label: string}[], multi?: {param: string, label: string, all_label?: string}};
 }
 interface ZooNotesRow {
   engines: string[]; label?: string; text?: string; message?: string; pending?: boolean;

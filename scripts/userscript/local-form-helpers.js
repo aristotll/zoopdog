@@ -215,15 +215,47 @@ function zooNotesActionNodes(list, action, onJoined) {
   var multi = picking.multi;
   /** @type {string[]} */
   var ticked = [];
+  /** @type {HTMLInputElement[]} */
+  var boxes = [];
+  var allBox = document.createElement('input');
   function syncConfirm() {
     confirm.hidden = ticked.length === 0;
     confirm.textContent = ((multi && multi.label) || 'Join selected') + ' (' + ticked.length + ')';
+    allBox.checked = boxes.length > 0 && ticked.length === boxes.length;
+    allBox.indeterminate = ticked.length > 0 && ticked.length < boxes.length;
+  }
+  // Select / unselect all rows at once (the label is the server's `multi.all_label`).
+  if (multi && picking.options.length > 1) {
+    var head = document.createElement('li');
+    head.className = 'zd-notes-all-pick-all';
+    allBox.type = 'checkbox';
+    allBox.className = 'zd-notes-all-pick-box';
+    allBox.title = 'Select or unselect every row';
+    allBox.setAttribute('aria-label', multi.all_label || 'Select all');
+    allBox.addEventListener('change', function () {
+      boxes.forEach(function (box) {
+        box.checked = allBox.checked;
+      });
+      ticked = allBox.checked
+        ? picking.options.map(function (o) {
+            return o.value;
+          })
+        : [];
+      syncConfirm();
+    });
+    var caption = document.createElement('span');
+    caption.textContent = multi.all_label || 'Select all';
+    head.appendChild(allBox);
+    head.appendChild(document.createTextNode(' '));
+    head.appendChild(caption);
+    panel.appendChild(head);
   }
   picking.options.forEach(function (item) {
     var li = document.createElement('li');
     var box = document.createElement('input');
     box.type = 'checkbox';
     box.className = 'zd-notes-all-pick-box';
+    boxes.push(box);
     box.title = 'Select this row; tick several, then confirm';
     box.setAttribute('aria-label', 'Select: ' + item.label);
     box.addEventListener('change', function () {
