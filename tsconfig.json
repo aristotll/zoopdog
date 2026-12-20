@@ -46,6 +46,7 @@
     "scripts/userscript/popup-render.js",
     "scripts/userscript/popup-result.js",
     "scripts/userscript/popup-look.js",
+    "scripts/userscript/popup-mobile.js",
     "zd-extension/js/zd-looks.js",
     "js/look-site.js",
     "js/page-view-site.js",

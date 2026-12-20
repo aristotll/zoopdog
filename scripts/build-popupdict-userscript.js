@@ -34,6 +34,7 @@ const PUBLIC_RUNTIME_SOURCES = [
   'zd-extension/js/zd-words.js',
   'zd-extension/js/zd-looks.js',
   'scripts/userscript/popup-look.js',
+  'scripts/userscript/popup-mobile.js',
   'scripts/userscript/popup-shift-relay.js',
   'scripts/userscript/nom-review-store.js',
   'scripts/userscript/safe-html.js',
@@ -183,6 +184,7 @@ function buildUserscript(dictionary, maxWords, runtimeSources, variant) {
     variant.localMode ? readRuntime('popupdict-local.css') : '',
     fs.readFileSync(path.join(rootDir, 'css/look-tokens.css'), 'utf8'),
     fs.readFileSync(path.join(rootDir, 'css/look-popup.css'), 'utf8'),
+    readRuntime('popup-mobile.css'),
   ].join('\n');
   const updateUrl = variant.localMode
     ? repoPaths.localFileUrl(variant.targetKey)
