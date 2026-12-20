@@ -7,14 +7,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const words = require('../zd-extension/js/zd-words');
-const {textNode, elementNode, linkChildren, rubyWord, rubyPageStyle} = require('./support/ruby-dom');
+const { textNode, elementNode, linkChildren, rubyWord, rubyPageStyle } = require('./support/ruby-dom');
 
 // highlighter.js expects zdWordSpans and `Range` as
 // ambient globals -- exactly what a browser sees once the page has loaded zd-words.js first
 // (see popupdict.pug). Wiring the real functions in here, rather than re-implementing fakes
 // for them, is what keeps this test honest about what the shipped class actually calls.
 global.zdWordSpans = words.zdWordSpans;
-global.window = {innerWidth: 800, innerHeight: 600};
+global.window = { innerWidth: 800, innerHeight: 600 };
 
 // A fake Range that records the (node, offset) pair `Highlighter.on` asked for and reports back
 // whatever client rect the test registered for that node -- enough of the real Range contract
@@ -42,25 +42,29 @@ function fakeCanvasContext() {
       this.rects.push(args);
       this.calls.push('rect');
     },
-    beginPath() { this.calls.push('beginPath'); },
+    beginPath() {
+      this.calls.push('beginPath');
+    },
     setTransform() {},
     clearRect() {},
-    fill() { this.calls.push('fill'); }
+    fill() {
+      this.calls.push('fill');
+    },
   };
 }
 
 function fakeDocument() {
   const context = fakeCanvasContext();
-  const canvas = {style: {}, getContext: () => context};
+  const canvas = { style: {}, getContext: () => context };
   return {
     createElement: () => canvas,
-    body: {appendChild() {}}
+    body: { appendChild() {} },
   };
 }
 
 function withComputedStyle(styleFor, run) {
   const previous = global.getComputedStyle;
-  global.getComputedStyle = (el) => ({display: styleFor(el)});
+  global.getComputedStyle = (el) => ({ display: styleFor(el) });
   try {
     return run();
   } finally {
@@ -74,7 +78,7 @@ function withComputedStyle(styleFor, run) {
 
 function newHighlighter() {
   global.document = fakeDocument();
-  const {Highlighter} = require('../zd-extension/js/highlighter');
+  const { Highlighter } = require('../zd-extension/js/highlighter');
   return new Highlighter();
 }
 
@@ -90,8 +94,8 @@ test('a match spanning two <ruby> tags gets a rect from each node', () => {
   linkChildren(elementNode('P'), [cau.ruby, textNode(' '), noi.ruby]);
 
   rectsByNode = new Map([
-    [cau.wordText, [{left: 0, top: 0, width: 30, height: 20}]],
-    [noi.wordText, [{left: 34, top: 0, width: 28, height: 20}]]
+    [cau.wordText, [{ left: 0, top: 0, width: 30, height: 20 }]],
+    [noi.wordText, [{ left: 34, top: 0, width: 28, height: 20 }]],
   ]);
 
   const highlighter = withComputedStyle(rubyPageStyle, () => newHighlighter());
@@ -99,24 +103,28 @@ test('a match spanning two <ruby> tags gets a rect from each node', () => {
     highlighter.on(cau.wordText, 0, 2);
   });
 
-  assert.deepEqual(highlighter.highlights, [
-    {left: 0, top: 0, width: 30, height: 20},
-    {left: 34, top: 0, width: 28, height: 20}
-  ], 'one rect comes from the <ruby> the match started in, the other from the next <ruby>');
+  assert.deepEqual(
+    highlighter.highlights,
+    [
+      { left: 0, top: 0, width: 30, height: 20 },
+      { left: 34, top: 0, width: 28, height: 20 },
+    ],
+    'one rect comes from the <ruby> the match started in, the other from the next <ruby>'
+  );
 });
 
 test('a single-word match still highlights only its own node, unchanged from before', () => {
   const cau = rubyWord('câu');
   linkChildren(elementNode('P'), [cau.ruby]);
 
-  rectsByNode = new Map([[cau.wordText, [{left: 5, top: 5, width: 20, height: 10}]]]);
+  rectsByNode = new Map([[cau.wordText, [{ left: 5, top: 5, width: 20, height: 10 }]]]);
 
   const highlighter = withComputedStyle(rubyPageStyle, () => newHighlighter());
   withComputedStyle(rubyPageStyle, () => {
     highlighter.on(cau.wordText, 0, 1);
   });
 
-  assert.deepEqual(highlighter.highlights, [{left: 5, top: 5, width: 20, height: 10}]);
+  assert.deepEqual(highlighter.highlights, [{ left: 5, top: 5, width: 20, height: 10 }]);
 });
 
 test('a match that stops mid-node never crosses into the next <ruby>', () => {
@@ -126,14 +134,14 @@ test('a match that stops mid-node never crosses into the next <ruby>', () => {
   const noi = rubyWord('nói');
   linkChildren(elementNode('P'), [cau.ruby, textNode(' '), noi.ruby]);
 
-  rectsByNode = new Map([[cau.wordText, [{left: 0, top: 0, width: 30, height: 20}]]]);
+  rectsByNode = new Map([[cau.wordText, [{ left: 0, top: 0, width: 30, height: 20 }]]]);
 
   const highlighter = withComputedStyle(rubyPageStyle, () => newHighlighter());
   withComputedStyle(rubyPageStyle, () => {
     highlighter.on(cau.wordText, 0, 2);
   });
 
-  assert.deepEqual(highlighter.highlights, [{left: 0, top: 0, width: 30, height: 20}]);
+  assert.deepEqual(highlighter.highlights, [{ left: 0, top: 0, width: 30, height: 20 }]);
 });
 
 // Video-caption overlays (Eudict) put an empty text node after each word and separate words with
@@ -142,13 +150,11 @@ test('a match that stops mid-node never crosses into the next <ruby>', () => {
 test('a match still spans two words split by an empty text node and a no-break space', () => {
   const che = rubyWord('chế', '制');
   const doWord = rubyWord('độ', '度');
-  linkChildren(elementNode('DIV'), [
-    che.ruby, textNode(''), textNode(' '), doWord.ruby
-  ]);
+  linkChildren(elementNode('DIV'), [che.ruby, textNode(''), textNode(' '), doWord.ruby]);
 
   rectsByNode = new Map([
-    [che.wordText, [{left: 0, top: 0, width: 30, height: 20}]],
-    [doWord.wordText, [{left: 40, top: 0, width: 28, height: 20}]]
+    [che.wordText, [{ left: 0, top: 0, width: 30, height: 20 }]],
+    [doWord.wordText, [{ left: 40, top: 0, width: 28, height: 20 }]],
   ]);
 
   const highlighter = withComputedStyle(rubyPageStyle, () => newHighlighter());
@@ -157,8 +163,8 @@ test('a match still spans two words split by an empty text node and a no-break s
   });
 
   assert.deepEqual(highlighter.highlights, [
-    {left: 0, top: 0, width: 30, height: 20},
-    {left: 40, top: 0, width: 28, height: 20}
+    { left: 0, top: 0, width: 30, height: 20 },
+    { left: 40, top: 0, width: 28, height: 20 },
   ]);
 });
 
@@ -170,17 +176,20 @@ function threeWordMatch() {
   const noi = rubyWord('nói');
   linkChildren(elementNode('P'), [mot.ruby, textNode(' '), cau.ruby, textNode(' '), noi.ruby]);
   rectsByNode = new Map([
-    [mot.wordText, [{left: 0, top: 0, width: 30, height: 20}]],
-    [cau.wordText, [{left: 34, top: 0, width: 28, height: 20}]],
-    [noi.wordText, [{left: 66, top: 0, width: 28, height: 20}]]
+    [mot.wordText, [{ left: 0, top: 0, width: 30, height: 20 }]],
+    [cau.wordText, [{ left: 34, top: 0, width: 28, height: 20 }]],
+    [noi.wordText, [{ left: 66, top: 0, width: 28, height: 20 }]],
   ]);
   return mot.wordText;
 }
 
 function assertOnePathOneFill(context) {
   assert.equal(context.rects.length, 3);
-  assert.deepEqual(context.calls, ['beginPath', 'rect', 'rect', 'rect', 'fill'],
-    'a fresh path gets every rect, then is filled once');
+  assert.deepEqual(
+    context.calls,
+    ['beginPath', 'rect', 'rect', 'rect', 'fill'],
+    'a fresh path gets every rect, then is filled once'
+  );
 }
 
 test('the website highlighter fills all rects of a match once, on a fresh path', () => {
@@ -194,8 +203,10 @@ test('the userscript highlighter fills all rects of a match once', () => {
   // A fragment of the popup userscript's IIFE, so it is run as a script with its globals supplied.
   const source = fs.readFileSync(path.join(__dirname, '../scripts/userscript/popup-highlighter.js'), 'utf8');
   const sandbox = {
-    document: fakeDocument(), window: {innerWidth: 800, innerHeight: 600}, Range: FakeRange,
-    zdWordSpans: words.zdWordSpans
+    document: fakeDocument(),
+    window: { innerWidth: 800, innerHeight: 600 },
+    Range: FakeRange,
+    zdWordSpans: words.zdWordSpans,
   };
   vm.runInNewContext(`${source}\nthis.Highlighter = Highlighter;`, sandbox);
   const start = threeWordMatch();
@@ -207,11 +218,11 @@ test('the userscript highlighter fills all rects of a match once', () => {
 test('the website highlighter resizes its one canvas instead of being rebuilt', () => {
   const highlighter = newHighlighter();
   const canvas = highlighter.canvas;
-  global.window = {innerWidth: 1024, innerHeight: 700};
+  global.window = { innerWidth: 1024, innerHeight: 700 };
   try {
     highlighter.resize();
   } finally {
-    global.window = {innerWidth: 800, innerHeight: 600};
+    global.window = { innerWidth: 800, innerHeight: 600 };
   }
   assert.equal(highlighter.canvas, canvas);
   assert.equal(canvas.width, 1024);
@@ -225,8 +236,11 @@ test('the website highlighter resizes its one canvas instead of being rebuilt', 
 
 // The walk itself, shared by both highlighters (zd-words.js): plain {node, start, end} spans.
 function spansOf(node, begin, howManyWords) {
-  return withComputedStyle(rubyPageStyle, () => words.zdWordSpans(node, begin, howManyWords))
-    .map((span) => [span.node.data, span.start, span.end]);
+  return withComputedStyle(rubyPageStyle, () => words.zdWordSpans(node, begin, howManyWords)).map((span) => [
+    span.node.data,
+    span.start,
+    span.end,
+  ]);
 }
 
 test('word spans cover the counted words of one node and stop at punctuation', () => {
@@ -240,7 +254,14 @@ test('word spans cover the counted words of one node and stop at punctuation', (
 
 test('word spans carry on into the next <ruby> word, one span per text node', () => {
   const start = threeWordMatch();
-  assert.deepEqual(spansOf(start, 0, 2), [['một', 0, 3], ['câu', 0, 3]]);
-  assert.deepEqual(spansOf(start, 0, 3), [['một', 0, 3], ['câu', 0, 3], ['nói', 0, 3]]);
+  assert.deepEqual(spansOf(start, 0, 2), [
+    ['một', 0, 3],
+    ['câu', 0, 3],
+  ]);
+  assert.deepEqual(spansOf(start, 0, 3), [
+    ['một', 0, 3],
+    ['câu', 0, 3],
+    ['nói', 0, 3],
+  ]);
   assert.deepEqual(spansOf(start, 1, 1), [['một', 1, 3]]);
 });

@@ -34,9 +34,9 @@
 // does not reach them either.
 
 const fs = require('fs');
-const {cleanText, normalizeTerm, exactKey, asTextArray, splitCandidateText} = require('./lib/text');
-const {extractNomCandidates} = require('./lib/cjk');
-const {stripJsonComments} = require('./lib/jsonc-strip');
+const { cleanText, normalizeTerm, exactKey, asTextArray, splitCandidateText } = require('./lib/text');
+const { extractNomCandidates } = require('./lib/cjk');
+const { stripJsonComments } = require('./lib/jsonc-strip');
 
 const CANDIDATE_SEPARATOR = ' / ';
 
@@ -72,7 +72,7 @@ function parseUserNomOrder(source, sourcePath) {
       throw new Error(`${sourcePath} entry ${index + 1} is missing nom`);
     }
 
-    return {vi, key: normalizeTerm(vi), exact: exactKey(vi), nom, caseSensitive: Boolean(entry.caseSensitive)};
+    return { vi, key: normalizeTerm(vi), exact: exactKey(vi), nom, caseSensitive: Boolean(entry.caseSensitive) };
   });
 }
 
@@ -141,7 +141,11 @@ function buildCaseSensitiveNomMap(nomMap, entries) {
   const result = {};
   for (const [exact, preferred] of buildCaseSensitiveNomOrderIndex(entries)) {
     const key = normalizeTerm(exact);
-    const hoisted = orderPreferredFirst(splitCandidateText(nomMap[key]), preferred, (/** @type {string} */ value) => value);
+    const hoisted = orderPreferredFirst(
+      splitCandidateText(nomMap[key]),
+      preferred,
+      (/** @type {string} */ value) => value
+    );
     if (hoisted.length) {
       result[exact] = hoisted.join(CANDIDATE_SEPARATOR);
     }
@@ -188,10 +192,10 @@ function orderPreferredFirst(rows, preferred, getText) {
         }
       }
     }
-    return {row, arrival, best};
+    return { row, arrival, best };
   });
 
-  scored.sort((a, b) => (a.best - b.best) || (a.arrival - b.arrival));
+  scored.sort((a, b) => a.best - b.best || a.arrival - b.arrival);
   return scored.map((item) => item.row);
 }
 
@@ -260,7 +264,7 @@ function applyUserNomOrderToNomMap(nomMap, entries, lines = new Map()) {
  * @param {{rowsFor: (key: string) => R[] | undefined, setRows: (key: string, rows: R[]) => void,
  *   getText: (row: R) => string, makeRow: (value: string) => R}} accessors
  */
-function applyUserNomOrderToDefinitions(entries, {rowsFor, setRows, getText, makeRow}) {
+function applyUserNomOrderToDefinitions(entries, { rowsFor, setRows, getText, makeRow }) {
   for (const [key, preferred] of buildNomOrderIndex(entries)) {
     const rows = rowsFor(key);
     if (!rows) {
@@ -281,5 +285,5 @@ module.exports = {
   orderPreferredFirst,
   hoistPreferredRows,
   applyUserNomOrderToNomMap,
-  applyUserNomOrderToDefinitions
+  applyUserNomOrderToDefinitions,
 };

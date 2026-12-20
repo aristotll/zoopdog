@@ -37,9 +37,29 @@
 // Typing re-renders every tile, so the shared text is debounced as on the Classic generators.
 const ZD_WS_TEXT_DELAY = 100;
 const ZD_WS_GLIDE_MS = 180;
-const ZD_WS_ELEMENT_IDS = ['board', 'presets', 'add', 'tray', 'arrange', 'layout', 'layout-menu', 'import-file',
-  'classic', 'notice', 'notice-text', 'live', 'hint', 'empty', 'find', 'palette', 'name-form', 'name-input', 'name-label',
-  'name-error', 'name-submit'];
+const ZD_WS_ELEMENT_IDS = [
+  'board',
+  'presets',
+  'add',
+  'tray',
+  'arrange',
+  'layout',
+  'layout-menu',
+  'import-file',
+  'classic',
+  'notice',
+  'notice-text',
+  'live',
+  'hint',
+  'empty',
+  'find',
+  'palette',
+  'name-form',
+  'name-input',
+  'name-label',
+  'name-error',
+  'name-submit',
+];
 
 /** `window.localStorage`, or null where reading it throws (blocked storage). @param {Window} win */
 function zdWsStorage(win) {
@@ -64,7 +84,9 @@ function zdWsLayoutNow(board) {
 function zdWsAnnounce(board, message) {
   const live = board.el.live;
   live.textContent = '';
-  board.win.setTimeout(() => { live.textContent = message; }, 30);
+  board.win.setTimeout(() => {
+    live.textContent = message;
+  }, 30);
 }
 
 /** Shows (or, with '', hides) the notice under the bar. @param {ZdWsBoard} board @param {string} message */
@@ -78,7 +100,10 @@ function zdWsSave(board) {
   const saved = zdWorkspace.layout.write(board.storage, board.workspace);
   if (!saved && !board.savingWarned) {
     board.savingWarned = true;
-    zdWsNotice(board, 'This browser is not keeping layouts (storage is blocked), so changes last until you leave the page.');
+    zdWsNotice(
+      board,
+      'This browser is not keeping layouts (storage is blocked), so changes last until you leave the page.'
+    );
   }
   return saved;
 }
@@ -113,7 +138,9 @@ function zdWsHomophones(board, text) {
 
 /** True when a tile of the current layout reads or edits Text B (the board then names Text A and B). @param {ZdWsBoard} board */
 function zdWsTwoTexts(board) {
-  return zdWsLayoutNow(board).tiles.some((tile) => zdWorkspace.layout.panes(tile).some((pane) => pane.params.source === 'b'));
+  return zdWsLayoutNow(board).tiles.some((tile) =>
+    zdWorkspace.layout.panes(tile).some((pane) => pane.params.source === 'b')
+  );
 }
 
 /** The text a pane reads or edits ('a' or 'b'). @param {ZdWsPane} pane */
@@ -125,9 +152,10 @@ function zdWsSourceOf(pane) {
 function zdWsRequestDraw(board) {
   if (board.drawPending) return;
   board.drawPending = true;
-  const later = typeof board.win.requestAnimationFrame === 'function'
-    ? (/** @type {() => void} */ fn) => board.win.requestAnimationFrame(fn)
-    : (/** @type {() => void} */ fn) => board.win.setTimeout(fn, 0);
+  const later =
+    typeof board.win.requestAnimationFrame === 'function'
+      ? (/** @type {() => void} */ fn) => board.win.requestAnimationFrame(fn)
+      : (/** @type {() => void} */ fn) => board.win.setTimeout(fn, 0);
   later(() => {
     board.drawPending = false;
     const engines = zdWorkspace.widgets.engines();
@@ -151,7 +179,7 @@ function zdWsSetText(board, source, value) {
   board.texts[source] = value;
   board.win.clearTimeout(board.textTimer);
   board.textTimer = board.win.setTimeout(() => {
-    for (const pane of zdWsPaneEntries(board)) if (pane.instance) pane.instance.update({type: 'text'});
+    for (const pane of zdWsPaneEntries(board)) if (pane.instance) pane.instance.update({ type: 'text' });
   }, ZD_WS_TEXT_DELAY);
 }
 
@@ -161,8 +189,10 @@ function zdWsContext(board, entry, paneEntry) {
     document: board.document,
     get params() {
       // Settings left out at their default (Text A) read as that default.
-      const defaults = Object.fromEntries(Object.entries(paneEntry.widget.params || {}).map(([name, param]) => [name, param.default]));
-      return {...defaults, ...paneEntry.pane.params};
+      const defaults = Object.fromEntries(
+        Object.entries(paneEntry.widget.params || {}).map(([name, param]) => [name, param.default])
+      );
+      return { ...defaults, ...paneEntry.pane.params };
     },
     text: () => board.texts[zdWsSourceOf(paneEntry.pane)] || '',
     setText: (value) => zdWsSetText(board, zdWsSourceOf(paneEntry.pane), value),
@@ -178,7 +208,7 @@ function zdWsContext(board, entry, paneEntry) {
     section: entry.parts.section,
     pane: paneEntry.body,
     dictionary: () => zdWsDictionaryService(board),
-    guidePage: () => board.data.guidePage()
+    guidePage: () => board.data.guidePage(),
   };
 }
 
@@ -190,7 +220,9 @@ function zdWsContext(board, entry, paneEntry) {
 function zdWsDictionaryService(board) {
   if (!board.dictionary) {
     board.dictionary = zdWorkspace.dictionary.create(board.win, {
-      ...board.dictionaryOptions, load: (url) => board.data.load(url), root: board.el.board
+      ...board.dictionaryOptions,
+      load: (url) => board.data.load(url),
+      root: board.el.board,
     });
   }
   return board.dictionary;
@@ -206,7 +238,9 @@ function zdWsShowLoading(entry, failed) {
   line.setAttribute('role', 'status');
   const names = /** @type {Record<string, string>} */ (zdWorkspace.widgets.GROUP_NAMES);
   const name = names[entry.widget.group || ''] || 'this tile';
-  line.textContent = failed ? `${name.charAt(0).toUpperCase()}${name.slice(1)} could not be loaded.` : `Loading ${name}…`;
+  line.textContent = failed
+    ? `${name.charAt(0).toUpperCase()}${name.slice(1)} could not be loaded.`
+    : `Loading ${name}…`;
   body.appendChild(line);
   if (failed) {
     const retry = document.createElement('button');
@@ -220,15 +254,20 @@ function zdWsShowLoading(entry, failed) {
 
 /** Loads a script group, then mounts the panes that waited for it. @param {ZdWsBoard} board @param {string} group */
 function zdWsLoadGroup(board, group) {
-  const waiting = () => Array.from(board.entries.values()).flatMap((entry) => Array.from(entry.panes.values(), (pane) => ({entry, pane})))
-    .filter(({pane}) => pane.widget.group === group && !pane.instance);
-  for (const {pane} of waiting()) zdWsShowLoading(pane, false);
-  return board.loader.load(group).then(() => {
-    for (const {entry, pane} of waiting()) zdWsMountPane(board, entry, pane);
-    zdWsRequestDraw(board);
-  }, () => {
-    for (const {pane} of waiting()) zdWsShowLoading(pane, true);
-  });
+  const waiting = () =>
+    Array.from(board.entries.values())
+      .flatMap((entry) => Array.from(entry.panes.values(), (pane) => ({ entry, pane })))
+      .filter(({ pane }) => pane.widget.group === group && !pane.instance);
+  for (const { pane } of waiting()) zdWsShowLoading(pane, false);
+  return board.loader.load(group).then(
+    () => {
+      for (const { entry, pane } of waiting()) zdWsMountPane(board, entry, pane);
+      zdWsRequestDraw(board);
+    },
+    () => {
+      for (const { pane } of waiting()) zdWsShowLoading(pane, true);
+    }
+  );
 }
 
 /** Mounts a pane's widget, or waits for its script group first. @param {ZdWsBoard} board @param {ZdWsEntry} entry @param {ZdWsPaneEntry} pane */
@@ -260,9 +299,13 @@ function zdWsUnmountEntry(board, entry) {
 /** A new entry (its section built; its panes come from zdWsSyncPanes) for `tile`. @param {ZdWsBoard} board @param {ZdWsTile} tile */
 function zdWsCreateEntry(board, tile) {
   const shown = zdWorkspace.layout.activePane(tile);
-  const parts = zdWorkspace.tiles.build(board.document, tile, /** @type {ZdWsWidget} */ (zdWorkspace.widgets.get(shown.widget)));
+  const parts = zdWorkspace.tiles.build(
+    board.document,
+    tile,
+    /** @type {ZdWsWidget} */ (zdWorkspace.widgets.get(shown.widget))
+  );
   /** @type {ZdWsEntry} */
-  const entry = {tile, parts, panes: new Map()};
+  const entry = { tile, parts, panes: new Map() };
   board.entries.set(tile.id, entry);
   return entry;
 }
@@ -288,13 +331,18 @@ function zdWsSyncPanes(board, entry, tile) {
     let known = entry.panes.get(pane.id);
     const changed = known && JSON.stringify(known.pane.params) !== JSON.stringify(pane.params);
     if (!known) {
-      known = {pane, widget: /** @type {ZdWsWidget} */ (zdWorkspace.widgets.get(pane.widget)), body: zdWorkspace.tiles.buildPane(board.document, pane), instance: null};
+      known = {
+        pane,
+        widget: /** @type {ZdWsWidget} */ (zdWorkspace.widgets.get(pane.widget)),
+        body: zdWorkspace.tiles.buildPane(board.document, pane),
+        instance: null,
+      };
       entry.panes.set(pane.id, known);
     }
     known.pane = pane;
     if (body.children[index] !== known.body) body.insertBefore(known.body, body.children[index] || null);
     if (!known.instance && !known.body.childNodes.length) zdWsMountPane(board, entry, known);
-    else if (changed && known.instance) known.instance.update({type: 'params'});
+    else if (changed && known.instance) known.instance.update({ type: 'params' });
   });
 }
 
@@ -313,14 +361,24 @@ function zdWsRefreshAll(board) {
     const entry = /** @type {ZdWsEntry} */ (board.entries.get(tile.id));
     const next = tiles[index + 1];
     zdWorkspace.tiles.refresh(entry.parts, tile, {
-      index, count: tiles.length, open: board.openPanel === tile.id, arranging: board.arranging,
-      columns: zdWorkspace.layout.MAX_COLUMNS, rows: zdWorkspace.layout.MAX_ROWS, widget, twoTexts,
-      min: zdWorkspace.layout.tileMin(tile, board.specs), maxTabs: zdWorkspace.layout.MAX_TABS,
-      nextPanes: next ? zdWorkspace.layout.panes(next).length : 0
+      index,
+      count: tiles.length,
+      open: board.openPanel === tile.id,
+      arranging: board.arranging,
+      columns: zdWorkspace.layout.MAX_COLUMNS,
+      rows: zdWorkspace.layout.MAX_ROWS,
+      widget,
+      twoTexts,
+      min: zdWorkspace.layout.tileMin(tile, board.specs),
+      maxTabs: zdWorkspace.layout.MAX_TABS,
+      nextPanes: next ? zdWorkspace.layout.panes(next).length : 0,
     });
   });
   board.el.empty.hidden = tiles.length > 0;
-  board.el.board.classList.toggle('has-dictionary', tiles.some((tile) => zdWorkspace.layout.panes(tile).some((pane) => pane.widget === 'dictionary')));
+  board.el.board.classList.toggle(
+    'has-dictionary',
+    tiles.some((tile) => zdWorkspace.layout.panes(tile).some((pane) => pane.widget === 'dictionary'))
+  );
 }
 
 /** Slides each moved tile from where it was (and fades new ones in), if motion is welcome. @param {ZdWsBoard} board @param {Map<string, DOMRect>} before */
@@ -333,10 +391,12 @@ function zdWsGlide(board, before) {
     const old = before.get(id);
     const now = section.getBoundingClientRect();
     if (!old) {
-      section.animate([{opacity: 0}, {opacity: 1}], {duration: ZD_WS_GLIDE_MS, easing: 'ease-out'});
+      section.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ZD_WS_GLIDE_MS, easing: 'ease-out' });
     } else if (old.left !== now.left || old.top !== now.top) {
-      section.animate([{transform: `translate(${old.left - now.left}px, ${old.top - now.top}px)`}, {transform: 'none'}],
-        {duration: ZD_WS_GLIDE_MS, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)'});
+      section.animate(
+        [{ transform: `translate(${old.left - now.left}px, ${old.top - now.top}px)` }, { transform: 'none' }],
+        { duration: ZD_WS_GLIDE_MS, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }
+      );
     }
   }
 }
@@ -354,12 +414,19 @@ function zdWsRender(board) {
   layout.tiles.forEach((tile, index) => {
     const entry = board.entries.get(tile.id) || zdWsCreateEntry(board, tile);
     entry.tile = tile;
-    if (container.children[index] !== entry.parts.section) container.insertBefore(entry.parts.section, container.children[index] || null);
+    if (container.children[index] !== entry.parts.section)
+      container.insertBefore(entry.parts.section, container.children[index] || null);
     zdWsSyncPanes(board, entry, tile);
   });
   zdWsRefreshAll(board);
   const focusable = /** @type {HTMLElement | null} */ (active);
-  if (focusable && focusable !== board.document.activeElement && focusable.isConnected && typeof focusable.focus === 'function') focusable.focus({preventScroll: true});
+  if (
+    focusable &&
+    focusable !== board.document.activeElement &&
+    focusable.isConnected &&
+    typeof focusable.focus === 'function'
+  )
+    focusable.focus({ preventScroll: true });
   zdWsGlide(board, before);
   zdWsRequestDraw(board);
 }
@@ -394,8 +461,9 @@ function zdWsTileNameById(board, id) {
 function zdWsFocusTile(board, id, action) {
   const entry = board.entries.get(id);
   if (!entry) return;
-  const button = action ? /** @type {HTMLButtonElement | null} */ (entry.parts.section.querySelector(`[data-zd-ws-action="${action}"]`)) : null;
-  if (button && !button.disabled && !button.closest('[hidden]')) button.focus({preventScroll: true});
-  else entry.parts.section.focus({preventScroll: true});
+  const button = action
+    ? /** @type {HTMLButtonElement | null} */ (entry.parts.section.querySelector(`[data-zd-ws-action="${action}"]`))
+    : null;
+  if (button && !button.disabled && !button.closest('[hidden]')) button.focus({ preventScroll: true });
+  else entry.parts.section.focus({ preventScroll: true });
 }
-

@@ -10,31 +10,55 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const {JSDOM} = require('jsdom');
-const zdLook = require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../zd-extension/js/zd-looks.js'), 'utf8') + '\nzdLooks;');
-const {viewport, cascaded, builtPage, documentWithCss, elementContrast, contrastRatio, parseColor, splitSelectors} = require('./support/css-cascade');
+const { JSDOM } = require('jsdom');
+const zdLook = require('node:vm').runInNewContext(
+  fs.readFileSync(path.join(__dirname, '../zd-extension/js/zd-looks.js'), 'utf8') + '\nzdLooks;'
+);
+const {
+  viewport,
+  cascaded,
+  builtPage,
+  documentWithCss,
+  elementContrast,
+  contrastRatio,
+  parseColor,
+  splitSelectors,
+} = require('./support/css-cascade');
 
 const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const CLASSIC = ':where(html:not([data-app-look]), html[data-app-look="classic"])';
-const SITE_PAGES = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html', 'zd-extension/frame.html'];
-const SHEETS = ['css/style.css', 'css/pronunciation.css', 'zd-extension/css/zd-pron.css', 'zd-extension/css/zoopdog-frame.css'];
+const SITE_PAGES = [
+  'index.html',
+  'popupdict.html',
+  'pronunciation.html',
+  'homophones.html',
+  'pronguide.html',
+  'zd-extension/frame.html',
+];
+const SHEETS = [
+  'css/style.css',
+  'css/pronunciation.css',
+  'zd-extension/css/zd-pron.css',
+  'zd-extension/css/zoopdog-frame.css',
+];
 const LOOKS = zdLook.options.map((look) => look.id).filter((id) => id !== 'classic');
 
 /** {name: value} of the `$name = value` lines of css/design.styl. */
 function designTokens() {
   const tokens = {};
-  for (const [, name, value] of read('css/design.styl').matchAll(/^\$([a-z0-9-]+) = (.+?)\s*(?:\/\/.*)?$/gm)) tokens[name] = value;
+  for (const [, name, value] of read('css/design.styl').matchAll(/^\$([a-z0-9-]+) = (.+?)\s*(?:\/\/.*)?$/gm))
+    tokens[name] = value;
   return tokens;
 }
 
 /** Every style rule of a CSS text with the media condition it sits in ('' for none). */
 function rules(css) {
-  const {document} = new JSDOM(`<style>${css}</style>`).window;
+  const { document } = new JSDOM(`<style>${css}</style>`).window;
   const list = [];
   const visit = (items, media) => {
     for (const rule of Array.from(items)) {
-      if (rule.selectorText) list.push({selector: rule.selectorText, style: rule.style, media});
+      if (rule.selectorText) list.push({ selector: rule.selectorText, style: rule.style, media });
       else if (rule.cssRules && rule.media) visit(rule.cssRules, rule.media.mediaText);
     }
   };
@@ -44,24 +68,53 @@ function rules(css) {
 
 test('the design tokens exist: palette, type scale, spacing, radius, elevation and motion', () => {
   const t = designTokens();
-  for (const name of ['page', 'page-top', 'page-tool', 'surface', 'paper', 'sunken', 'ink', 'muted', 'accent', 'accent-hi', 'accent-lo',
-    'plum', 'plum-hi', 'plum-lo', 'tint-accent', 'tint-plum', 'hairline', 'control-line', 'focus']) {
+  for (const name of [
+    'page',
+    'page-top',
+    'page-tool',
+    'surface',
+    'paper',
+    'sunken',
+    'ink',
+    'muted',
+    'accent',
+    'accent-hi',
+    'accent-lo',
+    'plum',
+    'plum-hi',
+    'plum-lo',
+    'tint-accent',
+    'tint-plum',
+    'hairline',
+    'control-line',
+    'focus',
+  ]) {
     assert.match(t[name] || '', /^#[0-9A-Fa-f]{6}$/, name);
   }
   // A 1.2 type scale from the 16 px body.
   const px = (name) => parseFloat(t[name]);
   assert.equal(px('fs-body'), 16);
-  for (const [name, steps] of [['fs-h3', 1], ['fs-h2', 2], ['fs-display', 5]]) {
+  for (const [name, steps] of [
+    ['fs-h3', 1],
+    ['fs-h2', 2],
+    ['fs-display', 5],
+  ]) {
     assert.ok(Math.abs(px(name) - 16 * 1.2 ** steps) <= 1, `${name} ${t[name]}`);
   }
   // A 4 / 8 spacing rhythm.
   assert.deepEqual(['s1', 's2', 's3', 's4', 's5', 's6', 's7'].map(px), [4, 8, 12, 16, 24, 32, 48]);
   assert.deepEqual(['radius-chip', 'radius-card', 'radius-pill'].map(px), [4, 12, 999]);
   assert.match(read('css/metrics.styl'), /\$radius-control = 6px/);
-  for (const name of ['shadow-1', 'shadow-2', 'shadow-3']) assert.match(t[name], /^0 \d+px \d+px rgba\(43, 38, 34, 0\.\d+\), 0 /, name);
+  for (const name of ['shadow-1', 'shadow-2', 'shadow-3'])
+    assert.match(t[name], /^0 \d+px \d+px rgba\(43, 38, 34, 0\.\d+\), 0 /, name);
   assert.ok(parseFloat(t['t-press']) >= 100 && parseFloat(t['t-hover']) <= 200, 'short motion');
   // Every Stylus sheet of the website and the frame imports the tokens.
-  for (const file of ['css/style.styl', 'css/pronunciation.styl', 'zd-extension/css/zd-pron.styl', 'zd-extension/css/zoopdog-frame.styl']) {
+  for (const file of [
+    'css/style.styl',
+    'css/pronunciation.styl',
+    'zd-extension/css/zd-pron.styl',
+    'zd-extension/css/zoopdog-frame.styl',
+  ]) {
     assert.match(read(file), /@import (?:design|'\.\.\/\.\.\/css\/design')/, file);
   }
 });
@@ -89,19 +142,23 @@ test('the palette meets WCAG on the new surfaces: text 4.5:1, control borders an
 });
 
 test('every rule of this round reaches Classic only: no look sees it, every page in Classic does', () => {
-  const layer = SHEETS.flatMap((file) => rules(read(file)).map((rule) => ({...rule, file})))
-    .filter((rule) => rule.selector.includes(CLASSIC));
+  const layer = SHEETS.flatMap((file) => rules(read(file)).map((rule) => ({ ...rule, file }))).filter((rule) =>
+    rule.selector.includes(CLASSIC)
+  );
   assert.ok(layer.length > 60, `${layer.length} Classic rules`);
   for (const rule of layer) {
-    for (const selector of splitSelectors(rule.selector)) assert.ok(selector.startsWith(CLASSIC), `${rule.file}: ${selector}`);
+    for (const selector of splitSelectors(rule.selector))
+      assert.ok(selector.startsWith(CLASSIC), `${rule.file}: ${selector}`);
   }
-  const selectors = layer.flatMap((rule) => splitSelectors(rule.selector)).map((selector) => selector.replace(/::?(?:before|after|marker)\b/g, ''));
+  const selectors = layer
+    .flatMap((rule) => splitSelectors(rule.selector))
+    .map((selector) => selector.replace(/::?(?:before|after|marker)\b/g, ''));
   let reached = 0;
   for (const page of SITE_PAGES) {
     const classic = builtPage(page).document;
     reached += selectors.filter((selector) => classic.querySelector(selector)).length;
     for (const look of LOOKS) {
-      const {document} = builtPage(page);
+      const { document } = builtPage(page);
       zdLook.paint(document.documentElement, look);
       const leaking = selectors.filter((selector) => document.querySelector(selector));
       assert.deepEqual(leaking, [], `${page} ${look}`);
@@ -109,14 +166,22 @@ test('every rule of this round reaches Classic only: no look sees it, every page
   }
   assert.ok(reached > 40, `Classic selectors that reach the pages: ${reached}`);
   // The html background goes on html itself (a :where() rule would lose to the plain html rule).
-  for (const file of ['css/style.css', 'css/pronunciation.css']) assert.match(read(file), /html:not\(\[data-app-look\]\),\s*html\[data-app-look="classic"\] \{\s*background-color: #/, file);
+  for (const file of ['css/style.css', 'css/pronunciation.css'])
+    assert.match(
+      read(file),
+      /html:not\(\[data-app-look\]\),\s*html\[data-app-look="classic"\] \{\s*background-color: #/,
+      file
+    );
 });
 
 test('motion: every new transition runs only under prefers-reduced-motion: no-preference, never under #output-row', () => {
   for (const file of SHEETS) {
     for (const rule of rules(read(file)).filter((r) => r.selector.includes(CLASSIC))) {
       const transition = rule.style.getPropertyValue('transition');
-      const moving = (transition && transition !== 'none') || rule.style.getPropertyValue('animation') || rule.style.getPropertyValue('transform');
+      const moving =
+        (transition && transition !== 'none') ||
+        rule.style.getPropertyValue('animation') ||
+        rule.style.getPropertyValue('transform');
       if (!moving) continue;
       assert.match(rule.media, /prefers-reduced-motion:\s*no-preference/, `${file}: ${rule.selector}`);
       assert.doesNotMatch(rule.selector, /#output-row/, `${file}: ${rule.selector}`);
@@ -130,20 +195,30 @@ test('motion: every new transition runs only under prefers-reduced-motion: no-pr
   const pron = builtPage('pronunciation.html');
   assert.equal(cascaded(pron, pron.document.querySelector('#toggle-row .button'), 'transition'), 'none');
   // ... and back with the reader's consent.
-  const noPreference = {media: (text) => /no-preference/.test(text)};
-  assert.match(cascaded(pron, pron.document.querySelector('#toggle-row .button'), 'transition', noPreference), /background-color 160ms/);
+  const noPreference = { media: (text) => /no-preference/.test(text) };
+  assert.match(
+    cascaded(pron, pron.document.querySelector('#toggle-row .button'), 'transition', noPreference),
+    /background-color 160ms/
+  );
   // The userscripts: the popup's and the -local buttons' transitions are behind the same query; the toast's
   // fade is the only older one (it has its own reduce rule).
   for (const file of ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']) {
     for (const rule of rules(read(file))) {
       if (!rule.style.getPropertyValue('transition') && !rule.style.getPropertyValue('transform')) continue;
-      if (rule.selector === '.zd-toast' || (rule.media === '' && /translateX\(-50%\)/.test(rule.style.getPropertyValue('transform')))) continue;
+      if (
+        rule.selector === '.zd-toast' ||
+        (rule.media === '' && /translateX\(-50%\)/.test(rule.style.getPropertyValue('transform')))
+      )
+        continue;
       if (/reduce/.test(rule.media)) continue;
       assert.match(rule.media, /no-preference/, `${file}: ${rule.selector}`);
     }
   }
   const toggle = read('scripts/userscript/nom-ruby-lifecycle.js');
-  const css = toggle.slice(toggle.indexOf("'button { position: fixed;"), toggle.indexOf("].join('\\n')", toggle.indexOf("'button { position: fixed;")));
+  const css = toggle.slice(
+    toggle.indexOf("'button { position: fixed;"),
+    toggle.indexOf("].join('\\n')", toggle.indexOf("'button { position: fixed;"))
+  );
   const motion = css.indexOf("'@media (prefers-reduced-motion: no-preference) {'");
   assert.ok(motion > 0, 'the 喃 toggle has a no-preference block');
   assert.doesNotMatch(css.slice(0, motion), /transition/);
@@ -151,7 +226,12 @@ test('motion: every new transition runs only under prefers-reduced-motion: no-pr
 });
 
 test('nothing is fetched: no network url() in the restyled sheets, the tokens or the userscript CSS', () => {
-  for (const file of [...SHEETS, 'css/design.styl', 'scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']) {
+  for (const file of [
+    ...SHEETS,
+    'css/design.styl',
+    'scripts/userscript/popupdict.css',
+    'scripts/userscript/popupdict-local.css',
+  ]) {
     const css = read(file);
     for (const [, url] of css.matchAll(/url\(\s*["']?([^"')]*)/g)) {
       // The site's existing Fira Sans import is the one network address, and it predates this round.
@@ -170,7 +250,10 @@ test('Classic uses the tokens: the new surfaces, fields, headers and shadows are
   const $ = (window, selector) => window.document.querySelector(selector);
   assert.match(cascaded(index, $(index, 'body'), 'background-image'), /linear-gradient/);
   assert.equal(cascaded(index, $(index, 'body'), 'color'), lower('ink'));
-  assert.match(cascaded(index, $(index, 'nav'), 'background-image'), new RegExp(`${lower('plum-hi')}.*${lower('plum-lo')}`));
+  assert.match(
+    cascaded(index, $(index, 'nav'), 'background-image'),
+    new RegExp(`${lower('plum-hi')}.*${lower('plum-lo')}`)
+  );
   assert.equal(cascaded(index, $(index, 'footer > div'), 'background-color'), lower('paper'));
   assert.equal(cascaded(index, $(index, 'h1.main-header'), 'font-size'), t['fs-display']);
   assert.equal(cascaded(index, $(index, '#get-started .cta-card'), 'border-radius'), t['radius-card']);
@@ -192,7 +275,7 @@ test('Classic uses the tokens: the new surfaces, fields, headers and shadows are
   assert.equal(cascaded(guide, $(guide, '#legend dd'), 'max-width'), '68ch');
   // The morning round's sizes are untouched by the layer.
   assert.equal(cascaded(pron, $(pron, '#toggle-row .button'), 'min-height'), '32px');
-  assert.equal(cascaded(pron, $(pron, '#toggle-row .button'), 'min-height', viewport(390, {touch: true})), '44px');
+  assert.equal(cascaded(pron, $(pron, '#toggle-row .button'), 'min-height', viewport(390, { touch: true })), '44px');
   assert.equal(cascaded(pron, $(pron, '#toggle-row .button'), 'border-radius'), '6px');
 });
 
@@ -231,7 +314,8 @@ test('Classic contrast on the new surfaces, measured on the pages (text 4.5:1, f
   border(demo, 'dialect menu', '#dialect-menu', '#instructions');
   border(demo, 'key cap', '#instructions .key', '#instructions');
   const homophones = builtPage('homophones.html');
-  homophones.document.querySelector('.pron').innerHTML = '<div class="total">179 homophones</div><p class="homophone">a</p><p class="homophone">b</p>' +
+  homophones.document.querySelector('.pron').innerHTML =
+    '<div class="total">179 homophones</div><p class="homophone">a</p><p class="homophone">b</p>' +
     '<p class="empty-hint">x</p><button type="button" class="show-all">Show all 179</button>';
   pair(homophones, 'count pill', '.total');
   pair(homophones, 'homophone row', 'p.homophone');
@@ -245,14 +329,17 @@ test('Classic contrast on the new surfaces, measured on the pages (text 4.5:1, f
   pair(guide, 'guide description', '#legend dd');
   pair(guide, 'guide row label', '#legend dl label');
   const frame = builtPage('zd-extension/frame.html');
-  frame.document.getElementById('zoopdog-popup-body').innerHTML = '<div class="zd-definition"><h1>hạnh phúc</h1>' +
+  frame.document.getElementById('zoopdog-popup-body').innerHTML =
+    '<div class="zd-definition"><h1>hạnh phúc</h1>' +
     '<ul><li><span class="zoopdog-pos">adj</span> happy</li></ul></div>';
   pair(frame, 'frame sense', '#zoopdog-popup-body li');
   pair(frame, 'frame part of speech', '.zoopdog-pos');
-  const popup = documentWithCss('<div id="zoopdog-userscript-popup"><div id="zoopdog-userscript-popup-body"><div class="zd-definition">' +
-    '<h1>hạnh phúc</h1><ul><li><span class="zoopdog-pos">adj</span> happy</li></ul>' +
-    '<div class="zd-local-actions"><button class="zd-local-btn">Set order</button></div></div></div></div>',
-  ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']);
+  const popup = documentWithCss(
+    '<div id="zoopdog-userscript-popup"><div id="zoopdog-userscript-popup-body"><div class="zd-definition">' +
+      '<h1>hạnh phúc</h1><ul><li><span class="zoopdog-pos">adj</span> happy</li></ul>' +
+      '<div class="zd-local-actions"><button class="zd-local-btn">Set order</button></div></div></div></div>',
+    ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']
+  );
   pair(popup, 'popup sense', 'li');
   pair(popup, 'popup part of speech', '.zoopdog-pos');
   border(popup, '-local button', '.zd-local-btn', '.zd-local-btn');

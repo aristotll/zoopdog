@@ -43,9 +43,9 @@ const path = require('node:path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const {groupEntries} = require('../scripts/lib/dictionary-identity');
-const {readUserNomEntries, toDictionaryEntries} = require('../scripts/user-nom-entries');
-const {readJson} = require('../scripts/lib/sources');
+const { groupEntries } = require('../scripts/lib/dictionary-identity');
+const { readUserNomEntries, toDictionaryEntries } = require('../scripts/user-nom-entries');
+const { readJson } = require('../scripts/lib/sources');
 const repoPaths = require('../scripts/lib/paths');
 
 const BASELINE_PATH = path.join(__dirname, 'dictionary-redundancy-known-findings.json');
@@ -158,8 +158,22 @@ function isPhraseSuffixVariant(a, b) {
 // its suffix table is kept in sync: this audit's job is to catch gaps in that module's matching
 // rules, not to independently re-derive which words are "safe" to follow an adverb.
 const GENERIC_WORDS_BEFORE_ADVERB = new Set([
-  'act', 'do', 'be', 'get', 'become', 'feel', 'seem', 'sound', 'look',
-  'i', 'you', 'he', 'she', 'it', 'we', 'they'
+  'act',
+  'do',
+  'be',
+  'get',
+  'become',
+  'feel',
+  'seem',
+  'sound',
+  'look',
+  'i',
+  'you',
+  'he',
+  'she',
+  'it',
+  'we',
+  'they',
 ]);
 
 function endsWithRiskyAdverb(haystack, adverb) {
@@ -196,12 +210,14 @@ function tokenMatches(tokenA, tokenB) {
   if (isClassifierNote(tokenA) || isClassifierNote(tokenB)) {
     return false;
   }
-  return tokenA === tokenB
-    || isSuffixedFormOf(tokenA, tokenB)
-    || isSuffixedFormOf(tokenB, tokenA)
-    || isPhraseSuffixVariant(tokenA, tokenB)
-    || looseContains(tokenA, tokenB)
-    || looseContains(tokenB, tokenA);
+  return (
+    tokenA === tokenB ||
+    isSuffixedFormOf(tokenA, tokenB) ||
+    isSuffixedFormOf(tokenB, tokenA) ||
+    isPhraseSuffixVariant(tokenA, tokenB) ||
+    looseContains(tokenA, tokenB) ||
+    looseContains(tokenB, tokenA)
+  );
 }
 
 // True when EVERY token of `shortTokens` matches some token of `longTokens` -- i.e. `shortTokens`
@@ -214,9 +230,7 @@ function tokenMatches(tokenA, tokenB) {
 // synonyms", and is what keeps this audit's findings meaningful instead of flagging every pair of
 // senses that merely shares a common word.
 function isFullyCovered(shortTokens, longTokens) {
-  return shortTokens.length > 0 && shortTokens.every((token) =>
-    longTokens.some((other) => tokenMatches(token, other))
-  );
+  return shortTokens.length > 0 && shortTokens.every((token) => longTokens.some((other) => tokenMatches(token, other)));
 }
 
 function looseSynonymOverlap(defA, defB) {
@@ -252,7 +266,7 @@ function findLooseDuplicates(groups) {
         if (!looseSynonymOverlap(a.def, b.def)) {
           continue;
         }
-        findings.push({key: group.key, defA: a.def, defB: b.def});
+        findings.push({ key: group.key, defA: a.def, defB: b.def });
       }
     }
   }
@@ -261,7 +275,7 @@ function findLooseDuplicates(groups) {
 
 // Order-independent identity for a finding, so a baseline recorded as {defA, defB} still matches
 // a re-run that happens to enumerate the same pair the other way round.
-function findingIdentity({key, defA, defB}) {
+function findingIdentity({ key, defA, defB }) {
   const [first, second] = [defA, defB].sort();
   return `${key}\u0000${first}\u0000${second}`;
 }
@@ -280,7 +294,7 @@ function writeBaseline(findings) {
 
 test(
   'no headword carries a new near-duplicate English gloss beyond the reviewed baseline',
-  {skip: process.env.ZD_REVIEW_DICTIONARY !== '1' && 'set ZD_REVIEW_DICTIONARY=1 to run this audit'},
+  { skip: process.env.ZD_REVIEW_DICTIONARY !== '1' && 'set ZD_REVIEW_DICTIONARY=1 to run this audit' },
   () => {
     const findings = findLooseDuplicates(buildRealGroups());
 
@@ -293,14 +307,12 @@ test(
     const newFindings = findings.filter((finding) => !knownIdentities.has(findingIdentity(finding)));
 
     if (newFindings.length > 0) {
-      const report = newFindings
-        .map(({key, defA, defB}) => `  "${key}": "${defA}" ~ "${defB}"`)
-        .join('\n');
+      const report = newFindings.map(({ key, defA, defB }) => `  "${key}": "${defA}" ~ "${defB}"`).join('\n');
       assert.fail(
         `${newFindings.length} new possible redundant gloss pair(s) not in the reviewed baseline:\n${report}\n\n` +
-        'Either teach scripts/lib/sense-redundancy.js the pattern, or -- if reviewed and ' +
-        'intentional or a pending curation item -- re-run with ZD_REVIEW_UPDATE_BASELINE=1 to ' +
-        'accept it into the baseline.'
+          'Either teach scripts/lib/sense-redundancy.js the pattern, or -- if reviewed and ' +
+          'intentional or a pending curation item -- re-run with ZD_REVIEW_UPDATE_BASELINE=1 to ' +
+          'accept it into the baseline.'
       );
     }
   }

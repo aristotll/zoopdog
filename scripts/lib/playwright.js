@@ -13,7 +13,8 @@ function loadPlaywright() {
 }
 
 // Same shim the userscript managers provide; the scripts are otherwise loaded as plain scripts.
-const GM_SHIM = 'window.GM_addStyle=function(c){var s=document.createElement("style");' +
+const GM_SHIM =
+  'window.GM_addStyle=function(c){var s=document.createElement("style");' +
   's.textContent=c;document.head.appendChild(s)};';
 
-module.exports = {loadPlaywright, GM_SHIM};
+module.exports = { loadPlaywright, GM_SHIM };

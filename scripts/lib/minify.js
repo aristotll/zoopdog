@@ -1,7 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
-const {atomicWrite} = require('./fsutil');
+const { atomicWrite } = require('./fsutil');
 
 const HEADER_END = '// ==/UserScript==';
 
@@ -23,11 +23,11 @@ function minifyUserscript(source) {
   } catch (error) {
     throw new Error('esbuild is not installed: run `npm install` (see docs/build.md)');
   }
-  const {code} = esbuild.transformSync(source.slice(headerEnd), {
+  const { code } = esbuild.transformSync(source.slice(headerEnd), {
     minify: true,
     legalComments: 'none',
     target: 'es2020',
-    charset: 'utf8'
+    charset: 'utf8',
   });
   return `${source.slice(0, headerEnd)}\n${code}`;
 }
@@ -39,7 +39,7 @@ function writeMinifiedUserscript(sourcePath, distFile) {
   const minified = minifyUserscript(source);
   // dist/ is what the release publishes: never leave a truncated script there.
   atomicWrite(distFile, minified);
-  return {before: Buffer.byteLength(source), after: Buffer.byteLength(minified)};
+  return { before: Buffer.byteLength(source), after: Buffer.byteLength(minified) };
 }
 
-module.exports = {minifyUserscript, writeMinifiedUserscript};
+module.exports = { minifyUserscript, writeMinifiedUserscript };

@@ -15,7 +15,7 @@ function paintFrameView(view) {
 viewButton.addEventListener('click', () => {
   const view = document.documentElement.dataset.zdView === 'peek' ? 'deep-dive' : 'peek';
   paintFrameView(view);
-  postToParent({type: 'view', view});
+  postToParent({ type: 'view', view });
   if (popupBody.hasChildNodes()) sendSize(popupBody);
 });
 
@@ -25,15 +25,20 @@ const myTemplate = Handlebars.compile(frameNode('zoopdog-popup-template').innerH
 function postToParent(message) {
   const port = frameBinding.getPort();
   if (port) {
-    port.postMessage({...message, version: zdPopupProtocol.PROTOCOL_VERSION});
+    port.postMessage({ ...message, version: zdPopupProtocol.PROTOCOL_VERSION });
   }
 }
 
 function hasScriptMeaningPair() {
-  const {zdPopupStyle, zdView} = document.documentElement.dataset;
-  return zdPopupStyle === 'script-meaning' && zdView !== 'peek'
-    && Array.from(popupBody.querySelectorAll('.zd-definition > ul')).some(list =>
-      list.querySelector(':scope > .zoopdog-cjk-def') && list.querySelector(':scope > li:not(.zoopdog-cjk-def)'));
+  const { zdPopupStyle, zdView } = document.documentElement.dataset;
+  return (
+    zdPopupStyle === 'script-meaning' &&
+    zdView !== 'peek' &&
+    Array.from(popupBody.querySelectorAll('.zd-definition > ul')).some(
+      (list) =>
+        list.querySelector(':scope > .zoopdog-cjk-def') && list.querySelector(':scope > li:not(.zoopdog-cjk-def)')
+    )
+  );
 }
 
 // The first frame measurement can occur while the parent iframe is still narrow. Only
@@ -54,8 +59,8 @@ function sendSize(ofWhat) {
       height: ofWhat.scrollHeight + (viewButton.hidden ? 0 : viewButton.offsetHeight),
       width: hasScriptMeaningPair() ? Math.max(338, ofWhat.scrollWidth) : ofWhat.scrollWidth,
       verticalPadding: parseInt(htmlStyle.marginTop, 10) * 2 || 0,
-      horizontalPadding: parseInt(htmlStyle.marginLeft, 10) * 2 || 0
-    }
+      horizontalPadding: parseInt(htmlStyle.marginLeft, 10) * 2 || 0,
+    },
   });
   document.body.style.overflowY = ofWhat.scrollHeight > 300 ? 'scroll' : 'hidden';
 }
@@ -66,9 +71,11 @@ function renderResults(message) {
   // pronunciation line), not the width the parent gave the previous result.
   popupBody.style.width = '0px';
   // English senses first, the Hán/Nôm-only ones joined on one line (zd-frame-senses.js).
-  const results = /** @type {{en: import('./zd-frame-senses').ZdFrameSense[]}[]} */ (message.results)
-    .map((result) => ({...result, en: zdGroupFrameSenses(result.en)}));
-  popupBody.innerHTML = myTemplate({results});
+  const results = /** @type {{en: import('./zd-frame-senses').ZdFrameSense[]}[]} */ (message.results).map((result) => ({
+    ...result,
+    en: zdGroupFrameSenses(result.en),
+  }));
+  popupBody.innerHTML = myTemplate({ results });
   // Falls back to Hanoi for an unrecognized dialect (a malformed or stale message) instead of
   // dereferencing `.zd` off `undefined`, matching the total-result contract the pronunciation
   // core now guarantees for every entry it does return.
@@ -121,20 +128,20 @@ lockIcon.addEventListener('pointerdown', (event) => {
 });
 lockIcon.addEventListener('pointermove', (event) => {
   if (!lockIcon.hasPointerCapture(event.pointerId)) return;
-  postToParent({type: 'drag', dx: event.movementX, dy: event.movementY});
+  postToParent({ type: 'drag', dx: event.movementX, dy: event.movementY });
 });
 lockIcon.addEventListener('pointerup', (event) => {
   if (!lockIcon.hasPointerCapture(event.pointerId)) return;
   lockIcon.releasePointerCapture(event.pointerId);
-  postToParent({type: 'drag-end'});
+  postToParent({ type: 'drag-end' });
 });
 
 const frameBinding = zdPopupProtocol.bindFramePort(window, window.parent, handleParentMessage);
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     event.preventDefault();
-    postToParent({type: 'dismiss'});
+    postToParent({ type: 'dismiss' });
   } else if (event.key === 'Shift' || event.which === 16) {
-    postToParent({type: 'toggle-lock'});
+    postToParent({ type: 'toggle-lock' });
   }
 });

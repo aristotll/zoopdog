@@ -15,13 +15,24 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
-const {execFileSync} = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const repoPaths = require('./lib/paths');
-const {METADATA_SCHEMA_VERSION} = require('./build-extension-vnedict-json');
-const {createReleaseManifest, verifyReleaseManifest, releaseManifestOptions, assertReleaseInputsUnchanged} = require('./lib/release-manifest');
-const {atomicWrite, writeExclusive} = require('./lib/fsutil');
-const {withPublishLock} = require('./lib/release-lock');
-const {readUserscriptVersion, setUserscriptVersion, compareVersions, nextUserscriptVersion, versionDatestamp} = require('./lib/userscript');
+const { METADATA_SCHEMA_VERSION } = require('./build-extension-vnedict-json');
+const {
+  createReleaseManifest,
+  verifyReleaseManifest,
+  releaseManifestOptions,
+  assertReleaseInputsUnchanged,
+} = require('./lib/release-manifest');
+const { atomicWrite, writeExclusive } = require('./lib/fsutil');
+const { withPublishLock } = require('./lib/release-lock');
+const {
+  readUserscriptVersion,
+  setUserscriptVersion,
+  compareVersions,
+  nextUserscriptVersion,
+  versionDatestamp,
+} = require('./lib/userscript');
 
 const KEYS = ['nomUserscript', 'popupUserscript', 'cjkRubyUserscript'];
 // Generated, gitignored runtime dictionary: shipped as-is (not minified) so the extension and
@@ -65,7 +76,7 @@ function parseKeep(argv) {
  * @param {{keep: number, apply: boolean, gh: (args: string[]) => string, log?: (line: string) => void}} options
  * @returns {string[]} the tags chosen
  */
-function pruneOldReleases({keep, apply, gh, log = console.log}) {
+function pruneOldReleases({ keep, apply, gh, log = console.log }) {
   const releases = JSON.parse(gh(['list', '--limit', '1000', '--json', 'tagName,isLatest']));
   if (!Array.isArray(releases)) throw new Error('Unexpected answer from gh release list');
   const tags = selectReleasesToPrune(releases, keep);
@@ -83,8 +94,12 @@ function pruneOldReleases({keep, apply, gh, log = console.log}) {
 
 /** @param {unknown} version */
 function assertVersion(version) {
-  if (typeof version !== 'string' || !/^\d+(?:\.\d+)*$/.test(version) || version.length > 128 ||
-      version.split('.').some(segment => !Number.isSafeInteger(Number(segment)))) {
+  if (
+    typeof version !== 'string' ||
+    !/^\d+(?:\.\d+)*$/.test(version) ||
+    version.length > 128 ||
+    version.split('.').some((segment) => !Number.isSafeInteger(Number(segment)))
+  ) {
     throw new Error(`Invalid numeric userscript version: ${version}`);
   }
 }
@@ -99,7 +114,7 @@ function releaseTag(version) {
   assertVersion(version);
   // Canonicalize as compareVersions does: leading and trailing zeros cannot reserve
   // different tags for userscript versions that compare equal.
-  const segments = version.split('.').map(segment => Number(segment));
+  const segments = version.split('.').map((segment) => Number(segment));
   while (segments.length > 1 && segments.at(-1) === 0) segments.pop();
   return `userscripts-v${segments.join('.')}`;
 }
@@ -119,10 +134,10 @@ function chooseReleaseVersion(publishedVersions, date, requested) {
   if (!publishedVersions.length) throw new Error('Published userscript versions are required');
   publishedVersions.forEach(assertVersion);
   assertVersion(date);
-  const latest = publishedVersions.reduce((a, b) => compareVersions(a, b) >= 0 ? a : b);
+  const latest = publishedVersions.reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b));
   const version = requested || nextUserscriptVersion(latest, date);
   assertVersion(version);
-  if (publishedVersions.some(previous => compareVersions(version, previous) <= 0)) {
+  if (publishedVersions.some((previous) => compareVersions(version, previous) <= 0)) {
     throw new Error(`Release version ${version} must be newer than all published versions`);
   }
   return version;
@@ -134,28 +149,32 @@ function chooseReleaseVersion(publishedVersions, date, requested) {
  */
 function stampReleaseAssets(assets, version) {
   assertVersion(version);
-  return assets.map(asset => {
+  return assets.map((asset) => {
     validateUserscriptHeader(asset.source);
     const source = setUserscriptVersion(asset.source, version);
     validateUserscriptHeader(source);
-    return {...asset, source};
+    return { ...asset, source };
   });
 }
 
 /** @param {string[]} names @param {(args: string[]) => string} gh */
 function readPublishedRelease(names, gh) {
-  const {tagName: tag, assets} = JSON.parse(gh(['view', '--json', 'tagName,assets']));
+  const { tagName: tag, assets } = JSON.parse(gh(['view', '--json', 'tagName,assets']));
   if (!tag || typeof tag !== 'string') throw new Error('Cannot determine the latest published release');
   // A script added since the last release has no published asset yet: it is new, not an error.
-  const published = Array.isArray(assets) ? new Set(assets.map((/** @type {{name: string}} */ asset) => asset.name)) : null;
-  const versions = names.filter(name => !published || published.has(name)).map(name => {
-    const contents = gh(['download', tag, '--pattern', name, '--output', '-']);
-    const version = validateUserscriptHeader(contents);
-    assertVersion(version);
-    return version;
-  });
+  const published = Array.isArray(assets)
+    ? new Set(assets.map((/** @type {{name: string}} */ asset) => asset.name))
+    : null;
+  const versions = names
+    .filter((name) => !published || published.has(name))
+    .map((name) => {
+      const contents = gh(['download', tag, '--pattern', name, '--output', '-']);
+      const version = validateUserscriptHeader(contents);
+      assertVersion(version);
+      return version;
+    });
   if (!versions.length) throw new Error(`Release ${tag} contains none of the userscripts`);
-  return {tag, versions};
+  return { tag, versions };
 }
 
 /** @param {string | Buffer} bytes @param {string | Buffer} metadataBytes */
@@ -187,8 +206,10 @@ function withStagedAssets(root, manifest, version, publish) {
     const files = [];
     for (const [relative, expected] of Object.entries(manifest.assets)) {
       const source = fs.readFileSync(path.join(root, relative));
-      if (source.length !== expected.bytes ||
-          crypto.createHash('sha256').update(source).digest('hex') !== expected.sha256) {
+      if (
+        source.length !== expected.bytes ||
+        crypto.createHash('sha256').update(source).digest('hex') !== expected.sha256
+      ) {
         throw new Error(`Release asset changed while preparing upload: ${relative}`);
       }
       if (relative.endsWith('.user.js') && validateUserscriptHeader(source.toString('utf8')) !== version) {
@@ -202,7 +223,7 @@ function withStagedAssets(root, manifest, version, publish) {
     writeExclusive(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
     return publish([...files, manifestFile]);
   } finally {
-    fs.rmSync(stage, {recursive: true, force: true});
+    fs.rmSync(stage, { recursive: true, force: true });
   }
 }
 
@@ -213,7 +234,7 @@ function withStagedAssets(root, manifest, version, publish) {
  * @param {{repo: string, version: string, commit: string, files: string[], notes: string,
  * previousTag: string, api: GitHubApi, gh: ReleaseCli, checkAssets: () => void, lock: PublishLock}} options
  */
-function publishRelease({repo, version, commit, files, notes, previousTag, api, gh, checkAssets, lock}) {
+function publishRelease({ repo, version, commit, files, notes, previousTag, api, gh, checkAssets, lock }) {
   if (!/^[a-f0-9]{40}$/u.test(commit)) throw new Error('Release manifest lacks a full commit SHA');
   const tag = releaseTag(version);
   const ref = `refs/tags/${tag}`;
@@ -235,12 +256,13 @@ function publishRelease({repo, version, commit, files, notes, previousTag, api, 
   checkAssets();
   lock.beginPublication();
   try {
-    api(['--method', 'POST', `${gitApi}/refs`,
-      '--raw-field', `ref=${ref}`, '--raw-field', `sha=${commit}`]);
+    api(['--method', 'POST', `${gitApi}/refs`, '--raw-field', `ref=${ref}`, '--raw-field', `sha=${commit}`]);
   } catch (error) {
     // Even an ambiguous network failure might have created the ref. Never assume
     // it belongs to us based on its SHA or delete/overwrite the remote claim.
-    throw new Error(`Could not reserve ${tag}; inspect the remote tag and use a newer version if it is reserved`, {cause: error});
+    throw new Error(`Could not reserve ${tag}; inspect the remote tag and use a newer version if it is reserved`, {
+      cause: error,
+    });
   }
   checkTag();
   checkLatest();
@@ -271,14 +293,17 @@ function githubOriginRepository(remoteUrl) {
 
 /** @param {string} root */
 function assertCleanReleaseCheckout(root) {
-  const changes = execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'], {cwd: root, encoding: 'utf8'});
+  const changes = execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
   if (changes.trim()) throw new Error('Commit or remove working-tree changes before publishing a release');
 }
 
 // The release tag is created through the GitHub API, which answers "Could not verify object (HTTP 422)" for a commit that exists
 // only locally. So a publish first makes sure the commit it tags is on the remote, and pushes the current branch when it is not.
 /** @param {string} root @param {(args: string[]) => string} [git] */
-function ensureCommitPushed(root, git = args => execFileSync('git', args, {cwd: root, encoding: 'utf8'})) {
+function ensureCommitPushed(root, git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' })) {
   git(['fetch', '--quiet', 'origin']);
   if (git(['branch', '-r', '--contains', 'HEAD']).trim()) return false;
   if (!git(['branch', '--show-current']).trim()) {
@@ -297,7 +322,7 @@ function collectUserscriptAssets() {
       throw new Error(`Missing ${file}: run \`make rebuild-userscripts\` first`);
     }
     const version = readUserscriptVersion(fs.readFileSync(file, 'utf8'));
-    return {file, version, bytes: fs.statSync(file).size};
+    return { file, version, bytes: fs.statSync(file).size };
   });
 }
 
@@ -310,17 +335,19 @@ function collectDictionaryAssets() {
     if (!fs.existsSync(file)) {
       throw new Error(`Missing ${file}: run \`make rebuild-extension-vnedict-json\` first`);
     }
-    return {file, bytes: fs.statSync(file).size};
+    return { file, bytes: fs.statSync(file).size };
   });
-  const metadata = validateDictionaryPair(fs.readFileSync(repoPaths.absolute.runtimeDictionary),
-    fs.readFileSync(repoPaths.absolute.runtimeDictionaryMetadata, 'utf8'));
+  const metadata = validateDictionaryPair(
+    fs.readFileSync(repoPaths.absolute.runtimeDictionary),
+    fs.readFileSync(repoPaths.absolute.runtimeDictionaryMetadata, 'utf8')
+  );
   if (metadata.payload) {
     const immutable = path.join(path.dirname(repoPaths.absolute.runtimeDictionaryMetadata), metadata.payload);
     if (!fs.existsSync(immutable)) throw new Error(`Missing immutable dictionary payload ${immutable}`);
     if (!fs.readFileSync(immutable).equals(fs.readFileSync(repoPaths.absolute.runtimeDictionary))) {
       throw new Error('Immutable dictionary payload does not match the current generation');
     }
-    dictionaryAssets.push({file: immutable, bytes: fs.statSync(immutable).size});
+    dictionaryAssets.push({ file: immutable, bytes: fs.statSync(immutable).size });
   }
 
   REQUIRED_DATA_KEYS.forEach((key) => {
@@ -328,15 +355,17 @@ function collectDictionaryAssets() {
     if (!fs.existsSync(file)) {
       throw new Error(`Missing ${file}: run \`make fetch-dictionary\` first`);
     }
-    dictionaryAssets.push({file, bytes: fs.statSync(file).size});
+    dictionaryAssets.push({ file, bytes: fs.statSync(file).size });
   });
 
   OPTIONAL_DATA_KEYS.forEach((key) => {
     const file = repoPaths.absolute[key];
     if (fs.existsSync(file)) {
-      dictionaryAssets.push({file, bytes: fs.statSync(file).size});
+      dictionaryAssets.push({ file, bytes: fs.statSync(file).size });
     } else {
-      console.warn(`Warning: ${file} is missing: this release ships no chunom.org data (run import-chunom-standard.js first if the userscripts should carry it)`);
+      console.warn(
+        `Warning: ${file} is missing: this release ships no chunom.org data (run import-chunom-standard.js first if the userscripts should carry it)`
+      );
     }
   });
   return dictionaryAssets;
@@ -346,16 +375,22 @@ function main(argv = process.argv.slice(2)) {
   const dryRun = argv.includes('--dry-run');
   if (!dryRun && !argv.includes('--prune')) assertCleanReleaseCheckout(repoPaths.rootDir);
   // Keep the tag lookup and release creation in the same repository.
-  const repo = dryRun ? '' : githubOriginRepository(execFileSync('git',
-    ['remote', 'get-url', 'origin'], {cwd: repoPaths.rootDir, encoding: 'utf8'}).trim());
+  const repo = dryRun
+    ? ''
+    : githubOriginRepository(
+        execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: repoPaths.rootDir, encoding: 'utf8' }).trim()
+      );
   if (repo && !argv.includes('--prune')) ensureCommitPushed(repoPaths.rootDir);
   const target = repo ? ['--repo', 'github.com/' + repo] : [];
   /** @type {ReleaseCli} */
-  const gh = args => execFileSync('gh', ['release', ...args, ...target], {
-    encoding: 'utf8', cwd: repoPaths.rootDir, maxBuffer: 50 * 1024 * 1024
-  });
+  const gh = (args) =>
+    execFileSync('gh', ['release', ...args, ...target], {
+      encoding: 'utf8',
+      cwd: repoPaths.rootDir,
+      maxBuffer: 50 * 1024 * 1024,
+    });
   if (argv.includes('--prune')) {
-    pruneOldReleases({keep: parseKeep(argv), apply: argv.includes('--apply'), gh});
+    pruneOldReleases({ keep: parseKeep(argv), apply: argv.includes('--apply'), gh });
     return;
   }
   const assets = collectUserscriptAssets();
@@ -368,12 +403,16 @@ function main(argv = process.argv.slice(2)) {
   assertReleaseInputsUnchanged(inputSnapshot, inputPlan);
 
   /** @type {GitHubApi} */
-  const api = (args, input) => execFileSync('gh', ['api', '--hostname', 'github.com', ...args],
-    {cwd: repoPaths.rootDir, encoding: 'utf8', input});
+  const api = (args, input) =>
+    execFileSync('gh', ['api', '--hostname', 'github.com', ...args], {
+      cwd: repoPaths.rootDir,
+      encoding: 'utf8',
+      input,
+    });
   /** @param {PublishLock} [lock] */
-  const prepare = lock => finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnapshot});
+  const prepare = (lock) => finishRelease({ repo, assets, dictionaryAssets, gh, api, lock, inputSnapshot });
   if (dryRun) return prepare();
-  const tag = withPublishLock({repo, commit: inputPlan.commit, api}, prepare);
+  const tag = withPublishLock({ repo, commit: inputPlan.commit, api }, prepare);
   console.log(`Published release ${tag}`);
 }
 
@@ -382,20 +421,28 @@ function main(argv = process.argv.slice(2)) {
  * dictionaryAssets: ReturnType<typeof collectDictionaryAssets>, gh: ReleaseCli,
  * api: GitHubApi, lock?: PublishLock, inputSnapshot: ReleaseManifest}} options
  */
-function finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnapshot}) {
+function finishRelease({ repo, assets, dictionaryAssets, gh, api, lock, inputSnapshot }) {
   // Real publication holds the repo lock from this first read through promotion.
   // The latest published assets, not existing local builds, are the version authority.
-  const published = readPublishedRelease(assets.map(asset => path.basename(asset.file)), gh);
+  const published = readPublishedRelease(
+    assets.map((asset) => path.basename(asset.file)),
+    gh
+  );
   const version = chooseReleaseVersion(published.versions, versionDatestamp(), process.env.RELEASE_VERSION);
-  const stamped = stampReleaseAssets(assets.map(asset => ({...asset, source: fs.readFileSync(asset.file, 'utf8')})), version);
-  stamped.forEach(asset => {
+  const stamped = stampReleaseAssets(
+    assets.map((asset) => ({ ...asset, source: fs.readFileSync(asset.file, 'utf8') })),
+    version
+  );
+  stamped.forEach((asset) => {
     atomicWrite(asset.file, asset.source);
     asset.version = version;
     asset.bytes = Buffer.byteLength(asset.source);
   });
 
   const releaseAssets = /** @type {{file: string}[]} */ (stamped).concat(dictionaryAssets);
-  const assetNames = releaseAssets.map(asset => path.relative(repoPaths.rootDir, asset.file).split(path.sep).join('/'));
+  const assetNames = releaseAssets.map((asset) =>
+    path.relative(repoPaths.rootDir, asset.file).split(path.sep).join('/')
+  );
   const manifest = createReleaseManifest(releaseManifestOptions(repoPaths.rootDir, assetNames));
   assertReleaseInputsUnchanged(inputSnapshot, manifest);
   const manifestFile = path.join(repoPaths.rootDir, 'dist', 'zoopdog-release-manifest.json');
@@ -403,7 +450,7 @@ function finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnap
   verifyReleaseManifest(repoPaths.rootDir, JSON.parse(fs.readFileSync(manifestFile, 'utf8')));
 
   const tag = releaseTag(version);
-  const notes = stamped.map(({file, version}) => `- ${path.basename(file)} @version ${version}`).join('\n');
+  const notes = stamped.map(({ file, version }) => `- ${path.basename(file)} @version ${version}`).join('\n');
   for (const asset of stamped) {
     console.log(`${asset.file}  @version ${asset.version}  ${asset.bytes} bytes`);
   }
@@ -417,17 +464,41 @@ function finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnap
     return;
   }
 
-  return withStagedAssets(repoPaths.rootDir, manifest, version, files =>
-    publishRelease({repo, version, commit: manifest.commit, previousTag: published.tag, notes, gh, files, api, lock,
+  return withStagedAssets(repoPaths.rootDir, manifest, version, (files) =>
+    publishRelease({
+      repo,
+      version,
+      commit: manifest.commit,
+      previousTag: published.tag,
+      notes,
+      gh,
+      files,
+      api,
+      lock,
       checkAssets() {
         verifyReleaseManifest(repoPaths.rootDir, manifest);
         assertCleanReleaseCheckout(repoPaths.rootDir);
-      }
+      },
     })
   );
 }
 
-module.exports = {selectReleasesToPrune, parseKeep, pruneOldReleases, releaseTag, publishRelease, withStagedAssets, githubOriginRepository, ensureCommitPushed, chooseReleaseVersion, stampReleaseAssets, readPublishedRelease, validateDictionaryPair, validateUserscriptHeader, main};
+module.exports = {
+  selectReleasesToPrune,
+  parseKeep,
+  pruneOldReleases,
+  releaseTag,
+  publishRelease,
+  withStagedAssets,
+  githubOriginRepository,
+  ensureCommitPushed,
+  chooseReleaseVersion,
+  stampReleaseAssets,
+  readPublishedRelease,
+  validateDictionaryPair,
+  validateUserscriptHeader,
+  main,
+};
 
 if (require.main === module) {
   try {

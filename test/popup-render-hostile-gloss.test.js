@@ -11,24 +11,24 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
-const {JSDOM} = require('jsdom');
+const { JSDOM } = require('jsdom');
 
 const HOSTILE = [
   '<img src=x onerror=alert(1)>',
   '"><script>alert(1)</script>',
   "' onmouseover='alert(1)",
   '<svg/onload=alert(1)>',
-  '&lt;b&gt; already escaped &amp; text'
+  '&lt;b&gt; already escaped &amp; text',
 ];
 
 function loadRenderer() {
   const source = fs.readFileSync(path.join(__dirname, '../scripts/userscript/popup-render.js'), 'utf8');
   const safe = fs.readFileSync(path.join(__dirname, '../scripts/userscript/safe-html.js'), 'utf8');
   const context = vm.createContext({
-    ZOO_SETTINGS: {cjkDefinitionLineLength: 40},
+    ZOO_SETTINGS: { cjkDefinitionLineLength: 40 },
     zooLocal: null,
     zooRenderNomReviewAction: () => '',
-    window: {}
+    window: {},
   });
   vm.runInContext(safe + '\n' + source, context);
   return context;
@@ -62,15 +62,22 @@ test('the Trusted Types fallback parser shows the same hostile text, or refuses 
 });
 
 test('the built-userscript lint refuses an innerHTML assignment outside zooSetHTML', async () => {
-  const {lintUserscripts} = require('../scripts/lint-userscripts');
-  const problems = await lintUserscripts([{name: 'probe', text: 'document.body.innerHTML = "x";', globals: {}}]);
-  assert.deepEqual(problems.map((p) => p.ruleId), ['no-restricted-properties']);
+  const { lintUserscripts } = require('../scripts/lint-userscripts');
+  const problems = await lintUserscripts([{ name: 'probe', text: 'document.body.innerHTML = "x";', globals: {} }]);
+  assert.deepEqual(
+    problems.map((p) => p.ruleId),
+    ['no-restricted-properties']
+  );
 });
 
 test('the built-userscript lint refuses the other HTML sinks too: outerHTML and insertAdjacentHTML', async () => {
-  const {lintUserscripts} = require('../scripts/lint-userscripts');
+  const { lintUserscripts } = require('../scripts/lint-userscripts');
   for (const text of ['document.body.outerHTML = "x";', 'document.body.insertAdjacentHTML("beforeend", "x");']) {
-    const problems = await lintUserscripts([{name: 'probe', text, globals: {}}]);
-    assert.deepEqual(problems.map((p) => p.ruleId), ['no-restricted-properties'], text);
+    const problems = await lintUserscripts([{ name: 'probe', text, globals: {} }]);
+    assert.deepEqual(
+      problems.map((p) => p.ruleId),
+      ['no-restricted-properties'],
+      text
+    );
   }
 });

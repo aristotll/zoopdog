@@ -9,11 +9,11 @@
 // instead of two DOM fixtures quietly drifting apart.
 
 function textNode(data) {
-  return {nodeType: 3, data};
+  return { nodeType: 3, data };
 }
 
 function elementNode(tagName, extra) {
-  return Object.assign({nodeType: 1, tagName}, extra);
+  return Object.assign({ nodeType: 1, tagName }, extra);
 }
 
 // Wires parentNode/parentElement/firstChild/nextSibling the way a real DOM would, so the
@@ -37,7 +37,7 @@ function rubyWord(word, reading) {
   if (reading) {
     children.push(linkChildren(elementNode('RT'), [textNode(reading)]));
   }
-  return {ruby: linkChildren(elementNode('RUBY'), children), wordText};
+  return { ruby: linkChildren(elementNode('RUBY'), children), wordText };
 }
 
 // What a real browser's getComputedStyle reports for this fixture shape: 'ruby' for the word
@@ -47,4 +47,4 @@ function rubyPageStyle(el) {
   return el.tagName === 'RUBY' || el.tagName === 'RT' ? 'ruby' : 'block';
 }
 
-module.exports = {textNode, elementNode, linkChildren, rubyWord, rubyPageStyle};
+module.exports = { textNode, elementNode, linkChildren, rubyWord, rubyPageStyle };

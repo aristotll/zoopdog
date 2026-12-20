@@ -8,9 +8,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const {JSDOM} = require('jsdom');
+const { JSDOM } = require('jsdom');
 
-const NAMED = {white: '#ffffff', black: '#000000', red: '#ff0000'};
+const NAMED = { white: '#ffffff', black: '#000000', red: '#ff0000' };
 
 /** @param {string} list a selector list; commas inside parentheses do not split it */
 function splitSelectors(list) {
@@ -20,7 +20,10 @@ function splitSelectors(list) {
   for (const ch of list) {
     if (ch === '(') depth += 1;
     if (ch === ')') depth -= 1;
-    if (ch === ',' && depth === 0) { parts.push(current.trim()); current = ''; } else current += ch;
+    if (ch === ',' && depth === 0) {
+      parts.push(current.trim());
+      current = '';
+    } else current += ch;
   }
   if (current.trim()) parts.push(current.trim());
   return parts;
@@ -49,21 +52,42 @@ function specificity(selector) {
   // nests (the Classic scope of css/design.styl is :where(html:not([data-zd-display]))).
   s = dropWhere(s);
   s = s.replace(/:(?:not|is|has)\(([^()]*)\)/g, (_match, inner) => {
-    const best = splitSelectors(inner).map(specificity).sort((a, b) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2])[0] || [0, 0, 0];
-    counts[0] += best[0]; counts[1] += best[1]; counts[2] += best[2];
+    const best = splitSelectors(inner)
+      .map(specificity)
+      .sort((a, b) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2])[0] || [0, 0, 0];
+    counts[0] += best[0];
+    counts[1] += best[1];
+    counts[2] += best[2];
     return ' ';
   });
-  s = s.replace(/\[[^\]]*\]/g, () => { counts[1] += 1; return ' '; });
-  s = s.replace(/#[\w-]+/g, () => { counts[0] += 1; return ' '; });
-  s = s.replace(/\.[\w-]+/g, () => { counts[1] += 1; return ' '; });
-  s = s.replace(/:[\w-]+(?:\([^)]*\))?/g, () => { counts[1] += 1; return ' '; });
+  s = s.replace(/\[[^\]]*\]/g, () => {
+    counts[1] += 1;
+    return ' ';
+  });
+  s = s.replace(/#[\w-]+/g, () => {
+    counts[0] += 1;
+    return ' ';
+  });
+  s = s.replace(/\.[\w-]+/g, () => {
+    counts[1] += 1;
+    return ' ';
+  });
+  s = s.replace(/:[\w-]+(?:\([^)]*\))?/g, () => {
+    counts[1] += 1;
+    return ' ';
+  });
   for (const token of s.split(/[\s>+~]+/)) if (/^[a-z][\w-]*$/i.test(token)) counts[2] += 1;
   return counts;
 }
 
 function compare(a, b) {
-  return (a.important - b.important) || (a.spec[0] - b.spec[0]) || (a.spec[1] - b.spec[1]) ||
-    (a.spec[2] - b.spec[2]) || (a.order - b.order);
+  return (
+    a.important - b.important ||
+    a.spec[0] - b.spec[0] ||
+    a.spec[1] - b.spec[1] ||
+    a.spec[2] - b.spec[2] ||
+    a.order - b.order
+  );
 }
 
 /** @param {Window} window @param {{media?: (text: string) => boolean}} [options] */
@@ -72,7 +96,8 @@ function styleRules(window, options = {}) {
   const visit = (list) => {
     for (const rule of Array.from(list)) {
       if (rule.style && rule.selectorText) rules.push(rule);
-      else if (rule.media && rule.cssRules && options.media && options.media(rule.media.mediaText)) visit(rule.cssRules);
+      else if (rule.media && rule.cssRules && options.media && options.media(rule.media.mediaText))
+        visit(rule.cssRules);
     }
   };
   for (const sheet of Array.from(window.document.styleSheets)) visit(sheet.cssRules);
@@ -91,7 +116,12 @@ function cascaded(window, element, property, options = {}) {
     for (const name of property === 'background-color' ? ['background', 'background-color'] : [property]) {
       const value = style.getPropertyValue(name);
       if (!value) continue;
-      const candidate = {value: value.trim(), important: style.getPropertyPriority(name) === 'important' ? 1 : 0, spec, order};
+      const candidate = {
+        value: value.trim(),
+        important: style.getPropertyPriority(name) === 'important' ? 1 : 0,
+        spec,
+        order,
+      };
       if (!best || compare(candidate, best) >= 0) best = candidate;
     }
   };
@@ -99,7 +129,11 @@ function cascaded(window, element, property, options = {}) {
     for (const selector of splitSelectors(rule.selectorText)) {
       const plain = selector.replace(/::?(?:before|after)\b/g, '');
       let matches = false;
-      try { matches = element.matches(plain); } catch { matches = false; }
+      try {
+        matches = element.matches(plain);
+      } catch {
+        matches = false;
+      }
       if (matches) consider(rule.style, specificity(selector));
     }
   }
@@ -113,12 +147,17 @@ function parseColor(value) {
   const hex = value.match(/#([0-9a-f]{6}|[0-9a-f]{3})\b/i);
   if (hex) {
     let h = hex[1];
-    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    if (h.length === 3)
+      h = h
+        .split('')
+        .map((c) => c + c)
+        .join('');
     return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
   }
   const rgb = value.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/i);
   if (rgb) return rgb[4] !== undefined && Number(rgb[4]) < 1 ? null : [1, 2, 3].map((i) => Number(rgb[i]));
-  for (const [name, hexValue] of Object.entries(NAMED)) if (new RegExp(`\\b${name}\\b`, 'i').test(value)) return parseColor(hexValue);
+  for (const [name, hexValue] of Object.entries(NAMED))
+    if (new RegExp(`\\b${name}\\b`, 'i').test(value)) return parseColor(hexValue);
   return null;
 }
 
@@ -185,18 +224,29 @@ function builtPage(page, root = path.join(__dirname, '..', '..')) {
  * touch rules (pointer: coarse, hover: none) when `touch`, never reduced motion or print.
  * @param {number} width @param {{touch?: boolean}} [options]
  */
-function viewport(width, {touch = false} = {}) {
-  return {media: (text) => {
-    if (/prefers-reduced-motion|print/.test(text)) return false;
-    for (const m of text.matchAll(/max-width:\s*(\d+)px/g)) if (width > Number(m[1])) return false;
-    for (const m of text.matchAll(/min-width:\s*(\d+)px/g)) if (width < Number(m[1])) return false;
-    if (/pointer:\s*coarse|hover:\s*none/.test(text) && !touch) return false;
-    if (/pointer:\s*fine|hover:\s*hover/.test(text) && touch) return false;
-    return true;
-  }};
+function viewport(width, { touch = false } = {}) {
+  return {
+    media: (text) => {
+      if (/prefers-reduced-motion|print/.test(text)) return false;
+      for (const m of text.matchAll(/max-width:\s*(\d+)px/g)) if (width > Number(m[1])) return false;
+      for (const m of text.matchAll(/min-width:\s*(\d+)px/g)) if (width < Number(m[1])) return false;
+      if (/pointer:\s*coarse|hover:\s*none/.test(text) && !touch) return false;
+      if (/pointer:\s*fine|hover:\s*hover/.test(text) && touch) return false;
+      return true;
+    },
+  };
 }
 
 module.exports = {
-  viewport, splitSelectors, specificity, cascaded, parseColor, textColor, backgroundColor,
-  contrastRatio, elementContrast, documentWithCss, builtPage
+  viewport,
+  splitSelectors,
+  specificity,
+  cascaded,
+  parseColor,
+  textColor,
+  backgroundColor,
+  contrastRatio,
+  elementContrast,
+  documentWithCss,
+  builtPage,
 };

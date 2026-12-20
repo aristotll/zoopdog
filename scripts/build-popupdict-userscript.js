@@ -2,16 +2,13 @@
 
 const fs = require('fs');
 const path = require('path');
-const {
-  readUserNomEntries,
-  toDictionaryEntries
-} = require('./user-nom-entries');
-const {applyUserNomOrderToDefinitions} = require('./user-nom-order');
-const {loadChunomLayer} = require('./chunom-standard-layer');
-const {CJK_PATTERN: cjkPattern} = require('./lib/cjk');
-const {readJson} = require('./lib/sources');
-const {atomicWrite} = require('./lib/fsutil');
-const {groupEntries} = require('./lib/dictionary-identity');
+const { readUserNomEntries, toDictionaryEntries } = require('./user-nom-entries');
+const { applyUserNomOrderToDefinitions } = require('./user-nom-order');
+const { loadChunomLayer } = require('./chunom-standard-layer');
+const { CJK_PATTERN: cjkPattern } = require('./lib/cjk');
+const { readJson } = require('./lib/sources');
+const { atomicWrite } = require('./lib/fsutil');
+const { groupEntries } = require('./lib/dictionary-identity');
 const repoPaths = require('./lib/paths');
 const {
   readRuntime,
@@ -19,7 +16,7 @@ const {
   jsonStringLiteral,
   PENDING_VERSION,
   VERSION_PLACEHOLDER,
-  writeVersionedUserscript
+  writeVersionedUserscript,
 } = require('./lib/userscript');
 
 const rootDir = repoPaths.rootDir;
@@ -49,7 +46,7 @@ const PUBLIC_RUNTIME_SOURCES = [
   'scripts/userscript/popup-render.js',
   'scripts/userscript/popup-highlighter.js',
   'scripts/userscript/popup-result.js',
-  'scripts/userscript/popup-nom-review.js'
+  'scripts/userscript/popup-nom-review.js',
 ];
 
 // Runtime sources the -local variant appends after `PUBLIC_RUNTIME_SOURCES`, in concatenation order
@@ -78,7 +75,7 @@ const LOCAL_RUNTIME_SOURCES = [
   'scripts/userscript/local-nom-order-form.js',
   'scripts/userscript/local-modal-build.js',
   // Last: assigns `zooLocal`, the seam the core runtime reads.
-  'scripts/userscript/popupdict-local.runtime.js'
+  'scripts/userscript/popupdict-local.runtime.js',
 ];
 
 // The -local variant adds the "add/edit Chu Nom entries" ability (docs/local-mode.md) by
@@ -94,8 +91,8 @@ const LOCAL_RUNTIME_SOURCES = [
 
 /** @type {PopupVariant[]} */
 const VARIANTS = [
-  {targetKey: 'popupUserscript', nameSuffix: '', localMode: false},
-  {targetKey: 'popupLocalUserscript', nameSuffix: ' (Local)', localMode: true}
+  { targetKey: 'popupUserscript', nameSuffix: '', localMode: false },
+  { targetKey: 'popupLocalUserscript', nameSuffix: ' (Local)', localMode: true },
 ];
 
 /** @param {[string, ...unknown[]]} definition */
@@ -120,19 +117,19 @@ function buildDictionary(entries) {
     maxWords = Math.max(maxWords, group.key.split(/\s+/).length);
 
     /** @param {import('./lib/dictionary-identity').GroupedSense} sense @returns {PopupSense} */
-    const asTuple = (sense) => (sense.headword
-      ? [sense.def, sense.pos, sense.headword]
-      : [sense.def, sense.pos]);
+    const asTuple = (sense) => (sense.headword ? [sense.def, sense.pos, sense.headword] : [sense.def, sense.pos]);
     /** @param {import('./lib/dictionary-identity').GroupedSense} sense */
     const isCjk = (sense) => isCjkDefinition([sense.def, sense.pos]);
 
-    const senses = group.en.filter(isCjk).map(asTuple)
+    const senses = group.en
+      .filter(isCjk)
+      .map(asTuple)
       .concat(group.en.filter((sense) => !isCjk(sense)).map(asTuple));
 
     dictionary[group.key] = [[group.headwords, senses]];
   }
 
-  return {dictionary, maxWords};
+  return { dictionary, maxWords };
 }
 
 // `buildDictionary` has already floated every CJK-only definition ahead of the glosses, so
@@ -147,38 +144,34 @@ function applyUserNomOrderToDictionary(dictionary, orderEntries) {
       dictionary[key][0][1] = rows;
     },
     getText: (definition) => definition[0],
-    makeRow: (value) => /** @type {PopupSense} */ ([value, ''])
+    makeRow: (value) => /** @type {PopupSense} */ ([value, '']),
   });
 }
 
 /** @param {boolean} localMode */
 function readRuntimeSources(localMode) {
-  const names = localMode
-    ? PUBLIC_RUNTIME_SOURCES.concat(LOCAL_RUNTIME_SOURCES)
-    : PUBLIC_RUNTIME_SOURCES;
+  const names = localMode ? PUBLIC_RUNTIME_SOURCES.concat(LOCAL_RUNTIME_SOURCES) : PUBLIC_RUNTIME_SOURCES;
 
-  return names.map((relativePath) => [
-    `// ===== ${relativePath} =====`,
-    fs.readFileSync(path.join(rootDir, relativePath), 'utf8')
-  ].join('\n')).join('\n\n');
+  return names
+    .map((relativePath) =>
+      [`// ===== ${relativePath} =====`, fs.readFileSync(path.join(rootDir, relativePath), 'utf8')].join('\n')
+    )
+    .join('\n\n');
 }
 
 // GM_setValue/GM_getValue are granted to both builds (see
 // __ZOOPDOG_CSS__'s sibling grant line in popupdict.runtime.js): the non-local build uses them
 // for the offline Nom-review queue (docs/superpowers/specs/2026-09-23-offline-nom-review-queue-design.md),
 // which needs no network access. Only GM_xmlhttpRequest/@connect stay local-only.
-const LOCAL_GRANT_LINES = '\n' + [
-  '// @grant       GM_xmlhttpRequest',
-  '// @connect     127.0.0.1',
-  '// @connect     localhost'
-].join('\n');
+const LOCAL_GRANT_LINES =
+  '\n' + ['// @grant       GM_xmlhttpRequest', '// @connect     127.0.0.1', '// @connect     localhost'].join('\n');
 
 // The -local build embeds no dictionary: its popup asks the book-translator server
 // (GET /v1/zoopdog/lookup, docs/local-mode.md), which reads this file. The public build still embeds
 // the whole dictionary. The file is the finished `{maxWords, dictionary}` the server matches against.
 /** @param {PopupDictionary} dictionary @param {number} maxWords */
 function writeLocalDictionary(dictionary, maxWords) {
-  atomicWrite(repoPaths.absolute.popupLocalDictionary, JSON.stringify({maxWords, dictionary}));
+  atomicWrite(repoPaths.absolute.popupLocalDictionary, JSON.stringify({ maxWords, dictionary }));
 }
 
 /** @param {PopupDictionary} dictionary @param {number} maxWords @param {string} runtimeSources @param {PopupVariant} variant */
@@ -189,7 +182,7 @@ function buildUserscript(dictionary, maxWords, runtimeSources, variant) {
     readRuntime('popupdict.css'),
     variant.localMode ? readRuntime('popupdict-local.css') : '',
     fs.readFileSync(path.join(rootDir, 'css/look-tokens.css'), 'utf8'),
-    fs.readFileSync(path.join(rootDir, 'css/look-popup.css'), 'utf8')
+    fs.readFileSync(path.join(rootDir, 'css/look-popup.css'), 'utf8'),
   ].join('\n');
   const updateUrl = variant.localMode
     ? repoPaths.localFileUrl(variant.targetKey)
@@ -197,17 +190,17 @@ function buildUserscript(dictionary, maxWords, runtimeSources, variant) {
 
   return renderRuntime(readRuntime('popupdict.runtime.js'), {
     '"__ZOOPDOG_CSS__"': JSON.stringify(css),
-    '__ZOOPDOG_RUNTIME_SOURCES__': runtimeSources,
+    __ZOOPDOG_RUNTIME_SOURCES__: runtimeSources,
     '{"__ZOOPDOG_DICTIONARY__": true}': jsonStringLiteral(serverLookup ? {} : dictionary),
-    '__ZOOPDOG_SERVER_LOOKUP__': String(serverLookup),
-    '__ZOOPDOG_MAX_WORDS__': maxWords,
-    '__ZOOPDOG_KEY_COUNT__': Object.keys(dictionary).length,
-    '__ZOOPDOG_NAME_SUFFIX__': variant.nameSuffix,
-    '__ZOOPDOG_LOCAL_GRANTS__': variant.localMode ? LOCAL_GRANT_LINES : '',
-    '__ZOOPDOG_UPDATE_URL__': updateUrl,
-    '__ZOOPDOG_DOWNLOAD_URL__': updateUrl,
+    __ZOOPDOG_SERVER_LOOKUP__: String(serverLookup),
+    __ZOOPDOG_MAX_WORDS__: maxWords,
+    __ZOOPDOG_KEY_COUNT__: Object.keys(dictionary).length,
+    __ZOOPDOG_NAME_SUFFIX__: variant.nameSuffix,
+    __ZOOPDOG_LOCAL_GRANTS__: variant.localMode ? LOCAL_GRANT_LINES : '',
+    __ZOOPDOG_UPDATE_URL__: updateUrl,
+    __ZOOPDOG_DOWNLOAD_URL__: updateUrl,
     // The real stamp is decided on write, by comparing this draft with the committed file.
-    [VERSION_PLACEHOLDER]: PENDING_VERSION
+    [VERSION_PLACEHOLDER]: PENDING_VERSION,
   });
 }
 
@@ -217,39 +210,40 @@ function buildUserscript(dictionary, maxWords, runtimeSources, variant) {
 function buildFullDictionary() {
   const userNomEntries = readUserNomEntries(userNomPath);
   const base = readJson(dictionaryPath);
-  const chunom = loadChunomLayer({chunomPath, orderPath: userNomOrderPath, userEntries: userNomEntries});
+  const chunom = loadChunomLayer({ chunomPath, orderPath: userNomOrderPath, userEntries: userNomEntries });
   chunom.fold(base); // in memory, behind the dictionary's own Nom forms
-  const entries = base.concat(
-    toDictionaryEntries(userNomEntries)
-  );
-  const {dictionary, maxWords} = buildDictionary(entries);
+  const entries = base.concat(toDictionaryEntries(userNomEntries));
+  const { dictionary, maxWords } = buildDictionary(entries);
   // Local entries are an implicit preference layer even when a rendering was already
   // present in the base dictionary. The explicit order file runs last and can override it.
   applyUserNomOrderToDictionary(dictionary, userNomEntries);
   applyUserNomOrderToDictionary(dictionary, chunom.orderRows);
 
-  return {dictionary, maxWords, userNomEntries, userNomOrder: chunom.userOrderRows, chunomOrderCount: chunom.chunomOrderRows.length};
+  return {
+    dictionary,
+    maxWords,
+    userNomEntries,
+    userNomOrder: chunom.userOrderRows,
+    chunomOrderCount: chunom.chunomOrderRows.length,
+  };
 }
 
 function main(argv = process.argv.slice(2)) {
   const localOnly = argv.includes('--local-only');
-  const variants = localOnly
-    ? VARIANTS.filter((variant) => variant.localMode)
-    : VARIANTS;
-  const {dictionary, maxWords, userNomEntries, userNomOrder, chunomOrderCount} = buildFullDictionary();
+  const variants = localOnly ? VARIANTS.filter((variant) => variant.localMode) : VARIANTS;
+  const { dictionary, maxWords, userNomEntries, userNomOrder, chunomOrderCount } = buildFullDictionary();
 
   for (const variant of variants) {
     if (variant.localMode) writeLocalDictionary(dictionary, maxWords);
     const targetPath = repoPaths.absolute[variant.targetKey];
     const runtimeSources = readRuntimeSources(variant.localMode);
-    const {version, changed} = writeVersionedUserscript(
+    const { version, changed } = writeVersionedUserscript(
       targetPath,
       buildUserscript(dictionary, maxWords, runtimeSources, variant)
     );
 
     console.log(`Wrote ${targetPath}`);
     console.log(`Version ${version}${changed ? ' (content changed)' : ' (unchanged)'}`);
-
   }
 
   console.log(`Embedded ${Object.keys(dictionary).length} dictionary keys`);
@@ -274,7 +268,7 @@ module.exports = {
   writeLocalDictionary,
   buildFullDictionary,
   VARIANTS,
-  main
+  main,
 };
 
 if (require.main === module) {

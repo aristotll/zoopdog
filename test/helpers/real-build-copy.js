@@ -32,24 +32,24 @@ const READ_ONLY_INPUTS = [
   'zd-extension/js/zd-pron-data.js',
   'zd-extension/js/zd-pron-functions.js',
   'zd-extension/js/zd-pron-drawtones.js',
-  'zd-extension/js/lib/chroma.min.js'
+  'zd-extension/js/lib/chroma.min.js',
 ];
 
 // `t` is a node:test TestContext (its `.after` cleans the copy up); `repoRoot` is the real
 // repository root. Returns the path to the isolated copy.
 function makeRealBuildCopy(t, repoRoot) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-build-copy-'));
-  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  fs.cpSync(path.join(repoRoot, 'scripts'), path.join(dir, 'scripts'), {recursive: true});
+  fs.cpSync(path.join(repoRoot, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
 
   for (const relative of READ_ONLY_INPUTS) {
     const target = path.join(dir, relative);
-    fs.mkdirSync(path.dirname(target), {recursive: true});
+    fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.symlinkSync(path.join(repoRoot, relative), target);
   }
 
   return dir;
 }
 
-module.exports = {makeRealBuildCopy};
+module.exports = { makeRealBuildCopy };

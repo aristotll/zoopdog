@@ -5,7 +5,7 @@ const path = require('node:path');
 
 /** @param {string} target @param {string | NodeJS.ArrayBufferView} content */
 function atomicWrite(target, content) {
-  fs.mkdirSync(path.dirname(target), {recursive: true});
+  fs.mkdirSync(path.dirname(target), { recursive: true });
   const temporary = `${target}.tmp-${process.pid}`;
   try {
     fs.writeFileSync(temporary, content);
@@ -49,18 +49,24 @@ function walk(dir) {
   if (!isDirectory(dir)) {
     return [];
   }
-  return fs.readdirSync(dir, {recursive: true, withFileTypes: true})
-    .map((entry) => ({entry, full: path.join(entry.parentPath, entry.name)}));
+  return fs
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
+    .map((entry) => ({ entry, full: path.join(entry.parentPath, entry.name) }));
 }
 
 /** @param {string} dir @returns {string[]} the files under `dir`, recursively */
 function walkFiles(dir) {
-  return walk(dir).filter(({entry}) => entry.isFile()).map(({full}) => full);
+  return walk(dir)
+    .filter(({ entry }) => entry.isFile())
+    .map(({ full }) => full);
 }
 
 /** @param {string} dir @returns {string[]} the directories under `dir`, recursively, sorted */
 function walkDirectories(dir) {
-  return walk(dir).filter(({entry}) => entry.isDirectory()).map(({full}) => full).sort();
+  return walk(dir)
+    .filter(({ entry }) => entry.isDirectory())
+    .map(({ full }) => full)
+    .sort();
 }
 
-module.exports = {atomicWrite, writeExclusive, isFile, isDirectory, walkFiles, walkDirectories};
+module.exports = { atomicWrite, writeExclusive, isFile, isDirectory, walkFiles, walkDirectories };

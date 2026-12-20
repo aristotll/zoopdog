@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const {makeRealBuildCopy} = require('./helpers/real-build-copy');
+const { makeRealBuildCopy } = require('./helpers/real-build-copy');
 
 const repoRoot = path.join(__dirname, '..');
 
@@ -24,7 +24,7 @@ function makeMutableBuildCopy(t) {
   const orderTarget = path.join(dir, 'zd-extension/db_src/user_nom_order.jsonc');
 
   fs.unlinkSync(shardTarget);
-  fs.cpSync(path.join(repoRoot, 'zd-extension/db_src/user_nom_entries'), shardTarget, {recursive: true});
+  fs.cpSync(path.join(repoRoot, 'zd-extension/db_src/user_nom_entries'), shardTarget, { recursive: true });
 
   fs.unlinkSync(orderTarget);
   fs.cpSync(path.join(repoRoot, 'zd-extension/db_src/user_nom_order.jsonc'), orderTarget);
@@ -44,7 +44,7 @@ function firstShard(dir) {
 
 test('computeInputsHash changes when a shard file changes, and only then', (t) => {
   const dir = makeMutableBuildCopy(t);
-  const {computeInputsHash} = loadWatcher(dir);
+  const { computeInputsHash } = loadWatcher(dir);
 
   const before = computeInputsHash();
   assert.equal(computeInputsHash(), before, 'hashing twice with no edits is stable');
@@ -59,10 +59,10 @@ test('computeInputsHash changes when a shard file changes, and only then', (t) =
 
 test('computeInputsHash sees chunom_standard.json: created, changed and deleted all change the hash', (t) => {
   const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'zoopdog-watch-chunom-'));
-  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
-  const {computeInputsHash} = require('../scripts/watch-local-userscripts');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const { computeInputsHash } = require('../scripts/watch-local-userscripts');
   const chunomPath = path.join(dir, 'chunom_standard.json');
-  const inputs = {shardRoot: path.join(dir, 'shards'), orderPath: path.join(dir, 'order.jsonc'), chunomPath};
+  const inputs = { shardRoot: path.join(dir, 'shards'), orderPath: path.join(dir, 'order.jsonc'), chunomPath };
 
   const absent = computeInputsHash(inputs);
   assert.equal(computeInputsHash(inputs), absent, 'stable while the file stays absent');
@@ -81,7 +81,7 @@ test('computeInputsHash sees chunom_standard.json: created, changed and deleted 
 
 test('checkAndRebuild is a no-op when the hash is unchanged', (t) => {
   const dir = makeMutableBuildCopy(t);
-  const {computeInputsHash, checkAndRebuild} = loadWatcher(dir);
+  const { computeInputsHash, checkAndRebuild } = loadWatcher(dir);
   const log = t.mock.method(console, 'log');
 
   const hash = computeInputsHash();
@@ -89,13 +89,15 @@ test('checkAndRebuild is a no-op when the hash is unchanged', (t) => {
 
   assert.equal(result, hash);
   assert.equal(log.mock.calls.length, 0, 'an unchanged input never logs a rebuild');
-  assert.ok(!fs.existsSync(path.join(dir, 'zoopdog-nom-ruby-local.user.js')),
-    'no local userscript is written when nothing changed');
+  assert.ok(
+    !fs.existsSync(path.join(dir, 'zoopdog-nom-ruby-local.user.js')),
+    'no local userscript is written when nothing changed'
+  );
 });
 
 test('checkAndRebuild rebuilds only the local userscript variants when the input changed', (t) => {
   const dir = makeMutableBuildCopy(t);
-  const {computeInputsHash, checkAndRebuild} = loadWatcher(dir);
+  const { computeInputsHash, checkAndRebuild } = loadWatcher(dir);
   t.mock.method(console, 'log');
 
   const baseline = computeInputsHash();
@@ -108,13 +110,15 @@ test('checkAndRebuild rebuilds only the local userscript variants when the input
   assert.equal(result, computeInputsHash());
   assert.ok(fs.existsSync(path.join(dir, 'zoopdog-nom-ruby-local.user.js')));
   assert.ok(fs.existsSync(path.join(dir, 'zoopdog-popupdict-local.user.js')));
-  assert.ok(!fs.existsSync(path.join(dir, 'zoopdog-nom-ruby.user.js')),
-    'the github-hosted variant is never built by the watcher');
+  assert.ok(
+    !fs.existsSync(path.join(dir, 'zoopdog-nom-ruby.user.js')),
+    'the github-hosted variant is never built by the watcher'
+  );
 });
 
 test('checkAndRebuild keeps retrying (never advances past) a change that makes a builder fail', (t) => {
   const dir = makeMutableBuildCopy(t);
-  const {computeInputsHash, checkAndRebuild} = loadWatcher(dir);
+  const { computeInputsHash, checkAndRebuild } = loadWatcher(dir);
   const errorLog = t.mock.method(console, 'error');
   t.mock.method(console, 'log');
 

@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const {execFileSync} = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 
 const repoRoot = path.resolve(__dirname, '../..');
 
@@ -12,7 +12,7 @@ function ensureUserscriptsBuilt() {
     return;
   }
   for (const builder of ['scripts/build-nom-userscript.js', 'scripts/build-popupdict-userscript.js']) {
-    execFileSync(process.execPath, [builder], {cwd: repoRoot, stdio: 'pipe'});
+    execFileSync(process.execPath, [builder], { cwd: repoRoot, stdio: 'pipe' });
   }
 }
 
@@ -23,7 +23,7 @@ function newestMtimeMs(target, skipDirs = new Set()) {
     return stat.mtimeMs;
   }
   let newest = stat.mtimeMs;
-  for (const entry of fs.readdirSync(target, {withFileTypes: true})) {
+  for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
     if (entry.isDirectory() && skipDirs.has(entry.name)) {
       continue;
     }
@@ -45,13 +45,13 @@ function ensureRuntimeDictionaryBuilt() {
     const inputs = [
       newestMtimeMs(path.join(repoRoot, 'zd-extension/db_src'), new Set(['fonts'])),
       newestMtimeMs(path.join(repoRoot, 'scripts/build-extension-vnedict-json.js')),
-      newestMtimeMs(path.join(repoRoot, 'scripts/lib'))
+      newestMtimeMs(path.join(repoRoot, 'scripts/lib')),
     ];
     if (Math.max(...inputs) <= builtAt) {
       return;
     }
   }
-  execFileSync(process.execPath, ['scripts/build-extension-vnedict-json.js'], {cwd: repoRoot, stdio: 'pipe'});
+  execFileSync(process.execPath, ['scripts/build-extension-vnedict-json.js'], { cwd: repoRoot, stdio: 'pipe' });
 }
 
-module.exports = {ensureUserscriptsBuilt, ensureRuntimeDictionaryBuilt};
+module.exports = { ensureUserscriptsBuilt, ensureRuntimeDictionaryBuilt };

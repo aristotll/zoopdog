@@ -15,7 +15,7 @@ var ZOO_AI_SEARCH_PENDING_MS = 2 * 60 * 1000;
 function zooNoteAiSearchRequest(term) {
   try {
     if (typeof GM_setValue === 'function') {
-      GM_setValue(ZOO_AI_SEARCH_PENDING_KEY, JSON.stringify({text: String(term).trim(), at: Date.now()}));
+      GM_setValue(ZOO_AI_SEARCH_PENDING_KEY, JSON.stringify({ text: String(term).trim(), at: Date.now() }));
     }
   } catch (error) {
     // The search still runs; its AI tabs get the prompt filled but not sent.
@@ -45,7 +45,9 @@ function zooStartAiSearchHandoff() {
   if (!text) return;
   var attempts = 0;
   function fill() {
-    var editor = /** @type {(HTMLElement & {value?: string}) | null} */ (document.querySelector(isQwen ? 'textarea.message-input-textarea' : '.ql-editor[contenteditable="true"]'));
+    var editor = /** @type {(HTMLElement & {value?: string}) | null} */ (
+      document.querySelector(isQwen ? 'textarea.message-input-textarea' : '.ql-editor[contenteditable="true"]')
+    );
     if (!editor) {
       if (++attempts < 80) setTimeout(fill, 250);
       return;
@@ -56,12 +58,25 @@ function zooStartAiSearchHandoff() {
     // Consume before the click so a reload or SPA navigation cannot submit twice.
     params.delete('zoopdog_search');
     var rest = params.toString();
-    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + (rest ? '#' + rest : ''));
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search + (rest ? '#' + rest : '')
+    );
     if (!zooAiSearchWasRequested(/** @type {string} */ (text))) return;
     var sendAttempts = 0;
     function send() {
-      var button = /** @type {(HTMLElement & {disabled?: boolean}) | null} */ (document.querySelector(isQwen ? '.chat-prompt-send-button button.send-button' : '[data-new-input-control="send"] [aria-label="Send"], [data-new-input-control="send"] [aria-label="发送"]'));
-      if (button && !button.disabled && button.getAttribute('aria-disabled') !== 'true') { button.click(); return; }
+      var button = /** @type {(HTMLElement & {disabled?: boolean}) | null} */ (
+        document.querySelector(
+          isQwen
+            ? '.chat-prompt-send-button button.send-button'
+            : '[data-new-input-control="send"] [aria-label="Send"], [data-new-input-control="send"] [aria-label="发送"]'
+        )
+      );
+      if (button && !button.disabled && button.getAttribute('aria-disabled') !== 'true') {
+        button.click();
+        return;
+      }
       if (++sendAttempts < 20) setTimeout(send, 250);
     }
     setTimeout(send, 250);

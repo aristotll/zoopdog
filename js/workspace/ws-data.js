@@ -12,7 +12,7 @@ const ZD_WS_DATA_FILES = Object.freeze([
   /^zd-extension\/js\/vnedict\.meta\.json$/,
   // The payload a metadata file names (`vnedict.<revision>.json`), or the legacy mutable one.
   /^zd-extension\/js\/vnedict(?:\.[0-9a-f]{64})?\.json$/,
-  /^pronguide\.html$/
+  /^pronguide\.html$/,
 ]);
 
 /** True for an address the Workspace may read. @param {unknown} url */
@@ -27,7 +27,9 @@ function zdWsDataAllowed(url) {
  */
 function zdWsLoadText(win, url) {
   if (!zdWsDataAllowed(url)) return Promise.reject(new Error(`The Workspace does not read ${String(url)}`));
-  const scope = /** @type {Window & {XMLHttpRequest: typeof XMLHttpRequest, fetch: typeof fetch}} */ (/** @type {unknown} */ (win));
+  const scope = /** @type {Window & {XMLHttpRequest: typeof XMLHttpRequest, fetch: typeof fetch}} */ (
+    /** @type {unknown} */ (win)
+  );
   if (win.location.protocol === 'file:') {
     return new Promise((resolve, reject) => {
       const request = new scope.XMLHttpRequest();
@@ -56,22 +58,25 @@ function zdWsCreateData(win, loadText) {
   /** @type {Promise<string> | null} */
   let guide = null;
   return {
-    load: (/** @type {string} */ url) => (zdWsDataAllowed(url) ? load(url) : Promise.reject(new Error(`The Workspace does not read ${url}`))),
+    load: (/** @type {string} */ url) =>
+      zdWsDataAllowed(url) ? load(url) : Promise.reject(new Error(`The Workspace does not read ${url}`)),
     guidePage() {
       if (!guide) {
         guide = load('pronguide.html');
-        guide.catch(() => { guide = null; });
+        guide.catch(() => {
+          guide = null;
+        });
       }
       return guide;
-    }
+    },
   };
 }
 
-const zdWsData = {FILES: ZD_WS_DATA_FILES, allowed: zdWsDataAllowed, create: zdWsCreateData, loadText: zdWsLoadText};
+const zdWsData = { FILES: ZD_WS_DATA_FILES, allowed: zdWsDataAllowed, create: zdWsCreateData, loadText: zdWsLoadText };
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {data: zdWsData});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { data: zdWsData });
 }
 
 if (typeof module !== 'undefined' && module.exports) {

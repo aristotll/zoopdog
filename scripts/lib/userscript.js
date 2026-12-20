@@ -2,8 +2,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const {pad2} = require('./text');
-const {atomicWrite} = require('./fsutil');
+const { pad2 } = require('./text');
+const { atomicWrite } = require('./fsutil');
 
 const runtimeDir = path.resolve(__dirname, '../userscript');
 
@@ -22,14 +22,14 @@ function renderRuntime(source, replacements) {
   for (const [placeholder, value] of Object.entries(replacements)) {
     const parts = output.split(placeholder);
     if (parts.length !== 2) {
-      throw new Error(
-        `Runtime placeholder ${placeholder} must appear exactly once, found ${parts.length - 1}`
-      );
+      throw new Error(`Runtime placeholder ${placeholder} must appear exactly once, found ${parts.length - 1}`);
     }
     output = parts.join(String(value));
   }
   if (/__ZOOPDOG_[A-Z_]+__/.test(output)) {
-    throw new Error(`Unreplaced runtime placeholder: ${/** @type {RegExpMatchArray} */ (output.match(/__ZOOPDOG_[A-Z_]+__/))[0]}`);
+    throw new Error(
+      `Unreplaced runtime placeholder: ${/** @type {RegExpMatchArray} */ (output.match(/__ZOOPDOG_[A-Z_]+__/))[0]}`
+    );
   }
   return output;
 }
@@ -110,8 +110,7 @@ function readJsonValueEnd(source, start) {
     else if (char === ']') {
       square--;
       if (square === 0 && curly === 0) return index + 1;
-    }
-    else if (char === '{') curly++;
+    } else if (char === '{') curly++;
     else if (char === '}') {
       if (square === 0 && curly === 0) return index;
       curly--;
@@ -163,10 +162,18 @@ function readUserscriptVersion(source) {
 /** @param {string} source @param {string} version */
 function setUserscriptVersion(source, version) {
   let seen = 0;
-  const output = source.replace(new RegExp(VERSION_LINE.source, 'gm'), (/** @type {string} */ whole, /** @type {string} */ prefix, /** @type {string} */ _old, /** @type {string} */ suffix) => {
-    seen += 1;
-    return `${prefix}${version}${suffix}`;
-  });
+  const output = source.replace(
+    new RegExp(VERSION_LINE.source, 'gm'),
+    (
+      /** @type {string} */ whole,
+      /** @type {string} */ prefix,
+      /** @type {string} */ _old,
+      /** @type {string} */ suffix
+    ) => {
+      seen += 1;
+      return `${prefix}${version}${suffix}`;
+    }
+  );
   if (seen !== 1) {
     throw new Error(`Userscript must declare @version exactly once, found ${seen}`);
   }
@@ -217,16 +224,16 @@ function nextUserscriptVersion(previousVersion, datestamp) {
 function writeVersionedUserscript(targetPath, draft, now = new Date()) {
   const previous = fs.existsSync(targetPath) ? fs.readFileSync(targetPath, 'utf8') : null;
   const previousVersion = previous ? readUserscriptVersion(previous) : null;
-  const changed = !previousVersion ||
-    setUserscriptVersion(/** @type {string} */ (previous), PENDING_VERSION) !== setUserscriptVersion(draft, PENDING_VERSION);
-  const version = changed
-    ? nextUserscriptVersion(previousVersion, versionDatestamp(now))
-    : previousVersion;
+  const changed =
+    !previousVersion ||
+    setUserscriptVersion(/** @type {string} */ (previous), PENDING_VERSION) !==
+      setUserscriptVersion(draft, PENDING_VERSION);
+  const version = changed ? nextUserscriptVersion(previousVersion, versionDatestamp(now)) : previousVersion;
 
   // `version` is non-null: either freshly stamped, or the previous file's own version when unchanged.
   // Atomic, so a userscript manager watching the file never reads a half-written script.
   atomicWrite(targetPath, setUserscriptVersion(draft, /** @type {string} */ (version)));
-  return {version, changed};
+  return { version, changed };
 }
 
 // Site rules that must not live in this repository (private hosts) are read at build time, for the
@@ -238,15 +245,18 @@ function writeVersionedUserscript(targetPath, draft, now = new Date()) {
 /** @param {string} script @param {boolean} local @param {NodeJS.ProcessEnv} [env] */
 function readLocalSiteRules(script, local, env = process.env) {
   if (!local) return [];
-  const file = env.ZOOPDOG_LOCAL_SITE_RULES || path.resolve(__dirname, '../../../book-translator/zoopdog-site-rules.json');
+  const file =
+    env.ZOOPDOG_LOCAL_SITE_RULES || path.resolve(__dirname, '../../../book-translator/zoopdog-site-rules.json');
   if (!fs.existsSync(file)) return [];
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   const rules = Array.isArray(data.rules) ? data.rules : [];
-  return rules.filter((/** @type {any} */ rule) => {
-    if (!rule || typeof rule.host !== 'string') throw new Error(`${file}: every rule needs a host regex string`);
-    new RegExp(rule.host);
-    return !rule.scripts || rule.scripts.includes(script);
-  }).map((/** @type {any} */ {scripts, ...rule}) => rule);
+  return rules
+    .filter((/** @type {any} */ rule) => {
+      if (!rule || typeof rule.host !== 'string') throw new Error(`${file}: every rule needs a host regex string`);
+      new RegExp(rule.host);
+      return !rule.scripts || rule.scripts.includes(script);
+    })
+    .map((/** @type {any} */ { scripts, ...rule }) => rule);
 }
 
 module.exports = {
@@ -262,5 +272,5 @@ module.exports = {
   compareVersions,
   versionDatestamp,
   nextUserscriptVersion,
-  writeVersionedUserscript
+  writeVersionedUserscript,
 };

@@ -15,7 +15,11 @@ const ZD_WS_PALETTE_MAX = 40;
 
 /** `text` lower-cased without Vietnamese marks (đ → d), for matching. @param {string} text */
 function zdWsFold(text) {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase();
 }
 
 /**
@@ -36,7 +40,7 @@ function zdWsFilterCommands(commands, query) {
     let rank = 2;
     if (label.startsWith(folded)) rank = 0;
     else if (label.split(/[\s(·:,]+/).some((part) => part.startsWith(words[0]))) rank = 1;
-    scored.push({command, rank, index});
+    scored.push({ command, rank, index });
   }
   scored.sort((a, b) => a.rank - b.rank || a.index - b.index);
   return scored.slice(0, ZD_WS_PALETTE_MAX).map((item) => item.command);
@@ -49,13 +53,22 @@ function zdWsAddCommands(board) {
   for (const widget of zdWorkspace.widgets.list()) {
     const [name, param] = Object.entries(widget.params || {}).find(([key]) => key !== 'source') || [];
     if (!name || !param) {
-      commands.push({id: `add-${widget.id}`, label: `Add ${widget.title}`, hint: 'New tile', run: () => zdWsAdd(board, widget.id)});
+      commands.push({
+        id: `add-${widget.id}`,
+        label: `Add ${widget.title}`,
+        hint: 'New tile',
+        run: () => zdWsAdd(board, widget.id),
+      });
       continue;
     }
     for (const value of param.values) {
       const label = (param.labels && param.labels[value]) || value;
-      commands.push({id: `add-${widget.id}-${value}`, label: `Add ${widget.title} · ${label}`, hint: 'New tile',
-        run: () => zdWsAdd(board, widget.id, {[name]: value})});
+      commands.push({
+        id: `add-${widget.id}-${value}`,
+        label: `Add ${widget.title} · ${label}`,
+        hint: 'New tile',
+        run: () => zdWsAdd(board, widget.id, { [name]: value }),
+      });
     }
   }
   return commands;
@@ -72,15 +85,21 @@ function zdWsGoCommands(board) {
       const widget = zdWorkspace.widgets.get(pane.widget);
       if (!widget) return;
       const name = zdWorkspace.tiles.name(pane, widget, twoTexts);
-      commands.push({id: `go-${pane.id}`, label: `Go to ${name}`, hint: panes.length > 1 ? 'Tab' : 'Tile', run: () => {
-        let layout = zdWorkspace.edit.setActiveTab(zdWsLayoutNow(board), tile.id, index);
-        layout = zdWorkspace.layout.setCollapsed(layout, tile.id, false);
-        zdWsCommit(board, layout, '');
-        zdWsFocusTile(board, tile.id);
-        const entry = board.entries.get(tile.id);
-        if (entry && typeof entry.parts.section.scrollIntoView === 'function') entry.parts.section.scrollIntoView({block: 'nearest'});
-        zdWsAnnounce(board, `${name}.`);
-      }});
+      commands.push({
+        id: `go-${pane.id}`,
+        label: `Go to ${name}`,
+        hint: panes.length > 1 ? 'Tab' : 'Tile',
+        run: () => {
+          let layout = zdWorkspace.edit.setActiveTab(zdWsLayoutNow(board), tile.id, index);
+          layout = zdWorkspace.layout.setCollapsed(layout, tile.id, false);
+          zdWsCommit(board, layout, '');
+          zdWsFocusTile(board, tile.id);
+          const entry = board.entries.get(tile.id);
+          if (entry && typeof entry.parts.section.scrollIntoView === 'function')
+            entry.parts.section.scrollIntoView({ block: 'nearest' });
+          zdWsAnnounce(board, `${name}.`);
+        },
+      });
     });
   }
   return commands;
@@ -92,22 +111,45 @@ function zdWsCommands(board, opener) {
   const field = opener && opener.matches('.zd-ws-text') ? /** @type {HTMLTextAreaElement} */ (opener) : null;
   const menu = (/** @type {string} */ command) => () => {
     zdWsSetPopover(board, 'layout-menu', true);
-    const item = /** @type {HTMLElement | null} */ (board.el['layout-menu'].querySelector(`[data-zd-ws-command="${command}"]`));
+    const item = /** @type {HTMLElement | null} */ (
+      board.el['layout-menu'].querySelector(`[data-zd-ws-command="${command}"]`)
+    );
     if (item) item.click();
   };
-  const layouts = zdWorkspace.edit.layoutIds(board.workspace).filter((id) => id !== board.workspace.current)
-    .map((id) => ({id: `layout-${id}`, label: `Open ${zdWorkspace.edit.layoutLabel(board.workspace, id)}`, hint: 'Layout', run: () => zdWsSwitchPreset(board, id)}));
+  const layouts = zdWorkspace.edit
+    .layoutIds(board.workspace)
+    .filter((id) => id !== board.workspace.current)
+    .map((id) => ({
+      id: `layout-${id}`,
+      label: `Open ${zdWorkspace.edit.layoutLabel(board.workspace, id)}`,
+      hint: 'Layout',
+      run: () => zdWsSwitchPreset(board, id),
+    }));
   /** @type {(ZdWsCommand | null)[]} */
   const actions = [
-    zdWsHasDictionary(board) ? {id: 'lookup', label: 'Look up the word at the caret', hint: 'Dictionary', run: () => { zdWsKeyLookup(board, field); }} : null,
-    {id: 'arrange', label: board.arranging ? 'Leave Arrange mode' : 'Arrange tiles', hint: 'Board', run: () => zdWsToggleArrange(board)},
-    {id: 'save-as', label: 'Save as a new layout…', hint: 'Layout', run: menu('save-as')},
-    own ? {id: 'rename', label: 'Rename this layout…', hint: 'Layout', run: menu('rename')} : null,
-    own ? {id: 'delete', label: 'Delete this layout…', hint: 'Layout', run: menu('delete')} : null,
-    own ? null : {id: 'reset', label: 'Reset this layout', hint: 'Layout', run: () => zdWsResetPreset(board)},
-    {id: 'export', label: 'Export layouts to a file', hint: 'Layout', run: () => zdWsExport(board)},
-    {id: 'import', label: 'Import layouts from a file', hint: 'Layout', run: () => board.el['import-file'].click()},
-    {id: 'classic', label: 'Open the Classic page', hint: 'Classic', run: () => board.el.classic.click()}
+    zdWsHasDictionary(board)
+      ? {
+          id: 'lookup',
+          label: 'Look up the word at the caret',
+          hint: 'Dictionary',
+          run: () => {
+            zdWsKeyLookup(board, field);
+          },
+        }
+      : null,
+    {
+      id: 'arrange',
+      label: board.arranging ? 'Leave Arrange mode' : 'Arrange tiles',
+      hint: 'Board',
+      run: () => zdWsToggleArrange(board),
+    },
+    { id: 'save-as', label: 'Save as a new layout…', hint: 'Layout', run: menu('save-as') },
+    own ? { id: 'rename', label: 'Rename this layout…', hint: 'Layout', run: menu('rename') } : null,
+    own ? { id: 'delete', label: 'Delete this layout…', hint: 'Layout', run: menu('delete') } : null,
+    own ? null : { id: 'reset', label: 'Reset this layout', hint: 'Layout', run: () => zdWsResetPreset(board) },
+    { id: 'export', label: 'Export layouts to a file', hint: 'Layout', run: () => zdWsExport(board) },
+    { id: 'import', label: 'Import layouts from a file', hint: 'Layout', run: () => board.el['import-file'].click() },
+    { id: 'classic', label: 'Open the Classic page', hint: 'Classic', run: () => board.el.classic.click() },
   ];
   return [...layouts, ...zdWsGoCommands(board), ...zdWsAddCommands(board), ...actions.filter((item) => item !== null)];
 }
@@ -117,20 +159,20 @@ function zdWsCommands(board, opener) {
  * @param {ZdWsBoard} board
  */
 function zdWsCreatePalette(board) {
-  const {document} = board;
+  const { document } = board;
   const root = board.el.palette;
   const input = /** @type {HTMLInputElement} */ (document.getElementById('zd-ws-palette-input'));
   const list = /** @type {HTMLElement} */ (document.getElementById('zd-ws-palette-list'));
   const empty = /** @type {HTMLElement} */ (document.getElementById('zd-ws-palette-empty'));
   /** @type {{all: ZdWsCommand[], shown: ZdWsCommand[], active: number, opener: HTMLElement | null}} */
-  const state = {all: [], shown: [], active: 0, opener: null};
+  const state = { all: [], shown: [], active: 0, opener: null };
   const setActive = (/** @type {number} */ index) => {
     state.active = state.shown.length ? (index + state.shown.length) % state.shown.length : 0;
     Array.from(list.children).forEach((option, i) => option.setAttribute('aria-selected', String(i === state.active)));
     const current = list.children[state.active];
     if (current) {
       input.setAttribute('aria-activedescendant', current.id);
-      if (typeof current.scrollIntoView === 'function') current.scrollIntoView({block: 'nearest'});
+      if (typeof current.scrollIntoView === 'function') current.scrollIntoView({ block: 'nearest' });
     } else input.removeAttribute('aria-activedescendant');
   };
   const showMatches = () => {
@@ -168,7 +210,8 @@ function zdWsCreatePalette(board) {
   const open = () => {
     const active = /** @type {HTMLElement | null} */ (document.activeElement);
     state.opener = active && active !== document.body && !root.contains(active) ? active : board.el.find;
-    for (const name of /** @type {('tray' | 'layout-menu')[]} */ (['tray', 'layout-menu'])) if (!board.el[name].hidden) zdWsSetPopover(board, name, false);
+    for (const name of /** @type {('tray' | 'layout-menu')[]} */ (['tray', 'layout-menu']))
+      if (!board.el[name].hidden) zdWsSetPopover(board, name, false);
     state.all = zdWsCommands(board, state.opener);
     input.value = '';
     root.hidden = false;
@@ -176,8 +219,16 @@ function zdWsCreatePalette(board) {
     showMatches();
     input.focus();
   };
-  zdWsPaletteEvents({root, input, list}, {state, showMatches, setActive, run, close});
-  return {open, close, get isOpen() { return !root.hidden; }, commands: () => state.all, shown: () => state.shown};
+  zdWsPaletteEvents({ root, input, list }, { state, showMatches, setActive, run, close });
+  return {
+    open,
+    close,
+    get isOpen() {
+      return !root.hidden;
+    },
+    commands: () => state.all,
+    shown: () => state.shown,
+  };
 }
 
 /**
@@ -187,20 +238,24 @@ function zdWsCreatePalette(board) {
  * @param {{state: {active: number}, showMatches: () => void, setActive: (index: number) => void, run: (index: number) => void, close: (refocus: boolean) => void}} api
  */
 function zdWsPaletteEvents(parts, api) {
-  const {root, input, list} = parts;
+  const { root, input, list } = parts;
   input.addEventListener('input', api.showMatches);
   input.addEventListener('keydown', (event) => {
     /** @type {Record<string, () => void>} */
     const keys = {
-      ArrowDown: () => api.setActive(api.state.active + 1), ArrowUp: () => api.setActive(api.state.active - 1),
-      Enter: () => api.run(api.state.active), Escape: () => api.close(true), Tab: () => {}
+      ArrowDown: () => api.setActive(api.state.active + 1),
+      ArrowUp: () => api.setActive(api.state.active - 1),
+      Enter: () => api.run(api.state.active),
+      Escape: () => api.close(true),
+      Tab: () => {},
     };
     if (!Object.prototype.hasOwnProperty.call(keys, event.key)) return;
     event.preventDefault();
     event.stopPropagation();
     keys[event.key]();
   });
-  const optionOf = (/** @type {Event} */ event) => /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest('[role="option"]'));
+  const optionOf = (/** @type {Event} */ event) =>
+    /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest('[role="option"]'));
   list.addEventListener('mousemove', (event) => {
     const option = optionOf(event);
     if (option && Number(option.dataset.index) !== api.state.active) api.setActive(Number(option.dataset.index));
@@ -227,9 +282,9 @@ function zdWsWirePalette(board) {
   });
 }
 
-const zdWsPalette = {filter: zdWsFilterCommands, fold: zdWsFold, MAX: ZD_WS_PALETTE_MAX};
+const zdWsPalette = { filter: zdWsFilterCommands, fold: zdWsFold, MAX: ZD_WS_PALETTE_MAX };
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {palette: zdWsPalette});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { palette: zdWsPalette });
 }

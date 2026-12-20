@@ -14,7 +14,7 @@ const watcher = require('../scripts/watch-local-userscripts');
 
 function shardRootWithVanishedFile(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zd-watch-vanished-'));
-  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, '00'));
   fs.writeFileSync(path.join(root, '00', '00.csv'), 'vi,nom,explain\n');
   // Listed by readdir, gone by the time it is stat'ed: the state a concurrent removal leaves.
@@ -25,13 +25,19 @@ function shardRootWithVanishedFile(t) {
 test('an input removed mid-scan skips the cycle and keeps the previous hash', (t) => {
   const shardRoot = shardRootWithVanishedFile(t);
   const missing = path.join(shardRoot, 'missing');
-  const hashInputs = () => watcher.computeInputsHash({shardRoot, orderPath: missing, chunomPath: missing});
-  assert.throws(hashInputs, {code: 'ENOENT'});
+  const hashInputs = () => watcher.computeInputsHash({ shardRoot, orderPath: missing, chunomPath: missing });
+  assert.throws(hashInputs, { code: 'ENOENT' });
 
   const errors = [];
   t.mock.method(console, 'error', (message) => errors.push(String(message)));
   let rebuilt = false;
-  const next = watcher.checkAndRebuild('previous', {hashInputs, rebuild: () => { rebuilt = true; return true; }});
+  const next = watcher.checkAndRebuild('previous', {
+    hashInputs,
+    rebuild: () => {
+      rebuilt = true;
+      return true;
+    },
+  });
 
   assert.equal(next, 'previous', 'the next cycle compares against the last good hash and retries');
   assert.equal(rebuilt, false);
@@ -42,14 +48,22 @@ test('an input removed mid-scan skips the cycle and keeps the previous hash', (t
 test('a builder that throws instead of reporting failure keeps the previous hash too', (t) => {
   t.mock.method(console, 'error', () => {});
   t.mock.method(console, 'log', () => {});
-  const next = watcher.checkAndRebuild('previous', {hashInputs: () => 'changed', rebuild: () => { throw new Error('boom'); }});
+  const next = watcher.checkAndRebuild('previous', {
+    hashInputs: () => 'changed',
+    rebuild: () => {
+      throw new Error('boom');
+    },
+  });
   assert.equal(next, 'previous');
 });
 
 test('a rebuild after a change still records the new hash', (t) => {
   t.mock.method(console, 'log', () => {});
-  assert.equal(watcher.checkAndRebuild('previous', {hashInputs: () => 'changed', rebuild: () => true}), 'changed');
-  assert.equal(watcher.checkAndRebuild('same', {hashInputs: () => 'same', rebuild: () => assert.fail('no change')}), 'same');
+  assert.equal(watcher.checkAndRebuild('previous', { hashInputs: () => 'changed', rebuild: () => true }), 'changed');
+  assert.equal(
+    watcher.checkAndRebuild('same', { hashInputs: () => 'same', rebuild: () => assert.fail('no change') }),
+    'same'
+  );
 });
 
 test('the command-line entry point reports a rejected main() instead of leaving it unhandled', () => {

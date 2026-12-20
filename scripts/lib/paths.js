@@ -30,7 +30,7 @@ const relative = Object.freeze({
   defaultInput: '.idea/newfile.md',
   openspecChanges: 'openspec/changes',
   openspecArchive: 'openspec/changes/archive',
-  openspecSpecs: 'openspec/specs'
+  openspecSpecs: 'openspec/specs',
 });
 
 /** @param {string} key */
@@ -74,9 +74,7 @@ function localFileUrl(key) {
   return `file://${resolveIn(rootDir, key)}`;
 }
 
-const absolute = Object.freeze(Object.fromEntries(
-  Object.keys(relative).map((key) => [key, resolveIn(rootDir, key)])
-));
+const absolute = Object.freeze(Object.fromEntries(Object.keys(relative).map((key) => [key, resolveIn(rootDir, key)])));
 
 module.exports = {
   rootDir,
@@ -86,5 +84,5 @@ module.exports = {
   releaseBaseUrl,
   releaseUrl,
   distPath,
-  localFileUrl
+  localFileUrl,
 };

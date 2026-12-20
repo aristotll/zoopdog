@@ -20,17 +20,18 @@
  */
 
 // The keys every tile's controls answer (ws-board.js, zdWsTileKey), for aria-keyshortcuts.
-const ZD_WS_TILE_KEYS = 'Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowUp Alt+Shift+ArrowDown';
+const ZD_WS_TILE_KEYS =
+  'Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowUp Alt+Shift+ArrowDown';
 
 /** A setting's value as people read it ("Sài Gòn", "Vowels"). @param {import('./ws-layout').ZdWsParamSpec} param @param {string} value */
 function zdWsParamLabel(param, value) {
-  return (param.labels && Object.prototype.hasOwnProperty.call(param.labels, value)) ? param.labels[value] : value;
+  return param.labels && Object.prototype.hasOwnProperty.call(param.labels, value) ? param.labels[value] : value;
 }
 
 /** A pane's setting, its default when left out (Text A). @param {ZdWsTilePane} pane @param {ZdWsWidget} widget @param {string} name */
 function zdWsPaneValue(pane, widget, name) {
   const param = (widget.params || {})[name];
-  return Object.prototype.hasOwnProperty.call(pane.params, name) ? pane.params[name] : (param ? param.default : '');
+  return Object.prototype.hasOwnProperty.call(pane.params, name) ? pane.params[name] : param ? param.default : '';
 }
 
 /**
@@ -42,7 +43,10 @@ function zdWsTileName(pane, widget, twoTexts = false) {
   const params = widget.params || {};
   const source = params.source && twoTexts ? zdWsParamLabel(params.source, zdWsPaneValue(pane, widget, 'source')) : '';
   if (pane.widget === 'text') return source || widget.title;
-  const parts = Object.keys(params).filter((name) => name !== 'source').slice(0, 1).map((name) => zdWsParamLabel(params[name], zdWsPaneValue(pane, widget, name)));
+  const parts = Object.keys(params)
+    .filter((name) => name !== 'source')
+    .slice(0, 1)
+    .map((name) => zdWsParamLabel(params[name], zdWsPaneValue(pane, widget, name)));
   if (source) parts.push(source);
   return parts.length ? `${widget.title} (${parts.join(', ')})` : widget.title;
 }
@@ -81,9 +85,18 @@ function zdWsArrangePanel(document, id) {
   panel.id = `zd-ws-arrange-${id}`;
   panel.setAttribute('role', 'group');
   panel.append(
-    zdWsActionGroup(document, 'move', [['earlier', '←'], ['later', '→']]),
-    zdWsActionGroup(document, 'width', [['narrower', '−'], ['wider', '+']]),
-    zdWsActionGroup(document, 'height', [['shorter', '−'], ['taller', '+']]),
+    zdWsActionGroup(document, 'move', [
+      ['earlier', '←'],
+      ['later', '→'],
+    ]),
+    zdWsActionGroup(document, 'width', [
+      ['narrower', '−'],
+      ['wider', '+'],
+    ]),
+    zdWsActionGroup(document, 'height', [
+      ['shorter', '−'],
+      ['taller', '+'],
+    ]),
     zdWsActionButton(document, 'stack', 'Stack', 'zd-ws-text-action'),
     zdWsActionButton(document, 'unstack', 'Unstack', 'zd-ws-text-action'),
     zdWsActionButton(document, 'remove', 'Remove', 'zd-ws-remove')
@@ -110,7 +123,8 @@ function zdWsParamChip(document, name, param) {
 function zdWsFillChips(chips, widget) {
   chips.textContent = '';
   chips.dataset.widget = widget.id;
-  for (const [name, param] of Object.entries(widget.params || {})) chips.appendChild(zdWsParamChip(chips.ownerDocument, name, param));
+  for (const [name, param] of Object.entries(widget.params || {}))
+    chips.appendChild(zdWsParamChip(chips.ownerDocument, name, param));
 }
 
 /** The tile header: grip, heading, chips, collapse and arrange buttons. @param {Document} document @param {ZdWsTile} tile @param {ZdWsWidget} widget */
@@ -139,7 +153,7 @@ function zdWsTileHeader(document, tile, widget) {
   arrange.setAttribute('aria-controls', `zd-ws-arrange-${tile.id}`);
   tools.append(collapse, arrange);
   header.appendChild(tools);
-  return {header, title, chips, collapse, arrange};
+  return { header, title, chips, collapse, arrange };
 }
 
 /** Builds one tile's section; `refresh` then fills in its state. @param {Document} document @param {ZdWsTile} tile @param {ZdWsWidget} widget @returns {ZdWsTileParts} */
@@ -150,7 +164,7 @@ function zdWsBuildTile(document, tile, widget) {
   section.dataset.widget = tile.widget;
   section.tabIndex = -1;
   section.setAttribute('aria-labelledby', `zd-ws-title-${tile.id}`);
-  const {header, title, chips, collapse, arrange} = zdWsTileHeader(document, tile, widget);
+  const { header, title, chips, collapse, arrange } = zdWsTileHeader(document, tile, widget);
   const panel = zdWsArrangePanel(document, tile.id);
   // In the header, after the (then visually hidden) heading: the tabs name the panes.
   const tabs = document.createElement('div');
@@ -163,7 +177,7 @@ function zdWsBuildTile(document, tile, widget) {
   body.className = 'zd-ws-tile-body';
   body.id = `zd-ws-body-${tile.id}`;
   section.append(header, panel, body);
-  return {section, body, panel, chips, tabs, arrange, collapse, title};
+  return { section, body, panel, chips, tabs, arrange, collapse, title };
 }
 
 /** One pane's body in its tile (a tab panel when the tile has tabs); the board mounts the widget in it. @param {Document} document @param {ZdWsTilePane} pane */
@@ -184,7 +198,7 @@ function zdWsBuildPane(document, pane) {
  * @param {(pane: ZdWsTilePane) => string} name @param {(pane: ZdWsTilePane) => string} title
  */
 function zdWsRefreshTabs(parts, panes, activeId, name, title) {
-  const {tabs, body} = parts;
+  const { tabs, body } = parts;
   const document = tabs.ownerDocument;
   const stacked = panes.length > 1;
   tabs.hidden = !stacked;
@@ -192,7 +206,8 @@ function zdWsRefreshTabs(parts, panes, activeId, name, title) {
   const shared = (/** @type {ZdWsTilePane} */ pane) => panes.filter((one) => one.widget === pane.widget).length > 1;
   /** @type {Map<string, HTMLButtonElement>} */
   const known = new Map();
-  for (const node of Array.from(tabs.children)) known.set(/** @type {HTMLElement} */ (node).dataset.paneId || '', /** @type {HTMLButtonElement} */ (node));
+  for (const node of Array.from(tabs.children))
+    known.set(/** @type {HTMLElement} */ (node).dataset.paneId || '', /** @type {HTMLButtonElement} */ (node));
   panes.forEach((pane, index) => {
     let tab = known.get(pane.id);
     known.delete(pane.id);
@@ -268,8 +283,8 @@ function zdWsRefreshChips(parts, pane, widget, twoTexts) {
  *   nextPanes: number}} state
  */
 function zdWsRefreshTile(parts, tile, state) {
-  const {section, panel, arrange, collapse} = parts;
-  const panes = [{id: tile.id, widget: tile.widget, params: tile.params}, ...(tile.tabs || [])];
+  const { section, panel, arrange, collapse } = parts;
+  const panes = [{ id: tile.id, widget: tile.widget, params: tile.params }, ...(tile.tabs || [])];
   const pane = panes[Math.min(tile.active || 0, panes.length - 1)];
   const widget = state.widget(pane.widget);
   const paneName = (/** @type {ZdWsTilePane} */ one) => zdWsTileName(one, state.widget(one.widget), state.twoTexts);
@@ -302,22 +317,39 @@ function zdWsRefreshTile(parts, tile, state) {
   zdWsSetAction(panel, 'wider', tile.w >= state.columns, `Make ${name} wider`);
   zdWsSetAction(panel, 'shorter', tile.h <= min.h, `Make ${name} shorter`);
   zdWsSetAction(panel, 'taller', tile.h >= state.rows, `Make ${name} taller`);
-  zdWsSetAction(panel, 'stack', state.index === state.count - 1 || panes.length + state.nextPanes > state.maxTabs,
-    `Stack the next tile into ${name} as a tab`);
+  zdWsSetAction(
+    panel,
+    'stack',
+    state.index === state.count - 1 || panes.length + state.nextPanes > state.maxTabs,
+    `Stack the next tile into ${name} as a tab`
+  );
   zdWsSetAction(panel, 'unstack', panes.length < 2, `Unstack ${name} into a tile of its own`);
-  zdWsSetAction(panel, 'remove', false, panes.length > 1 ? `Remove ${name} and its ${panes.length - 1} other tab${panes.length > 2 ? 's' : ''}` : `Remove ${name}`);
-  const labels = {move: `${state.index + 1} of ${state.count}`, width: `Width ${tile.w}`, height: `Height ${tile.h}`};
+  zdWsSetAction(
+    panel,
+    'remove',
+    false,
+    panes.length > 1
+      ? `Remove ${name} and its ${panes.length - 1} other tab${panes.length > 2 ? 's' : ''}`
+      : `Remove ${name}`
+  );
+  const labels = { move: `${state.index + 1} of ${state.count}`, width: `Width ${tile.w}`, height: `Height ${tile.h}` };
   for (const [group, text] of Object.entries(labels)) {
     const label = panel.querySelector(`[data-zd-ws-group="${group}"] .zd-ws-arrange-label`);
     if (label) label.textContent = text;
   }
 }
 
-const zdWsTiles = {KEYS: ZD_WS_TILE_KEYS, build: zdWsBuildTile, buildPane: zdWsBuildPane, name: zdWsTileName, refresh: zdWsRefreshTile};
+const zdWsTiles = {
+  KEYS: ZD_WS_TILE_KEYS,
+  build: zdWsBuildTile,
+  buildPane: zdWsBuildPane,
+  name: zdWsTileName,
+  refresh: zdWsRefreshTile,
+};
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {tiles: zdWsTiles});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { tiles: zdWsTiles });
 }
 
 if (typeof module !== 'undefined' && module.exports) {

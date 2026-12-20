@@ -14,8 +14,12 @@ const PIN_POSITION_KEY = 'zoopdogPopupPinPosition';
 /** @returns {PinPositionStorage} */
 function createPinPositionStorage() {
   return {
-    get(callback) { callback(JSON.parse(window.localStorage.getItem(PIN_POSITION_KEY) || 'null')); },
-    set(position) { window.localStorage.setItem(PIN_POSITION_KEY, JSON.stringify(position)); }
+    get(callback) {
+      callback(JSON.parse(window.localStorage.getItem(PIN_POSITION_KEY) || 'null'));
+    },
+    set(position) {
+      window.localStorage.setItem(PIN_POSITION_KEY, JSON.stringify(position));
+    },
   };
 }
 
@@ -68,24 +72,24 @@ class ResultFrame {
     if (port.start) port.start();
     // Called on the frame's load event, so the iframe has its window.
     /** @type {Window} */ (this.container.contentWindow).postMessage(
-      {type: 'zd:init', version: zdPopupProtocol.PROTOCOL_VERSION},
+      { type: 'zd:init', version: zdPopupProtocol.PROTOCOL_VERSION },
       '*',
       [channel.port2]
     );
     if (this.getLook) {
-      const message = {type: 'look', version: zdPopupProtocol.PROTOCOL_VERSION, look: this.getLook()};
+      const message = { type: 'look', version: zdPopupProtocol.PROTOCOL_VERSION, look: this.getLook() };
       if (zdPopupProtocol.validateParentMessage(message)) port.postMessage(message);
     }
     if (this.getPopupStyle) {
-      const message = {type: 'popup-style', version: zdPopupProtocol.PROTOCOL_VERSION, style: this.getPopupStyle()};
+      const message = { type: 'popup-style', version: zdPopupProtocol.PROTOCOL_VERSION, style: this.getPopupStyle() };
       if (zdPopupProtocol.validateParentMessage(message)) port.postMessage(message);
     }
     if (this.getView) {
-      const message = {type: 'view', version: zdPopupProtocol.PROTOCOL_VERSION, view: this.getView()};
+      const message = { type: 'view', version: zdPopupProtocol.PROTOCOL_VERSION, view: this.getView() };
       if (zdPopupProtocol.validateParentMessage(message)) port.postMessage(message);
     }
     if (this.getLargeType) {
-      const message = {type: 'text-size', version: zdPopupProtocol.PROTOCOL_VERSION, large: this.getLargeType()};
+      const message = { type: 'text-size', version: zdPopupProtocol.PROTOCOL_VERSION, large: this.getLargeType() };
       if (zdPopupProtocol.validateParentMessage(message)) port.postMessage(message);
     }
   }
@@ -120,10 +124,12 @@ class ResultFrame {
 
   savePinPosition() {
     const box = this.container.getBoundingClientRect();
-    this.pinPosition = {left: box.left, top: box.top};
+    this.pinPosition = { left: box.left, top: box.top };
     try {
       this.pinStorage.set(this.pinPosition);
-    } catch (error) { /* position just is not remembered */ }
+    } catch (error) {
+      /* position just is not remembered */
+    }
   }
 
   loadPinPosition() {
@@ -134,7 +140,9 @@ class ResultFrame {
           if (this.locked) this.moveTo(pos.left, pos.top);
         }
       });
-    } catch (error) { /* no stored position */ }
+    } catch (error) {
+      /* no stored position */
+    }
   }
 
   closeChannel() {
@@ -144,20 +152,22 @@ class ResultFrame {
 
   inject() {
     if (!this.injected) {
-      this.injected = new Promise(/** @param {(value: void) => void} resolve */ (resolve) => {
-        this.container.addEventListener('load', () => {
-          this.initializeChannel();
-          resolve();
-        });
-        document.body.appendChild(this.container);
-      });
+      this.injected = new Promise(
+        /** @param {(value: void) => void} resolve */ (resolve) => {
+          this.container.addEventListener('load', () => {
+            this.initializeChannel();
+            resolve();
+          });
+          document.body.appendChild(this.container);
+        }
+      );
     }
     return this.injected;
   }
 
   /** @param {{type: string, results?: unknown[], dialect?: string, look?: string, style?: string, large?: boolean, view?: string}} message a parent message without its version */
   send(message) {
-    const envelope = {...message, version: zdPopupProtocol.PROTOCOL_VERSION};
+    const envelope = { ...message, version: zdPopupProtocol.PROTOCOL_VERSION };
     if (!zdPopupProtocol.validateParentMessage(envelope)) return Promise.resolve(false);
     return this.inject().then(() => {
       if (!this.port) return false;
@@ -168,7 +178,7 @@ class ResultFrame {
 
   /** @param {unknown[]} results dictionary results (zdPopupProtocol's populate message) */
   populate(results) {
-    return this.send({type: 'populate', results, dialect: this.dialect});
+    return this.send({ type: 'populate', results, dialect: this.dialect });
   }
 
   /** @param {DOMRect} rect the highlighted word's rectangle, in viewport coordinates */
@@ -204,11 +214,11 @@ class ResultFrame {
   toggleLock() {
     if (this.locked) {
       this.locked = false;
-      this.send({type: 'unlock'});
+      this.send({ type: 'unlock' });
       this.hide();
     } else if (this.container.style.visibility === 'visible') {
       this.locked = true;
-      this.send({type: 'lock'});
+      this.send({ type: 'lock' });
       if (this.pinPosition) this.moveTo(this.pinPosition.left, this.pinPosition.top);
     }
   }
@@ -227,8 +237,10 @@ class ResultFrame {
     const overRight = box.right - window.innerWidth;
     const overBottom = box.bottom - window.innerHeight;
     const view = this.getView?.();
-    const navBottom = view === 'peek' || view === 'deep-dive'
-      ? Math.max(0, document.querySelector('body > nav')?.getBoundingClientRect().bottom || 0) : 0;
+    const navBottom =
+      view === 'peek' || view === 'deep-dive'
+        ? Math.max(0, document.querySelector('body > nav')?.getBoundingClientRect().bottom || 0)
+        : 0;
     if (navBottom > 0 && box.top < navBottom) {
       // The site's navigation deliberately layers above the iframe. Keep the View control
       // reachable when expansion grows a card that originally opened above the target.

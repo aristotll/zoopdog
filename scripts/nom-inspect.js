@@ -10,10 +10,10 @@
 //
 // See docs/nom-validation.md and `make nom-annotate` / `make nom-popup`.
 
-const {buildFullNomMap} = require('./build-nom-userscript');
-const {buildFullDictionary} = require('./build-popupdict-userscript');
-const {zdCreateNomMatcher} = require('../zd-extension/js/zd-nom-match');
-const {normalizeTerm} = require('./lib/text');
+const { buildFullNomMap } = require('./build-nom-userscript');
+const { buildFullDictionary } = require('./build-popupdict-userscript');
+const { zdCreateNomMatcher } = require('../zd-extension/js/zd-nom-match');
+const { normalizeTerm } = require('./lib/text');
 
 // Mirrors the nom-ruby userscript's SETTINGS.annotateAsciiTerms default (see
 // scripts/userscript/nom-ruby.runtime.js) so a result here matches what a rebuilt userscript
@@ -28,11 +28,10 @@ const DEFAULT_ANNOTATE_ASCII_TERMS = 'safe';
 // (candidate 0 is the ruby text; the rest only ever show in its title attribute).
 /** @param {string} text @param {{annotateAsciiTerms?: string}} [options] @returns {{text: string, spans: AnnotateSpan[]}} */
 function annotate(text, options = {}) {
-  const {nomMap, caseSensitiveNomMap} = buildFullNomMap();
-  const annotateAsciiTerms = 'annotateAsciiTerms' in options
-    ? options.annotateAsciiTerms
-    : DEFAULT_ANNOTATE_ASCII_TERMS;
-  const matcher = zdCreateNomMatcher(nomMap, {annotateAsciiTerms}, caseSensitiveNomMap);
+  const { nomMap, caseSensitiveNomMap } = buildFullNomMap();
+  const annotateAsciiTerms =
+    'annotateAsciiTerms' in options ? options.annotateAsciiTerms : DEFAULT_ANNOTATE_ASCII_TERMS;
+  const matcher = zdCreateNomMatcher(nomMap, { annotateAsciiTerms }, caseSensitiveNomMap);
   const normalized = String(text).normalize('NFC');
 
   /** @type {AnnotateSpan[]} */
@@ -45,19 +44,19 @@ function annotate(text, options = {}) {
       length: match.length,
       text: normalized.substring(match.index, match.index + match.length),
       nom: match.nom,
-      candidates: match.nom.split(' / ')
+      candidates: match.nom.split(' / '),
     });
     offset = match.index + match.length;
   }
 
-  return {text: normalized, spans};
+  return { text: normalized, spans };
 }
 
 // What the popup dictionary would show for `term`: its headword form plus every definition,
 // Chu Nom renderings first -- the same grouping/order build-popupdict-userscript.js applies.
 /** @param {string} term @returns {PopupLookup | null} */
 function popupLookup(term) {
-  const {dictionary} = buildFullDictionary();
+  const { dictionary } = buildFullDictionary();
   const key = normalizeTerm(term);
   const rows = dictionary[key];
 
@@ -70,9 +69,7 @@ function popupLookup(term) {
     key,
     vn: headwords.join(' / '),
     headwords,
-    definitions: definitions.map(([def, pos, headword]) => (
-      headword ? {def, pos, headword} : {def, pos}
-    ))
+    definitions: definitions.map(([def, pos, headword]) => (headword ? { def, pos, headword } : { def, pos })),
   };
 }
 
@@ -112,18 +109,20 @@ function formatPopup(term, entry) {
 
 /** @param {{write(text: string): unknown}} stream */
 function printUsage(stream) {
-  stream.write([
-    'Usage:',
-    '  node scripts/nom-inspect.js annotate <text>   Show what the nom-ruby userscript',
-    '                                                 would annotate in <text>, in order.',
-    '  node scripts/nom-inspect.js popup <term>       Show what the popup dictionary would',
-    '                                                 display for <term>.',
-    ''
-  ].join('\n'));
+  stream.write(
+    [
+      'Usage:',
+      '  node scripts/nom-inspect.js annotate <text>   Show what the nom-ruby userscript',
+      '                                                 would annotate in <text>, in order.',
+      '  node scripts/nom-inspect.js popup <term>       Show what the popup dictionary would',
+      '                                                 display for <term>.',
+      '',
+    ].join('\n')
+  );
 }
 
 /** @param {string[]} argv @param {{stdout: {write(text: string): unknown}, stderr: {write(text: string): unknown}}} [io] */
-function main(argv, io = {stdout: process.stdout, stderr: process.stderr}) {
+function main(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
   const [command, ...rest] = argv;
   const arg = rest.join(' ');
 
@@ -155,7 +154,7 @@ module.exports = {
   popupLookup,
   formatAnnotate,
   formatPopup,
-  main
+  main,
 };
 
 if (require.main === module) {

@@ -88,7 +88,10 @@ function stripParens(word) {
 // word (content dropped). `parenVariants` below tries both.
 /** @param {string} word */
 function dropParens(word) {
-  return word.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  return word
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 // Every way a token's parenthetical (if any) is worth reading for comparison purposes: with its
@@ -146,9 +149,7 @@ function hyphenPartsOf(word) {
 // "call" recognizes "calling" as its own edge word, not just literal "call"/"calls".
 /** @param {string} word @param {string} boundaryWord */
 function isSameEdgeWord(word, boundaryWord) {
-  return word === boundaryWord
-    || isSuffixedFormOf(word, boundaryWord)
-    || isSuffixedFormOf(boundaryWord, word);
+  return word === boundaryWord || isSuffixedFormOf(word, boundaryWord) || isSuffixedFormOf(boundaryWord, word);
 }
 
 // True when `needle` matches `boundaryWord` outright (see `isSameEdgeWord`), or `boundaryWord`
@@ -204,9 +205,7 @@ function containsAsSuffixWord(haystack, needle) {
 /** @param {string} haystack @param {string} needle */
 function containsAsMiddleWord(haystack, needle) {
   const words = wordsOf(haystack);
-  return words
-    .slice(1, -1)
-    .some((word) => isSameEdgeWordOrHyphenPart(needle, word));
+  return words.slice(1, -1).some((word) => isSameEdgeWordOrHyphenPart(needle, word));
 }
 
 // Regular English suffixes that turn one word into a related one without changing its core
@@ -299,9 +298,7 @@ function isSynonymMatch(x, y) {
 // restating its head -- "pass by" is not "by", "cross over" is not "over", the way "street
 // corner" really is a kind of "corner". Both are single-hit false positives found by running the
 // dictionary-redundancy-review audit against the real dictionary and reading what it flagged.
-const RISKY_SUFFIX_WORDS = new Set([
-  'by', 'up', 'in', 'out', 'on', 'off', 'over', 'away', 'through', 'along', 'about'
-]);
+const RISKY_SUFFIX_WORDS = new Set(['by', 'up', 'in', 'out', 'on', 'off', 'over', 'away', 'through', 'along', 'about']);
 
 /** @param {string} word */
 function isRiskySuffixWord(word) {
@@ -434,8 +431,7 @@ function isTokenCoveredByBundle(token, hostTokens) {
 // itself the corroboration that isolated single-word matching alone cannot see.
 /** @param {string[]} candidateTokens @param {string[]} hostTokens */
 function isFullyCoveredBundle(candidateTokens, hostTokens) {
-  return candidateTokens.length >= 2
-    && candidateTokens.every((token) => isTokenCoveredByBundle(token, hostTokens));
+  return candidateTokens.length >= 2 && candidateTokens.every((token) => isTokenCoveredByBundle(token, hostTokens));
 }
 
 // The expanded dictionary uses both separators. Only fold on complete tokens
@@ -447,7 +443,7 @@ function coversDelimitedSense(host, candidate) {
   if (!isAsciiText(host) || !isAsciiText(candidate)) return false;
   const available = synonymTokens(host.toLowerCase(), true);
   const required = synonymTokens(candidate.toLowerCase(), true);
-  return required.length > 0 && required.every(token => available.includes(token));
+  return required.length > 0 && required.every((token) => available.includes(token));
 }
 
 // True when some synonym token of `a` and some synonym token of `b` are the same gloss: modulo
@@ -479,8 +475,7 @@ function isRedundantVariant(a, b) {
   }
   const normA = tokensA.map(normalizeForEdge);
   const normB = tokensB.map(normalizeForEdge);
-  return normA.some((word) => isEdgeWordOf(word, normB))
-    || normB.some((word) => isEdgeWordOf(word, normA));
+  return normA.some((word) => isEdgeWordOf(word, normB)) || normB.some((word) => isEdgeWordOf(word, normA));
 }
 
 /** @param {string} host @param {string} candidate */
@@ -489,8 +484,11 @@ function coversDefinition(host, candidate) {
   const tokens = synonymTokens(candidate);
   if (!isAsciiText(host) || !isAsciiText(candidate)) return false;
   const hostTokens = synonymTokens(host);
-  return tokens.every(token => isTokenCoveredByBundle(token, hostTokens) ||
-    isEdgeWordOf(normalizeForEdge(token), hostTokens.map(normalizeForEdge)));
+  return tokens.every(
+    (token) =>
+      isTokenCoveredByBundle(token, hostTokens) ||
+      isEdgeWordOf(normalizeForEdge(token), hostTokens.map(normalizeForEdge))
+  );
 }
 
 // Two senses are eligible to fold together when their pos tags agree, or either side simply
@@ -512,5 +510,5 @@ module.exports = {
   posCompatible,
   isTokenCoveredByBundle,
   isEdgeWordOf,
-  normalizeForEdge
+  normalizeForEdge,
 };

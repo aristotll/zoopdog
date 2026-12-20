@@ -51,7 +51,7 @@ const ZD_WS_GROUPS = Object.freeze({
     'zd-extension/js/zd-pron-format.js',
     'zd-extension/js/zd-pron-core.js',
     'zd-extension/js/zd-pron-functions.js',
-    'zd-extension/js/zd-pron-drawtones.js'
+    'zd-extension/js/zd-pron-drawtones.js',
   ]),
   // The demo page's dictionary parts (popupdict.pug's scripts, without its page glue), then the
   // Workspace's own service over them. The frame loads its own scripts inside its iframe.
@@ -63,17 +63,17 @@ const ZD_WS_GROUPS = Object.freeze({
     'zd-extension/js/highlighter.js',
     'zd-extension/js/showframe.js',
     'js/workspace/ws-dictionary.js',
-    'js/workspace/ws-dict-tile.js'
-  ])
+    'js/workspace/ws-dict-tile.js',
+  ]),
 });
 // What a tile says while its group loads or after it failed.
-const ZD_WS_GROUP_NAMES = Object.freeze({pron: 'the pronunciation engine', dictionary: 'the dictionary'});
+const ZD_WS_GROUP_NAMES = Object.freeze({ pron: 'the pronunciation engine', dictionary: 'the dictionary' });
 
 /** The dialect setting of the Reading, IPA, Homophones and Dictionary widgets, labelled as on the Classic pages. */
 const ZD_WS_DIALECTS = Object.freeze([
-  {id: 'hanoi', label: 'Hà Nội'},
-  {id: 'quangnam', label: 'Quảng Nam'},
-  {id: 'saigon', label: 'Sài Gòn'}
+  { id: 'hanoi', label: 'Hà Nội' },
+  { id: 'quangnam', label: 'Quảng Nam' },
+  { id: 'saigon', label: 'Sài Gòn' },
 ]);
 // How many homophones a tile lists before its "Show all N" button (as homophones.html).
 const ZD_WS_HOMOPHONES_SHOWN = 20;
@@ -85,15 +85,18 @@ const zdWsRegistry = new Map();
 
 /** Adds a widget; throws on a malformed spec or a taken id (ids are stored in layouts). @param {ZdWsWidget} widget */
 function zdWsRegister(widget) {
-  if (!widget || typeof widget.id !== 'string' || !/^[a-z][a-z0-9-]{0,30}$/.test(widget.id)) throw new Error('A widget needs an id of lower-case letters, digits and dashes.');
+  if (!widget || typeof widget.id !== 'string' || !/^[a-z][a-z0-9-]{0,30}$/.test(widget.id))
+    throw new Error('A widget needs an id of lower-case letters, digits and dashes.');
   if (zdWsRegistry.has(widget.id)) throw new Error(`Widget "${widget.id}" is registered already.`);
   if (typeof widget.title !== 'string' || !widget.title) throw new Error(`Widget "${widget.id}" needs a title.`);
   if (typeof widget.mount !== 'function') throw new Error(`Widget "${widget.id}" needs a mount function.`);
-  if (widget.group !== null && !Object.prototype.hasOwnProperty.call(ZD_WS_GROUPS, widget.group)) throw new Error(`Widget "${widget.id}" names an unknown script group.`);
+  if (widget.group !== null && !Object.prototype.hasOwnProperty.call(ZD_WS_GROUPS, widget.group))
+    throw new Error(`Widget "${widget.id}" names an unknown script group.`);
   for (const [name, param] of Object.entries(widget.params || {})) {
-    if (!Array.isArray(param.values) || !param.values.includes(param.default)) throw new Error(`Widget "${widget.id}": setting "${name}" has no valid default.`);
+    if (!Array.isArray(param.values) || !param.values.includes(param.default))
+      throw new Error(`Widget "${widget.id}": setting "${name}" has no valid default.`);
   }
-  zdWsRegistry.set(widget.id, Object.freeze({...widget}));
+  zdWsRegistry.set(widget.id, Object.freeze({ ...widget }));
   return zdWsRegistry.get(widget.id);
 }
 
@@ -111,7 +114,8 @@ function zdWsWidgetList() {
 function zdWsSpecs() {
   /** @type {import('./ws-layout').ZdWsSpecs} */
   const specs = {};
-  for (const widget of zdWsRegistry.values()) specs[widget.id] = {id: widget.id, params: widget.params, size: widget.size};
+  for (const widget of zdWsRegistry.values())
+    specs[widget.id] = { id: widget.id, params: widget.params, size: widget.size };
   return specs;
 }
 
@@ -131,11 +135,15 @@ function zdWsAppendScript(document, src) {
     const script = document.createElement('script');
     script.src = src;
     script.async = false;
-    script.addEventListener('load', () => resolve(), {once: true});
-    script.addEventListener('error', () => {
-      script.remove();
-      reject(new Error(`Could not load ${src}`));
-    }, {once: true});
+    script.addEventListener('load', () => resolve(), { once: true });
+    script.addEventListener(
+      'error',
+      () => {
+        script.remove();
+        reject(new Error(`Could not load ${src}`));
+      },
+      { once: true }
+    );
     document.head.appendChild(script);
   });
 }
@@ -152,19 +160,26 @@ function zdWsCreateLoader(loadScript) {
   const done = new Set();
   /** @param {string} name */
   const load = (name) => {
-    if (!Object.prototype.hasOwnProperty.call(ZD_WS_GROUPS, name)) return Promise.reject(new Error(`Unknown script group ${name}`));
+    if (!Object.prototype.hasOwnProperty.call(ZD_WS_GROUPS, name))
+      return Promise.reject(new Error(`Unknown script group ${name}`));
     const known = pending.get(name);
     if (known) return known;
     const files = /** @type {Record<string, readonly string[]>} */ (ZD_WS_GROUPS)[name];
-    const promise = files.reduce((chain, src) => chain.then(() => loadScript(src)), Promise.resolve())
-      .then(() => { done.add(name); }, (error) => {
-        pending.delete(name);
-        throw error;
-      });
+    const promise = files
+      .reduce((chain, src) => chain.then(() => loadScript(src)), Promise.resolve())
+      .then(
+        () => {
+          done.add(name);
+        },
+        (error) => {
+          pending.delete(name);
+          throw error;
+        }
+      );
     pending.set(name, promise);
     return promise;
   };
-  return {load, loaded: (/** @type {string} */ name) => done.has(name)};
+  return { load, loaded: (/** @type {string} */ name) => done.has(name) };
 }
 
 /**
@@ -177,7 +192,7 @@ function zdWsEngines() {
     guide: pronunciationGuide,
     homophones: getMultiWordHomophones,
     format: formatHomophonesLike,
-    draw: typeof drawTonesAndGradients === 'function' ? drawTonesAndGradients : () => {}
+    draw: typeof drawTonesAndGradients === 'function' ? drawTonesAndGradients : () => {},
   };
 }
 
@@ -222,7 +237,9 @@ function zdWsMountText(element, context) {
   field.setAttribute('aria-keyshortcuts', 'Control+Enter Meta+Enter');
   const bar = zdWsElement(document, 'div', 'zd-ws-text-bar');
   // Shown only while a Dictionary tile is on the board (css/workspace.styl, `.has-dictionary`).
-  const look = /** @type {HTMLButtonElement} */ (zdWsElement(document, 'button', 'zd-ws-button zd-ws-lookup', 'Look up'));
+  const look = /** @type {HTMLButtonElement} */ (
+    zdWsElement(document, 'button', 'zd-ws-button zd-ws-lookup', 'Look up')
+  );
   look.type = 'button';
   look.title = 'Look up the word at the caret (Ctrl+Enter)';
   look.addEventListener('click', () => context.lookUp(field));
@@ -244,7 +261,7 @@ function zdWsMountText(element, context) {
     unmount() {
       field.removeEventListener('input', onInput);
       field.removeEventListener('keydown', onKey);
-    }
+    },
   };
 }
 
@@ -275,7 +292,12 @@ function zdWsMountReading(element, context) {
     return undefined;
   };
   render();
-  return {update: render, unmount() { block.remove(); }};
+  return {
+    update: render,
+    unmount() {
+      block.remove();
+    },
+  };
 }
 
 /**
@@ -304,7 +326,9 @@ function zdWsFillHomophones(area, context, results, ipa) {
   append(formatted.slice(0, ZD_WS_HOMOPHONES_SHOWN));
   area.appendChild(list);
   if (formatted.length > ZD_WS_HOMOPHONES_SHOWN) {
-    const more = /** @type {HTMLButtonElement} */ (zdWsElement(document, 'button', 'zd-ws-button show-all', `Show all ${formatted.length}`));
+    const more = /** @type {HTMLButtonElement} */ (
+      zdWsElement(document, 'button', 'zd-ws-button show-all', `Show all ${formatted.length}`)
+    );
     more.type = 'button';
     more.addEventListener('click', () => {
       more.remove();
@@ -332,17 +356,29 @@ function zdWsMountHomophones(element, context) {
     return undefined;
   };
   render();
-  return {update: render, unmount() { area.remove(); }};
+  return {
+    update: render,
+    unmount() {
+      area.remove();
+    },
+  };
 }
 
 /** The About widget: the site's credits, from the page's <template id="zd-ws-about">. @type {ZdWsWidget['mount']} */
 function zdWsMountAbout(element, context) {
   const template = /** @type {HTMLTemplateElement | null} */ (context.document.getElementById('zd-ws-about'));
-  const content = template ? template.content.cloneNode(true) : zdWsElement(context.document, 'p', '', 'Zoopdog, by Justin Douglas.');
+  const content = template
+    ? template.content.cloneNode(true)
+    : zdWsElement(context.document, 'p', '', 'Zoopdog, by Justin Douglas.');
   const wrapper = zdWsElement(context.document, 'div', 'zd-ws-about');
   wrapper.appendChild(content);
   element.appendChild(wrapper);
-  return {update() {}, unmount() { wrapper.remove(); }};
+  return {
+    update() {},
+    unmount() {
+      wrapper.remove();
+    },
+  };
 }
 
 /** The IPA widget: the text in the IPA of one dialect (shown on homophones.html above the list). @type {ZdWsWidget['mount']} */
@@ -363,15 +399,20 @@ function zdWsMountIpa(element, context) {
     return undefined;
   };
   render();
-  return {update: render, unmount() { area.remove(); }};
+  return {
+    update: render,
+    unmount() {
+      area.remove();
+    },
+  };
 }
 
 /** The notation guide's sections (pronguide.html, `#legend`), by the id of their anchor. */
 const ZD_WS_GUIDE_SECTIONS = Object.freeze([
-  {id: 'consonants', label: 'Consonants'},
-  {id: 'vowels', label: 'Vowels'},
-  {id: 'length', label: 'Length'},
-  {id: 'register', label: 'Tones and stops'}
+  { id: 'consonants', label: 'Consonants' },
+  { id: 'vowels', label: 'Vowels' },
+  { id: 'length', label: 'Length' },
+  { id: 'register', label: 'Tones and stops' },
 ]);
 // The guide's phoneme recordings (Wikimedia Commons, as on pronguide.html): the one other host the
 // Workspace may reach, and only when the reader presses a sound.
@@ -393,7 +434,10 @@ function zdWsGuideAudioAllowed(src) {
  * @param {Element} root
  */
 function zdWsCleanGuide(root) {
-  for (const node of Array.from(root.querySelectorAll('script, style, iframe, object, embed, link, meta, form, template'))) node.remove();
+  for (const node of Array.from(
+    root.querySelectorAll('script, style, iframe, object, embed, link, meta, form, template')
+  ))
+    node.remove();
   for (const node of [root, ...Array.from(root.querySelectorAll('*'))]) {
     for (const attribute of Array.from(node.attributes)) {
       if (/^on/i.test(attribute.name) || attribute.name === 'id') node.removeAttribute(attribute.name);
@@ -426,7 +470,11 @@ function zdWsRenderGuide(area, page, section) {
   const anchor = parsed.getElementById(section);
   if (!anchor || !anchor.closest('#legend')) return zdWsShowHint(area, 'This section is not in the notation guide.');
   area.textContent = '';
-  for (let node = anchor.nextElementSibling; node && !(node.tagName === 'A' && node.id); node = node.nextElementSibling) {
+  for (
+    let node = anchor.nextElementSibling;
+    node && !(node.tagName === 'A' && node.id);
+    node = node.nextElementSibling
+  ) {
     if (node.tagName === 'H2') continue;
     const copy = /** @type {Element} */ (document.importNode(node, true));
     zdWsCleanGuide(copy);
@@ -435,7 +483,8 @@ function zdWsRenderGuide(area, page, section) {
   const engines = zdWsEngines();
   for (const example of Array.from(area.querySelectorAll('dt.zd'))) {
     const source = (example.textContent || '').trim();
-    if (source && engines) example.innerHTML = engines.guide(source)[example.classList.contains('saigon') ? 'saigon' : 'hanoi'].zd;
+    if (source && engines)
+      example.innerHTML = engines.guide(source)[example.classList.contains('saigon') ? 'saigon' : 'hanoi'].zd;
   }
   for (const word of Array.from(area.querySelectorAll('dt.zd.toneless .zoopdog-word'))) word.setAttribute('tone', '');
   for (const phoneme of Array.from(area.querySelectorAll('[audio]'))) {
@@ -471,7 +520,12 @@ function zdWsSoundPlayer(win, announce) {
     const played = audio.play();
     if (played && typeof played.catch === 'function') played.catch(() => announce('The sound could not be played.'));
   };
-  return {onPress, stop() { if (audio) audio.pause(); }};
+  return {
+    onPress,
+    stop() {
+      if (audio) audio.pause();
+    },
+  };
 }
 
 /**
@@ -497,62 +551,134 @@ function zdWsMountGuide(element, context) {
   area.addEventListener('keydown', player.onPress);
   const load = () => {
     zdWsShowHint(area, 'Loading the notation guide…');
-    context.guidePage().then((text) => {
-      if (!alive) return;
-      page = text;
-      render();
-    }, () => {
-      if (!alive) return;
-      area.textContent = '';
-      const line = zdWsElement(document, 'p', 'zd-ws-hint zd-ws-error', 'The notation guide could not be loaded.');
-      line.setAttribute('role', 'status');
-      const again = /** @type {HTMLButtonElement} */ (zdWsElement(document, 'button', 'zd-ws-button', 'Retry'));
-      again.type = 'button';
-      again.addEventListener('click', load, {once: true});
-      area.append(line, again);
-    });
+    context.guidePage().then(
+      (text) => {
+        if (!alive) return;
+        page = text;
+        render();
+      },
+      () => {
+        if (!alive) return;
+        area.textContent = '';
+        const line = zdWsElement(document, 'p', 'zd-ws-hint zd-ws-error', 'The notation guide could not be loaded.');
+        line.setAttribute('role', 'status');
+        const again = /** @type {HTMLButtonElement} */ (zdWsElement(document, 'button', 'zd-ws-button', 'Retry'));
+        again.type = 'button';
+        again.addEventListener('click', load, { once: true });
+        area.append(line, again);
+      }
+    );
   };
   load();
   return {
-    update(change) { if (change.type === 'params') render(); },
+    update(change) {
+      if (change.type === 'params') render();
+    },
     unmount() {
       alive = false;
       player.stop();
       area.remove();
-    }
+    },
   };
 }
 
 // Text A / Text B (Phase 3): which text a tile reads, or a Text tile edits. Left out of a layout at
 // Text A, so a layout with one text reads as before.
-const ZD_WS_SOURCE_PARAM = Object.freeze({values: ['a', 'b'], default: 'a', label: 'text', omitDefault: true,
-  labels: Object.freeze({a: 'Text A', b: 'Text B'})});
-const ZD_WS_DIALECT_PARAM = Object.freeze({values: ZD_WS_DIALECTS.map((dialect) => dialect.id), default: 'hanoi', label: 'dialect',
-  labels: Object.freeze(Object.fromEntries(ZD_WS_DIALECTS.map((dialect) => [dialect.id, dialect.label])))});
-const ZD_WS_SECTION_PARAM = Object.freeze({values: ZD_WS_GUIDE_SECTIONS.map((section) => section.id), default: 'consonants', label: 'section',
-  labels: Object.freeze(Object.fromEntries(ZD_WS_GUIDE_SECTIONS.map((section) => [section.id, section.label])))});
+const ZD_WS_SOURCE_PARAM = Object.freeze({
+  values: ['a', 'b'],
+  default: 'a',
+  label: 'text',
+  omitDefault: true,
+  labels: Object.freeze({ a: 'Text A', b: 'Text B' }),
+});
+const ZD_WS_DIALECT_PARAM = Object.freeze({
+  values: ZD_WS_DIALECTS.map((dialect) => dialect.id),
+  default: 'hanoi',
+  label: 'dialect',
+  labels: Object.freeze(Object.fromEntries(ZD_WS_DIALECTS.map((dialect) => [dialect.id, dialect.label]))),
+});
+const ZD_WS_SECTION_PARAM = Object.freeze({
+  values: ZD_WS_GUIDE_SECTIONS.map((section) => section.id),
+  default: 'consonants',
+  label: 'section',
+  labels: Object.freeze(Object.fromEntries(ZD_WS_GUIDE_SECTIONS.map((section) => [section.id, section.label]))),
+});
 
 /** Registers the built-in widgets (once), in the Add tray's order. */
 function zdWsRegisterBuiltins() {
   if (zdWsRegistry.size) return;
-  zdWsRegister({id: 'text', title: 'Text', description: 'The Vietnamese text every tile reads.', group: null, classic: null,
-    params: {source: ZD_WS_SOURCE_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 1}}, mount: zdWsMountText});
-  zdWsRegister({id: 'reading', title: 'Reading', description: 'The pronunciation in one dialect, with tone contours.', group: 'pron',
-    classic: 'pronunciation.html', params: {dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 2}}, mount: zdWsMountReading});
-  zdWsRegister({id: 'ipa', title: 'IPA', description: 'The text in the International Phonetic Alphabet, in one dialect.', group: 'pron',
-    classic: 'homophones.html', params: {dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 1}}, mount: zdWsMountIpa});
-  zdWsRegister({id: 'homophones', title: 'Homophones', description: 'Words that sound the same in one dialect, with the IPA.', group: 'pron',
-    classic: 'homophones.html', params: {dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 3}}, mount: zdWsMountHomophones});
-  zdWsRegister({id: 'dictionary', title: 'Dictionary', description: 'Point at or tap a word to see its entries; words in Homophones tiles too.',
-    group: 'dictionary', classic: 'popupdict.html', params: {dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM}, size: {min: {w: 1, h: 2}, default: {w: 2, h: 3}},
+  zdWsRegister({
+    id: 'text',
+    title: 'Text',
+    description: 'The Vietnamese text every tile reads.',
+    group: null,
+    classic: null,
+    params: { source: ZD_WS_SOURCE_PARAM },
+    size: { min: { w: 1, h: 1 }, default: { w: 2, h: 1 } },
+    mount: zdWsMountText,
+  });
+  zdWsRegister({
+    id: 'reading',
+    title: 'Reading',
+    description: 'The pronunciation in one dialect, with tone contours.',
+    group: 'pron',
+    classic: 'pronunciation.html',
+    params: { dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM },
+    size: { min: { w: 1, h: 1 }, default: { w: 2, h: 2 } },
+    mount: zdWsMountReading,
+  });
+  zdWsRegister({
+    id: 'ipa',
+    title: 'IPA',
+    description: 'The text in the International Phonetic Alphabet, in one dialect.',
+    group: 'pron',
+    classic: 'homophones.html',
+    params: { dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM },
+    size: { min: { w: 1, h: 1 }, default: { w: 2, h: 1 } },
+    mount: zdWsMountIpa,
+  });
+  zdWsRegister({
+    id: 'homophones',
+    title: 'Homophones',
+    description: 'Words that sound the same in one dialect, with the IPA.',
+    group: 'pron',
+    classic: 'homophones.html',
+    params: { dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM },
+    size: { min: { w: 1, h: 1 }, default: { w: 2, h: 3 } },
+    mount: zdWsMountHomophones,
+  });
+  zdWsRegister({
+    id: 'dictionary',
+    title: 'Dictionary',
+    description: 'Point at or tap a word to see its entries; words in Homophones tiles too.',
+    group: 'dictionary',
+    classic: 'popupdict.html',
+    params: { dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM },
+    size: { min: { w: 1, h: 2 }, default: { w: 2, h: 3 } },
     // Its tile lives with the dictionary service (ws-dict-tile.js, the last file of its group, loaded
     // before a tile of the group mounts), so a board without a Dictionary tile loads none of it.
-    mount: (element, context) => zdWorkspace.dictTile.mount(element, context)});
-  zdWsRegister({id: 'guide', title: 'Guide', description: 'One section of the notation guide: what each symbol sounds like.', group: 'pron',
-    classic: 'pronguide.html', classicParam: 'section', params: {section: ZD_WS_SECTION_PARAM}, size: {min: {w: 1, h: 1}, default: {w: 2, h: 2}},
-    mount: zdWsMountGuide});
-  zdWsRegister({id: 'about', title: 'About', description: 'Credits: the dictionary, wordlist and sources.', group: null,
-    classic: 'index.html', size: {min: {w: 1, h: 1}, default: {w: 4, h: 1}}, mount: zdWsMountAbout});
+    mount: (element, context) => zdWorkspace.dictTile.mount(element, context),
+  });
+  zdWsRegister({
+    id: 'guide',
+    title: 'Guide',
+    description: 'One section of the notation guide: what each symbol sounds like.',
+    group: 'pron',
+    classic: 'pronguide.html',
+    classicParam: 'section',
+    params: { section: ZD_WS_SECTION_PARAM },
+    size: { min: { w: 1, h: 1 }, default: { w: 2, h: 2 } },
+    mount: zdWsMountGuide,
+  });
+  zdWsRegister({
+    id: 'about',
+    title: 'About',
+    description: 'Credits: the dictionary, wordlist and sources.',
+    group: null,
+    classic: 'index.html',
+    size: { min: { w: 1, h: 1 }, default: { w: 4, h: 1 } },
+    mount: zdWsMountAbout,
+  });
 }
 
 zdWsRegisterBuiltins();
@@ -573,12 +699,12 @@ const zdWsWidgets = {
   groupsFor: zdWsGroupsFor,
   list: zdWsWidgetList,
   register: zdWsRegister,
-  specs: zdWsSpecs
+  specs: zdWsSpecs,
 };
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {widgets: zdWsWidgets});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { widgets: zdWsWidgets });
 }
 
 if (typeof module !== 'undefined' && module.exports) {

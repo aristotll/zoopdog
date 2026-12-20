@@ -8,13 +8,23 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PROTECTED = ['/v1/settings', '/v1/eudic/delete', '/v1/jav/library/delete-files', '/shops/api/books-delete', '/v1/bookmarks'];
+const PROTECTED = [
+  '/v1/settings',
+  '/v1/eudic/delete',
+  '/v1/jav/library/delete-files',
+  '/shops/api/books-delete',
+  '/v1/bookmarks',
+];
 const userscriptDir = path.join(__dirname, '../scripts/userscript');
-const names = fs.readdirSync(userscriptDir).filter(name => /^local-.*\.js$/.test(name)).concat('popupdict-local.runtime.js');
-const source = names.map(name => fs.readFileSync(path.join(userscriptDir, name), 'utf8')).join('\n');
+const names = fs
+  .readdirSync(userscriptDir)
+  .filter((name) => /^local-.*\.js$/.test(name))
+  .concat('popupdict-local.runtime.js');
+const source = names.map((name) => fs.readFileSync(path.join(userscriptDir, name), 'utf8')).join('\n');
 
 test('the local userscript never calls a route the server protects', () => {
-  for (const route of PROTECTED) assert.ok(!source.includes(route), `${route} is protected by the server's write guard`);
+  for (const route of PROTECTED)
+    assert.ok(!source.includes(route), `${route} is protected by the server's write guard`);
 });
 
 test('the local userscript sends its writes through the userscript manager, not a page fetch', () => {

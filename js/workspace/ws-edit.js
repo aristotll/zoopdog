@@ -44,7 +44,13 @@ function zdWsStackWithNext(layout, id, specs) {
   const panes = [...api.panes(tile), ...api.panes(next)];
   if (panes.length > api.MAX_TABS) return layout;
   /** @type {ZdWsEditTile} */
-  const stacked = {...tile, tabs: panes.slice(1), active: api.panes(tile).length, w: Math.max(tile.w, next.w), h: Math.max(tile.h, next.h)};
+  const stacked = {
+    ...tile,
+    tabs: panes.slice(1),
+    active: api.panes(tile).length,
+    w: Math.max(tile.w, next.w),
+    h: Math.max(tile.h, next.h),
+  };
   if (tile.collapsed && next.collapsed) stacked.collapsed = true;
   else delete stacked.collapsed;
   const min = api.tileMin(stacked, specs);
@@ -52,7 +58,7 @@ function zdWsStackWithNext(layout, id, specs) {
   stacked.h = Math.max(stacked.h, min.h);
   const tiles = layout.tiles.slice();
   tiles.splice(index, 2, stacked);
-  return {tiles};
+  return { tiles };
 }
 
 /**
@@ -66,14 +72,14 @@ function zdWsUnstack(layout, id, specs) {
   const api = zdWsEditApi();
   const index = layout.tiles.findIndex((tile) => tile.id === id);
   const tile = layout.tiles[index];
-  if (!tile || !tile.tabs || !tile.tabs.length) return {layout, id: null};
+  if (!tile || !tile.tabs || !tile.tabs.length) return { layout, id: null };
   const panes = api.panes(tile);
   const active = Math.min(tile.active || 0, panes.length - 1);
   const pane = panes[active];
   const rest = panes.filter((_, i) => i !== active);
   const outId = active === 0 ? api.freshTileId(pane.widget, zdWsTakenIds(layout)) : pane.id;
   /** @type {ZdWsEditTile} */
-  const kept = {id: tile.id, widget: rest[0].widget, params: rest[0].params, w: tile.w, h: tile.h};
+  const kept = { id: tile.id, widget: rest[0].widget, params: rest[0].params, w: tile.w, h: tile.h };
   if (rest.length > 1) {
     kept.tabs = rest.slice(1);
     const shown = Math.min(active, rest.length - 1);
@@ -83,25 +89,38 @@ function zdWsUnstack(layout, id, specs) {
   const keptMin = api.tileMin(kept, specs);
   kept.w = Math.max(kept.w, keptMin.w);
   kept.h = Math.max(kept.h, keptMin.h);
-  const outMin = api.tileMin({...pane, id: outId, w: 1, h: 1}, specs);
+  const outMin = api.tileMin({ ...pane, id: outId, w: 1, h: 1 }, specs);
   /** @type {ZdWsEditTile} */
-  const out = {id: outId, widget: pane.widget, params: pane.params, w: Math.max(tile.w, outMin.w), h: Math.max(tile.h, outMin.h)};
+  const out = {
+    id: outId,
+    widget: pane.widget,
+    params: pane.params,
+    w: Math.max(tile.w, outMin.w),
+    h: Math.max(tile.h, outMin.h),
+  };
   const tiles = layout.tiles.slice();
   tiles.splice(index, 1, kept, out);
-  return {layout: {tiles}, id: outId};
+  return { layout: { tiles }, id: outId };
 }
 
 /** The layout with tile `id` showing its pane `index`; unchanged when it shows it already or has no such pane. @param {ZdWsEditLayout} layout @param {string} id @param {number} index */
 function zdWsSetActiveTab(layout, id, index) {
   const at = layout.tiles.findIndex((tile) => tile.id === id);
   const tile = layout.tiles[at];
-  if (!tile || !Number.isInteger(index) || index < 0 || index > (tile.tabs || []).length || (tile.active || 0) === index) return layout;
-  const next = {...tile};
+  if (
+    !tile ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index > (tile.tabs || []).length ||
+    (tile.active || 0) === index
+  )
+    return layout;
+  const next = { ...tile };
   if (index) next.active = index;
   else delete next.active;
   const tiles = layout.tiles.slice();
   tiles[at] = next;
-  return {tiles};
+  return { tiles };
 }
 
 /** Every layout id in tab order: the presets, then the reader's named layouts. @param {ZdWsEditWorkspace} workspace */
@@ -127,7 +146,9 @@ function zdWsLayoutLabel(workspace, id) {
 function zdWsNameProblem(workspace, name, except) {
   const clean = zdWsEditApi().layoutName(name);
   if (!clean) return 'Give the layout a name.';
-  const taken = zdWsLayoutIds(workspace).some((id) => id !== except && zdWsLayoutLabel(workspace, id).toLowerCase() === clean.toLowerCase());
+  const taken = zdWsLayoutIds(workspace).some(
+    (id) => id !== except && zdWsLayoutLabel(workspace, id).toLowerCase() === clean.toLowerCase()
+  );
   return taken ? `There is a layout called “${clean}” already.` : '';
 }
 
@@ -139,14 +160,23 @@ function zdWsNameProblem(workspace, name, except) {
 function zdWsSaveLayoutAs(workspace, name) {
   const api = zdWsEditApi();
   const problem = zdWsNameProblem(workspace, name);
-  if (problem) return {ok: false, reason: problem};
+  if (problem) return { ok: false, reason: problem };
   const custom = zdWsLayoutIds(workspace).filter((id) => api.CUSTOM_ID.test(id));
-  if (custom.length >= api.MAX_CUSTOM) return {ok: false, reason: `You can keep ${api.MAX_CUSTOM} layouts of your own; delete one first.`};
+  if (custom.length >= api.MAX_CUSTOM)
+    return { ok: false, reason: `You can keep ${api.MAX_CUSTOM} layouts of your own; delete one first.` };
   let n = 1;
   while (Object.prototype.hasOwnProperty.call(workspace.layouts, `my-${n}`)) n += 1;
   const id = `my-${n}`;
   const tiles = JSON.parse(JSON.stringify(workspace.layouts[workspace.current].tiles));
-  return {ok: true, id, workspace: {...workspace, current: id, layouts: {...workspace.layouts, [id]: {name: api.layoutName(name), tiles}}}};
+  return {
+    ok: true,
+    id,
+    workspace: {
+      ...workspace,
+      current: id,
+      layouts: { ...workspace.layouts, [id]: { name: api.layoutName(name), tiles } },
+    },
+  };
 }
 
 /**
@@ -157,19 +187,22 @@ function zdWsSaveLayoutAs(workspace, name) {
 function zdWsRenameLayout(workspace, id, name) {
   const api = zdWsEditApi();
   const layout = workspace.layouts[id];
-  if (!api.CUSTOM_ID.test(id) || !layout) return {ok: false, reason: 'Only your own layouts can be renamed.'};
+  if (!api.CUSTOM_ID.test(id) || !layout) return { ok: false, reason: 'Only your own layouts can be renamed.' };
   const problem = zdWsNameProblem(workspace, name, id);
-  if (problem) return {ok: false, reason: problem};
-  return {ok: true, workspace: {...workspace, layouts: {...workspace.layouts, [id]: {...layout, name: api.layoutName(name)}}}};
+  if (problem) return { ok: false, reason: problem };
+  return {
+    ok: true,
+    workspace: { ...workspace, layouts: { ...workspace.layouts, [id]: { ...layout, name: api.layoutName(name) } } },
+  };
 }
 
 /** The workspace without named layout `id` (the default preset current if it was); unchanged for a preset. @param {ZdWsEditWorkspace} workspace @param {string} id */
 function zdWsDeleteLayout(workspace, id) {
   const api = zdWsEditApi();
   if (!api.CUSTOM_ID.test(id) || !Object.prototype.hasOwnProperty.call(workspace.layouts, id)) return workspace;
-  const layouts = {...workspace.layouts};
+  const layouts = { ...workspace.layouts };
   delete layouts[id];
-  return {...workspace, layouts, current: workspace.current === id ? api.DEFAULT_PRESET : workspace.current};
+  return { ...workspace, layouts, current: workspace.current === id ? api.DEFAULT_PRESET : workspace.current };
 }
 
 const zdWsEdit = {
@@ -182,12 +215,12 @@ const zdWsEdit = {
   saveLayoutAs: zdWsSaveLayoutAs,
   setActiveTab: zdWsSetActiveTab,
   stackWithNext: zdWsStackWithNext,
-  unstack: zdWsUnstack
+  unstack: zdWsUnstack,
 };
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {edit: zdWsEdit});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { edit: zdWsEdit });
 }
 
 if (typeof module !== 'undefined' && module.exports) {

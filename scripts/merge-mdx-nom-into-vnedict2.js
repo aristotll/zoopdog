@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 
-const {atomicWrite} = require('./lib/fsutil');
-const {withDictionarySourceLock, reportDictionarySourceError} = require('./lib/dictionary-source-lock');
-const {mdxEntries, readJson} = require('./lib/sources');
+const { atomicWrite } = require('./lib/fsutil');
+const { withDictionarySourceLock, reportDictionarySourceError } = require('./lib/dictionary-source-lock');
+const { mdxEntries, readJson } = require('./lib/sources');
 const {
   cjkTokens,
   existingTokens,
   insertNomDefinitions,
   dedupeDefinitions,
   indexEntriesByKey,
-  mergeNomFormsIntoEntries
+  mergeNomFormsIntoEntries,
 } = require('./lib/nom-merge');
 const repoPaths = require('./lib/paths');
 
@@ -20,7 +20,7 @@ function main({
   dictionaryPath: targetDictionaryPath = dictionaryPath,
   mdxNomPath: targetMdxNomPath = mdxNomPath,
   write = atomicWrite,
-  dryRun = false
+  dryRun = false,
 } = {}) {
   /** @param {import('./lib/nom-merge').NomEntry[]} dictionary @param {(body: string) => void} publish */
   function apply(dictionary, publish) {
@@ -34,10 +34,10 @@ function main({
       removedDuplicateDefinitions += dedupeDefinitions(entry);
     }
 
-    const {updatedEntries, addedDefinitions, createdEntries, skippedMalformed} = mergeNomFormsIntoEntries(
+    const { updatedEntries, addedDefinitions, createdEntries, skippedMalformed } = mergeNomFormsIntoEntries(
       dictionary,
       mdxNomEntries,
-      {index}
+      { index }
     );
 
     if (removedDuplicateDefinitions || updatedEntries || createdEntries || addedDefinitions) {
@@ -58,13 +58,13 @@ function main({
       createdEntries,
       removedDuplicateDefinitions,
       skippedMalformed,
-      totalEntries: dictionary.length
+      totalEntries: dictionary.length,
     };
   }
   if (dryRun) return apply(readJson(targetDictionaryPath), () => {});
   return withDictionarySourceLock(targetDictionaryPath, (bytes, replace) => {
     if (!bytes) throw new Error(`Missing dictionary: ${targetDictionaryPath}`);
-    return apply(JSON.parse(bytes.toString('utf8')), body => replace(body, write));
+    return apply(JSON.parse(bytes.toString('utf8')), (body) => replace(body, write));
   });
 }
 
@@ -74,10 +74,13 @@ module.exports = {
   existingTokens,
   insertNomDefinitions,
   dedupeDefinitions,
-  main
+  main,
 };
 
 if (require.main === module) {
-  try { main({dryRun: process.argv.includes('--dry-run')}); }
-  catch (error) { process.exitCode = reportDictionarySourceError(error); }
+  try {
+    main({ dryRun: process.argv.includes('--dry-run') });
+  } catch (error) {
+    process.exitCode = reportDictionarySourceError(error);
+  }
 }

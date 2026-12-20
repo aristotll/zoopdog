@@ -2,23 +2,25 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const words = require('../zd-extension/js/zd-words');
-const {textNode, elementNode, linkChildren, rubyWord, rubyPageStyle} = require('./support/ruby-dom');
+const { textNode, elementNode, linkChildren, rubyWord, rubyPageStyle } = require('./support/ruby-dom');
 
 // The three literals that existed before consolidation, one per consumer. They are kept here
 // verbatim so the test proves the shared class matches what shipped, not what the shared file
 // happens to say today.
 const HISTORICAL_CLASSES = {
-  extension: '-ÐA-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂưăạảấầẩẫậắằẳẵặẹẻẽếềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụúủứừỬỮỰỲỴÝỶỸửữựỳýỵỷỹ',
-  website: '-ÐA-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂưăạảấầẩẫậắằẳẵặẹẻẽếềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụúủứừỬỮỰỲỴÝỶỸửữựỳýỵỷỹ',
-  userscript: '-ÐA-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụúủứừửữựỳýỵỷỹ'
+  extension:
+    '-ÐA-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂưăạảấầẩẫậắằẳẵặẹẻẽếềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụúủứừỬỮỰỲỴÝỶỸửữựỳýỵỷỹ',
+  website:
+    '-ÐA-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂưăạảấầẩẫậắằẳẵặẹẻẽếềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụúủứừỬỮỰỲỴÝỶỸửữựỳýỵỷỹ',
+  userscript:
+    '-ÐA-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụúủứừửữựỳýỵỷỹ',
 };
 
 // Added deliberately after decomposed page text was found to end the word walk mid-syllable.
 // Any other difference from the historical classes is a bug, so the guard below names this one
 // range rather than relaxing into "additions are fine".
-const COMBINING_MARKS = Array.from(
-  {length: 0x36f - 0x300 + 1},
-  (unused, index) => String.fromCodePoint(0x300 + index)
+const COMBINING_MARKS = Array.from({ length: 0x36f - 0x300 + 1 }, (unused, index) =>
+  String.fromCodePoint(0x300 + index)
 );
 
 function expandClass(body) {
@@ -59,7 +61,7 @@ function withDocument(stub, run) {
 // `styleFor(element)` returns just the `display` value the element should report.
 function withComputedStyle(styleFor, run) {
   const previous = global.getComputedStyle;
-  global.getComputedStyle = (el) => ({display: styleFor(el)});
+  global.getComputedStyle = (el) => ({ display: styleFor(el) });
   try {
     return run();
   } finally {
@@ -79,13 +81,19 @@ test('the shared character class matches every pre-consolidation definition exac
     const added = [...shared].filter((ch) => !historical.has(ch));
     const removed = [...historical].filter((ch) => !shared.has(ch));
 
-    assert.deepEqual(added.sort(), [...COMBINING_MARKS].sort(),
-      `only the combining-mark range was added relative to the ${consumer} class`);
+    assert.deepEqual(
+      added.sort(),
+      [...COMBINING_MARKS].sort(),
+      `only the combining-mark range was added relative to the ${consumer} class`
+    );
     assert.deepEqual(removed, [], `no code point was removed relative to the ${consumer} class`);
   }
 
-  assert.equal(shared.size, 188 + COMBINING_MARKS.length,
-    'the class covers the original 188 code points plus the combining range');
+  assert.equal(
+    shared.size,
+    188 + COMBINING_MARKS.length,
+    'the class covers the original 188 code points plus the combining range'
+  );
 });
 
 test('the character predicate is stateless across repeated calls', () => {
@@ -101,23 +109,29 @@ test('the character predicate is stateless across repeated calls', () => {
 });
 
 test('a caret lookup that yields nothing reports no word instead of raising', () => {
-  const result = withDocument({
-    caretRangeFromPoint: () => null
-  }, () => words.getWordAndContext({x: 10, y: 10}));
+  const result = withDocument(
+    {
+      caretRangeFromPoint: () => null,
+    },
+    () => words.getWordAndContext({ x: 10, y: 10 })
+  );
 
   assert.equal(result, false);
 });
 
 test('the Firefox caret path tolerates a null position', () => {
-  const result = withDocument({
-    caretPositionFromPoint: () => null
-  }, () => words.getWordAndContext({x: 10, y: 10}));
+  const result = withDocument(
+    {
+      caretPositionFromPoint: () => null,
+    },
+    () => words.getWordAndContext({ x: 10, y: 10 })
+  );
 
   assert.equal(result, false);
 });
 
 test('a document with neither caret API reports no word', () => {
-  const result = withDocument({}, () => words.getWordAndContext({x: 10, y: 10}));
+  const result = withDocument({}, () => words.getWordAndContext({ x: 10, y: 10 }));
 
   assert.equal(result, false);
 });
@@ -125,17 +139,27 @@ test('a document with neither caret API reports no word', () => {
 test('page coordinates resolve the word when client coordinates yield no range', () => {
   const node = textNode('xin chào bạn');
   const asked = [];
-  const result = withDocument({
-    caretRangeFromPoint: (x, y) => {
-      asked.push([x, y]);
-      if (x === 10 && y === 20) {
-        return null;
-      }
-      return {startContainer: node, startOffset: 4};
-    }
-  }, () => words.getWordAndContext({x: 10, y: 20, pageX: 10, pageY: 320}));
+  const result = withDocument(
+    {
+      caretRangeFromPoint: (x, y) => {
+        asked.push([x, y]);
+        if (x === 10 && y === 20) {
+          return null;
+        }
+        return { startContainer: node, startOffset: 4 };
+      },
+    },
+    () => words.getWordAndContext({ x: 10, y: 20, pageX: 10, pageY: 320 })
+  );
 
-  assert.deepEqual(asked, [[10, 20], [10, 320]], 'the client pair is tried first, then the page pair');
+  assert.deepEqual(
+    asked,
+    [
+      [10, 20],
+      [10, 320],
+    ],
+    'the client pair is tried first, then the page pair'
+  );
   assert.equal(result.word, 'chào');
   assert.equal(result.context, 'chào bạn');
   assert.equal(result.node, node);
@@ -144,9 +168,12 @@ test('page coordinates resolve the word when client coordinates yield no range',
 
 test('client coordinates alone still resolve a word for callers with no page coordinates', () => {
   const node = textNode('quản lý dự án');
-  const result = withDocument({
-    caretRangeFromPoint: () => ({startContainer: node, startOffset: 0})
-  }, () => words.getWordAndContext({x: 5, y: 5}));
+  const result = withDocument(
+    {
+      caretRangeFromPoint: () => ({ startContainer: node, startOffset: 0 }),
+    },
+    () => words.getWordAndContext({ x: 5, y: 5 })
+  );
 
   assert.equal(result.word, 'quản');
   assert.equal(result.context, 'quản lý dự án');
@@ -165,9 +192,12 @@ test('decomposed page text resolves to the whole precomposed word', () => {
   // range joined the character class the forward walk stopped at the mark after "cha".
   const decomposed = 'xin ch\u00e0o b\u1ea1n'.normalize('NFD');
   const node = textNode(decomposed);
-  const result = withDocument({
-    caretRangeFromPoint: () => ({startContainer: node, startOffset: 4})
-  }, () => words.getWordAndContext({x: 1, y: 1}));
+  const result = withDocument(
+    {
+      caretRangeFromPoint: () => ({ startContainer: node, startOffset: 4 }),
+    },
+    () => words.getWordAndContext({ x: 1, y: 1 })
+  );
 
   assert.notEqual(decomposed, 'xin ch\u00e0o b\u1ea1n', 'the fixture really is decomposed');
   assert.equal(result.word, 'ch\u00e0o', 'the word comes back precomposed, as the dictionary keys it');
@@ -178,21 +208,27 @@ test('decomposed page text resolves to the whole precomposed word', () => {
 
 test('candidate generation folds decomposed context into precomposed candidates', () => {
   const node = textNode('\u0111\u01b0\u1eddng ph\u1ed1 H\u00e0 N\u1ed9i'.normalize('NFD'));
-  const result = withDocument({
-    caretRangeFromPoint: () => ({startContainer: node, startOffset: 0})
-  }, () => words.getWordAndContext({x: 1, y: 1}));
+  const result = withDocument(
+    {
+      caretRangeFromPoint: () => ({ startContainer: node, startOffset: 0 }),
+    },
+    () => words.getWordAndContext({ x: 1, y: 1 })
+  );
 
   assert.deepEqual(words.generateCandidates(result.context, 3), [
     '\u0111\u01b0\u1eddng',
     '\u0111\u01b0\u1eddng ph\u1ed1',
-    '\u0111\u01b0\u1eddng ph\u1ed1 H\u00e0'
+    '\u0111\u01b0\u1eddng ph\u1ed1 H\u00e0',
   ]);
 });
 
 test('a non-text caret target reports no word', () => {
-  const result = withDocument({
-    caretRangeFromPoint: () => ({startContainer: {nodeType: 1}, startOffset: 0})
-  }, () => words.getWordAndContext({x: 1, y: 1}));
+  const result = withDocument(
+    {
+      caretRangeFromPoint: () => ({ startContainer: { nodeType: 1 }, startOffset: 0 }),
+    },
+    () => words.getWordAndContext({ x: 1, y: 1 })
+  );
 
   assert.equal(result, false);
 });
@@ -205,10 +241,12 @@ function withRects(rectsByNode, doc) {
     createRange: () => {
       let target = null;
       return {
-        selectNodeContents(node) { target = node; },
-        getClientRects: () => rectsByNode.get(target) || []
+        selectNodeContents(node) {
+          target = node;
+        },
+        getClientRects: () => rectsByNode.get(target) || [],
       };
-    }
+    },
   });
 }
 
@@ -221,19 +259,19 @@ function withRects(rectsByNode, doc) {
 // exactly why the recovery has to rank every candidate by real pixel distance, not tree order.
 test('a non-text caret target recovers the word closest to the pointer, not just the nearest sibling', () => {
   const word = textNode('Trang');
-  const ruby = {nodeType: 1, childNodes: [word]};
+  const ruby = { nodeType: 1, childNodes: [word] };
   const spacer = textNode(' 2');
-  const icon = {nodeType: 1, childNodes: []};
-  const h3 = {nodeType: 1, childNodes: [ruby, spacer, icon]};
+  const icon = { nodeType: 1, childNodes: [] };
+  const h3 = { nodeType: 1, childNodes: [ruby, spacer, icon] };
 
   const rectsByNode = new Map([
-    [word, [{left: 171, right: 217, top: 305, bottom: 326}]],
-    [spacer, [{left: 217, right: 230, top: 305, bottom: 326}]]
+    [word, [{ left: 171, right: 217, top: 305, bottom: 326 }]],
+    [spacer, [{ left: 217, right: 230, top: 305, bottom: 326 }]],
   ]);
 
   const result = withDocument(
-    withRects(rectsByNode, {caretRangeFromPoint: () => ({startContainer: h3, startOffset: 3})}),
-    () => words.getWordAndContext({x: 194, y: 315})
+    withRects(rectsByNode, { caretRangeFromPoint: () => ({ startContainer: h3, startOffset: 3 }) }),
+    () => words.getWordAndContext({ x: 194, y: 315 })
   );
 
   assert.equal(result.word, 'Trang');
@@ -247,20 +285,20 @@ test('a non-text caret target recovers the word closest to the pointer, not just
 // widen outwards until it reaches an ancestor holding the text under the pointer.
 test('a caret naming an overlay finds the text under the pointer outside it', () => {
   const title = textNode('Trang');
-  const overlay = {nodeType: 1, childNodes: [title]};
+  const overlay = { nodeType: 1, childNodes: [title] };
   const word = textNode('người');
-  const line = {nodeType: 1, childNodes: [word]};
-  const card = {nodeType: 1, childNodes: [overlay, line]};
+  const line = { nodeType: 1, childNodes: [word] };
+  const card = { nodeType: 1, childNodes: [overlay, line] };
   overlay.parentElement = card;
 
   const rectsByNode = new Map([
-    [title, [{left: 171, right: 217, top: 300, bottom: 320}]],
-    [word, [{left: 202, right: 239, top: 390, bottom: 406}]]
+    [title, [{ left: 171, right: 217, top: 300, bottom: 320 }]],
+    [word, [{ left: 202, right: 239, top: 390, bottom: 406 }]],
   ]);
 
   const result = withDocument(
-    withRects(rectsByNode, {caretRangeFromPoint: () => ({startContainer: overlay, startOffset: 0})}),
-    () => words.getWordAndContext({x: 221, y: 398})
+    withRects(rectsByNode, { caretRangeFromPoint: () => ({ startContainer: overlay, startOffset: 0 }) }),
+    () => words.getWordAndContext({ x: 221, y: 398 })
   );
 
   assert.equal(result.word, 'người');
@@ -276,16 +314,16 @@ test('a caret naming an overlay finds the text under the pointer outside it', ()
 // only falling back to a whole-document search (a shared ancestor of everything) finds it.
 test('an overlay too far from the real text to reach by climbing is still found via the page', () => {
   const word = textNode('người');
-  const captionBranch = {nodeType: 1, childNodes: [word]};
+  const captionBranch = { nodeType: 1, childNodes: [word] };
   // Four ancestors between the overlay and the player -- exactly ZD_TEXT_SEARCH_MAX_LEVELS --
   // so the climb (overlay, p1, p2, p3, p4: five tested nodes) never reaches `player` or `body`.
-  const overlay = {nodeType: 1, childNodes: []};
-  const p1 = {nodeType: 1, childNodes: [overlay]};
-  const p2 = {nodeType: 1, childNodes: [p1]};
-  const p3 = {nodeType: 1, childNodes: [p2]};
-  const p4 = {nodeType: 1, childNodes: [p3]};
-  const player = {nodeType: 1, childNodes: [p4]};
-  const body = {nodeType: 1, childNodes: [player, captionBranch]};
+  const overlay = { nodeType: 1, childNodes: [] };
+  const p1 = { nodeType: 1, childNodes: [overlay] };
+  const p2 = { nodeType: 1, childNodes: [p1] };
+  const p3 = { nodeType: 1, childNodes: [p2] };
+  const p4 = { nodeType: 1, childNodes: [p3] };
+  const player = { nodeType: 1, childNodes: [p4] };
+  const body = { nodeType: 1, childNodes: [player, captionBranch] };
 
   overlay.parentElement = p1;
   p1.parentElement = p2;
@@ -294,14 +332,14 @@ test('an overlay too far from the real text to reach by climbing is still found 
   p4.parentElement = player;
   player.parentElement = body;
 
-  const rectsByNode = new Map([[word, [{left: 202, right: 239, top: 390, bottom: 406}]]]);
+  const rectsByNode = new Map([[word, [{ left: 202, right: 239, top: 390, bottom: 406 }]]]);
 
   const result = withDocument(
     withRects(rectsByNode, {
       body,
-      caretRangeFromPoint: () => ({startContainer: overlay, startOffset: 0})
+      caretRangeFromPoint: () => ({ startContainer: overlay, startOffset: 0 }),
     }),
-    () => words.getWordAndContext({x: 221, y: 398})
+    () => words.getWordAndContext({ x: 221, y: 398 })
   );
 
   assert.equal(result.word, 'người');
@@ -312,25 +350,25 @@ test('an overlay too far from the real text to reach by climbing is still found 
 // the popup appear for something the pointer was not over, then vanish on the next move.
 test('a point inside no word at all reports no word, however close one is', () => {
   const word = textNode('Trang');
-  const ruby = {nodeType: 1, childNodes: [word]};
-  const card = {nodeType: 1, childNodes: [ruby]};
+  const ruby = { nodeType: 1, childNodes: [word] };
+  const card = { nodeType: 1, childNodes: [ruby] };
 
-  const rectsByNode = new Map([[word, [{left: 171, right: 217, top: 300, bottom: 320}]]]);
+  const rectsByNode = new Map([[word, [{ left: 171, right: 217, top: 300, bottom: 320 }]]]);
 
   const result = withDocument(
-    withRects(rectsByNode, {caretRangeFromPoint: () => ({startContainer: card, startOffset: 0})}),
-    () => words.getWordAndContext({x: 219, y: 310})   // two px past the word's right edge
+    withRects(rectsByNode, { caretRangeFromPoint: () => ({ startContainer: card, startOffset: 0 }) }),
+    () => words.getWordAndContext({ x: 219, y: 310 }) // two px past the word's right edge
   );
 
   assert.equal(result, false);
 });
 
 test('a container with no text anywhere in it still reports no word', () => {
-  const emptyWrapper = {nodeType: 1, childNodes: []};
-  const container = {nodeType: 1, childNodes: [emptyWrapper]};
+  const emptyWrapper = { nodeType: 1, childNodes: [] };
+  const container = { nodeType: 1, childNodes: [emptyWrapper] };
   const result = withDocument(
-    withRects(new Map(), {caretRangeFromPoint: () => ({startContainer: container, startOffset: 0})}),
-    () => words.getWordAndContext({x: 1, y: 1})
+    withRects(new Map(), { caretRangeFromPoint: () => ({ startContainer: container, startOffset: 0 }) }),
+    () => words.getWordAndContext({ x: 1, y: 1 })
   );
 
   assert.equal(result, false);
@@ -342,20 +380,27 @@ test('a document with no createRange support cannot recover from a non-text care
   // rather than a hard requirement: an older engine or a test document missing createRange
   // degrades to the pre-recovery behaviour instead of throwing.
   const word = textNode('Trang');
-  const ruby = {nodeType: 1, childNodes: [word]};
-  const h3 = {nodeType: 1, childNodes: [ruby]};
-  const result = withDocument({
-    caretRangeFromPoint: () => ({startContainer: h3, startOffset: 1})
-  }, () => words.getWordAndContext({x: 194, y: 315}));
+  const ruby = { nodeType: 1, childNodes: [word] };
+  const h3 = { nodeType: 1, childNodes: [ruby] };
+  const result = withDocument(
+    {
+      caretRangeFromPoint: () => ({ startContainer: h3, startOffset: 1 }),
+    },
+    () => words.getWordAndContext({ x: 194, y: 315 })
+  );
 
   assert.equal(result, false);
 });
 
 test('a caret on whitespace or past the end reports no word', () => {
   const node = textNode('xin chào');
-  const at = (offset) => withDocument({
-    caretRangeFromPoint: () => ({startContainer: node, startOffset: offset})
-  }, () => words.getWordAndContext({x: 1, y: 1}));
+  const at = (offset) =>
+    withDocument(
+      {
+        caretRangeFromPoint: () => ({ startContainer: node, startOffset: offset }),
+      },
+      () => words.getWordAndContext({ x: 1, y: 1 })
+    );
 
   assert.equal(at(3), false, 'the space between words yields nothing');
   assert.equal(at(node.data.length), false, 'an offset past the last character yields nothing');
@@ -368,9 +413,13 @@ test('a caret on whitespace or past the end reports no word', () => {
 test('a no-break space or newline inside the hovered node does not end the clause', () => {
   for (const gap of [' ', '\n  ']) {
     const node = textNode(`ăn${gap}uống thôi. Xong`);
-    const at = (offset) => withDocument({
-      caretRangeFromPoint: () => ({startContainer: node, startOffset: offset})
-    }, () => words.getWordAndContext({x: 1, y: 1}));
+    const at = (offset) =>
+      withDocument(
+        {
+          caretRangeFromPoint: () => ({ startContainer: node, startOffset: offset }),
+        },
+        () => words.getWordAndContext({ x: 1, y: 1 })
+      );
 
     const result = at(0);
     assert.equal(result.word, 'ăn');
@@ -381,13 +430,12 @@ test('a no-break space or newline inside the hovered node does not end the claus
 });
 
 test('candidate generation caps at the requested word count and folds Đ', () => {
-  assert.deepEqual(words.generateCandidates('Đường phố Hà Nội', 3), [
-    'đường',
-    'đường phố',
-    'đường phố Hà'
-  ]);
-  assert.deepEqual(words.generateCandidates('Ði chợ', 5), ['đi', 'đi chợ'],
-    'the request never yields more candidates than the context has words');
+  assert.deepEqual(words.generateCandidates('Đường phố Hà Nội', 3), ['đường', 'đường phố', 'đường phố Hà']);
+  assert.deepEqual(
+    words.generateCandidates('Ði chợ', 5),
+    ['đi', 'đi chợ'],
+    'the request never yields more candidates than the context has words'
+  );
   assert.deepEqual(words.generateCandidates('', 3), ['']);
 });
 
@@ -405,13 +453,13 @@ test('the phrase length to try is the matching headword with the most words', ()
 });
 
 test('rectangle hit testing covers edges and misses', () => {
-  const rects = [{left: 0, right: 10, top: 0, bottom: 10}];
+  const rects = [{ left: 0, right: 10, top: 0, bottom: 10 }];
 
-  assert.equal(words.mouseInRects({x: 5, y: 5}, rects), true);
-  assert.equal(words.mouseInRects({x: 0, y: 0}, rects), true, 'the top-left edge counts as inside');
-  assert.equal(words.mouseInRects({x: 10, y: 10}, rects), true, 'the bottom-right edge counts as inside');
-  assert.equal(words.mouseInRects({x: 11, y: 5}, rects), false);
-  assert.equal(words.mouseInRects({x: 5, y: 5}, []), false);
+  assert.equal(words.mouseInRects({ x: 5, y: 5 }, rects), true);
+  assert.equal(words.mouseInRects({ x: 0, y: 0 }, rects), true, 'the top-left edge counts as inside');
+  assert.equal(words.mouseInRects({ x: 10, y: 10 }, rects), true, 'the bottom-right edge counts as inside');
+  assert.equal(words.mouseInRects({ x: 11, y: 5 }, rects), false);
+  assert.equal(words.mouseInRects({ x: 5, y: 5 }, []), false);
 });
 
 // Regression coverage for the bug reported against the book-translator reader: "một câu" and
@@ -427,9 +475,12 @@ test('a <ruby> ancestor counts as inline despite its unusual computed display', 
 
   const boundary = withComputedStyle(rubyPageStyle, () => words.zdContainerBoundary(word));
 
-  assert.equal(boundary, paragraph,
+  assert.equal(
+    boundary,
+    paragraph,
     'a check for literal "inline"/"inline-block" would stop at the <ruby> itself, since a ' +
-    'browser reports its computed display as "ruby", not "inline"');
+      'browser reports its computed display as "ruby", not "inline"'
+  );
 });
 
 test('context follows a compound dictionary entry split across sibling <ruby> word tags', () => {
@@ -438,14 +489,14 @@ test('context follows a compound dictionary entry split across sibling <ruby> wo
   const noi = rubyWord('nói', '吶');
   linkChildren(elementNode('P'), [mot.ruby, textNode(' '), cau.ruby, textNode(' '), noi.ruby]);
 
-  const result = withComputedStyle(rubyPageStyle, () => withDocument(
-    {caretRangeFromPoint: () => ({startContainer: mot.wordText, startOffset: 0})},
-    () => words.getWordAndContext({x: 1, y: 1})
-  ));
+  const result = withComputedStyle(rubyPageStyle, () =>
+    withDocument({ caretRangeFromPoint: () => ({ startContainer: mot.wordText, startOffset: 0 }) }, () =>
+      words.getWordAndContext({ x: 1, y: 1 })
+    )
+  );
 
   assert.equal(result.word, 'một');
-  assert.equal(result.context, 'một câu nói',
-    'the reading glosses in <rt> ("句", "吶") are not part of the context');
+  assert.equal(result.context, 'một câu nói', 'the reading glosses in <rt> ("句", "吶") are not part of the context');
 });
 
 test('clicking a later <ruby> in the same chain resolves the compound starting there', () => {
@@ -454,14 +505,14 @@ test('clicking a later <ruby> in the same chain resolves the compound starting t
   const noi = rubyWord('nói', '吶');
   linkChildren(elementNode('P'), [mot.ruby, textNode(' '), cau.ruby, textNode(' '), noi.ruby]);
 
-  const result = withComputedStyle(rubyPageStyle, () => withDocument(
-    {caretRangeFromPoint: () => ({startContainer: cau.wordText, startOffset: 0})},
-    () => words.getWordAndContext({x: 1, y: 1})
-  ));
+  const result = withComputedStyle(rubyPageStyle, () =>
+    withDocument({ caretRangeFromPoint: () => ({ startContainer: cau.wordText, startOffset: 0 }) }, () =>
+      words.getWordAndContext({ x: 1, y: 1 })
+    )
+  );
 
   assert.equal(result.word, 'câu');
-  assert.equal(result.context, 'câu nói',
-    'context only looks forward from the click, so "một" is not pulled back in');
+  assert.equal(result.context, 'câu nói', 'context only looks forward from the click, so "một" is not pulled back in');
 });
 
 test('a real punctuation character still stops the cross-node walk', () => {
@@ -469,10 +520,11 @@ test('a real punctuation character still stops the cross-node walk', () => {
   const cau = rubyWord('câu');
   linkChildren(elementNode('P'), [mot.ruby, textNode(' '), cau.ruby, textNode('.')]);
 
-  const result = withComputedStyle(rubyPageStyle, () => withDocument(
-    {caretRangeFromPoint: () => ({startContainer: mot.wordText, startOffset: 0})},
-    () => words.getWordAndContext({x: 1, y: 1})
-  ));
+  const result = withComputedStyle(rubyPageStyle, () =>
+    withDocument({ caretRangeFromPoint: () => ({ startContainer: mot.wordText, startOffset: 0 }) }, () =>
+      words.getWordAndContext({ x: 1, y: 1 })
+    )
+  );
 
   assert.equal(result.context, 'một câu', 'the "." after "câu" ends the clause, same as in one node');
 });
@@ -484,16 +536,20 @@ test('page-formatting whitespace between word tags does not stop the walk', () =
   const cau = rubyWord('câu');
   linkChildren(elementNode('P'), [mot.ruby, textNode('\n  '), cau.ruby]);
 
-  const result = withComputedStyle(rubyPageStyle, () => withDocument(
-    {caretRangeFromPoint: () => ({startContainer: mot.wordText, startOffset: 0})},
-    () => words.getWordAndContext({x: 1, y: 1})
-  ));
+  const result = withComputedStyle(rubyPageStyle, () =>
+    withDocument({ caretRangeFromPoint: () => ({ startContainer: mot.wordText, startOffset: 0 }) }, () =>
+      words.getWordAndContext({ x: 1, y: 1 })
+    )
+  );
 
   // The raw whitespace passes through unnormalized here -- normalizeLookup and
   // generateCandidates both collapse runs of whitespace downstream -- so the walk not stopping
   // is what this asserts, not the exact separator.
-  assert.deepEqual(result.context.trim().split(/\s+/), ['một', 'câu'],
-    'the newline-and-indent gap between tags does not end the clause the way real punctuation would');
+  assert.deepEqual(
+    result.context.trim().split(/\s+/),
+    ['một', 'câu'],
+    'the newline-and-indent gap between tags does not end the clause the way real punctuation would'
+  );
 });
 
 test('the cross-node walk does not cross into a different paragraph', () => {
@@ -504,13 +560,17 @@ test('the cross-node walk does not cross into a different paragraph', () => {
   const nextParagraph = linkChildren(elementNode('P'), [rubyWord('Sau').ruby]);
   linkChildren(elementNode('DIV'), [paragraph, nextParagraph]);
 
-  const result = withComputedStyle(rubyPageStyle, () => withDocument(
-    {caretRangeFromPoint: () => ({startContainer: mot.wordText, startOffset: 0})},
-    () => words.getWordAndContext({x: 1, y: 1})
-  ));
+  const result = withComputedStyle(rubyPageStyle, () =>
+    withDocument({ caretRangeFromPoint: () => ({ startContainer: mot.wordText, startOffset: 0 }) }, () =>
+      words.getWordAndContext({ x: 1, y: 1 })
+    )
+  );
 
-  assert.equal(result.context, 'một câu',
-    'the walk stops at the end of the paragraph instead of reading into the next one');
+  assert.equal(
+    result.context,
+    'một câu',
+    'the walk stops at the end of the paragraph instead of reading into the next one'
+  );
 });
 
 // Regression coverage for video-caption overlays (Eudict's <app-video-captions>): the line is a
@@ -526,25 +586,32 @@ test('the context walk continues across the items of a flex row of one-word wrap
   };
   const item = (word) => {
     const w = rubyWord(word, '空');
-    const wrapper = linkChildren(elementNode('SPAN', {role: 'item'}), [
+    const wrapper = linkChildren(elementNode('SPAN', { role: 'item' }), [
       linkChildren(elementNode('SPAN'), [w.ruby]),
       // Angular leaves an empty text node behind its bindings; it is not punctuation.
       textNode(''),
-      linkChildren(elementNode('SPAN'), [textNode(' ')])
+      linkChildren(elementNode('SPAN'), [textNode(' ')]),
     ]);
-    return {wrapper, wordText: w.wordText};
+    return { wrapper, wordText: w.wordText };
   };
   const items = [item('thực'), item('ra'), item('là')];
-  linkChildren(elementNode('DIV'), items.map((i) => i.wrapper));
+  linkChildren(
+    elementNode('DIV'),
+    items.map((i) => i.wrapper)
+  );
 
-  const result = withComputedStyle(styleFor, () => withDocument(
-    {caretRangeFromPoint: () => ({startContainer: items[0].wordText, startOffset: 0})},
-    () => words.getWordAndContext({x: 1, y: 1})
-  ));
+  const result = withComputedStyle(styleFor, () =>
+    withDocument({ caretRangeFromPoint: () => ({ startContainer: items[0].wordText, startOffset: 0 }) }, () =>
+      words.getWordAndContext({ x: 1, y: 1 })
+    )
+  );
 
   assert.equal(result.word, 'thực');
-  assert.deepEqual(result.context.split(/\s+/), ['thực', 'ra', 'là'],
-    'sibling flex items are one line of text, not separate paragraphs');
+  assert.deepEqual(
+    result.context.split(/\s+/),
+    ['thực', 'ra', 'là'],
+    'sibling flex items are one line of text, not separate paragraphs'
+  );
 });
 
 test('a column flex container still bounds the walk at each item', () => {
@@ -557,11 +624,10 @@ test('a column flex container still bounds the walk at each item', () => {
 
   const result = withComputedStyle(styleFor, () => {
     const origin = global.getComputedStyle;
-    global.getComputedStyle = (el) => ({display: styleFor(el), flexDirection: 'column'});
+    global.getComputedStyle = (el) => ({ display: styleFor(el), flexDirection: 'column' });
     try {
-      return withDocument(
-        {caretRangeFromPoint: () => ({startContainer: a.wordText, startOffset: 0})},
-        () => words.getWordAndContext({x: 1, y: 1})
+      return withDocument({ caretRangeFromPoint: () => ({ startContainer: a.wordText, startOffset: 0 }) }, () =>
+        words.getWordAndContext({ x: 1, y: 1 })
       );
     } finally {
       global.getComputedStyle = origin;
@@ -583,12 +649,18 @@ test('a boundary cache makes sibling text nodes of one paragraph share one compu
 
   let readsAfterFirst = 0;
 
-  const boundaries = withComputedStyle((el) => { reads++; return rubyPageStyle(el); },
-    () => nodes.map((node, i) => {
-      const boundary = words.zdContainerBoundary(node, cache);
-      if (i === 0) readsAfterFirst = reads;
-      return boundary;
-    }));
+  const boundaries = withComputedStyle(
+    (el) => {
+      reads++;
+      return rubyPageStyle(el);
+    },
+    () =>
+      nodes.map((node, i) => {
+        const boundary = words.zdContainerBoundary(node, cache);
+        if (i === 0) readsAfterFirst = reads;
+        return boundary;
+      })
+  );
 
   assert.deepEqual(boundaries, [paragraph, paragraph, paragraph]);
   assert.ok(readsAfterFirst > 0);
@@ -602,8 +674,17 @@ test('without a cache every call still reads the computed style (the extension p
 
   let readsAfterFirst = 0;
 
-  withComputedStyle((el) => { reads++; return rubyPageStyle(el); },
-    () => { words.zdContainerBoundary(node); readsAfterFirst = reads; words.zdContainerBoundary(node); });
+  withComputedStyle(
+    (el) => {
+      reads++;
+      return rubyPageStyle(el);
+    },
+    () => {
+      words.zdContainerBoundary(node);
+      readsAfterFirst = reads;
+      words.zdContainerBoundary(node);
+    }
+  );
 
   assert.ok(readsAfterFirst > 0);
   assert.equal(reads, readsAfterFirst * 2);
@@ -618,13 +699,22 @@ test('a prefilled cache answers a whole subtree without reading computed style a
   const cache = words.zdCreateBoundaryCache();
   let reads = 0;
 
-  withComputedStyle((el) => { reads++; return rubyPageStyle(el); }, () => {
-    words.zdPrefillBoundaryCache(cache, root);
-    const readsAfterPrefill = reads;
-    assert.ok(readsAfterPrefill > 0);
-    assert.deepEqual(nodes.map((node) => words.zdContainerBoundary(node, cache)), [paragraph, paragraph]);
-    assert.equal(reads, readsAfterPrefill, 'the climb after the prefill reads nothing');
-  });
+  withComputedStyle(
+    (el) => {
+      reads++;
+      return rubyPageStyle(el);
+    },
+    () => {
+      words.zdPrefillBoundaryCache(cache, root);
+      const readsAfterPrefill = reads;
+      assert.ok(readsAfterPrefill > 0);
+      assert.deepEqual(
+        nodes.map((node) => words.zdContainerBoundary(node, cache)),
+        [paragraph, paragraph]
+      );
+      assert.equal(reads, readsAfterPrefill, 'the climb after the prefill reads nothing');
+    }
+  );
 });
 
 test('a cache made with roots reads nothing until the first boundary is asked for', () => {
@@ -636,9 +726,15 @@ test('a cache made with roots reads nothing until the first boundary is asked fo
   const cache = words.zdCreateBoundaryCache([root]);
   let reads = 0;
 
-  withComputedStyle((el) => { reads++; return rubyPageStyle(el); }, () => {
-    assert.equal(reads, 0, 'creating the cache reads nothing');
-    assert.equal(words.zdContainerBoundary(node, cache), paragraph);
-    assert.ok(cache.style.has(root) && cache.style.has(paragraph), 'the whole subtree was read at the first need');
-  });
+  withComputedStyle(
+    (el) => {
+      reads++;
+      return rubyPageStyle(el);
+    },
+    () => {
+      assert.equal(reads, 0, 'creating the cache reads nothing');
+      assert.equal(words.zdContainerBoundary(node, cache), paragraph);
+      assert.ok(cache.style.has(root) && cache.style.has(paragraph), 'the whole subtree was read at the first need');
+    }
+  );
 });

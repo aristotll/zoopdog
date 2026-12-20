@@ -9,10 +9,10 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {createHash} = require('node:crypto');
-const {execFileSync} = require('node:child_process');
-const {atomicWrite, writeExclusive} = require('./lib/fsutil');
-const {withDictionarySourceLock, reportDictionarySourceError} = require('./lib/dictionary-source-lock');
+const { createHash } = require('node:crypto');
+const { execFileSync } = require('node:child_process');
+const { atomicWrite, writeExclusive } = require('./lib/fsutil');
+const { withDictionarySourceLock, reportDictionarySourceError } = require('./lib/dictionary-source-lock');
 const repoPaths = require('./lib/paths');
 
 const ASSET = 'vnedict2.json';
@@ -20,16 +20,20 @@ const ASSET = 'vnedict2.json';
 const DICTIONARY_SOURCE = Object.freeze({
   repository: 'aristotll/zoopdog',
   tag: 'userscripts-20261206-191156',
-  sha256: '0e1e21a23ebe0ae1cb69eb3e6c7041571fa16c0b27261d1b8516e0218012873c'
+  sha256: '0e1e21a23ebe0ae1cb69eb3e6c7041571fa16c0b27261d1b8516e0218012873c',
 });
 
 /** @param {string[]} args @returns {string} */
 function ghRelease(args) {
   try {
-    return execFileSync('gh', ['release', ...args], {encoding: 'utf8', cwd: repoPaths.rootDir, stdio: ['ignore', 'pipe', 'inherit']});
+    return execFileSync('gh', ['release', ...args], {
+      encoding: 'utf8',
+      cwd: repoPaths.rootDir,
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      throw new Error('The GitHub CLI (`gh`) is not installed: brew install gh', {cause: error});
+      throw new Error('The GitHub CLI (`gh`) is not installed: brew install gh', { cause: error });
     }
     throw error;
   }
@@ -40,7 +44,7 @@ function ghRelease(args) {
 /** @param {string} target @param {Buffer} bytes */
 function createDictionary(target, bytes) {
   const parent = path.dirname(target);
-  fs.mkdirSync(parent, {recursive: true});
+  fs.mkdirSync(parent, { recursive: true });
   const staged = fs.mkdtempSync(path.join(parent, '.zoopdog-dictionary-'));
   try {
     const file = path.join(staged, ASSET);
@@ -53,7 +57,7 @@ function createDictionary(target, bytes) {
       throw error;
     }
   } finally {
-    fs.rmSync(staged, {recursive: true, force: true});
+    fs.rmSync(staged, { recursive: true, force: true });
   }
 }
 
@@ -61,7 +65,12 @@ function createDictionary(target, bytes) {
  * @param {{target?: string, force?: boolean, source?: {repository: string, tag: string, sha256: string}, gh?: (args: string[]) => string}} [options]
  * @returns {'present' | 'downloaded'}
  */
-function fetchDictionary({target = repoPaths.absolute.dictionary, force = false, source = DICTIONARY_SOURCE, gh = ghRelease} = {}) {
+function fetchDictionary({
+  target = repoPaths.absolute.dictionary,
+  force = false,
+  source = DICTIONARY_SOURCE,
+  gh = ghRelease,
+} = {}) {
   if (fs.existsSync(target) && !force) {
     return 'present';
   }
@@ -84,12 +93,12 @@ function fetchDictionary({target = repoPaths.absolute.dictionary, force = false,
         throw new Error(`${ASSET} does not match the pinned SHA-256 for ${source.tag}`);
       }
       const rows = JSON.parse(bytes.toString('utf8'));
-      if (!Array.isArray(rows) || !rows.length || !rows.every(row => row && typeof row.vn === 'string')) {
+      if (!Array.isArray(rows) || !rows.length || !rows.every((row) => row && typeof row.vn === 'string')) {
         throw new Error(`${ASSET} from the release is not a dictionary`);
       }
       return bytes;
     } finally {
-      fs.rmSync(dir, {recursive: true, force: true});
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   }
   if (!force) return createDictionary(target, download()) ? 'downloaded' : 'present';
@@ -99,12 +108,14 @@ function fetchDictionary({target = repoPaths.absolute.dictionary, force = false,
   });
 }
 
-module.exports = {fetchDictionary, ASSET, DICTIONARY_SOURCE};
+module.exports = { fetchDictionary, ASSET, DICTIONARY_SOURCE };
 
 if (require.main === module) {
   try {
-    const result = fetchDictionary({force: process.argv.includes('--force')});
-    console.log(result === 'present' ? `${ASSET} is already in place` : `Downloaded ${ASSET} from ${DICTIONARY_SOURCE.tag}`);
+    const result = fetchDictionary({ force: process.argv.includes('--force') });
+    console.log(
+      result === 'present' ? `${ASSET} is already in place` : `Downloaded ${ASSET} from ${DICTIONARY_SOURCE.tag}`
+    );
   } catch (error) {
     process.exitCode = reportDictionarySourceError(error);
   }

@@ -1,6 +1,6 @@
 const fs = require('fs');
-const {cleanText, normalizeTerm} = require('./lib/text');
-const {readAllEntries} = require('./lib/nom-entries-store');
+const { cleanText, normalizeTerm } = require('./lib/text');
+const { readAllEntries } = require('./lib/nom-entries-store');
 
 // `readUserNomEntries` used to parse a single hand-maintained JSONC file; it now reads the
 // sharded CSV store under `sourcePath` (a directory) instead. The function's signature and
@@ -45,9 +45,9 @@ function toDictionaryEntries(userEntries) {
   return userEntries.map((entry) => ({
     vn: entry.vi,
     en: [
-      ...entry.nom.map((nom) => ({def: nom, pos: ''})),
-      ...entry.explain.map((explain) => ({def: explain, pos: ''}))
-    ]
+      ...entry.nom.map((nom) => ({ def: nom, pos: '' })),
+      ...entry.explain.map((explain) => ({ def: explain, pos: '' })),
+    ],
   }));
 }
 
@@ -56,5 +56,5 @@ module.exports = {
   normalizeTerm,
   readUserNomEntries,
   mergeUserNomEntriesIntoNomMap,
-  toDictionaryEntries
+  toDictionaryEntries,
 };

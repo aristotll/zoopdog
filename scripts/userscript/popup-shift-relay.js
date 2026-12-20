@@ -22,7 +22,7 @@ function zdCreateShiftRelay(win, onShift) {
   /** @param {Window} target @param {string} nonce */
   function post(target, nonce) {
     try {
-      target.postMessage({type: TYPE, nonce: nonce}, '*');
+      target.postMessage({ type: TYPE, nonce: nonce }, '*');
     } catch (error) {
       // A frame that is being torn down: nothing to relay to.
     }
@@ -66,10 +66,15 @@ function zdCreateShiftRelay(win, onShift) {
     return false;
   }
 
-  win.addEventListener('message', function(/** @type {MessageEvent} */ event) {
+  win.addEventListener('message', function (/** @type {MessageEvent} */ event) {
     const data = event.data;
-    if (!data || data.type !== TYPE || typeof data.nonce !== 'string' || !fromNeighbour(event.source) ||
-        !accept(data.nonce)) {
+    if (
+      !data ||
+      data.type !== TYPE ||
+      typeof data.nonce !== 'string' ||
+      !fromNeighbour(event.source) ||
+      !accept(data.nonce)
+    ) {
       return;
     }
     onShift();
@@ -77,11 +82,11 @@ function zdCreateShiftRelay(win, onShift) {
   });
 
   return {
-    press: function() {
+    press: function () {
       const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
       accept(nonce);
       onShift();
       relay(nonce);
-    }
+    },
   };
 }

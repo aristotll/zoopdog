@@ -10,7 +10,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const {readRuntime, renderRuntime} = require('../scripts/lib/userscript');
+const { readRuntime, renderRuntime } = require('../scripts/lib/userscript');
 
 const nomMatchEnginePath = path.join(__dirname, '..', 'zd-extension/js/zd-nom-match.js');
 const wordsPath = path.join(__dirname, '..', 'zd-extension/js/zd-words.js');
@@ -104,7 +104,8 @@ function createDom() {
       (function walk(node) {
         node.childNodes.forEach((child) => {
           if (child.nodeType !== ELEMENT_NODE) return;
-          if (selector === '*' || (child.tagName === 'RUBY' && /zoopdog-nom-ruby/.test(child.className))) found.push(child);
+          if (selector === '*' || (child.tagName === 'RUBY' && /zoopdog-nom-ruby/.test(child.className)))
+            found.push(child);
           walk(child);
         });
       })(this);
@@ -114,7 +115,8 @@ function createDom() {
     // Merges adjacent text nodes without reporting records, like the runtime's own cleanup.
     normalize() {
       for (let i = this.childNodes.length - 1; i > 0; i--) {
-        const here = this.childNodes[i], before = this.childNodes[i - 1];
+        const here = this.childNodes[i],
+          before = this.childNodes[i - 1];
         if (here.nodeType === TEXT_NODE && before.nodeType === TEXT_NODE) {
           before.data += here.data;
           here.parentNode = null;
@@ -135,8 +137,10 @@ function createDom() {
         const moved = node.childNodes.splice(0, node.childNodes.length);
         const at = reference ? this.childNodes.indexOf(reference) : this.childNodes.length;
         this.childNodes.splice(at, 0, ...moved);
-        moved.forEach((child) => { child.parentNode = this; });
-        record({type: 'childList', target: this, addedNodes: moved});
+        moved.forEach((child) => {
+          child.parentNode = this;
+        });
+        record({ type: 'childList', target: this, addedNodes: moved });
         return node;
       }
       if (node.parentNode) {
@@ -145,7 +149,7 @@ function createDom() {
       const index = reference ? this.childNodes.indexOf(reference) : this.childNodes.length;
       this.childNodes.splice(index, 0, node);
       node.parentNode = this;
-      record({type: 'childList', target: this, addedNodes: [node]});
+      record({ type: 'childList', target: this, addedNodes: [node] });
       return node;
     }
 
@@ -161,7 +165,7 @@ function createDom() {
       }
       this.childNodes.splice(index, 1);
       node.parentNode = null;
-      record({type: 'childList', target: this, addedNodes: [], removedNodes: [node]});
+      record({ type: 'childList', target: this, addedNodes: [], removedNodes: [node] });
       return node;
     }
   }
@@ -178,7 +182,7 @@ function createDom() {
 
     set nodeValue(value) {
       this.data = value;
-      record({type: 'characterData', target: this, addedNodes: []});
+      record({ type: 'characterData', target: this, addedNodes: [] });
     }
 
     // Browsers queue a characterData record for the node being split, then insert the new
@@ -186,8 +190,10 @@ function createDom() {
     splitText(offset) {
       const tail = new MiniText(this.data.substring(offset));
       this.nodeValue = this.data.substring(0, offset);
-      this.parentNode.insertBefore(tail, this.parentNode.childNodes[
-        this.parentNode.childNodes.indexOf(this) + 1] || null);
+      this.parentNode.insertBefore(
+        tail,
+        this.parentNode.childNodes[this.parentNode.childNodes.indexOf(this) + 1] || null
+      );
       return tail;
     }
   }
@@ -226,12 +232,13 @@ function createDom() {
     }
 
     dispatch(type) {
-      (this.listeners[type] || []).forEach((listener) => listener({stopPropagation() {}}));
+      (this.listeners[type] || []).forEach((listener) => listener({ stopPropagation() {} }));
     }
 
     get textContent() {
-      return this.childNodes.map((child) =>
-        child.nodeType === TEXT_NODE ? child.nodeValue : child.textContent).join('');
+      return this.childNodes
+        .map((child) => (child.nodeType === TEXT_NODE ? child.nodeValue : child.textContent))
+        .join('');
     }
 
     set textContent(value) {
@@ -250,7 +257,7 @@ function createDom() {
     }
   }
 
-  const flags = {challengeMarkup: false};
+  const flags = { challengeMarkup: false };
   const body = new MiniElement('body');
   const head = new MiniElement('head');
 
@@ -268,7 +275,7 @@ function createDom() {
     getElementsByTagName: (tagName) => (tagName === 'head' ? [head] : []),
     // Only the Cloudflare challenge markers are looked up by selector (see isCloudflareChallenge).
     querySelector: () => (flags.challengeMarkup ? {} : null),
-    querySelectorAll: (selector) => body.querySelectorAll(selector)
+    querySelectorAll: (selector) => body.querySelectorAll(selector),
   };
 
   return {
@@ -289,18 +296,18 @@ function createDom() {
       parent.childNodes.push(node);
       node.parentNode = parent;
     },
-    takeRecords: () => records.splice(0, records.length)
+    takeRecords: () => records.splice(0, records.length),
   };
 }
 
 // What a browser reports for the fixtures below: caption rows are flex, their per-word wrappers
 // block, ruby its own display, everything else inline.
 function displayOf(el) {
-  if (el.tagName === 'RUBY' || el.tagName === 'RT') return {display: 'ruby'};
-  if (el.tagName === 'BODY' || el.tagName === 'P') return {display: 'block'};
-  if (el.className === 'row') return {display: 'flex', flexDirection: 'row'};
-  if (el.className === 'item') return {display: 'block'};
-  return {display: 'inline'};
+  if (el.tagName === 'RUBY' || el.tagName === 'RT') return { display: 'ruby' };
+  if (el.tagName === 'BODY' || el.tagName === 'P') return { display: 'block' };
+  if (el.className === 'row') return { display: 'flex', flexDirection: 'row' };
+  if (el.className === 'item') return { display: 'block' };
+  return { display: 'inline' };
 }
 
 // window.setTimeout only queues; nothing runs by itself. `tick()` fires the safety-net poll (a timer of
@@ -310,28 +317,40 @@ function displayOf(el) {
 // Options beyond the page itself: `clockStep` gives the runtime a fake performance.now() that moves that
 // many milliseconds per read (the default 0 freezes it, so a scan never runs out of time), and `toggle` makes the
 // frame the top window with a <html> element so the toggle button exists (dom.button).
-function runRuntime(nomMap, caseSensitiveNomMap = {}, {challengeMarkup = false, hostname = 'example.test', prototypeArrayFrom = false, parseCalls = null, clockStep = 0, toggle = false, localSiteRules = []} = {}) {
+function runRuntime(
+  nomMap,
+  caseSensitiveNomMap = {},
+  {
+    challengeMarkup = false,
+    hostname = 'example.test',
+    prototypeArrayFrom = false,
+    parseCalls = null,
+    clockStep = 0,
+    toggle = false,
+    localSiteRules = [],
+  } = {}
+) {
   const dom = createDom();
   dom.flags.challengeMarkup = challengeMarkup;
   const source = renderRuntime(readRuntime('nom-ruby.runtime.js'), {
-    '__ZOOPDOG_NOM_MATCH_ENGINE__': fs.readFileSync(nomMatchEnginePath, 'utf8'),
-    '__ZOOPDOG_WORDS__': fs.readFileSync(wordsPath, 'utf8'),
-    '__ZOOPDOG_OVERLAY_LABELS__': readRuntime('overlay-labels.js'),
-    '__ZOOPDOG_USERSCRIPT_COMMON__': readRuntime('zd-userscript-common.js'),
-    '__ZOOPDOG_ADD_STYLE__': readRuntime('zd-add-style.js'),
-    '__ZOOPDOG_NOM_SCAN__': readRuntime('nom-ruby-scan.js'),
-    '__ZOOPDOG_NOM_ANNOTATE__': readRuntime('nom-ruby-annotate.js'),
-    '__ZOOPDOG_NOM_LIFECYCLE__': readRuntime('nom-ruby-lifecycle.js'),
-    '__ZOOPDOG_LOCAL_SITE_RULES__': JSON.stringify(localSiteRules),
+    __ZOOPDOG_NOM_MATCH_ENGINE__: fs.readFileSync(nomMatchEnginePath, 'utf8'),
+    __ZOOPDOG_WORDS__: fs.readFileSync(wordsPath, 'utf8'),
+    __ZOOPDOG_OVERLAY_LABELS__: readRuntime('overlay-labels.js'),
+    __ZOOPDOG_USERSCRIPT_COMMON__: readRuntime('zd-userscript-common.js'),
+    __ZOOPDOG_ADD_STYLE__: readRuntime('zd-add-style.js'),
+    __ZOOPDOG_NOM_SCAN__: readRuntime('nom-ruby-scan.js'),
+    __ZOOPDOG_NOM_ANNOTATE__: readRuntime('nom-ruby-annotate.js'),
+    __ZOOPDOG_NOM_LIFECYCLE__: readRuntime('nom-ruby-lifecycle.js'),
+    __ZOOPDOG_LOCAL_SITE_RULES__: JSON.stringify(localSiteRules),
     '{"__ZOOPDOG_NOM_MAP__": true}': JSON.stringify(JSON.stringify(nomMap)),
     '{"__ZOOPDOG_CASE_SENSITIVE_NOM_MAP__": true}': JSON.stringify(JSON.stringify(caseSensitiveNomMap)),
-    '__ZOOPDOG_ENTRY_COUNT__': Object.keys(nomMap).length,
-    '__ZOOPDOG_NAME_SUFFIX__': '',
-    '__ZOOPDOG_UPDATE_URL__': 'about:blank',
-    '__ZOOPDOG_DOWNLOAD_URL__': 'about:blank',
-    '__ZOOPDOG_NOM_FONT_SRC__':
+    __ZOOPDOG_ENTRY_COUNT__: Object.keys(nomMap).length,
+    __ZOOPDOG_NAME_SUFFIX__: '',
+    __ZOOPDOG_UPDATE_URL__: 'about:blank',
+    __ZOOPDOG_DOWNLOAD_URL__: 'about:blank',
+    __ZOOPDOG_NOM_FONT_SRC__:
       "url('https://github.com/nomfoundation/font/releases/download/v5.17/NomNaTong-Regular.ttf') format('truetype')",
-    '__ZOOPDOG_VERSION__': '0.0.0-test'
+    __ZOOPDOG_VERSION__: '0.0.0-test',
   });
 
   const intervals = [];
@@ -339,8 +358,8 @@ function runRuntime(nomMap, caseSensitiveNomMap = {}, {challengeMarkup = false, 
     document: dom.document,
     Element: dom.MiniElement,
     getComputedStyle: displayOf,
-    Node: {ELEMENT_NODE, TEXT_NODE, DOCUMENT_FRAGMENT_NODE},
-    NodeList: {prototype: {forEach: Array.prototype.forEach}},
+    Node: { ELEMENT_NODE, TEXT_NODE, DOCUMENT_FRAGMENT_NODE },
+    NodeList: { prototype: { forEach: Array.prototype.forEach } },
     MutationObserver: class {
       constructor(callback) {
         dom.observerCallback = callback;
@@ -354,20 +373,27 @@ function runRuntime(nomMap, caseSensitiveNomMap = {}, {challengeMarkup = false, 
       takeRecords() {
         return dom.takeRecords();
       }
-    }
+    },
   };
   if (parseCalls) {
     // Records every JSON.parse the runtime performs, to show when the embedded maps are parsed.
     context.JSON = {
-      parse: (text) => { parseCalls.push(String(text).length); return JSON.parse(text); },
-      stringify: (...args) => JSON.stringify(...args)
+      parse: (text) => {
+        parseCalls.push(String(text).length);
+        return JSON.parse(text);
+      },
+      stringify: (...args) => JSON.stringify(...args),
     };
   }
   const timerQueue = [];
   let nextTimerId = 1;
   context.window = {
-    location: {hostname},
-    setTimeout: (fn, delay = 0) => { const id = nextTimerId++; timerQueue.push({id, fn, delay}); return id; },
+    location: { hostname },
+    setTimeout: (fn, delay = 0) => {
+      const id = nextTimerId++;
+      timerQueue.push({ id, fn, delay });
+      return id;
+    },
     clearTimeout: (id) => {
       const at = timerQueue.findIndex((timer) => timer.id === id);
       if (at !== -1) timerQueue.splice(at, 1);
@@ -376,11 +402,11 @@ function runRuntime(nomMap, caseSensitiveNomMap = {}, {challengeMarkup = false, 
     clearInterval: (fn) => {
       const at = intervals.indexOf(fn);
       if (at !== -1) intervals.splice(at, 1);
-    }
+    },
   };
   {
     let clock = 0;
-    context.performance = {now: () => (clock += clockStep)};
+    context.performance = { now: () => (clock += clockStep) };
   }
   if (toggle) {
     context.window.top = context.window;
@@ -391,7 +417,7 @@ function runRuntime(nomMap, caseSensitiveNomMap = {}, {challengeMarkup = false, 
   const originalAttachShadow = dom.MiniElement.prototype.attachShadow;
   vm.createContext(context);
   if (prototypeArrayFrom) {
-    vm.runInContext("Array.from = function (value) { return Array.prototype.slice.call(value); }", context);
+    vm.runInContext('Array.from = function (value) { return Array.prototype.slice.call(value); }', context);
   }
   vm.runInContext(source, context);
 
@@ -400,13 +426,15 @@ function runRuntime(nomMap, caseSensitiveNomMap = {}, {challengeMarkup = false, 
     attachShadowPatched: () => dom.MiniElement.prototype.attachShadow !== originalAttachShadow,
     tick: () => {
       intervals.forEach((fn) => fn());
-      timerQueue.filter((timer) => timer.delay >= POLL_MS).forEach((timer) => {
-        const at = timerQueue.indexOf(timer);
-        if (at !== -1) {
-          timerQueue.splice(at, 1);
-          timer.fn();
-        }
-      });
+      timerQueue
+        .filter((timer) => timer.delay >= POLL_MS)
+        .forEach((timer) => {
+          const at = timerQueue.indexOf(timer);
+          if (at !== -1) {
+            timerQueue.splice(at, 1);
+            timer.fn();
+          }
+        });
     },
     notifyMutations: () => dom.observerCallback(dom.takeRecords()),
     pendingTimers: () => timerQueue.filter((timer) => timer.delay < POLL_MS).length,
@@ -420,7 +448,8 @@ function runRuntime(nomMap, caseSensitiveNomMap = {}, {challengeMarkup = false, 
       }
       return ran;
     },
-    button: () => dom.created.filter((element) => element.tagName === 'BUTTON')[0]});
+    button: () => dom.created.filter((element) => element.tagName === 'BUTTON')[0],
+  });
 }
 
 // Text seen by a reader: the annotated words plus everything around them, with the ruby
@@ -445,7 +474,7 @@ function rubyAnnotations(node) {
   return node.childNodes.reduce((all, child) => all.concat(rubyAnnotations(child)), []);
 }
 
-const NOM_MAP = {'bạn': '伴', 'của': '𧵑', 'tình cảm': '情感'};
+const NOM_MAP = { bạn: '伴', của: '𧵑', 'tình cảm': '情感' };
 
 test('annotates text present when the script starts', () => {
   const dom = runRuntime(NOM_MAP);
@@ -461,7 +490,7 @@ test('annotates text present when the script starts', () => {
 
 test('the embedded maps are not parsed until a text node with word characters needs matching', () => {
   const parseCalls = [];
-  const dom = runRuntime(NOM_MAP, {}, {parseCalls});
+  const dom = runRuntime(NOM_MAP, {}, { parseCalls });
   const paragraph = dom.document.createElement('p');
   paragraph.appendChild(dom.document.createTextNode('.. ... \u4e2d\u6587 !!'));
   dom.body.appendChild(paragraph);
@@ -484,7 +513,7 @@ test('the embedded maps are not parsed until a text node with word characters ne
 });
 
 test('annotates when Prototype replaces Array.from with an array-like converter', () => {
-  const dom = runRuntime(NOM_MAP, {}, {prototypeArrayFrom: true});
+  const dom = runRuntime(NOM_MAP, {}, { prototypeArrayFrom: true });
   const paragraph = dom.document.createElement('p');
   paragraph.appendChild(dom.document.createTextNode('của bạn'));
   dom.body.appendChild(paragraph);
@@ -502,7 +531,7 @@ test('a widget that renders through an open shadow root still gets annotated', (
   const host = dom.document.createElement('app-video-captions');
   dom.body.appendChild(host);
 
-  const shadow = host.attachShadow({mode: 'open'});
+  const shadow = host.attachShadow({ mode: 'open' });
   const line = dom.document.createElement('span');
   line.appendChild(dom.document.createTextNode('của bạn'));
   shadow.appendChild(line);
@@ -520,14 +549,15 @@ test('a closed shadow root is left alone rather than throwing', () => {
   const dom = runRuntime(NOM_MAP);
   const host = dom.document.createElement('app-video-captions');
   dom.body.appendChild(host);
-  host.attachShadow({mode: 'closed'});
+  host.attachShadow({ mode: 'closed' });
 
   assert.doesNotThrow(() => dom.tick());
 });
 
 function headStyles(dom) {
-  return dom.document.getElementsByTagName('head')[0].childNodes
-    .filter((node) => node.tagName === 'STYLE')
+  return dom.document
+    .getElementsByTagName('head')[0]
+    .childNodes.filter((node) => node.tagName === 'STYLE')
     .map((node) => node.textContent);
 }
 
@@ -577,7 +607,7 @@ test('a watched shadow root gets the ruby rules but not another copy of the webf
   const dom = runRuntime(NOM_MAP);
   const host = dom.document.createElement('app-video-captions');
   dom.body.appendChild(host);
-  const shadow = host.attachShadow({mode: 'open'});
+  const shadow = host.attachShadow({ mode: 'open' });
   const line = dom.document.createElement('span');
   line.appendChild(dom.document.createTextNode('của bạn'));
   shadow.appendChild(line);
@@ -669,7 +699,7 @@ test('a short ASCII-only word keeps its Vietnamese context after an earlier matc
   // Vietnamese context nearby. Annotating "chạy" first splits the text node and leaves "xe"
   // in a tail node whose own text has lost that context, even though the original sentence
   // clearly had it just before the match.
-  const map = Object.assign({}, NOM_MAP, {chạy: '走', xe: '車'});
+  const map = Object.assign({}, NOM_MAP, { chạy: '走', xe: '車' });
   const dom = runRuntime(map);
   const paragraph = dom.document.createElement('p');
   paragraph.appendChild(dom.document.createTextNode('chạy xe'));
@@ -700,7 +730,7 @@ test('re-scanning unchanged content does not duplicate annotations', () => {
 // entry of several words never sits in one text node. Matching only inside a text node
 // annotated "chỉ" and "trích" separately (or not at all) instead of the entry "chỉ trích".
 test('a multi-word entry split across per-word wrappers is annotated word by word', () => {
-  const dom = runRuntime(Object.assign({}, NOM_MAP, {'chỉ trích': '指責'}));
+  const dom = runRuntime(Object.assign({}, NOM_MAP, { 'chỉ trích': '指責' }));
   const row = dom.document.createElement('div');
   row.className = 'row';
   ['chỉ', 'trích', 'bạn'].forEach((word) => {
@@ -720,12 +750,15 @@ test('a multi-word entry split across per-word wrappers is annotated word by wor
   dom.tick();
 
   assert.equal(visibleText(row), 'chỉ\u00a0trích\u00a0bạn\u00a0');
-  assert.deepEqual(rubyAnnotations(row), ['指', '責', '伴'],
-    'the two characters of the entry are split one per word; the next word keeps its own');
+  assert.deepEqual(
+    rubyAnnotations(row),
+    ['指', '責', '伴'],
+    'the two characters of the entry are split one per word; the next word keeps its own'
+  );
 });
 
 test('punctuation between per-word wrappers keeps an entry from spanning them', () => {
-  const dom = runRuntime(Object.assign({}, NOM_MAP, {'chỉ trích': '指責'}));
+  const dom = runRuntime(Object.assign({}, NOM_MAP, { 'chỉ trích': '指責' }));
   const row = dom.document.createElement('div');
   row.className = 'row';
   ['chỉ,', 'trích'].forEach((word) => {
@@ -750,7 +783,7 @@ test('the styles injected into a caption shadow root lift the overlay row height
   const dom = runRuntime(NOM_MAP);
   const host = dom.document.createElement('app-video-captions');
   dom.body.appendChild(host);
-  const shadow = host.attachShadow({mode: 'open'});
+  const shadow = host.attachShadow({ mode: 'open' });
   shadow.appendChild(dom.document.createElement('span'));
 
   dom.tick();
@@ -765,7 +798,8 @@ test('the styles injected into a caption shadow root lift the overlay row height
 
 function shape(node) {
   return node.childNodes.map((child) =>
-    child.nodeType === TEXT_NODE ? `T:${child.nodeValue}` : `R:${visibleText(child)}`);
+    child.nodeType === TEXT_NODE ? `T:${child.nodeValue}` : `R:${visibleText(child)}`
+  );
 }
 
 test('several matches in one text node become alternating ruby and text, keeping the node itself', () => {
@@ -815,7 +849,7 @@ test('annotating leaves no records queued for a second pass over the same nodes'
 
   dom.tick();
 
-  assert.deepEqual(dom.takeRecords(), [], 'the script\'s own writes are not fed back to itself');
+  assert.deepEqual(dom.takeRecords(), [], "the script's own writes are not fed back to itself");
   const before = shape(paragraph);
   dom.tick();
   assert.deepEqual(shape(paragraph), before);
@@ -879,7 +913,7 @@ test('the tail of a following wrapper is annotated even when nothing else queues
 // A Cloudflare challenge ("Just a moment...") loops forever when an extension rewrites its text
 // or patches built-ins such as attachShadow; the script must leave such a page completely alone.
 test('a Cloudflare challenge page is neither annotated nor has attachShadow patched', () => {
-  const dom = runRuntime(NOM_MAP, {}, {challengeMarkup: true});
+  const dom = runRuntime(NOM_MAP, {}, { challengeMarkup: true });
   const paragraph = dom.document.createElement('p');
   paragraph.appendChild(dom.document.createTextNode('của bạn'));
   dom.body.appendChild(paragraph);
@@ -890,7 +924,7 @@ test('a Cloudflare challenge page is neither annotated nor has attachShadow patc
 });
 
 test('the Turnstile frame on challenges.cloudflare.com is left alone', () => {
-  const dom = runRuntime(NOM_MAP, {}, {hostname: 'challenges.cloudflare.com'});
+  const dom = runRuntime(NOM_MAP, {}, { hostname: 'challenges.cloudflare.com' });
   const paragraph = dom.document.createElement('p');
   paragraph.appendChild(dom.document.createTextNode('của bạn'));
   dom.body.appendChild(paragraph);
@@ -908,8 +942,22 @@ test('the attachShadow patch of an ordinary page still reads as native code', ()
 });
 
 test('character changes and queued additions inside excluded ancestors are not annotated', () => {
-  for (const tag of ['rt', 'rp', 'script', 'style', 'noscript', 'select', 'textarea',
-    'input', 'button', 'option', 'code', 'pre', 'kbd', 'samp']) {
+  for (const tag of [
+    'rt',
+    'rp',
+    'script',
+    'style',
+    'noscript',
+    'select',
+    'textarea',
+    'input',
+    'button',
+    'option',
+    'code',
+    'pre',
+    'kbd',
+    'samp',
+  ]) {
     const dom = runRuntime(NOM_MAP);
     const wrapper = dom.document.createElement(tag);
     const child = dom.document.createElement('span');
@@ -930,7 +978,7 @@ test('character changes and queued additions inside excluded ancestors are not a
   }
 });
 
-test('Vietnamese inside another script\'s ruby base is annotated, its rt is not', () => {
+test("Vietnamese inside another script's ruby base is annotated, its rt is not", () => {
   const dom = runRuntime(NOM_MAP);
   const ruby = dom.document.createElement('ruby');
   ruby.className = 'zd-cjk-ruby';
@@ -949,7 +997,7 @@ test('Vietnamese inside another script\'s ruby base is annotated, its rt is not'
 });
 
 test('on an overlay site the page text is left exactly as it is', () => {
-  const dom = runRuntime(NOM_MAP, {}, {hostname: 'www.zhihu.com'});
+  const dom = runRuntime(NOM_MAP, {}, { hostname: 'www.zhihu.com' });
   const p = dom.document.createElement('p');
   const text = dom.document.createTextNode('foo bạn bar');
   p.appendChild(text);
@@ -965,15 +1013,24 @@ test('on an overlay site the page text is left exactly as it is', () => {
 function shadowRootCss(dom) {
   const host = dom.document.createElement('app-video-captions');
   dom.body.appendChild(host);
-  const shadow = host.attachShadow({mode: 'open'});
+  const shadow = host.attachShadow({ mode: 'open' });
   shadow.appendChild(dom.document.createElement('span'));
   dom.tick();
-  return shadow.childNodes.filter((node) => node.tagName === 'STYLE').map((node) => node.textContent).join('\n');
+  return shadow.childNodes
+    .filter((node) => node.tagName === 'STYLE')
+    .map((node) => node.textContent)
+    .join('\n');
 }
 
 test('a local site rule for a host with a built-in fix extends that fix instead of being hidden', () => {
-  const dom = runRuntime(NOM_MAP, {}, {hostname: 'www.reddit.com',
-    localSiteRules: [{host: '(^|\\.)reddit\\.com$', css: '.zd-local-rule { color: red; }'}]});
+  const dom = runRuntime(
+    NOM_MAP,
+    {},
+    {
+      hostname: 'www.reddit.com',
+      localSiteRules: [{ host: '(^|\\.)reddit\\.com$', css: '.zd-local-rule { color: red; }' }],
+    }
+  );
   const css = shadowRootCss(dom);
   assert.match(css, /display: ruby !important/, 'the built-in reddit fix still applies');
   assert.match(css, /\.zd-local-rule/, 'the local rule for the same host applies too');
@@ -1005,8 +1062,12 @@ test('removing a segment retires remaining pieces without restoring removed cont
   const last = dom.document.createElement('span');
   first.appendChild(dom.document.createTextNode('tình '));
   last.appendChild(dom.document.createTextNode('cảm'));
-  parent.appendChild(first); parent.appendChild(last); dom.body.appendChild(parent); dom.tick();
-  parent.removeChild(last); dom.tick();
+  parent.appendChild(first);
+  parent.appendChild(last);
+  dom.body.appendChild(parent);
+  dom.tick();
+  parent.removeChild(last);
+  dom.tick();
   assert.equal(visibleText(parent), 'tình ');
   assert.deepEqual(rubyAnnotations(parent), []);
 });
@@ -1018,13 +1079,23 @@ test('adding an empty element does not rescan unrelated old paragraphs', () => {
     for (let i = 0; i < count; i++) {
       const p = dom.document.createElement('p');
       const text = dom.document.createTextNode('nothing here');
-      texts.push(text); p.appendChild(text); dom.body.appendChild(p);
+      texts.push(text);
+      p.appendChild(text);
+      dom.body.appendChild(p);
     }
     dom.tick();
     let reads = 0;
-    for (const text of texts) Object.defineProperty(text, 'nodeValue', {
-      get() { reads++; return this.data; }, set(value) { this.data = value; }, configurable: true
-    });
+    for (const text of texts)
+      Object.defineProperty(text, 'nodeValue', {
+        get() {
+          reads++;
+          return this.data;
+        },
+        set(value) {
+          this.data = value;
+        },
+        configurable: true,
+      });
     dom.body.appendChild(dom.document.createElement('div'));
     dom.tick();
     assert.ok(reads < 10, `${count} paragraphs caused ${reads} reads`);
@@ -1039,7 +1110,10 @@ test('rewriting the first segment preserves unchanged following text and tail', 
   const firstText = dom.document.createTextNode('tình ');
   first.appendChild(firstText);
   last.appendChild(dom.document.createTextNode('cảm của bạn'));
-  parent.appendChild(first); parent.appendChild(last); dom.body.appendChild(parent); dom.tick();
+  parent.appendChild(first);
+  parent.appendChild(last);
+  dom.body.appendChild(parent);
+  dom.tick();
   firstText.nodeValue = 'bạn ';
   dom.tick();
   assert.equal(visibleText(parent), 'bạn cảm của bạn');
@@ -1050,7 +1124,9 @@ test('queued text moved into an editable ancestor stays unannotated', () => {
   const paragraph = dom.document.createElement('p');
   const editor = dom.document.createElement('div');
   editor.isContentEditable = true;
-  dom.body.appendChild(paragraph); dom.body.appendChild(editor); dom.tick();
+  dom.body.appendChild(paragraph);
+  dom.body.appendChild(editor);
+  dom.tick();
   const text = dom.document.createTextNode('bạn');
   paragraph.appendChild(text);
   editor.appendChild(text);
@@ -1061,15 +1137,18 @@ test('queued text moved into an editable ancestor stays unannotated', () => {
 
 test('rewriting each segment of a three-node span preserves all other text', () => {
   for (const changed of [0, 1, 2]) {
-    const dom = runRuntime({...NOM_MAP, 'tình cảm bạn': '情感伴'});
+    const dom = runRuntime({ ...NOM_MAP, 'tình cảm bạn': '情感伴' });
     const parent = dom.document.createElement('p');
     const nodes = [];
     for (const value of ['tình ', 'cảm ', 'bạn']) {
       const span = dom.document.createElement('span');
       const text = dom.document.createTextNode(value);
-      nodes.push(text); span.appendChild(text); parent.appendChild(span);
+      nodes.push(text);
+      span.appendChild(text);
+      parent.appendChild(span);
     }
-    dom.body.appendChild(parent); dom.tick();
+    dom.body.appendChild(parent);
+    dom.tick();
     const replacement = changed === 2 ? 'của' : 'của ';
     nodes[changed].nodeValue = replacement;
     dom.tick();
@@ -1085,25 +1164,35 @@ test('a page edit to a generated trailing text node survives later span reconcil
   const first = dom.document.createElement('span');
   const last = dom.document.createElement('span');
   const firstText = dom.document.createTextNode('tình ');
-  first.appendChild(firstText); last.appendChild(dom.document.createTextNode('cảm xyz'));
-  parent.appendChild(first); parent.appendChild(last); dom.body.appendChild(parent); dom.tick();
-  const tail = last.childNodes.find(node => node.nodeType === TEXT_NODE && node.nodeValue.includes('xyz'));
+  first.appendChild(firstText);
+  last.appendChild(dom.document.createTextNode('cảm xyz'));
+  parent.appendChild(first);
+  parent.appendChild(last);
+  dom.body.appendChild(parent);
+  dom.tick();
+  const tail = last.childNodes.find((node) => node.nodeType === TEXT_NODE && node.nodeValue.includes('xyz'));
   assert.ok(tail);
-  tail.nodeValue = ' mới'; dom.tick();
-  firstText.nodeValue = 'bạn '; dom.tick();
+  tail.nodeValue = ' mới';
+  dom.tick();
+  firstText.nodeValue = 'bạn ';
+  dom.tick();
   assert.equal(visibleText(parent), 'bạn cảm mới');
 });
 
 test('rewriting a segment without its own ruby retires the cross-node annotation', () => {
-  const dom = runRuntime({...NOM_MAP, 'tình cảm': '情'});
+  const dom = runRuntime({ ...NOM_MAP, 'tình cảm': '情' });
   const parent = dom.document.createElement('p');
   const first = dom.document.createElement('span');
   const last = dom.document.createElement('span');
   first.appendChild(dom.document.createTextNode('tình '));
   const lastText = dom.document.createTextNode('cảm');
-  last.appendChild(lastText); parent.appendChild(first); parent.appendChild(last);
-  dom.body.appendChild(parent); dom.tick();
-  lastText.nodeValue = 'bạn'; dom.tick();
+  last.appendChild(lastText);
+  parent.appendChild(first);
+  parent.appendChild(last);
+  dom.body.appendChild(parent);
+  dom.tick();
+  lastText.nodeValue = 'bạn';
+  dom.tick();
   assert.equal(visibleText(parent), 'tình bạn');
   assert.deepEqual(rubyAnnotations(parent), ['伴']);
 });
@@ -1115,42 +1204,61 @@ test('a small body insertion does not rescan a large preceding subtree', () => {
   for (let i = 0; i < 120; i++) {
     const p = dom.document.createElement('p');
     const text = dom.document.createTextNode('unrelated');
-    texts.push(text); p.appendChild(text); feed.appendChild(p);
+    texts.push(text);
+    p.appendChild(text);
+    feed.appendChild(p);
   }
-  dom.body.appendChild(feed); dom.tick();
+  dom.body.appendChild(feed);
+  dom.tick();
   let reads = 0;
-  for (const text of texts) Object.defineProperty(text, 'nodeValue', {
-    get() { reads++; return this.data; }, set(value) { this.data = value; }, configurable: true
-  });
+  for (const text of texts)
+    Object.defineProperty(text, 'nodeValue', {
+      get() {
+        reads++;
+        return this.data;
+      },
+      set(value) {
+        this.data = value;
+      },
+      configurable: true,
+    });
   const added = dom.document.createElement('p');
   added.appendChild(dom.document.createTextNode('bạn'));
-  dom.body.appendChild(added); dom.tick();
+  dom.body.appendChild(added);
+  dom.tick();
   assert.ok(reads < 10, `read ${reads} unrelated text nodes`);
   assert.deepEqual(rubyAnnotations(added), ['伴']);
 });
 
 test('changing a segment with its own later annotation retires the cross-node annotation', () => {
-  const dom = runRuntime({'tình bạn': '情', 'bạn': '伴', 'của': '𧵑'});
+  const dom = runRuntime({ 'tình bạn': '情', bạn: '伴', của: '𧵑' });
   const parent = dom.document.createElement('p');
   const first = dom.document.createElement('span');
   const last = dom.document.createElement('span');
   first.appendChild(dom.document.createTextNode('tình '));
   const lastText = dom.document.createTextNode('bạn');
-  last.appendChild(lastText); parent.appendChild(first); parent.appendChild(last);
-  dom.body.appendChild(parent); dom.tick();
-  lastText.nodeValue = 'của'; dom.tick();
+  last.appendChild(lastText);
+  parent.appendChild(first);
+  parent.appendChild(last);
+  dom.body.appendChild(parent);
+  dom.tick();
+  lastText.nodeValue = 'của';
+  dom.tick();
   assert.equal(visibleText(parent), 'tình của');
   assert.deepEqual(rubyAnnotations(parent), ['𧵑']);
 });
 
 test('an unannotated span segment leaves its following text eligible for annotation', () => {
-  const dom = runRuntime({'tình bạn': '情', 'bạn': '伴', 'của': '𧵑'});
+  const dom = runRuntime({ 'tình bạn': '情', bạn: '伴', của: '𧵑' });
   const parent = dom.document.createElement('p');
   const first = dom.document.createElement('span');
   const last = dom.document.createElement('span');
   first.appendChild(dom.document.createTextNode('tình '));
   last.appendChild(dom.document.createTextNode('bạn của'));
-  parent.appendChild(first); parent.appendChild(last); dom.body.appendChild(parent); dom.tick();
+  parent.appendChild(first);
+  parent.appendChild(last);
+  dom.body.appendChild(parent);
+  dom.tick();
   assert.equal(visibleText(parent), 'tình bạn của');
   assert.deepEqual(rubyAnnotations(parent), ['情', '𧵑']);
 });
@@ -1162,7 +1270,9 @@ test('removing a deeply nested detached subtree does not overflow during mutatio
   for (let i = 0; i < 12000; i++) {
     const child = dom.document.createElement('div');
     // Construct the detached fixture without enqueuing unrelated mutation records.
-    parent.childNodes.push(child); child.parentNode = parent; parent = child;
+    parent.childNodes.push(child);
+    child.parentNode = parent;
+    parent = child;
   }
   dom.body.appendChild(root);
   dom.body.removeChild(root);
@@ -1176,11 +1286,15 @@ test('edits and nested additions in a contenteditable ancestor are never annotat
   editor.isContentEditable = true;
   const child = dom.document.createElement('span');
   const text = dom.document.createTextNode('foo');
-  child.appendChild(text); editor.appendChild(child); dom.body.appendChild(editor); dom.tick();
+  child.appendChild(text);
+  editor.appendChild(child);
+  dom.body.appendChild(editor);
+  dom.tick();
   text.nodeValue = 'bạn';
   const added = dom.document.createElement('span');
   added.appendChild(dom.document.createTextNode('bạn'));
-  child.appendChild(added); dom.tick();
+  child.appendChild(added);
+  dom.tick();
   assert.equal(visibleText(editor), 'bạnbạn');
   assert.deepEqual(rubyAnnotations(editor), []);
 });
@@ -1188,19 +1302,33 @@ test('edits and nested additions in a contenteditable ancestor are never annotat
 test('append to feeds of different sizes inspects only a bounded preceding region', () => {
   for (const count of [20, 120, 500]) {
     const dom = runRuntime(NOM_MAP);
-    const feed = dom.document.createElement('div'), texts = [];
+    const feed = dom.document.createElement('div'),
+      texts = [];
     for (let i = 0; i < count; i++) {
-      const row = dom.document.createElement('p'), text = dom.document.createTextNode('unrelated');
-      texts.push(text); row.appendChild(text); feed.appendChild(row);
+      const row = dom.document.createElement('p'),
+        text = dom.document.createTextNode('unrelated');
+      texts.push(text);
+      row.appendChild(text);
+      feed.appendChild(row);
     }
-    dom.body.appendChild(feed); dom.tick();
+    dom.body.appendChild(feed);
+    dom.tick();
     let reads = 0;
-    for (const text of texts) Object.defineProperty(text, 'nodeValue', {
-      get() { reads++; return this.data; }, set(value) { this.data = value; }, configurable: true
-    });
+    for (const text of texts)
+      Object.defineProperty(text, 'nodeValue', {
+        get() {
+          reads++;
+          return this.data;
+        },
+        set(value) {
+          this.data = value;
+        },
+        configurable: true,
+      });
     const added = dom.document.createElement('p');
     added.appendChild(dom.document.createTextNode('bạn'));
-    feed.appendChild(added); dom.tick();
+    feed.appendChild(added);
+    dom.tick();
     assert.ok(reads < 12, `${count} rows caused ${reads} reads`);
     assert.deepEqual(rubyAnnotations(added), ['伴']);
   }
@@ -1211,9 +1339,14 @@ test('the ancestor exclusion check runs once per scan root, not once per node', 
   for (const depth of [50, 200, 800]) {
     const dom = runRuntime(NOM_MAP);
     let count = 0;
-    const track = (el) => Object.defineProperty(el, 'tagName', {
-      get() { count++; return 'DIV'; }, configurable: true
-    });
+    const track = (el) =>
+      Object.defineProperty(el, 'tagName', {
+        get() {
+          count++;
+          return 'DIV';
+        },
+        configurable: true,
+      });
     const root = dom.document.createElement('div');
     track(root);
     let parent = root;
@@ -1247,7 +1380,8 @@ function fillParagraphs(dom, count, text = 'của bạn và tình cảm', silent
   for (let i = 0; i < count; i++) {
     const p = dom.document.createElement('p');
     p.appendChild(dom.document.createTextNode(text));
-    if (silent) dom.appendSilently(dom.body, p); else dom.body.appendChild(p);
+    if (silent) dom.appendSilently(dom.body, p);
+    else dom.body.appendChild(p);
     paragraphs.push(p);
   }
   return paragraphs;
@@ -1259,7 +1393,7 @@ test('a large scan is sliced yet annotates exactly what an unsliced scan does', 
   whole.tick();
   assert.equal(whole.pendingTimers(), 0, 'a frozen clock never pauses a scan');
 
-  const sliced = runRuntime(NOM_MAP, {}, {clockStep: 1});
+  const sliced = runRuntime(NOM_MAP, {}, { clockStep: 1 });
   fillParagraphs(sliced, 400);
   sliced.tick();
   assert.equal(sliced.pendingTimers(), 1, 'the scan yielded and queued its continuation');
@@ -1273,7 +1407,7 @@ test('a large scan is sliced yet annotates exactly what an unsliced scan does', 
 });
 
 test('mutations that arrive between slices are not lost and nothing is annotated twice', () => {
-  const dom = runRuntime(NOM_MAP, {}, {clockStep: 1, toggle: true});
+  const dom = runRuntime(NOM_MAP, {}, { clockStep: 1, toggle: true });
   const paragraphs = fillParagraphs(dom, 300, 'của bạn và tình cảm', true);
   dom.button().dispatch('click');
   dom.runTimers(1); // the click's own delay; the body scan it starts pauses and queues a continuation
@@ -1292,8 +1426,16 @@ test('mutations that arrive between slices are not lost and nothing is annotated
   dom.runTimers();
 
   assert.equal(dom.pendingTimers(), 0);
-  const expected = new Map([[paragraphs[0], ['伴']], [paragraphs[200], ['𧵑']], [added, ['情感']]]);
-  const texts = new Map([[paragraphs[0], 'bạn'], [paragraphs[200], 'của'], [added, 'tình cảm']]);
+  const expected = new Map([
+    [paragraphs[0], ['伴']],
+    [paragraphs[200], ['𧵑']],
+    [added, ['情感']],
+  ]);
+  const texts = new Map([
+    [paragraphs[0], 'bạn'],
+    [paragraphs[200], 'của'],
+    [added, 'tình cảm'],
+  ]);
   paragraphs.forEach((p) => {
     if (p === paragraphs[firstUnvisited]) return;
     assert.deepEqual(rubyAnnotations(p), expected.get(p) || ['𧵑', '伴', '情感'], serialize(p));
@@ -1304,7 +1446,7 @@ test('mutations that arrive between slices are not lost and nothing is annotated
 });
 
 test('a sibling moved within its parent between slices does not hide the ones after it', () => {
-  const dom = runRuntime(NOM_MAP, {}, {clockStep: 1, toggle: true});
+  const dom = runRuntime(NOM_MAP, {}, { clockStep: 1, toggle: true });
   const paragraphs = fillParagraphs(dom, 300, 'của bạn và tình cảm', true);
   dom.button().dispatch('click');
   dom.runTimers(1);
@@ -1324,7 +1466,7 @@ test('a sibling moved within its parent between slices does not hide the ones af
 });
 
 test('a hidden document is scanned in one go instead of in throttled slices', () => {
-  const dom = runRuntime(NOM_MAP, {}, {clockStep: 1});
+  const dom = runRuntime(NOM_MAP, {}, { clockStep: 1 });
   dom.document.hidden = true;
   fillParagraphs(dom, 300);
   dom.tick();
@@ -1333,7 +1475,7 @@ test('a hidden document is scanned in one go instead of in throttled slices', ()
 });
 
 test('turning the script off during a sliced scan leaves no annotation behind', () => {
-  const dom = runRuntime(NOM_MAP, {}, {clockStep: 1, toggle: true});
+  const dom = runRuntime(NOM_MAP, {}, { clockStep: 1, toggle: true });
   fillParagraphs(dom, 300);
   dom.tick();
   assert.equal(dom.pendingTimers(), 1);
@@ -1350,7 +1492,7 @@ test('turning the script off during a sliced scan leaves no annotation behind', 
 });
 
 test('rendering again during a sliced scan supersedes it without double annotation', () => {
-  const dom = runRuntime(NOM_MAP, {}, {clockStep: 1, toggle: true});
+  const dom = runRuntime(NOM_MAP, {}, { clockStep: 1, toggle: true });
   fillParagraphs(dom, 300);
   dom.tick();
   assert.equal(dom.pendingTimers(), 1);
@@ -1408,7 +1550,7 @@ test('an observed mutation brings a backed-off poll back to the short interval',
 });
 
 test('turning the script off stops the poll and re-rendering restarts it at the short interval', () => {
-  const dom = runRuntime(NOM_MAP, {}, {toggle: true});
+  const dom = runRuntime(NOM_MAP, {}, { toggle: true });
   for (let i = 0; i < 3; i++) dom.tick();
   assert.deepEqual(dom.pollDelays(), [4000]);
 
@@ -1427,13 +1569,13 @@ test('turning the script off stops the poll and re-rendering restarts it at the 
 });
 
 // docs/2026-12-18-responsive-polish.md R8 (owner's iPhone screenshot: the 喃 button over a card's text).
-test('the 喃 toggle: a docked edge tab on touch, a corner circle with a mouse, inside the safe area, under zoopdog\'s own UI', () => {
-  const {JSDOM} = require('jsdom');
-  const dom = runRuntime(NOM_MAP, {}, {toggle: true});
+test("the 喃 toggle: a docked edge tab on touch, a corner circle with a mouse, inside the safe area, under zoopdog's own UI", () => {
+  const { JSDOM } = require('jsdom');
+  const dom = runRuntime(NOM_MAP, {}, { toggle: true });
   const button = dom.button();
   assert.equal(button.textContent, '喃');
   const host = button.parentNode.host;
-  assert.ok(host, 'the button sits in the host\'s (closed) shadow root');
+  assert.ok(host, "the button sits in the host's (closed) shadow root");
   const hostCss = host.style.cssText;
   assert.match(hostCss, /^all:initial;position:fixed;/);
   const z = Number(/z-index:(\d+)/.exec(hostCss)[1]);
@@ -1445,8 +1587,10 @@ test('the 喃 toggle: a docked edge tab on touch, a corner circle with a mouse, 
     for (const match of css.matchAll(/z-index:\s*(\d{6,})/g)) assert.ok(Number(match[1]) > z, `${file} ${match[1]}`);
   }
 
-  const styleText = dom.created.filter((element) => element.tagName === 'STYLE')
-    .map((element) => element.textContent).find((text) => /button \{/.test(text));
+  const styleText = dom.created
+    .filter((element) => element.tagName === 'STYLE')
+    .map((element) => element.textContent)
+    .find((text) => /button \{/.test(text));
   const sheet = new JSDOM(`<style>${styleText}</style>`).window.document.styleSheets[0];
   const rules = Array.from(sheet.cssRules);
   const base = rules.find((rule) => rule.selectorText === 'button').style;
@@ -1454,7 +1598,10 @@ test('the 喃 toggle: a docked edge tab on touch, a corner circle with a mouse, 
   assert.equal(base.getPropertyValue('width'), '36px');
   assert.equal(base.getPropertyValue('height'), '36px');
   // The plain offsets come first (a browser without env() keeps them), then the safe-area ones.
-  assert.match(styleText, /right: 12px; bottom: 12px;\s*right: max\(12px, calc\(env\(safe-area-inset-right\) \+ 8px\)\);\s*bottom: max\(12px, calc\(env\(safe-area-inset-bottom\) \+ 8px\)\);/);
+  assert.match(
+    styleText,
+    /right: 12px; bottom: 12px;\s*right: max\(12px, calc\(env\(safe-area-inset-right\) \+ 8px\)\);\s*bottom: max\(12px, calc\(env\(safe-area-inset-bottom\) \+ 8px\)\);/
+  );
   const touch = rules.find((rule) => rule.media && /pointer:\s*coarse/.test(rule.media.mediaText));
   const tab = Array.from(touch.cssRules).find((rule) => rule.selectorText === 'button').style;
   assert.equal(tab.getPropertyValue('width'), '30px');
@@ -1468,13 +1615,19 @@ test('the 喃 toggle: a docked edge tab on touch, a corner circle with a mouse, 
   const hex = (text) => /#([0-9a-f]{6})/i.exec(text)[1];
   const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
   const lum = (c) => {
-    const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const [r, g, b] = c.map((v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const over = (fg, bg) => fg.map((v, i) => opacity * v + (1 - opacity) * bg[i]);
   const off = rules.find((rule) => rule.selectorText === 'button.off').style.getPropertyValue('background');
   for (const fill of [hex(base.getPropertyValue('background')), hex(off)]) {
-    for (const page of [[255, 255, 255], [0, 0, 0]]) {
+    for (const page of [
+      [255, 255, 255],
+      [0, 0, 0],
+    ]) {
       const [a, b] = [lum(over([255, 255, 255], page)), lum(over(rgb(fill), page))].sort((x, y) => y - x);
       assert.ok((a + 0.05) / (b + 0.05) >= 4.5, `${fill} on ${page}`);
     }

@@ -18,17 +18,38 @@
 //
 // Edit this file, never a consumer's copy.
 
-var ZD_NOM_WORD_CHAR_PATTERN = /[-0-9A-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụủứừửữựýỳỵỷỹ\u0300-\u036f]/u;
+var ZD_NOM_WORD_CHAR_PATTERN =
+  /[-0-9A-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụủứừửữựýỳỵỷỹ\u0300-\u036f]/u;
 var ZD_NOM_WHITESPACE_PATTERN = /\s/u;
 var ZD_NOM_NON_ASCII_PATTERN = /[^\x00-\x7F]/;
-var ZD_NOM_VIETNAMESE_SIGNAL_PATTERN = /[ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụủứừửữựýỳỵỷỹ\u0300-\u036f]/u;
+var ZD_NOM_VIETNAMESE_SIGNAL_PATTERN =
+  /[ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụủứừửữựýỳỵỷỹ\u0300-\u036f]/u;
 
 // Short/common English words to skip even when they would otherwise pass the length check in
 // zdNomShouldAnnotateMatch -- see the comment there.
 var ZD_NOM_ASCII_BLOCKLIST = {
-  a: true, am: true, an: true, as: true, at: true, be: true, by: true, can: true, do: true,
-  go: true, he: true, in: true, is: true, it: true, me: true, no: true, on: true, or: true,
-  so: true, to: true, us: true, we: true
+  a: true,
+  am: true,
+  an: true,
+  as: true,
+  at: true,
+  be: true,
+  by: true,
+  can: true,
+  do: true,
+  go: true,
+  he: true,
+  in: true,
+  is: true,
+  it: true,
+  me: true,
+  no: true,
+  on: true,
+  or: true,
+  so: true,
+  to: true,
+  us: true,
+  we: true,
 };
 
 function zdNomIsWordChar(ch) {
@@ -44,7 +65,7 @@ function zdNomIsWhitespace(ch) {
 function zdNomBuildTrie(map, annotateAsciiTerms) {
   var root = {};
 
-  Object.keys(map).forEach(function(term) {
+  Object.keys(map).forEach(function (term) {
     if (annotateAsciiTerms === false && !ZD_NOM_NON_ASCII_PATTERN.test(term)) {
       return;
     }
@@ -83,7 +104,7 @@ function zdNomRunWords(text, start) {
     while (i < len && zdNomIsWordChar(text.charAt(i))) {
       i++;
     }
-    words.push({start: wordStart, end: i});
+    words.push({ start: wordStart, end: i });
     var gapStart = i;
     while (i < len && zdNomIsWhitespace(text.charAt(i))) {
       i++;
@@ -126,7 +147,7 @@ function zdNomWordMatchesAt(trie, text, words, index, annotateAsciiTerms, englis
       break;
     }
     if (node.value && zdNomShouldAnnotateMatch(text, words[index].start, word.end, annotateAsciiTerms, englishRun)) {
-      matches.push({length: offset - index + 1, value: node.value});
+      matches.push({ length: offset - index + 1, value: node.value });
     }
   }
   return matches;
@@ -145,19 +166,27 @@ function addOverlapTails(choice, n, matchesAt) {
     if (prevEnd === j - 1 && ambiguous) {
       var best = null;
       for (var s = prevIndex + 1; s < j; s++) {
-        matchesAt(s).forEach(function(m) {
+        matchesAt(s).forEach(function (m) {
           var end = s + m.length - 1;
           if (m.length < 2 || end < j || end >= n) {
             return;
           }
-          var tails = m.value.split(' / ').filter(function(c) { return Array.from(c).length === m.length; })
-            .map(function(c) { return Array.from(c).slice(j - s).join(''); });
+          var tails = m.value
+            .split(' / ')
+            .filter(function (c) {
+              return Array.from(c).length === m.length;
+            })
+            .map(function (c) {
+              return Array.from(c)
+                .slice(j - s)
+                .join('');
+            });
           var swallows = false;
           for (var p = j + 1; p <= end; p++) {
             swallows = swallows || Boolean(choice[p] && choice[p].length > 1);
           }
           if (tails.length && !swallows && (!best || end - j + 1 > best.length)) {
-            best = {length: end - j + 1, value: tails.join(' / ')};
+            best = { length: end - j + 1, value: tails.join(' / ') };
           }
         });
       }
@@ -196,7 +225,9 @@ function zdNomBestSegmentation(trie, text, words, annotateAsciiTerms, englishRun
       choice[i] = null;
       continue;
     }
-    matches.sort(function(a, b) { return b.length - a.length; });
+    matches.sort(function (a, b) {
+      return b.length - a.length;
+    });
     var bestCost = null;
     var best = null;
     for (var m = 0; m < matches.length; m++) {
@@ -211,7 +242,7 @@ function zdNomBestSegmentation(trie, text, words, annotateAsciiTerms, englishRun
     dp[i] = bestCost;
     choice[i] = best;
   }
-  addOverlapTails(choice, n, function(index) {
+  addOverlapTails(choice, n, function (index) {
     return zdNomWordMatchesAt(trie, text, words, index, annotateAsciiTerms, englishRun);
   });
 
@@ -223,7 +254,7 @@ function zdNomBestSegmentation(trie, text, words, annotateAsciiTerms, englishRun
       idx++;
       continue;
     }
-    segments.push({index: idx, length: picked.length, value: picked.value});
+    segments.push({ index: idx, length: picked.length, value: picked.value });
     idx += picked.length;
   }
   return segments;
@@ -257,7 +288,7 @@ function zdNomLooksEnglish(trie, text, words) {
     return false;
   }
   var hits = 0;
-  words.forEach(function(w) {
+  words.forEach(function (w) {
     var node = trie;
     for (var i = w.start; node && i < w.end; i++) {
       node = node.children && node.children[text.charAt(i).toLowerCase()];
@@ -313,9 +344,7 @@ function zdNomShouldAnnotateMatch(text, start, end, annotateAsciiTerms, englishR
 // `reader.nom.NomAnnotator.annotate`'s identical per-occurrence check in the book-translator
 // project's Python engine.
 function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
-  var annotateAsciiTerms = options && 'annotateAsciiTerms' in options
-    ? options.annotateAsciiTerms
-    : 'safe';
+  var annotateAsciiTerms = options && 'annotateAsciiTerms' in options ? options.annotateAsciiTerms : 'safe';
   var trie = zdNomBuildTrie(nomMap, annotateAsciiTerms);
 
   // Finds the word run starting exactly at `start` and segments it via zdNomBestSegmentation,
@@ -336,7 +365,9 @@ function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
     var words = zdNomRunWords(text, runStart);
     var englishRun = annotateAsciiTerms === 'safe' && zdNomLooksEnglish(trie, text, words);
     var segments = zdNomBestSegmentation(trie, text, words, annotateAsciiTerms, englishRun);
-    var first = segments.find(function(seg) { return words[seg.index].start === start; });
+    var first = segments.find(function (seg) {
+      return words[seg.index].start === start;
+    });
     if (!first) {
       return null;
     }
@@ -349,7 +380,7 @@ function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
         nom = exact;
       }
     }
-    return {index: start, length: length, nom: nom};
+    return { index: start, length: length, nom: nom };
   }
 
   function findNomMatch(text, offset) {
@@ -394,7 +425,7 @@ function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
     return false;
   }
 
-  return {trie: trie, matchAt: matchAt, findNomMatch: findNomMatch, canContinuePast: canContinuePast};
+  return { trie: trie, matchAt: matchAt, findNomMatch: findNomMatch, canContinuePast: canContinuePast };
 }
 
 // Present only under Node, so the engine is unit-testable and CLI-callable without a browser.
@@ -415,6 +446,6 @@ if (typeof module !== 'undefined' && module.exports) {
     zdNomRunWords: zdNomRunWords,
     zdNomWordMatchesAt: zdNomWordMatchesAt,
     zdNomBestSegmentation: zdNomBestSegmentation,
-    zdCreateNomMatcher: zdCreateNomMatcher
+    zdCreateNomMatcher: zdCreateNomMatcher,
   };
 }

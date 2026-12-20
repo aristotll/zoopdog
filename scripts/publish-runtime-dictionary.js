@@ -3,10 +3,10 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const {absolute} = require('./lib/paths');
-const {publishDictionaryAndMetadata} = require('./build-extension-vnedict-json');
-const {validateDictionaryPair} = require('./release-userscripts');
-const {validateMetadata} = require('../zd-extension/js/zd-dictionary-runtime');
+const { absolute } = require('./lib/paths');
+const { publishDictionaryAndMetadata } = require('./build-extension-vnedict-json');
+const { validateDictionaryPair } = require('./release-userscripts');
+const { validateMetadata } = require('../zd-extension/js/zd-dictionary-runtime');
 
 // Publish into an existing local static-host directory. Revision files are never removed: an
 // in-flight browser or cache may still hold an older pointer. This does not deploy remotely.
@@ -15,7 +15,8 @@ const {validateMetadata} = require('../zd-extension/js/zd-dictionary-runtime');
  * @param {Parameters<typeof publishDictionaryAndMetadata>[4]} [options]
  */
 function publishRuntimeDictionary(sourceDirectory, targetDirectory, options = {}) {
-  const source = path.resolve(sourceDirectory), target = path.resolve(targetDirectory);
+  const source = path.resolve(sourceDirectory),
+    target = path.resolve(targetDirectory);
   if (!fs.statSync(target).isDirectory()) throw new Error('Target must be an existing directory');
   const metadataBytes = fs.readFileSync(path.join(source, 'vnedict.meta.json'));
   const bytes = fs.readFileSync(path.join(source, 'vnedict.json'));
@@ -35,11 +36,12 @@ function publishRuntimeDictionary(sourceDirectory, targetDirectory, options = {}
   return metadata;
 }
 
-module.exports = {publishRuntimeDictionary};
+module.exports = { publishRuntimeDictionary };
 if (require.main === module) {
   try {
     const target = process.argv[2];
-    if (!target || process.argv.length !== 3) throw new Error('Usage: node scripts/publish-runtime-dictionary.js EXISTING_TARGET_DIRECTORY');
+    if (!target || process.argv.length !== 3)
+      throw new Error('Usage: node scripts/publish-runtime-dictionary.js EXISTING_TARGET_DIRECTORY');
     const metadata = publishRuntimeDictionary(path.dirname(absolute.runtimeDictionary), target);
     console.log(`Published dictionary ${metadata.revision} to ${path.resolve(target)}`);
   } catch (error) {

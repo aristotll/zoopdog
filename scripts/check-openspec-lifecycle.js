@@ -7,11 +7,11 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const {parseArgs} = require('node:util');
+const { parseArgs } = require('node:util');
 const repoPaths = require('./lib/paths');
-const {pad2} = require('./lib/text');
-const {atomicWrite, isFile, isDirectory, walkFiles, walkDirectories} = require('./lib/fsutil');
-const {parseTaskRows, maskCodeSpans, parseMarker, isOperatorOnly, readTaskRows} = require('./lib/openspec-tasks');
+const { pad2 } = require('./lib/text');
+const { atomicWrite, isFile, isDirectory, walkFiles, walkDirectories } = require('./lib/fsutil');
+const { parseTaskRows, maskCodeSpans, parseMarker, isOperatorOnly, readTaskRows } = require('./lib/openspec-tasks');
 
 /** @typedef {import('./lib/openspec-tasks').TaskRow} TaskRow */
 
@@ -77,7 +77,8 @@ function activeChangeDirs(root) {
   if (!isDirectory(changesDir)) {
     return [];
   }
-  return fs.readdirSync(changesDir, {withFileTypes: true})
+  return fs
+    .readdirSync(changesDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name !== 'archive')
     .map((entry) => path.join(changesDir, entry.name))
     .sort();
@@ -163,7 +164,7 @@ function promotionPlan(root, changeDir) {
     return {
       capability,
       delta,
-      destination: path.join(repoPaths.resolveIn(root, 'openspecSpecs'), capability, 'spec.md')
+      destination: path.join(repoPaths.resolveIn(root, 'openspecSpecs'), capability, 'spec.md'),
     };
   });
 }
@@ -172,7 +173,7 @@ function promotionPlan(root, changeDir) {
 // `## Purpose` / `## Requirements` structure the canonical checks require. Merging a delta
 // into an existing canonical spec changes meaning, so promotion refuses that case instead.
 /** @param {string} text @param {{capability: string, changeName: string}} names */
-function promoteDeltaText(text, {capability, changeName}) {
+function promoteDeltaText(text, { capability, changeName }) {
   const withoutDeltaHeaders = text
     .split('\n')
     .filter((line) => !/^## (?:ADDED|MODIFIED|REMOVED|RENAMED) Requirements[ \t]*$/.test(line))
@@ -194,23 +195,25 @@ function promoteDeltaText(text, {capability, changeName}) {
 
 /** @param {string} root */
 function queueSources(root) {
-  const entries = activeChangeDirs(root).map((dir) => ({name: path.basename(dir), dir}));
+  const entries = activeChangeDirs(root).map((dir) => ({ name: path.basename(dir), dir }));
   const archiveRoot = repoPaths.resolveIn(root, 'openspecArchive');
   if (isDirectory(archiveRoot)) {
-    for (const entry of fs.readdirSync(archiveRoot, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const entry of fs
+      .readdirSync(archiveRoot, { withFileTypes: true })
+      .sort((a, b) => a.name.localeCompare(b.name))) {
       if (entry.isDirectory()) {
-        entries.push({name: entry.name, dir: path.join(archiveRoot, entry.name)});
+        entries.push({ name: entry.name, dir: path.join(archiveRoot, entry.name) });
       }
     }
   }
-  return entries.filter(({dir}) => isFile(path.join(dir, 'tasks.md')));
+  return entries.filter(({ dir }) => isFile(path.join(dir, 'tasks.md')));
 }
 
 /** @param {string} root @param {{includeResolved?: boolean}} [options] */
-function operatorQueue(root, {includeResolved = false} = {}) {
+function operatorQueue(root, { includeResolved = false } = {}) {
   /** @type {OperatorQueueRow[]} */
   const rows = [];
-  for (const {name, dir} of queueSources(root)) {
+  for (const { name, dir } of queueSources(root)) {
     // queueSources keeps only the changes that have a tasks.md
     for (const task of /** @type {TaskRow[]} */ (readTaskRows(dir))) {
       const deferred = parseMarker(task.text, 'deferred');
@@ -225,7 +228,7 @@ function operatorQueue(root, {includeResolved = false} = {}) {
       if (reason.length > OPERATOR_QUEUE_REASON_CHARS) {
         reason = `${reason.slice(0, OPERATOR_QUEUE_REASON_CHARS - 1).trimEnd()}…`;
       }
-      rows.push({change: name, summary: resolved ? resolved.rest : deferred.rest, reason});
+      rows.push({ change: name, summary: resolved ? resolved.rest : deferred.rest, reason });
     }
   }
   return rows;
@@ -238,7 +241,7 @@ function printOperatorQueue(rows) {
     return;
   }
   console.log(`Operator queue (${rows.length} deferred verification(s)):`);
-  for (const {change, summary, reason} of rows.slice(0, OPERATOR_QUEUE_LIMIT)) {
+  for (const { change, summary, reason } of rows.slice(0, OPERATOR_QUEUE_LIMIT)) {
     console.log(`  [${change}] ${summary}`);
     console.log(`      reason: ${reason}`);
   }
@@ -252,25 +255,27 @@ function printOperatorQueue(rows) {
 
 /** @param {string} root */
 function lifecycleReport(root) {
-  const changes = activeChangeDirs(root).map(/** @returns {ChangeState} */ (dir) => {
-    // Read once per change and thread the rows through every pass that needs them.
-    const parsed = readTaskRows(dir);
-    const rows = parsed || [];
-    const issues = checkChange(root, dir, parsed);
-    const openTasks = rows.filter((row) => !row.checked);
-    return {
-      dir,
-      name: path.basename(dir),
-      issues,
-      openTasks,
-      complete: rows.length > 0 && openTasks.length === 0,
-      eligible: issues.length === 0 && rows.length > 0 && openTasks.length === 0,
-      deferralCandidate: openTasks.length > 0 && openTasks.every((row) => isOperatorOnly(row.text))
-    };
-  });
+  const changes = activeChangeDirs(root).map(
+    /** @returns {ChangeState} */ (dir) => {
+      // Read once per change and thread the rows through every pass that needs them.
+      const parsed = readTaskRows(dir);
+      const rows = parsed || [];
+      const issues = checkChange(root, dir, parsed);
+      const openTasks = rows.filter((row) => !row.checked);
+      return {
+        dir,
+        name: path.basename(dir),
+        issues,
+        openTasks,
+        complete: rows.length > 0 && openTasks.length === 0,
+        eligible: issues.length === 0 && rows.length > 0 && openTasks.length === 0,
+        deferralCandidate: openTasks.length > 0 && openTasks.every((row) => isOperatorOnly(row.text)),
+      };
+    }
+  );
   return {
     changes,
-    issues: [...changes.flatMap((change) => change.issues), ...checkCanonicalSpecs(root)]
+    issues: [...changes.flatMap((change) => change.issues), ...checkCanonicalSpecs(root)],
   };
 }
 
@@ -291,15 +296,15 @@ function archiveDestination(archiveRoot, name, stamp) {
 // rather than leaving the change half-moved.
 /** @param {string} source @param {string} destination */
 function moveDirectory(source, destination) {
-  fs.mkdirSync(path.dirname(destination), {recursive: true});
+  fs.mkdirSync(path.dirname(destination), { recursive: true });
   try {
     fs.renameSync(source, destination);
   } catch (error) {
     if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'EXDEV') {
       throw error;
     }
-    fs.cpSync(source, destination, {recursive: true});
-    fs.rmSync(source, {recursive: true, force: true});
+    fs.cpSync(source, destination, { recursive: true });
+    fs.rmSync(source, { recursive: true, force: true });
   }
 }
 
@@ -309,7 +314,7 @@ function archivePlan(root, changes, stamp) {
   return changes.map((change) => ({
     change,
     destination: archiveDestination(archiveRoot, change.name, stamp),
-    promotions: promotionPlan(root, change.dir)
+    promotions: promotionPlan(root, change.dir),
   }));
 }
 
@@ -328,18 +333,18 @@ function batchDestinationConflicts(plans, root = repoPaths.rootDir) {
   /** @param {string} destination @param {string} source @param {'promotion' | 'archive-move'} kind */
   const record = (destination, source, kind) => {
     if (fs.existsSync(destination)) {
-      conflicts.push({source, destination, kind, reason: 'already exists'});
+      conflicts.push({ source, destination, kind, reason: 'already exists' });
       return;
     }
     const prior = seenBy.get(destination);
     if (prior) {
-      conflicts.push({source, destination, kind, reason: `also targeted by ${rel(root, prior)}`});
+      conflicts.push({ source, destination, kind, reason: `also targeted by ${rel(root, prior)}` });
       return;
     }
     seenBy.set(destination, source);
   };
-  for (const {change, destination, promotions} of plans) {
-    for (const {delta, destination: specPath} of promotions) {
+  for (const { change, destination, promotions } of plans) {
+    for (const { delta, destination: specPath } of promotions) {
       record(specPath, delta, 'promotion');
     }
     record(destination, change.dir, 'archive-move');
@@ -352,10 +357,10 @@ function batchDestinationConflicts(plans, root = repoPaths.rootDir) {
 // never a partial archive with some changes moved and others not, or some canonical specs
 // written and others missing.
 /** @param {string} root @param {ArchivePlan[]} plans @param {{dryRun: boolean}} options */
-function runArchive(root, plans, {dryRun}) {
+function runArchive(root, plans, { dryRun }) {
   if (dryRun) {
-    for (const {change, destination, promotions} of plans) {
-      for (const {delta, destination: specPath} of promotions) {
+    for (const { change, destination, promotions } of plans) {
+      for (const { delta, destination: specPath } of promotions) {
         console.log(`Would promote ${rel(root, delta)} -> ${rel(root, specPath)}`);
       }
       console.log(`Would archive ${rel(root, change.dir)} -> ${rel(root, destination)}`);
@@ -386,7 +391,7 @@ function runArchive(root, plans, {dryRun}) {
     for (const step of completed.reverse()) {
       try {
         if (step.kind === 'promotion') {
-          fs.rmSync(step.specPath, {force: true});
+          fs.rmSync(step.specPath, { force: true });
           pruneEmptyAncestors(path.dirname(step.specPath), repoPaths.resolveIn(root, 'openspecSpecs'));
         } else {
           moveDirectory(step.destination, step.source);
@@ -400,17 +405,17 @@ function runArchive(root, plans, {dryRun}) {
   };
 
   try {
-    for (const {change, destination, promotions} of plans) {
-      for (const {capability, delta, destination: specPath} of promotions) {
-        const text = promoteDeltaText(fs.readFileSync(delta, 'utf8'), {capability, changeName: change.name});
+    for (const { change, destination, promotions } of plans) {
+      for (const { capability, delta, destination: specPath } of promotions) {
+        const text = promoteDeltaText(fs.readFileSync(delta, 'utf8'), { capability, changeName: change.name });
         // Recorded before the write: the destination did not exist (batchDestinationConflicts), so
         // a write that fails partway is undone like a finished one, directory included.
-        completed.push({kind: 'promotion', specPath});
+        completed.push({ kind: 'promotion', specPath });
         atomicWrite(specPath, text);
         console.log(`Promoted spec delta to ${rel(root, specPath)}`);
       }
       moveDirectory(change.dir, destination);
-      completed.push({kind: 'archive-move', source: change.dir, destination});
+      completed.push({ kind: 'archive-move', source: change.dir, destination });
       console.log(`Archived completed OpenSpec change: ${rel(root, destination)}`);
     }
   } catch (error) {
@@ -431,7 +436,7 @@ const USAGE = [
   '  --dry-run           With --archive, print the planned moves without performing them.',
   '  --operator-queue    List deferred operator verifications, then exit.',
   '  --include-resolved  With --operator-queue, also show entries marked (resolved: ...).',
-  '  --root <dir>        Repository root to inspect. Defaults to this repository.'
+  '  --root <dir>        Repository root to inspect. Defaults to this repository.',
 ].join('\n');
 
 // Archives `eligible` as one batch: 0 when done (or rehearsed), 1 when refused or rolled back.
@@ -441,14 +446,14 @@ function archiveEligible(base, eligible, dryRun) {
   const conflicts = batchDestinationConflicts(plans, base);
   if (conflicts.length > 0) {
     console.error('Refusing to archive: destination conflicts found across the batch.');
-    for (const {source, destination, reason} of conflicts) {
+    for (const { source, destination, reason } of conflicts) {
       console.error(`  ${rel(base, source)} -> ${rel(base, destination)} (${reason})`);
     }
     console.error('  Merge the delta into the canonical spec by hand, or resolve the batch, then re-run.');
     return 1;
   }
   try {
-    runArchive(base, plans, {dryRun});
+    runArchive(base, plans, { dryRun });
   } catch (_error) {
     return 1;
   }
@@ -464,7 +469,7 @@ function printTasks(tasks) {
 
 // Why each change that is not archived stays where it is.
 /** @param {ReturnType<typeof lifecycleReport>} report @param {{archive: boolean}} options */
-function printBlockedChanges(report, {archive}) {
+function printBlockedChanges(report, { archive }) {
   for (const change of report.changes) {
     if (archive && !change.eligible && change.openTasks.length > 0) {
       console.log(`Not archived: ${change.name} has ${change.openTasks.length} outstanding task(s):`);
@@ -489,17 +494,17 @@ function printBlockedChanges(report, {archive}) {
 function run(argv, root = repoPaths.rootDir) {
   let values;
   try {
-    ({values} = parseArgs({
+    ({ values } = parseArgs({
       args: argv,
       options: {
-        archive: {type: 'boolean', default: false},
-        'dry-run': {type: 'boolean', default: false},
-        'operator-queue': {type: 'boolean', default: false},
-        'include-resolved': {type: 'boolean', default: false},
-        root: {type: 'string'}
+        archive: { type: 'boolean', default: false },
+        'dry-run': { type: 'boolean', default: false },
+        'operator-queue': { type: 'boolean', default: false },
+        'include-resolved': { type: 'boolean', default: false },
+        root: { type: 'string' },
       },
       strict: true,
-      allowPositionals: false
+      allowPositionals: false,
     }));
   } catch (error) {
     console.error(`${errorMessage(error)}\n\n${USAGE}`);
@@ -514,7 +519,7 @@ function run(argv, root = repoPaths.rootDir) {
   }
 
   if (values['operator-queue']) {
-    printOperatorQueue(operatorQueue(base, {includeResolved: values['include-resolved']}));
+    printOperatorQueue(operatorQueue(base, { includeResolved: values['include-resolved'] }));
     return 0;
   }
 
@@ -530,7 +535,7 @@ function run(argv, root = repoPaths.rootDir) {
       console.log('  Run `make check-openspec ARCHIVE=1` to archive it and promote its spec deltas.');
     }
   }
-  printBlockedChanges(report, {archive: values.archive});
+  printBlockedChanges(report, { archive: values.archive });
 
   if (report.issues.length > 0) {
     console.log('OpenSpec lifecycle issues found:');
@@ -559,7 +564,7 @@ module.exports = {
   batchDestinationConflicts,
   runArchive,
   todayStamp,
-  run
+  run,
 };
 
 if (require.main === module) {

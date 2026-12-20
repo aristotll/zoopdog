@@ -15,7 +15,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const {atomicWrite} = require('./lib/fsutil');
+const { atomicWrite } = require('./lib/fsutil');
 
 const repoRoot = path.resolve(__dirname, '..');
 const SOURCE_PATH = path.join(repoRoot, 'zd-extension/db_src/realwords-source.txt');

@@ -9,8 +9,8 @@
 //
 // This module is the one definition of how that file becomes data for the dictionary layers. See docs/chunom-standard.md.
 
-const {cleanText, normalizeTerm} = require('./text');
-const {CJK_PATTERN} = require('./cjk');
+const { cleanText, normalizeTerm } = require('./text');
+const { CJK_PATTERN } = require('./cjk');
 
 const STANDARD_LIST_URL = 'https://chunom.org/pages/standard-list/?max=2000';
 
@@ -36,13 +36,16 @@ function parseStandardRow(line) {
     term,
     reading: cleanText(reading),
     english: cleanText(english),
-    isCharacter: /^U\+[0-9A-F]+$/i.test(cleanText(code))
+    isCharacter: /^U\+[0-9A-F]+$/i.test(cleanText(code)),
   };
 }
 
 /** @param {unknown} text */
 function parseStandardList(text) {
-  return String(text).split(/\r?\n/).map(parseStandardRow).filter((row) => row !== null);
+  return String(text)
+    .split(/\r?\n/)
+    .map(parseStandardRow)
+    .filter((row) => row !== null);
 }
 
 /** @param {string[]} list @param {string} value */
@@ -59,7 +62,7 @@ function pushUnique(list, value) {
 //   meanings  term -> English glosses (each distinct gloss once)
 //   standard  Quoc ngu reading -> the standard character(s), by frequency: only the rows of the list that are characters
 /** @param {{term: string, nom: string, english?: string, isCharacter?: boolean}[]} rows @param {{source?: string}} [options] */
-function buildPayload(rows, {source = STANDARD_LIST_URL} = {}) {
+function buildPayload(rows, { source = STANDARD_LIST_URL } = {}) {
   /** @type {Record<string, string[]>} */
   const entries = {};
   /** @type {Record<string, string[]>} */
@@ -67,12 +70,12 @@ function buildPayload(rows, {source = STANDARD_LIST_URL} = {}) {
   /** @type {Record<string, string[]>} */
   const standard = {};
   for (const row of rows) {
-    pushUnique(entries[row.term] = entries[row.term] || [], row.nom);
+    pushUnique((entries[row.term] = entries[row.term] || []), row.nom);
     if (row.english) {
-      pushUnique(meanings[row.term] = meanings[row.term] || [], row.english);
+      pushUnique((meanings[row.term] = meanings[row.term] || []), row.english);
     }
     if (row.isCharacter) {
-      pushUnique(standard[row.term] = standard[row.term] || [], row.nom);
+      pushUnique((standard[row.term] = standard[row.term] || []), row.nom);
     }
   }
   return {
@@ -83,12 +86,12 @@ function buildPayload(rows, {source = STANDARD_LIST_URL} = {}) {
     entryCount: Object.keys(entries).length,
     entries,
     meanings,
-    standard
+    standard,
   };
 }
 
 module.exports = {
   STANDARD_LIST_URL,
   parseStandardList,
-  buildPayload
+  buildPayload,
 };

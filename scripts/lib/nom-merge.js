@@ -6,9 +6,9 @@
 
 /** @typedef {{vn: string, en?: {def: string, pos: string}[]}} NomEntry */
 
-const {cleanText, normalizeTerm} = require('./text');
-const {CJK_PATTERN: cjkPattern, extractNomCandidates} = require('./cjk');
-const {definitionKey} = require('./sources');
+const { cleanText, normalizeTerm } = require('./text');
+const { CJK_PATTERN: cjkPattern, extractNomCandidates } = require('./cjk');
+const { definitionKey } = require('./sources');
 
 // This merge treats every CJK run in a definition as an existing token, including runs
 // inside parentheticals and without separator splitting.
@@ -17,7 +17,7 @@ function cjkTokens(value) {
   return extractNomCandidates(value, {
     requireCjk: false,
     stripParentheticals: false,
-    separators: null
+    separators: null,
   });
 }
 
@@ -49,7 +49,7 @@ function insertNomDefinitions(entry, candidates) {
       continue;
     }
 
-    additions.push({def: cleanCandidate, pos: ''});
+    additions.push({ def: cleanCandidate, pos: '' });
     seenTokens.add(cleanCandidate);
     seenDefinitions.add(cleanCandidate);
   }
@@ -111,7 +111,7 @@ function indexEntriesByKey(entries) {
  * @param {Record<string, any>} termToForms
  * @param {{index?: Map<string, NomEntry[]>, extraDefsFor?: (term: string) => string[] | undefined}} [options]
  */
-function mergeNomFormsIntoEntries(entries, termToForms, {index = indexEntriesByKey(entries), extraDefsFor} = {}) {
+function mergeNomFormsIntoEntries(entries, termToForms, { index = indexEntriesByKey(entries), extraDefsFor } = {}) {
   let updatedEntries = 0;
   let addedDefinitions = 0;
   let createdEntries = 0;
@@ -143,7 +143,7 @@ function mergeNomFormsIntoEntries(entries, termToForms, {index = indexEntriesByK
     const extras = (extraDefsFor && extraDefsFor(term)) || [];
     const entry = {
       vn: cleanText(term),
-      en: candidates.map((def) => ({def, pos: ''})).concat(extras.map((def) => ({def, pos: ''})))
+      en: candidates.map((def) => ({ def, pos: '' })).concat(extras.map((def) => ({ def, pos: '' }))),
     };
     entries.push(entry);
     index.set(key, [entry]);
@@ -151,7 +151,7 @@ function mergeNomFormsIntoEntries(entries, termToForms, {index = indexEntriesByK
     addedDefinitions += candidates.length;
   }
 
-  return {updatedEntries, addedDefinitions, createdEntries, skippedMalformed};
+  return { updatedEntries, addedDefinitions, createdEntries, skippedMalformed };
 }
 
 module.exports = {
@@ -160,5 +160,5 @@ module.exports = {
   insertNomDefinitions,
   dedupeDefinitions,
   indexEntriesByKey,
-  mergeNomFormsIntoEntries
+  mergeNomFormsIntoEntries,
 };

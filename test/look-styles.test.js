@@ -8,24 +8,36 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const {JSDOM} = require('jsdom');
-const zdLook = {paint(root, id) { root.dataset.appLook = id; }};
-const {builtPage, contrastRatio, parseColor, splitSelectors} = require('./support/css-cascade');
-const {inventory} = require('./support/ui-inventory');
+const { JSDOM } = require('jsdom');
+const zdLook = {
+  paint(root, id) {
+    root.dataset.appLook = id;
+  },
+};
+const { builtPage, contrastRatio, parseColor, splitSelectors } = require('./support/css-cascade');
+const { inventory } = require('./support/ui-inventory');
 
 const root = path.join(__dirname, '..');
 const LOOK_CSS = fs.readFileSync(path.join(root, 'css/look.css'), 'utf8');
 const LOOKS = ['conversation', 'ledger-sheet', 'split', 'deck', 'glass', 'paper', 'lacquer', 'press'];
-const PAGES = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html', 'zd-extension/frame.html'];
+const PAGES = [
+  'index.html',
+  'popupdict.html',
+  'pronunciation.html',
+  'homophones.html',
+  'pronguide.html',
+  'zd-extension/frame.html',
+];
 
 /** Every style rule of look.css with the media condition it sits in ('' for none). */
 function lookRules() {
-  const {document} = new JSDOM(`<style>${LOOK_CSS}</style>`).window;
+  const { document } = new JSDOM(`<style>${LOOK_CSS}</style>`).window;
   const rules = [];
   const visit = (list, media) => {
     for (const rule of Array.from(list)) {
-      if (rule.selectorText) rules.push({selector: rule.selectorText, style: rule.style, media});
-      else if (rule.type === 7) continue; // @keyframes: keyframeRules() below
+      if (rule.selectorText) rules.push({ selector: rule.selectorText, style: rule.style, media });
+      else if (rule.type === 7)
+        continue; // @keyframes: keyframeRules() below
       else if (rule.cssRules && rule.media) visit(rule.cssRules, rule.media.mediaText);
       else if (rule.cssRules && rule.conditionText) visit(rule.cssRules, `@supports ${rule.conditionText}`);
       else throw new Error(`unexpected rule: ${rule.cssText.slice(0, 80)}`);
@@ -37,11 +49,11 @@ function lookRules() {
 
 /** {name: [{key, style}]} of every @keyframes in look.css. */
 function keyframeRules() {
-  const {document} = new JSDOM(`<style>${LOOK_CSS}</style>`).window;
+  const { document } = new JSDOM(`<style>${LOOK_CSS}</style>`).window;
   const result = {};
   for (const rule of Array.from(document.styleSheets[0].cssRules)) {
     if (rule.type !== 7) continue;
-    result[rule.name] = Array.from(rule.cssRules).map((frame) => ({key: frame.keyText, style: frame.style}));
+    result[rule.name] = Array.from(rule.cssRules).map((frame) => ({ key: frame.keyText, style: frame.style }));
   }
   return result;
 }
@@ -70,10 +82,25 @@ test('every registered look has a token set and rules, and every look in the sty
   const sets = tokens();
   assert.deepEqual(Object.keys(sets).sort(), [...LOOKS].sort());
   for (const id of LOOKS) {
-    for (const name of ['bg', 'surface', 'surface2', 'text', 'muted', 'accent', 'on-accent', 'tint', 'line', 'control-line', 'focus']) {
+    for (const name of [
+      'bg',
+      'surface',
+      'surface2',
+      'text',
+      'muted',
+      'accent',
+      'on-accent',
+      'tint',
+      'line',
+      'control-line',
+      'focus',
+    ]) {
       assert.ok(sets[id][name], `${id} --${name}`);
     }
-    assert.ok(lookRules().filter((rule) => rule.selector.includes(`[data-app-look="${id}"]`)).length > 40, `${id} arranges pages`);
+    assert.ok(
+      lookRules().filter((rule) => rule.selector.includes(`[data-app-look="${id}"]`)).length > 40,
+      `${id} arranges pages`
+    );
   }
   for (const [, id] of LOOK_CSS.matchAll(/data-app-look="([^"]*)"/g)) assert.ok(LOOKS.includes(id), id);
 });
@@ -84,34 +111,49 @@ test('every rule is scoped under a look, so Classic (no attribute) is untouched'
       assert.match(selector, /^html\[data-app-look(?:="[a-z-]+")?\]/, selector);
     }
   }
-  const selectors = lookRules().flatMap((rule) => splitSelectors(rule.selector))
+  const selectors = lookRules()
+    .flatMap((rule) => splitSelectors(rule.selector))
     .map((selector) => selector.replace(/::?(?:before|after|first-letter)\b/g, ''));
   for (const page of PAGES) {
-    const {document} = builtPage(page);
+    const { document } = builtPage(page);
     assert.equal(document.documentElement.hasAttribute('data-app-look'), false, page);
-    for (const selector of selectors) assert.equal(document.querySelectorAll(selector).length, 0, `${page}: ${selector} applies in Classic`);
+    for (const selector of selectors)
+      assert.equal(document.querySelectorAll(selector).length, 0, `${page}: ${selector} applies in Classic`);
   }
   // ... and the same selectors do reach the pages under their look.
-  const {document} = builtPage('pronunciation.html');
+  const { document } = builtPage('pronunciation.html');
   zdLook.paint(document.documentElement, 'split');
-  assert.ok(selectors.filter((selector) => selector.includes('"split"') && document.querySelector(selector)).length > 10);
+  assert.ok(
+    selectors.filter((selector) => selector.includes('"split"') && document.querySelector(selector)).length > 10
+  );
 });
 
 test('the token pairs every look draws meet WCAG: text 4.5:1, UI borders and focus 3:1', () => {
   let checked = 0;
   for (const [id, t] of Object.entries(tokens())) {
-    const surfaces = [['page', t.bg], ['card', t.surface], ['inset', t.surface2], ['tint', t.tint]];
+    const surfaces = [
+      ['page', t.bg],
+      ['card', t.surface],
+      ['inset', t.surface2],
+      ['tint', t.tint],
+    ];
     if (t.zebra) surfaces.push(['zebra row', t.zebra]);
     const pairs = [];
     for (const [name, bg] of surfaces) {
-      pairs.push([`text on ${name}`, t.text, bg, 4.5], [`muted on ${name}`, t.muted, bg, 4.5],
-        [`accent on ${name}`, t.accent, bg, 4.5], [`focus ring on ${name}`, t.focus, bg, 3]);
+      pairs.push(
+        [`text on ${name}`, t.text, bg, 4.5],
+        [`muted on ${name}`, t.muted, bg, 4.5],
+        [`accent on ${name}`, t.accent, bg, 4.5],
+        [`focus ring on ${name}`, t.focus, bg, 3]
+      );
     }
-    pairs.push(['on-accent on accent', t['on-accent'], t.accent, 4.5],
+    pairs.push(
+      ['on-accent on accent', t['on-accent'], t.accent, 4.5],
       ['control border on card', t['control-line'], t.surface, 3],
       ['control border on page', t['control-line'], t.bg, 3],
       ['control border on inset', t['control-line'], t.surface2, 3],
-      ['accent border on card', t.accent, t.surface, 3]);
+      ['accent border on card', t.accent, t.surface, 3]
+    );
     for (const [label, fg, bg, min] of pairs) {
       const value = ratio(fg, bg);
       assert.ok(value >= min, `${id}: ${label} ${fg} on ${bg} = ${value.toFixed(2)} < ${min}`);
@@ -123,7 +165,8 @@ test('the token pairs every look draws meet WCAG: text 4.5:1, UI borders and foc
 
 test('colours come only from the tested tokens; light only (no dark variant, no prefers-color-scheme)', () => {
   assert.doesNotMatch(LOOK_CSS, /prefers-color-scheme|color-scheme\s*:\s*dark/);
-  const literal = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\b(?:white|black|red|green|blue|gray|grey|silver|navy|purple|orange|yellow)\b/i;
+  const literal =
+    /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\b(?:white|black|red|green|blue|gray|grey|silver|navy|purple|orange|yellow)\b/i;
   for (const rule of lookRules()) {
     for (const name of Array.from(rule.style)) {
       if (name.startsWith('--')) continue;
@@ -135,12 +178,30 @@ test('colours come only from the tested tokens; light only (no dark variant, no 
 
 test('no look hides, collapses, relabels, reorders or clips an element, or depends on hover', () => {
   const forbidden = [
-    ['display', /^none$/], ['visibility', /hidden|collapse/], ['opacity', /^0*\.?0*$/], ['font-size', /^0(?:px|em|rem)?$/],
-    ['clip', /./], ['clip-path', /./], ['text-indent', /^-/], ['order', /./], ['flex-direction', /reverse/],
-    ['flex-flow', /reverse/], ['grid-auto-flow', /dense/], ['overflow', /hidden|clip/], ['overflow-x', /hidden|clip/],
-    ['overflow-y', /hidden|clip/], ['text-overflow', /./], ['max-height', /^\d/], ['width', /^0(?:px)?$/],
-    ['height', /^0(?:px)?$/], ['transform', /scale\(0/], ['left', /^-\d{3,}/], ['top', /^-\d{3,}/],
-    ['pointer-events', /none/], ['user-select', /none/], ['tab-size', /./]
+    ['display', /^none$/],
+    ['visibility', /hidden|collapse/],
+    ['opacity', /^0*\.?0*$/],
+    ['font-size', /^0(?:px|em|rem)?$/],
+    ['clip', /./],
+    ['clip-path', /./],
+    ['text-indent', /^-/],
+    ['order', /./],
+    ['flex-direction', /reverse/],
+    ['flex-flow', /reverse/],
+    ['grid-auto-flow', /dense/],
+    ['overflow', /hidden|clip/],
+    ['overflow-x', /hidden|clip/],
+    ['overflow-y', /hidden|clip/],
+    ['text-overflow', /./],
+    ['max-height', /^\d/],
+    ['width', /^0(?:px)?$/],
+    ['height', /^0(?:px)?$/],
+    ['transform', /scale\(0/],
+    ['left', /^-\d{3,}/],
+    ['top', /^-\d{3,}/],
+    ['pointer-events', /none/],
+    ['user-select', /none/],
+    ['tab-size', /./],
   ];
   for (const rule of lookRules()) {
     assert.doesNotMatch(rule.selector, /:hover|:focus-within/, rule.selector);
@@ -151,7 +212,11 @@ test('no look hides, collapses, relabels, reorders or clips an element, or depen
     // A translate moves at most 4 px (press depth); anything more could move an element off its place.
     for (const [, args] of rule.style.getPropertyValue('transform').matchAll(/translate[XYZ3d]*\(([^)]*)\)/g)) {
       for (const arg of args.split(',')) {
-        assert.match(arg.trim(), /^-?(?:[0-4](?:\.\d+)?px|0)$/, `${rule.selector} { transform: ${rule.style.getPropertyValue('transform')} }`);
+        assert.match(
+          arg.trim(),
+          /^-?(?:[0-4](?:\.\d+)?px|0)$/,
+          `${rule.selector} { transform: ${rule.style.getPropertyValue('transform')} }`
+        );
       }
     }
     // Generated content is decoration or a row number from the page's own order, never new text.
@@ -178,7 +243,10 @@ test('under every look each page keeps exactly its Classic elements, in the same
 test('the Look picker receives scoped readable colours', () => {
   const rules = lookRules();
   for (const selector of ['.zd-site-look', '.zd-site-look select']) {
-    assert.ok(rules.some(rule => rule.selector.includes(selector) && rule.style.getPropertyValue('color')), selector);
+    assert.ok(
+      rules.some((rule) => rule.selector.includes(selector) && rule.style.getPropertyValue('color')),
+      selector
+    );
   }
   for (const [id, t] of Object.entries(tokens())) {
     assert.ok(ratio(t.text, t.surface) >= 4.5, `${id}: label and menu`);
@@ -186,10 +254,18 @@ test('the Look picker receives scoped readable colours', () => {
   }
 });
 
-test('phones: every look rearranges for a narrow screen at the site\'s own 700 px breakpoint', () => {
+test("phones: every look rearranges for a narrow screen at the site's own 700 px breakpoint", () => {
   // The only other conditions are the effects looks' reduced-motion block and their @supports guards.
-  const media = new Set(lookRules().map((rule) => rule.media).filter((text) => text && !text.startsWith('@supports')));
-  assert.deepEqual([...media].sort(), ['(max-width: 700px)', '(min-width: 701px) and (max-width: 1023px)', '(prefers-reduced-motion: reduce)']);
+  const media = new Set(
+    lookRules()
+      .map((rule) => rule.media)
+      .filter((text) => text && !text.startsWith('@supports'))
+  );
+  assert.deepEqual([...media].sort(), [
+    '(max-width: 700px)',
+    '(min-width: 701px) and (max-width: 1023px)',
+    '(prefers-reduced-motion: reduce)',
+  ]);
   // The tablet block (docs/2026-12-18-responsive-polish.md R1) only takes away the room left for a fixed
   // nav, which Classic puts in the page flow up to 1023 px; Split keeps its fixed rail there.
   const tablet = lookRules().filter((rule) => rule.media === '(min-width: 701px) and (max-width: 1023px)');
@@ -198,25 +274,54 @@ test('phones: every look rearranges for a narrow screen at the site\'s own 700 p
     const names = Array.from(rule.style);
     if (rule.selector.startsWith('html[data-app-look="split"]')) {
       // Split keeps its fixed rail there; its footer, in the flow, spans the content column.
-      assert.ok(names.every((name) => ['position', 'width'].includes(name)), `${rule.selector}: ${names}`);
+      assert.ok(
+        names.every((name) => ['position', 'width'].includes(name)),
+        `${rule.selector}: ${names}`
+      );
     } else {
       assert.deepEqual(names, ['margin-top'], rule.selector);
       assert.equal(rule.style.getPropertyValue('margin-top').trim(), '24px');
     }
   }
-  assert.ok(tablet.some((rule) => rule.selector.startsWith('html[data-app-look="split"]') && rule.style.getPropertyValue('position').trim() === 'fixed'));
+  assert.ok(
+    tablet.some(
+      (rule) =>
+        rule.selector.startsWith('html[data-app-look="split"]') &&
+        rule.style.getPropertyValue('position').trim() === 'fixed'
+    )
+  );
   for (const id of LOOKS) {
-    assert.ok(lookRules().some((rule) => rule.media && rule.selector.includes(`"${id}"`)), `${id} has phone rules`);
+    assert.ok(
+      lookRules().some((rule) => rule.media && rule.selector.includes(`"${id}"`)),
+      `${id} has phone rules`
+    );
   }
   // Wide fixed columns are only used above the breakpoint: the phone rules undo Split's rail and panes.
   const phone = lookRules().filter((rule) => rule.media && rule.selector.includes('"split"'));
-  assert.ok(phone.some((rule) => /body/.test(rule.selector) && /^0(?:px)?$/.test(rule.style.getPropertyValue('padding-left').trim())));
-  assert.ok(phone.some((rule) => /#input-wrapper/.test(rule.selector) && rule.style.getPropertyValue('float').trim() === 'none'));
-  assert.ok(phone.some((rule) => /body #legend$/.test(rule.selector)
-    && rule.style.getPropertyValue('width').trim() === 'calc(100% - 16px)'), 'Split guide leaves room for both margins');
-  assert.ok(phone.some((rule) => /#legend dl > dd/.test(rule.selector)
-    && rule.style.getPropertyValue('box-sizing').trim() === 'border-box'
-    && rule.style.getPropertyValue('min-width').trim() === '0'), 'Split guide rows fit their container on phones');
+  assert.ok(
+    phone.some(
+      (rule) => /body/.test(rule.selector) && /^0(?:px)?$/.test(rule.style.getPropertyValue('padding-left').trim())
+    )
+  );
+  assert.ok(
+    phone.some((rule) => /#input-wrapper/.test(rule.selector) && rule.style.getPropertyValue('float').trim() === 'none')
+  );
+  assert.ok(
+    phone.some(
+      (rule) =>
+        /body #legend$/.test(rule.selector) && rule.style.getPropertyValue('width').trim() === 'calc(100% - 16px)'
+    ),
+    'Split guide leaves room for both margins'
+  );
+  assert.ok(
+    phone.some(
+      (rule) =>
+        /#legend dl > dd/.test(rule.selector) &&
+        rule.style.getPropertyValue('box-sizing').trim() === 'border-box' &&
+        rule.style.getPropertyValue('min-width').trim() === '0'
+    ),
+    'Split guide rows fit their container on phones'
+  );
 });
 
 // -- the effects looks (docs/2026-12-17-visual-effects.md): materials, textures and motion
@@ -240,29 +345,51 @@ test('the effects looks are registered, and each draws its own effects', () => {
   const css = (id) => lookRules().filter((rule) => rule.selector.includes(`"${id}"`));
   const uses = (id, property) => css(id).some((rule) => rule.style.getPropertyValue(property));
   assert.ok(uses('glass', 'backdrop-filter') && uses('glass', 'animation'), 'glass: frosted panes and motion');
-  assert.ok(css('glass').some((rule) => /radial-gradient/.test(rule.style.getPropertyValue('background'))), 'glass: aurora');
-  assert.ok(css('paper').some((rule) => /repeating-linear-gradient/.test(rule.style.getPropertyValue('background-image'))), 'paper: ruled lines');
-  assert.ok(css('paper').some((rule) => /data:image\/svg\+xml/.test(rule.style.getPropertyValue('background'))), 'paper: grain');
-  assert.ok(css('lacquer').some((rule) => /zd-fx-leaf/.test(rule.style.getPropertyValue('animation'))), 'lacquer: gold-leaf sweep');
-  assert.ok(css('press').some((rule) => /::first-letter/.test(rule.selector)), 'press: drop caps');
+  assert.ok(
+    css('glass').some((rule) => /radial-gradient/.test(rule.style.getPropertyValue('background'))),
+    'glass: aurora'
+  );
+  assert.ok(
+    css('paper').some((rule) => /repeating-linear-gradient/.test(rule.style.getPropertyValue('background-image'))),
+    'paper: ruled lines'
+  );
+  assert.ok(
+    css('paper').some((rule) => /data:image\/svg\+xml/.test(rule.style.getPropertyValue('background'))),
+    'paper: grain'
+  );
+  assert.ok(
+    css('lacquer').some((rule) => /zd-fx-leaf/.test(rule.style.getPropertyValue('animation'))),
+    'lacquer: gold-leaf sweep'
+  );
+  assert.ok(
+    css('press').some((rule) => /::first-letter/.test(rule.selector)),
+    'press: drop caps'
+  );
 });
 
 test('glass: text on every frosted pane is readable over every aurora stop, the page colour and (nav) black', () => {
   const t = tokens().glass;
   const stops = ['aurora1', 'aurora2', 'aurora3', 'aurora4', 'bg'].map((name) => [name, hex(t[name])]);
-  const panes = [['pane', rgba(t.glass), stops], ['nav', rgba(t['glass-strong']), [...stops, ['black', [0, 0, 0]]]]];
+  const panes = [
+    ['pane', rgba(t.glass), stops],
+    ['nav', rgba(t['glass-strong']), [...stops, ['black', [0, 0, 0]]]],
+  ];
   for (const [pane, tint, under] of panes) {
     assert.ok(tint[3] >= 0.75, `${pane}: the glass tint is at least 75 % opaque`);
     for (const [name, rgb] of under) {
       const bg = over(tint, rgb);
       for (const fg of ['text', 'muted', 'accent']) {
-        assert.ok(ratioRgb(t[fg], bg) >= 4.5, `${fg} on ${pane} glass over ${name} = ${ratioRgb(t[fg], bg).toFixed(2)}`);
+        assert.ok(
+          ratioRgb(t[fg], bg) >= 4.5,
+          `${fg} on ${pane} glass over ${name} = ${ratioRgb(t[fg], bg).toFixed(2)}`
+        );
       }
       assert.ok(ratioRgb(t['control-line'], bg) >= 3, `control border on ${pane} glass over ${name}`);
     }
   }
   // Text that sits on the page itself (the credit line, the footer's edge) meets every stop directly.
-  for (const [name, rgb] of stops) for (const fg of ['text', 'muted', 'accent']) assert.ok(ratioRgb(t[fg], rgb) >= 4.5, `${fg} on ${name}`);
+  for (const [name, rgb] of stops)
+    for (const fg of ['text', 'muted', 'accent']) assert.ok(ratioRgb(t[fg], rgb) >= 4.5, `${fg} on ${name}`);
 });
 
 test('glass: backdrop-filter only behind @supports, on a few large panes with a solid fallback, never on rows', () => {
@@ -273,18 +400,28 @@ test('glass: backdrop-filter only behind @supports, on a few large panes with a 
   for (const rule of frosted) {
     assert.match(rule.media, /^@supports .*backdrop-filter/, rule.selector);
     for (const selector of splitSelectors(rule.selector)) {
-      assert.doesNotMatch(selector, /homophone|\bli\b|dt|dd|\.button|cta-card/, `no blur on rows or small controls: ${selector}`);
+      assert.doesNotMatch(
+        selector,
+        /homophone|\bli\b|dt|dd|\.button|cta-card/,
+        `no blur on rows or small controls: ${selector}`
+      );
       selectors.add(selector);
       // The same selector outside @supports paints the solid --surface.
-      const fallback = rules.find((other) => !other.media && splitSelectors(other.selector).includes(selector) &&
-        /var\(--surface\)/.test(other.style.getPropertyValue('background') || other.style.getPropertyValue('background-color')));
+      const fallback = rules.find(
+        (other) =>
+          !other.media &&
+          splitSelectors(other.selector).includes(selector) &&
+          /var\(--surface\)/.test(
+            other.style.getPropertyValue('background') || other.style.getPropertyValue('background-color')
+          )
+      );
       assert.ok(fallback, `solid fallback for ${selector}`);
     }
   }
   assert.ok(selectors.size <= 9, `blur stays on a few surfaces (${selectors.size})`);
   // Per page: the nav and at most four panes.
   for (const page of ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html']) {
-    const {document} = builtPage(page);
+    const { document } = builtPage(page);
     zdLook.paint(document.documentElement, 'glass');
     for (const block of Array.from(document.querySelectorAll('#output-row .block'))) block.classList.add('on');
     const count = new Set([...selectors].flatMap((selector) => Array.from(document.querySelectorAll(selector)))).size;
@@ -302,32 +439,42 @@ test('paper, lacquer, press: their material colours keep text readable; textures
   assert.ok(ratio(l['on-lacquer'], l.lacquer) >= 4.5, 'lacquer: gold-leaf text on a plaque');
   assert.ok(ratio(l.surface, l['on-lacquer']) >= 1, 'defined');
   for (const bg of ['surface', 'bg']) assert.ok(ratio(l.gold, l[bg]) >= 3, `lacquer: gold inlay border on ${bg}`);
-  for (const bg of ['surface', 'bg', 'surface2']) assert.ok(ratio(sets.press.rule, sets.press[bg]) >= 3, `press: rules on ${bg}`);
+  for (const bg of ['surface', 'bg', 'surface2'])
+    assert.ok(ratio(sets.press.rule, sets.press[bg]) >= 3, `press: rules on ${bg}`);
   // Every texture is an inline SVG whose ink is at most 7 % opaque; muted text and control borders still meet
   // WCAG on the page darkened by that much (black ink: the worst case for a warm-tinted texture too).
-  const textures = lookRules().flatMap((rule) => [...(rule.style.getPropertyValue('background') || '').matchAll(/url\("?(data:[^"]*)"?\)/g)]
-    .map((match) => ({selector: rule.selector, uri: match[1]})));
+  const textures = lookRules().flatMap((rule) =>
+    [...(rule.style.getPropertyValue('background') || '').matchAll(/url\("?(data:[^"]*)"?\)/g)].map((match) => ({
+      selector: rule.selector,
+      uri: match[1],
+    }))
+  );
   assert.ok(textures.length >= 2);
-  for (const {selector, uri} of textures) {
+  for (const { selector, uri } of textures) {
     const svg = decodeURIComponent(uri.replace(/^data:image\/svg\+xml,/, ''));
     const ink = Number((svg.match(/<rect[^>]*opacity='([\d.]+)'/) || [])[1]);
     assert.ok(ink > 0 && ink <= 0.07, `${selector}: texture ink ${ink}`);
     const id = selector.match(/data-app-look="([a-z-]+)"/)[1];
     const t = sets[id];
     const page = over([0, 0, 0, ink], hex(t.bg));
-    for (const fg of ['text', 'muted', 'accent']) assert.ok(ratioRgb(t[fg], page) >= 4.5, `${id}: ${fg} on the textured page`);
+    for (const fg of ['text', 'muted', 'accent'])
+      assert.ok(ratioRgb(t[fg], page) >= 4.5, `${id}: ${fg} on the textured page`);
     assert.ok(ratioRgb(t['control-line'], page) >= 3, `${id}: control border on the textured page`);
   }
 });
 
-test('no url() reaches the network: textures are inline SVG, pictures are the site\'s own', () => {
+test("no url() reaches the network: textures are inline SVG, pictures are the site's own", () => {
   const urls = [...LOOK_CSS.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)(?=[\s,;}])/g)].map((match) => match[2]);
   assert.ok(urls.length > 0);
   for (const url of urls) {
     if (url.startsWith('data:')) {
       assert.match(url, /^data:image\/svg\+xml,/, url.slice(0, 40));
       const svg = decodeURIComponent(url.slice('data:image/svg+xml,'.length));
-      assert.doesNotMatch(svg.replace(/xmlns='http:\/\/www\.w3\.org\/2000\/svg'/, ''), /https?:|\/\/|href|@import|<image|<script/i, svg.slice(0, 80));
+      assert.doesNotMatch(
+        svg.replace(/xmlns='http:\/\/www\.w3\.org\/2000\/svg'/, ''),
+        /https?:|\/\/|href|@import|<image|<script/i,
+        svg.slice(0, 80)
+      );
     } else {
       assert.match(url, /^\.\.\/img\/[\w.-]+$/, url);
       assert.ok(fs.existsSync(path.join(root, 'css', url)), url);
@@ -350,13 +497,23 @@ test('motion: named keyframes that end fully visible, short durations, and all o
       const opacity = frame.style.getPropertyValue('opacity');
       if (opacity && frame !== last) assert.ok(Number(opacity) >= 0, name);
       const move = frame.style.getPropertyValue('transform');
-      if (move && move !== 'none') assert.match(move, /^translateY\(-?(?:[0-9]|1[0-2])px\)$/, `${name}: moves at most 12 px`);
+      if (move && move !== 'none')
+        assert.match(move, /^translateY\(-?(?:[0-9]|1[0-2])px\)$/, `${name}: moves at most 12 px`);
     }
-    if (list.some((frame) => frame.style.getPropertyValue('opacity'))) assert.equal(last.style.getPropertyValue('opacity'), '1', `${name} ends opaque`);
-    if (list.some((frame) => frame.style.getPropertyValue('transform'))) assert.equal(last.style.getPropertyValue('transform'), 'none', `${name} ends in place`);
+    if (list.some((frame) => frame.style.getPropertyValue('opacity')))
+      assert.equal(last.style.getPropertyValue('opacity'), '1', `${name} ends opaque`);
+    if (list.some((frame) => frame.style.getPropertyValue('transform')))
+      assert.equal(last.style.getPropertyValue('transform'), 'none', `${name} ends in place`);
   }
-  const seconds = (value) => value.split(',').map((part) => Math.max(0, ...[...part.matchAll(/([\d.]+)(m?s)\b/g)]
-    .map((match) => Number(match[1]) / (match[2] === 'ms' ? 1000 : 1))));
+  const seconds = (value) =>
+    value
+      .split(',')
+      .map((part) =>
+        Math.max(
+          0,
+          ...[...part.matchAll(/([\d.]+)(m?s)\b/g)].map((match) => Number(match[1]) / (match[2] === 'ms' ? 1000 : 1))
+        )
+      );
   const moving = new Set();
   for (const rule of lookRules()) {
     if (rule.media === '(prefers-reduced-motion: reduce)') continue;
@@ -385,8 +542,11 @@ test('motion: named keyframes that end fully visible, short durations, and all o
   // Under reduced motion every element and pseudo-element of each moving look gets neither.
   const reduce = lookRules().filter((rule) => rule.media === '(prefers-reduced-motion: reduce)');
   for (const id of moving) {
-    const covered = reduce.find((rule) => ['*', '*::before', '*::after'].every((part) =>
-      splitSelectors(rule.selector).includes(`html[data-app-look="${id}"] ${part}`)));
+    const covered = reduce.find((rule) =>
+      ['*', '*::before', '*::after'].every((part) =>
+        splitSelectors(rule.selector).includes(`html[data-app-look="${id}"] ${part}`)
+      )
+    );
     assert.ok(covered, `${id}: reduced-motion rule`);
     for (const property of ['animation', 'transition']) {
       assert.equal(covered.style.getPropertyValue(property), 'none', `${id}: ${property}`);
@@ -407,14 +567,21 @@ test('no scale or rotate on anything that holds a tone canvas (they measure the 
     const move = rule.style.getPropertyValue('transform');
     if (!/rotate|scale|skew|matrix/.test(move)) continue;
     for (const selector of splitSelectors(rule.selector).map((text) => text.replace(/::?(?:before|after)\b/g, ''))) {
-      if (/::?before|::?after/.test(rule.selector) && splitSelectors(rule.selector).every((text) => /::?(?:before|after)/.test(text))) continue;
+      if (
+        /::?before|::?after/.test(rule.selector) &&
+        splitSelectors(rule.selector).every((text) => /::?(?:before|after)/.test(text))
+      )
+        continue;
       for (const page of pages) {
-        const {document} = builtPage(page);
+        const { document } = builtPage(page);
         const id = selector.match(/data-app-look="([a-z-]+)"/)[1];
         zdLook.paint(document.documentElement, id);
         for (const element of Array.from(document.querySelectorAll(selector))) {
           const words = '#output-row, #legend dl, #zoopdog-popup-body, #textfield';
-          assert.ok(!element.closest(words) && !element.querySelector(words), `${page}: ${selector} turns a word container`);
+          assert.ok(
+            !element.closest(words) && !element.querySelector(words),
+            `${page}: ${selector} turns a word container`
+          );
         }
       }
     }

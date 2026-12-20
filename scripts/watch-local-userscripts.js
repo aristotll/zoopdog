@@ -24,7 +24,8 @@ function collectFiles(dir) {
     return [];
   }
 
-  return fs.readdirSync(dir, {recursive: true, encoding: 'utf8'})
+  return fs
+    .readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .map((entry) => path.join(dir, entry))
     .filter((entryPath) => fs.statSync(entryPath).isFile())
     .sort();
@@ -36,7 +37,11 @@ function collectFiles(dir) {
 // file -- the documented way back to the old order -- also rebuilds). The paths default to the
 // repository's; tests pass their own.
 /** @param {{shardRoot?: string, orderPath?: string, chunomPath?: string}} [paths] */
-function computeInputsHash({shardRoot: shards = shardRoot, orderPath: order = orderPath, chunomPath: chunom = chunomPath} = {}) {
+function computeInputsHash({
+  shardRoot: shards = shardRoot,
+  orderPath: order = orderPath,
+  chunomPath: chunom = chunomPath,
+} = {}) {
   const hash = crypto.createHash('sha256');
 
   for (const filePath of collectFiles(shards)) {
@@ -67,7 +72,7 @@ function rebuildLocalUserscripts() {
   /** @type {Array<[string, {main: (argv: string[]) => void}]>} */
   const builders = [
     ['build-nom-userscript', require('./build-nom-userscript')],
-    ['build-popupdict-userscript', require('./build-popupdict-userscript')]
+    ['build-popupdict-userscript', require('./build-popupdict-userscript')],
   ];
 
   let allSucceeded = true;
@@ -95,12 +100,14 @@ function rebuildLocalUserscripts() {
  * @param {{hashInputs?: () => string, rebuild?: () => boolean}} [options]
  * @returns {string}
  */
-function checkAndRebuild(previousHash, {hashInputs = computeInputsHash, rebuild = rebuildLocalUserscripts} = {}) {
+function checkAndRebuild(previousHash, { hashInputs = computeInputsHash, rebuild = rebuildLocalUserscripts } = {}) {
   let currentHash;
   try {
     currentHash = hashInputs();
   } catch (error) {
-    console.error(`[watch-local-userscripts] could not read the inputs, retrying next cycle: ${/** @type {Error} */ (error).message}`);
+    console.error(
+      `[watch-local-userscripts] could not read the inputs, retrying next cycle: ${/** @type {Error} */ (error).message}`
+    );
     return previousHash;
   }
 
@@ -113,7 +120,9 @@ function checkAndRebuild(previousHash, {hashInputs = computeInputsHash, rebuild 
   try {
     succeeded = rebuild();
   } catch (error) {
-    console.error(`[watch-local-userscripts] rebuild failed, retrying next cycle: ${/** @type {Error} */ (error).message}`);
+    console.error(
+      `[watch-local-userscripts] rebuild failed, retrying next cycle: ${/** @type {Error} */ (error).message}`
+    );
     succeeded = false;
   }
 
@@ -142,7 +151,7 @@ function interruptibleSleep(ms) {
     wakeUp: () => {
       clearTimeout(timer);
       wakeUp();
-    }
+    },
   };
 }
 
@@ -181,7 +190,7 @@ async function main() {
 module.exports = {
   computeInputsHash,
   checkAndRebuild,
-  main
+  main,
 };
 
 if (require.main === module) {

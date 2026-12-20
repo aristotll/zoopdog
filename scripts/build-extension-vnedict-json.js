@@ -3,19 +3,19 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const {atomicWrite} = require('./lib/fsutil');
-const {absolute} = require('./lib/paths');
-const {normalizeTerm} = require('./lib/text');
-const {definitionKey} = require('./lib/sources');
-const {readUserNomEntries} = require('./user-nom-entries');
-const {loadChunomLayer} = require('./chunom-standard-layer');
-const {indexEntriesByKey} = require('./lib/nom-merge');
-const {buildNomOrderIndex, hoistPreferredRows} = require('./user-nom-order');
+const { atomicWrite } = require('./lib/fsutil');
+const { absolute } = require('./lib/paths');
+const { normalizeTerm } = require('./lib/text');
+const { definitionKey } = require('./lib/sources');
+const { readUserNomEntries } = require('./user-nom-entries');
+const { loadChunomLayer } = require('./chunom-standard-layer');
+const { indexEntriesByKey } = require('./lib/nom-merge');
+const { buildNomOrderIndex, hoistPreferredRows } = require('./user-nom-order');
 const {
   groupEntries,
   validateGroupedEntries,
   buildCollisionReport,
-  formatCollisionDiagnostics
+  formatCollisionDiagnostics,
 } = require('./lib/dictionary-identity');
 
 // Bumped from 1 -> 2 with the move from one row per source headword to one grouped row per
@@ -41,12 +41,13 @@ function validateEntry(entry, index) {
     throw new TypeError(`Dictionary entry ${index} definitions must be an array`);
   }
   for (const [definitionIndex, definition] of entry.en.entries()) {
-    if (!definition || typeof definition !== 'object'
-        || typeof definition.def !== 'string'
-        || typeof definition.pos !== 'string') {
-      throw new TypeError(
-        `Dictionary entry ${index} definition ${definitionIndex} must contain string def and pos`
-      );
+    if (
+      !definition ||
+      typeof definition !== 'object' ||
+      typeof definition.def !== 'string' ||
+      typeof definition.pos !== 'string'
+    ) {
+      throw new TypeError(`Dictionary entry ${index} definition ${definitionIndex} must contain string def and pos`);
     }
   }
 }
@@ -73,7 +74,7 @@ function applyUserNomOrderToEntries(entries, orderEntries) {
       entry.en || [],
       preferred,
       (definition) => definition.def,
-      (value) => ({def: value, pos: ''})
+      (value) => ({ def: value, pos: '' })
     );
     reordered += 1;
   }
@@ -104,9 +105,9 @@ function mergeUserNomEntriesIntoEntries(entries, userEntries) {
       const created = {
         vn: userEntry.vi,
         en: [
-          ...userEntry.nom.map((nom) => ({def: nom, pos: ''})),
-          ...userEntry.explain.map((explain) => ({def: explain, pos: ''}))
-        ]
+          ...userEntry.nom.map((nom) => ({ def: nom, pos: '' })),
+          ...userEntry.explain.map((explain) => ({ def: explain, pos: '' })),
+        ],
       };
       entries.push(created);
       byKey.set(userEntry.key, [created]);
@@ -118,16 +119,17 @@ function mergeUserNomEntriesIntoEntries(entries, userEntries) {
       existing.en = existing.en || [];
       const before = JSON.stringify(existing.en);
       const seen = new Set(existing.en.map((item) => definitionKey(item.def, item.pos)));
-      const unseen = (/** @type {string[]} */ values) => values
-        .map((value) => ({def: value, pos: ''}))
-        .filter((row) => {
-          const key = definitionKey(row.def, row.pos);
-          if (seen.has(key)) {
-            return false;
-          }
-          seen.add(key);
-          return true;
-        });
+      const unseen = (/** @type {string[]} */ values) =>
+        values
+          .map((value) => ({ def: value, pos: '' }))
+          .filter((row) => {
+            const key = definitionKey(row.def, row.pos);
+            if (seen.has(key)) {
+              return false;
+            }
+            seen.add(key);
+            return true;
+          });
 
       const nomRows = unseen(userEntry.nom);
       const explainRows = unseen(userEntry.explain);
@@ -135,7 +137,7 @@ function mergeUserNomEntriesIntoEntries(entries, userEntries) {
         [...nomRows, ...existing.en, ...explainRows],
         userEntry.nom,
         (definition) => definition.def,
-        (value) => ({def: value, pos: ''})
+        (value) => ({ def: value, pos: '' })
       );
       if (JSON.stringify(existing.en) !== before) {
         merged += 1;
@@ -166,7 +168,7 @@ function buildMetadata(dictionaryBytes) {
     schemaVersion: METADATA_SCHEMA_VERSION,
     revision,
     entryCount: entries.length,
-    payload: `vnedict.${revision}.json`
+    payload: `vnedict.${revision}.json`,
   };
 }
 
@@ -187,11 +189,15 @@ function readPublishedPayload(metadataPath) {
 /** @param {string} directory @param {string} current @param {string | null} previousPayload @returns {string | null} */
 function previousGeneration(directory, current, previousPayload) {
   if (previousPayload && previousPayload !== current) return previousPayload;
-  let newest = null, newestTime = -Infinity;
+  let newest = null,
+    newestTime = -Infinity;
   for (const name of fs.readdirSync(directory)) {
     if (name === current || !REVISION_PAYLOAD.test(name)) continue;
     const time = fs.statSync(path.join(directory, name)).mtimeMs;
-    if (time > newestTime) { newest = name; newestTime = time; }
+    if (time > newestTime) {
+      newest = name;
+      newestTime = time;
+    }
   }
   return newest;
 }
@@ -210,17 +216,20 @@ function pruneRevisionPayloads(directory, keep) {
   /** @type {string[]} */
   const kept = [];
   let keptBytes = 0;
-  for (const name of fs.readdirSync(directory).filter((file) => REVISION_PAYLOAD.test(file)).sort()) {
+  for (const name of fs
+    .readdirSync(directory)
+    .filter((file) => REVISION_PAYLOAD.test(file))
+    .sort()) {
     const file = path.join(directory, name);
     if (keep.includes(name)) {
       kept.push(name);
       keptBytes += fs.statSync(file).size;
     } else {
-      fs.rmSync(file, {force: true});
+      fs.rmSync(file, { force: true });
       removed.push(name);
     }
   }
-  return {removed, kept, keptBytes};
+  return { removed, kept, keptBytes };
 }
 
 // Write immutable revision-addressed bytes before switching metadata. New readers follow that
@@ -232,7 +241,13 @@ function pruneRevisionPayloads(directory, keep) {
  * @param {{write?: WriteFile, prune?: boolean}} [options]
  * @returns {ReturnType<typeof pruneRevisionPayloads> | null} what pruning removed and kept, when it ran
  */
-function publishDictionaryAndMetadata(dictionaryPath, dictionaryBytes, metadataPath, metadataBytes, {write = atomicWrite, prune = false} = {}) {
+function publishDictionaryAndMetadata(
+  dictionaryPath,
+  dictionaryBytes,
+  metadataPath,
+  metadataBytes,
+  { write = atomicWrite, prune = false } = {}
+) {
   const metadata = JSON.parse(String(metadataBytes));
   const previousPayload = prune ? readPublishedPayload(metadataPath) : null;
   if (metadata.payload !== undefined) {
@@ -253,7 +268,7 @@ function publishDictionaryAndMetadata(dictionaryPath, dictionaryBytes, metadataP
     write(metadataPath, metadataBytes);
   } catch (error) {
     if (previousDictionary === null) {
-      fs.rmSync(dictionaryPath, {force: true});
+      fs.rmSync(dictionaryPath, { force: true });
     } else {
       write(dictionaryPath, previousDictionary);
     }
@@ -279,11 +294,11 @@ function buildRuntimeDictionary({
   orderPath = absolute.userNomOrder,
   userNomPath = absolute.userNomEntries,
   chunomPath = absolute.chunomStandard,
-  write
+  write,
 } = {}) {
   const entries = JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
   const userEntries = readUserNomEntries(userNomPath);
-  const chunom = loadChunomLayer({chunomPath, orderPath, userEntries});
+  const chunom = loadChunomLayer({ chunomPath, orderPath, userEntries });
   chunom.fold(entries); // in memory, behind the dictionary's own Nom forms
   const merged = mergeUserNomEntriesIntoEntries(entries, userEntries);
   const reordered = applyUserNomOrderToEntries(entries, chunom.orderRows);
@@ -300,10 +315,10 @@ function buildRuntimeDictionary({
     dictionaryBytes,
     metadataPath,
     `${JSON.stringify(metadata, null, 2)}\n`,
-    write ? {write, prune: true} : {prune: true}
+    write ? { write, prune: true } : { prune: true }
   );
   (write || atomicWrite)(collisionsPath, `${JSON.stringify(report, null, 2)}\n`);
-  return {dictionaryPath, metadataPath, collisionsPath, metadata, report, merged, reordered, pruned};
+  return { dictionaryPath, metadataPath, collisionsPath, metadata, report, merged, reordered, pruned };
 }
 
 function main() {
@@ -313,7 +328,7 @@ function main() {
   console.log(`Built ${result.collisionsPath}`);
   console.log(`Revision ${result.metadata.revision} (${result.metadata.entryCount} entries)`);
   if (result.pruned) {
-    const {kept, keptBytes, removed} = result.pruned;
+    const { kept, keptBytes, removed } = result.pruned;
     const megabytes = (keptBytes / 1e6).toFixed(1);
     console.log(`Revision payloads kept: ${kept.length} (${megabytes} MB); removed ${removed.length} older`);
   }
@@ -341,7 +356,7 @@ module.exports = {
   mergeUserNomEntriesIntoEntries,
   publishDictionaryAndMetadata,
   serializeRuntimeDictionary,
-  validateEntry
+  validateEntry,
 };
 
 // Re-exported so callers that only need the grouping step (e.g. the popup-userscript builder,

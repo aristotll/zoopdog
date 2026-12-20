@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const {normalizeTerm} = require('./text');
+const { normalizeTerm } = require('./text');
 
 const SHARD_COUNT = 128;
 const FOLDERS_PER_ROOT = 8;
@@ -25,13 +25,13 @@ function shardComponentsFor(vi) {
   const index = shardIndexFor(vi);
   const folder = String(Math.floor(index / FILES_PER_FOLDER)).padStart(2, '0');
   const file = String(index % FILES_PER_FOLDER).padStart(2, '0');
-  return {index, folder, file};
+  return { index, folder, file };
 }
 
 // Relative to the shard root directory, e.g. "03/07.csv".
 /** @param {string} vi */
 function shardPathFor(vi) {
-  const {folder, file} = shardComponentsFor(vi);
+  const { folder, file } = shardComponentsFor(vi);
   return `${folder}/${file}.csv`;
 }
 
@@ -54,5 +54,5 @@ module.exports = {
   SHARD_COUNT,
   shardComponentsFor,
   shardPathFor,
-  allShardPaths
+  allShardPaths,
 };

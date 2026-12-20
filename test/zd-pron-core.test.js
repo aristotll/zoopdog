@@ -29,19 +29,19 @@ const DIALECTS = ['hanoi', 'quangnam', 'saigon'];
 test('characterization: single-word pronunciations are unchanged by extraction', () => {
   const fixtures = {
     // onset consonants across tone marks
-    'ba':   { hanoi: { ipa: ' ʔɓaː˧' }, saigon: { ipa: ' ɓa̟ː˧' } },
-    'bà':   { hanoi: { ipa: ' ʔɓaː˨˩̤' } },
-    'bá':   { hanoi: { ipa: ' ʔɓaː˧˥' } },
-    'bả':   { hanoi: { ipa: ' ʔɓaː˧˩̰' } },
-    'bã':   { hanoi: { ipa: ' ʔɓaʔa˧˥' } },
-    'bạ':   { hanoi: { ipa: ' ʔɓaːʔ˨˩̰' } },
+    ba: { hanoi: { ipa: ' ʔɓaː˧' }, saigon: { ipa: ' ɓa̟ː˧' } },
+    bà: { hanoi: { ipa: ' ʔɓaː˨˩̤' } },
+    bá: { hanoi: { ipa: ' ʔɓaː˧˥' } },
+    bả: { hanoi: { ipa: ' ʔɓaː˧˩̰' } },
+    bã: { hanoi: { ipa: ' ʔɓaʔa˧˥' } },
+    bạ: { hanoi: { ipa: ' ʔɓaːʔ˨˩̰' } },
     // digraph/trigraph onsets
-    'chị':  { hanoi: { ipa: ' t͡ɕiːʔ˨˩̰' } },
-    'nghe': { hanoi: { ipa: ' ŋɛː˧' } },
-    'thư':  { hanoi: { ipa: ' tʰɯː˧' } },
-    'quê':  { hanoi: { ipa: ' kʷɛːe̯˧' } },
+    chị: { hanoi: { ipa: ' t͡ɕiːʔ˨˩̰' } },
+    nghe: { hanoi: { ipa: ' ŋɛː˧' } },
+    thư: { hanoi: { ipa: ' tʰɯː˧' } },
+    quê: { hanoi: { ipa: ' kʷɛːe̯˧' } },
     // minor-vowel rimes (Saigonese/Quangnam ɤ family), long-vowel guard unaffected
-    'gì':   { quangnam: { ipa: ' jɤ̯iː˧˨' }, saigon: { ipa: ' jɤ̯iː˨˩' } },
+    gì: { quangnam: { ipa: ' jɤ̯iː˧˨' }, saigon: { ipa: ' jɤ̯iː˨˩' } },
     // multiword and punctuation passthrough characterized together in the next test
   };
 
@@ -62,13 +62,26 @@ test('characterization: multiword phrases are unchanged', () => {
 
 test('characterization: number spelling for values unaffected by the tens fix', () => {
   const cases = [
-    ['1', 'một'], ['5', 'năm'], ['9', 'chín'],
-    ['11', 'mười một'], ['15', 'mười lăm'],
-    ['20', 'hai mươi'], ['21', 'hai mươi mốt'], ['25', 'hai mươi lăm'], ['99', 'chín mươi chín'],
-    ['100', 'một trăm'], ['120', 'một trăm hai mươi'], ['199', 'một trăm chín mươi chín'],
-    ['200', 'hai trăm'], ['500', 'năm trăm'], ['999', 'chín trăm chín mươi chín'],
-    ['1000', 'một nghìn'], ['1001', 'một nghìn không trăm một'], ['10000', 'mười nghìn'],
-    ['1000000', 'một triệu'], ['3.14', 'ba chấm một bốn']
+    ['1', 'một'],
+    ['5', 'năm'],
+    ['9', 'chín'],
+    ['11', 'mười một'],
+    ['15', 'mười lăm'],
+    ['20', 'hai mươi'],
+    ['21', 'hai mươi mốt'],
+    ['25', 'hai mươi lăm'],
+    ['99', 'chín mươi chín'],
+    ['100', 'một trăm'],
+    ['120', 'một trăm hai mươi'],
+    ['199', 'một trăm chín mươi chín'],
+    ['200', 'hai trăm'],
+    ['500', 'năm trăm'],
+    ['999', 'chín trăm chín mươi chín'],
+    ['1000', 'một nghìn'],
+    ['1001', 'một nghìn không trăm một'],
+    ['10000', 'mười nghìn'],
+    ['1000000', 'một triệu'],
+    ['3.14', 'ba chấm một bốn'],
   ];
   for (const [n, expected] of cases) {
     assert.equal(core.numbersToWords(n, 'hanoi'), expected, `numbersToWords(${n}, hanoi)`);
@@ -84,10 +97,18 @@ test('regression: a 5 reads "lăm" only as the units digit after mười / mươ
   // hundreds digit (150, 1500), the units digit after "linh" / "lẻ" (105), a five as a group
   // multiplier (1 500 000) and a decimal digit (3.5) all came out wrong.
   const cases = [
-    ['15', 'mười lăm'], ['25', 'hai mươi lăm'], ['55', 'năm mươi lăm'], ['15000', 'mười lăm nghìn'],
-    ['105', 'một trăm linh năm'], ['150', 'một trăm năm mươi'], ['155', 'một trăm năm mươi lăm'],
-    ['505', 'năm trăm linh năm'], ['1500', 'một nghìn năm trăm'],
-    ['1500000', 'một triệu năm trăm nghìn'], ['3.5', 'ba chấm năm'], ['2.15', 'hai chấm một năm']
+    ['15', 'mười lăm'],
+    ['25', 'hai mươi lăm'],
+    ['55', 'năm mươi lăm'],
+    ['15000', 'mười lăm nghìn'],
+    ['105', 'một trăm linh năm'],
+    ['150', 'một trăm năm mươi'],
+    ['155', 'một trăm năm mươi lăm'],
+    ['505', 'năm trăm linh năm'],
+    ['1500', 'một nghìn năm trăm'],
+    ['1500000', 'một triệu năm trăm nghìn'],
+    ['3.5', 'ba chấm năm'],
+    ['2.15', 'hai chấm một năm'],
   ];
   for (const [n, expected] of cases) {
     assert.equal(core.numbersToWords(n, 'hanoi'), expected, `numbersToWords(${n}, hanoi)`);
@@ -173,8 +194,10 @@ test('regression: the minor-ɤ branch is reachable for a vowel-initial word', ()
   // rendered the unsimplified symbol "ə˞" instead -- characterized in the "ý"/"y"/"i" family
   // of the pre-refactor monolith.
   const result = core.pronunciationGuide('ý');
-  assert.ok(result.quangnam.zd.includes('>ə<'),
-    `expected quangnam "ý" to render the simplified minor ɤ as "ə", got: ${result.quangnam.zd}`);
+  assert.ok(
+    result.quangnam.zd.includes('>ə<'),
+    `expected quangnam "ý" to render the simplified minor ɤ as "ə", got: ${result.quangnam.zd}`
+  );
   assert.ok(!result.quangnam.zd.includes('ə˞'), 'the unsimplified "ə˞" must no longer appear');
 });
 
@@ -211,14 +234,21 @@ test('homophones return arrays for input without words', () => {
 test('vowel-length pairs are empty, not a crash, for input without a Vietnamese rime', () => {
   for (const input of ['', ' ', '!!!', 'h', 'x', 'yêng', 'abc']) {
     const result = core.getShortLongPairs(input);
-    for (const dialect of DIALECTS) assert.deepEqual(result[dialect], {shorter: [], longer: []}, `${JSON.stringify(input)} ${dialect}`);
+    for (const dialect of DIALECTS)
+      assert.deepEqual(result[dialect], { shorter: [], longer: [] }, `${JSON.stringify(input)} ${dialect}`);
   }
-  assert.deepEqual(core.getShortLongPairs('tan').hanoi, {shorter: ['tăn'], longer: []});
-  assert.deepEqual(core.getShortLongPairs('tăn').hanoi, {shorter: [], longer: ['tan']});
+  assert.deepEqual(core.getShortLongPairs('tan').hanoi, { shorter: ['tăn'], longer: [] });
+  assert.deepEqual(core.getShortLongPairs('tăn').hanoi, { shorter: [], longer: ['tan'] });
 });
 
 test('homophone combinations preserve order without recursion on long input', () => {
-  assert.deepEqual(core.getPermutations([['a', 'b'], ['c', 'd']]), ['a c', 'a d', 'b c', 'b d']);
+  assert.deepEqual(
+    core.getPermutations([
+      ['a', 'b'],
+      ['c', 'd'],
+    ]),
+    ['a c', 'a d', 'b c', 'b d']
+  );
   const input = Array(4000).fill('xyz').join(' ');
   for (const dialect of DIALECTS) {
     assert.deepEqual(core.getMultiWordHomophones(input, 10000)[dialect], []);
@@ -263,17 +293,29 @@ test('pronunciation keeps astral characters and combining marks whole', () => {
 // dictionary headwords; this pins the property so a tokenizer change cannot quietly drop it.
 test('pronunciation HTML never carries markup or character references from its input', () => {
   const hostile = [
-    '<img src=x onerror=alert(1)>', '<svg/onload=alert(1)>', 'x<b>y</b>', 'ba<script>alert(1)</script>',
-    '"><img src=x>', "'><img src=x>", 'a</div><img src=x onerror=1>', '&lt;b&gt;', '&#60;img&#62;', '&amp;ba',
-    'ba <!-- c -->', 'một<a href=javascript:1>hai</a>'
+    '<img src=x onerror=alert(1)>',
+    '<svg/onload=alert(1)>',
+    'x<b>y</b>',
+    'ba<script>alert(1)</script>',
+    '"><img src=x>',
+    "'><img src=x>",
+    'a</div><img src=x onerror=1>',
+    '&lt;b&gt;',
+    '&#60;img&#62;',
+    '&amp;ba',
+    'ba <!-- c -->',
+    'một<a href=javascript:1>hai</a>',
   ];
   for (const input of hostile) {
     const guide = core.pronunciationGuide(input);
     for (const dialect of DIALECTS) {
       const html = guide[dialect].zd;
       for (const tag of html.match(/<\S[^>]*>?/g) || []) {
-        assert.match(tag, /^<\/?(?:div|span)(?:\s+class='[\w -]*'|\s+class="[\w -]*"|\s+tone='[^'<>&]*')*>$/,
-          `${JSON.stringify(input)} ${dialect}: ${tag}`);
+        assert.match(
+          tag,
+          /^<\/?(?:div|span)(?:\s+class='[\w -]*'|\s+class="[\w -]*"|\s+tone='[^'<>&]*')*>$/,
+          `${JSON.stringify(input)} ${dialect}: ${tag}`
+        );
       }
       assert.doesNotMatch(html, /&\S/, `${JSON.stringify(input)} ${dialect}: no character reference`);
     }

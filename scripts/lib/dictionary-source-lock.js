@@ -2,23 +2,27 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const {writeExclusive} = require('./fsutil');
-const {randomUUID} = require('node:crypto');
+const { writeExclusive } = require('./fsutil');
+const { randomUUID } = require('node:crypto');
 
 /** Resolve existing symlinks (or the existing parent of a new file). @param {string} target */
 function sourcePath(target) {
   const resolved = path.resolve(target);
-  try { return fs.realpathSync(resolved); } catch (error) {
+  try {
+    return fs.realpathSync(resolved);
+  } catch (error) {
     if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') throw error;
     const parent = path.dirname(resolved);
-    fs.mkdirSync(parent, {recursive: true});
+    fs.mkdirSync(parent, { recursive: true });
     return path.join(fs.realpathSync(parent), path.basename(resolved));
   }
 }
 
 /** @param {string} location */
 function readIfPresent(location) {
-  try { return fs.readFileSync(location); } catch (error) {
+  try {
+    return fs.readFileSync(location);
+  } catch (error) {
     if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return null;
     throw error;
   }
@@ -26,7 +30,9 @@ function readIfPresent(location) {
 
 /** @param {string} name */
 function identityIfPresent(name) {
-  try { return fs.lstatSync(name); } catch (error) {
+  try {
+    return fs.lstatSync(name);
+  } catch (error) {
     if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return null;
     throw error;
   }
@@ -48,8 +54,11 @@ function sameIdentity(first, second) {
 function withDictionarySourceLock(target, operation) {
   const location = sourcePath(target);
   const lock = location + '.write-lock';
-  try { fs.mkdirSync(lock); } catch (error) {
-    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'EEXIST') throw new Error(`Dictionary is busy: ${lock}. Retry after the writer exits; see docs/dictionary-data.md.`);
+  try {
+    fs.mkdirSync(lock);
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'EEXIST')
+      throw new Error(`Dictionary is busy: ${lock}. Retry after the writer exits; see docs/dictionary-data.md.`);
     throw error;
   }
   const lockIdentity = fs.lstatSync(lock);
@@ -61,13 +70,17 @@ function withDictionarySourceLock(target, operation) {
   let operationFailed = false;
   let operationError;
   try {
-    writeExclusive(owner, marker, identity => { ownerIdentity = identity; });
+    writeExclusive(owner, marker, (identity) => {
+      ownerIdentity = identity;
+    });
     markerReady = true;
     const current = readIfPresent(location);
     return operation(current, (bytes, write) => {
       const observed = readIfPresent(location);
       if (current === null ? observed !== null : !observed || !current.equals(observed)) {
-        throw new Error('Dictionary was edited during this operation; no changes were written. Retry with the current file.');
+        throw new Error(
+          'Dictionary was edited during this operation; no changes were written. Retry with the current file.'
+        );
       }
       write(location, bytes);
       committed = true;
@@ -82,8 +95,7 @@ function withDictionarySourceLock(target, operation) {
     try {
       if (sameIdentity(lockIdentity, identityIfPresent(lock))) {
         const observedOwner = identityIfPresent(owner);
-        if (sameIdentity(ownerIdentity, observedOwner) &&
-            (!markerReady || readIfPresent(owner)?.equals(marker))) {
+        if (sameIdentity(ownerIdentity, observedOwner) && (!markerReady || readIfPresent(owner)?.equals(marker))) {
           fs.unlinkSync(owner);
         }
         if (!identityIfPresent(owner)) fs.rmdirSync(lock);
@@ -94,10 +106,13 @@ function withDictionarySourceLock(target, operation) {
       const outcome = committed
         ? 'Dictionary data was saved. Do not repeat the write.'
         : 'No successful dictionary write was confirmed.';
-      throw Object.assign(new Error(`${outcome}${original} Lock cleanup failed at ${lock}: ${String(cleanupError)}`, {cause}), {
-        code: committed ? 'DICTIONARY_COMMITTED_LOCK_CLEANUP' : 'DICTIONARY_LOCK_CLEANUP',
-        committed
-      });
+      throw Object.assign(
+        new Error(`${outcome}${original} Lock cleanup failed at ${lock}: ${String(cleanupError)}`, { cause }),
+        {
+          code: committed ? 'DICTIONARY_COMMITTED_LOCK_CLEANUP' : 'DICTIONARY_LOCK_CLEANUP',
+          committed,
+        }
+      );
     }
   }
 }
@@ -109,4 +124,4 @@ function reportDictionarySourceError(error) {
   return /** @type {NodeJS.ErrnoException} */ (error)?.code === 'DICTIONARY_COMMITTED_LOCK_CLEANUP' ? 2 : 1;
 }
 
-module.exports = {withDictionarySourceLock, reportDictionarySourceError};
+module.exports = { withDictionarySourceLock, reportDictionarySourceError };

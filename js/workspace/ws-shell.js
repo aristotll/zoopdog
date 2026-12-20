@@ -9,9 +9,12 @@
 
 // Alt with the arrow keys on a tile's controls, as listed in each control's aria-keyshortcuts.
 const ZD_WS_KEY_ACTIONS = Object.freeze({
-  'Alt+ArrowLeft': 'earlier', 'Alt+ArrowRight': 'later',
-  'Alt+Shift+ArrowLeft': 'narrower', 'Alt+Shift+ArrowRight': 'wider',
-  'Alt+Shift+ArrowUp': 'shorter', 'Alt+Shift+ArrowDown': 'taller'
+  'Alt+ArrowLeft': 'earlier',
+  'Alt+ArrowRight': 'later',
+  'Alt+Shift+ArrowLeft': 'narrower',
+  'Alt+Shift+ArrowRight': 'wider',
+  'Alt+Shift+ArrowUp': 'shorter',
+  'Alt+Shift+ArrowDown': 'taller',
 });
 
 /** The Classic page for the pane of the tile last focused, or for the current preset. @param {ZdWsBoard} board */
@@ -45,13 +48,21 @@ function zdWsBuildLayoutTabs(board) {
 function zdWsRefreshBar(board) {
   const ids = zdWorkspace.edit.layoutIds(board.workspace);
   const shown = Array.from(board.el.presets.querySelectorAll('[data-zd-ws-preset]'));
-  if (shown.length !== ids.length || shown.some((button, i) => button.getAttribute('data-zd-ws-preset') !== ids[i] ||
-      button.textContent !== zdWorkspace.edit.layoutLabel(board.workspace, ids[i]))) zdWsBuildLayoutTabs(board);
+  if (
+    shown.length !== ids.length ||
+    shown.some(
+      (button, i) =>
+        button.getAttribute('data-zd-ws-preset') !== ids[i] ||
+        button.textContent !== zdWorkspace.edit.layoutLabel(board.workspace, ids[i])
+    )
+  )
+    zdWsBuildLayoutTabs(board);
   for (const button of Array.from(board.el.presets.querySelectorAll('[data-zd-ws-preset]'))) {
     const pressed = button.getAttribute('data-zd-ws-preset') === board.workspace.current;
     button.setAttribute('aria-pressed', String(pressed));
     // On a phone the layouts scroll sideways: keep the current one in view.
-    if (pressed && typeof button.scrollIntoView === 'function') button.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    if (pressed && typeof button.scrollIntoView === 'function')
+      button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   zdWsRefreshLayoutMenu(board);
   board.el.arrange.setAttribute('aria-pressed', String(board.arranging));
@@ -72,17 +83,21 @@ function zdWsArrangeTile(board, id, action, fromKey = false) {
   const name = zdWsTileNameById(board, id);
   /** @type {Record<string, () => ZdWsShellLayout>} */
   const reducers = {
-    earlier: () => api.moveTile(layout, id, -1), later: () => api.moveTile(layout, id, 1),
-    narrower: () => api.resizeTile(layout, id, -1, 0, board.specs), wider: () => api.resizeTile(layout, id, 1, 0, board.specs),
-    shorter: () => api.resizeTile(layout, id, 0, -1, board.specs), taller: () => api.resizeTile(layout, id, 0, 1, board.specs)
+    earlier: () => api.moveTile(layout, id, -1),
+    later: () => api.moveTile(layout, id, 1),
+    narrower: () => api.resizeTile(layout, id, -1, 0, board.specs),
+    wider: () => api.resizeTile(layout, id, 1, 0, board.specs),
+    shorter: () => api.resizeTile(layout, id, 0, -1, board.specs),
+    taller: () => api.resizeTile(layout, id, 0, 1, board.specs),
   };
   const next = reducers[action]();
   const tiles = next.tiles;
   const index = tiles.findIndex((tile) => tile.id === id);
   const tile = tiles[index];
-  const message = action === 'earlier' || action === 'later'
-    ? `${name} moved to ${index + 1} of ${tiles.length}.`
-    : `${name}: width ${tile.w} of ${api.MAX_COLUMNS}, height ${tile.h} of ${api.MAX_ROWS}.`;
+  const message =
+    action === 'earlier' || action === 'later'
+      ? `${name} moved to ${index + 1} of ${tiles.length}.`
+      : `${name}: width ${tile.w} of ${api.MAX_COLUMNS}, height ${tile.h} of ${api.MAX_ROWS}.`;
   if (!zdWsCommit(board, next, message)) zdWsAnnounce(board, `${name} cannot go further.`);
   const active = board.document.activeElement;
   if (!fromKey || !active || active === board.document.body) zdWsFocusTile(board, id, action);
@@ -133,9 +148,13 @@ function zdWsOnTileClick(board, event) {
   else if (action === 'stack' || action === 'unstack') zdWsStackAction(board, id, action);
   else if (action === 'collapse') {
     const collapsed = !entry.tile.collapsed;
-    zdWsCommit(board, zdWorkspace.layout.setCollapsed(zdWsLayoutNow(board), id, collapsed),
-      `${zdWsTileNameById(board, id)} ${collapsed ? 'collapsed' : 'expanded'}.`);
-  } else if (/** @type {string[]} */ (Object.values(ZD_WS_KEY_ACTIONS)).includes(action)) zdWsArrangeTile(board, id, action);
+    zdWsCommit(
+      board,
+      zdWorkspace.layout.setCollapsed(zdWsLayoutNow(board), id, collapsed),
+      `${zdWsTileNameById(board, id)} ${collapsed ? 'collapsed' : 'expanded'}.`
+    );
+  } else if (/** @type {string[]} */ (Object.values(ZD_WS_KEY_ACTIONS)).includes(action))
+    zdWsArrangeTile(board, id, action);
 }
 
 /**
@@ -150,7 +169,13 @@ function zdWsStackAction(board, id, action) {
     const index = layout.tiles.findIndex((tile) => tile.id === id);
     const next = layout.tiles[index + 1];
     const nextName = next ? zdWsTileNameById(board, next.id) : '';
-    if (!zdWsCommit(board, zdWorkspace.edit.stackWithNext(layout, id, board.specs), `${nextName} stacked into ${name} as a tab.`)) {
+    if (
+      !zdWsCommit(
+        board,
+        zdWorkspace.edit.stackWithNext(layout, id, board.specs),
+        `${nextName} stacked into ${name} as a tab.`
+      )
+    ) {
       zdWsAnnounce(board, `${name} cannot take another tab.`);
     }
   } else {
@@ -167,7 +192,7 @@ function zdWsShowTab(board, id, paneId) {
   const index = zdWorkspace.layout.panes(entry.tile).findIndex((pane) => pane.id === paneId);
   zdWsCommit(board, zdWorkspace.edit.setActiveTab(zdWsLayoutNow(board), id, index), '');
   const tab = /** @type {HTMLElement | null} */ (entry.parts.tabs.querySelector(`[data-pane-id="${paneId}"]`));
-  if (tab) tab.focus({preventScroll: true});
+  if (tab) tab.focus({ preventScroll: true });
 }
 
 /** A click on a tab, or the tabs pattern's keys on one (arrows, Home, End: the tab is shown at once). @param {ZdWsBoard} board @param {Event} event */
@@ -185,7 +210,14 @@ function zdWsOnTabEvent(board, event) {
   const tabs = Array.from(/** @type {HTMLElement} */ (tab.parentElement).children);
   const at = tabs.indexOf(tab);
   /** @type {Record<string, number>} */
-  const moves = {ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: tabs.length - 1};
+  const moves = {
+    ArrowLeft: at - 1,
+    ArrowUp: at - 1,
+    ArrowRight: at + 1,
+    ArrowDown: at + 1,
+    Home: 0,
+    End: tabs.length - 1,
+  };
   if (!Object.prototype.hasOwnProperty.call(moves, keyEvent.key)) return false;
   event.preventDefault();
   const target = /** @type {HTMLElement} */ (tabs[(moves[keyEvent.key] + tabs.length) % tabs.length]);
@@ -255,8 +287,12 @@ function zdWsOnEscape(board, event) {
 function zdWsAdd(board, widget, params) {
   const layout = zdWsLayoutNow(board);
   const texts = layout.tiles.flatMap((tile) => zdWorkspace.layout.panes(tile)).filter((pane) => pane.widget === 'text');
-  const chosen = params || (widget === 'text' && texts.length && !texts.some((pane) => pane.params.source === 'b') ? {source: 'b'} : undefined);
-  const result = zdWorkspace.layout.addTile(layout, widget, board.specs, {params: chosen});
+  const chosen =
+    params ||
+    (widget === 'text' && texts.length && !texts.some((pane) => pane.params.source === 'b')
+      ? { source: 'b' }
+      : undefined);
+  const result = zdWorkspace.layout.addTile(layout, widget, board.specs, { params: chosen });
   zdWsSetPopover(board, 'tray', false);
   if (!result.id) {
     zdWsAnnounce(board, `The board is full (${zdWorkspace.layout.MAX_TILES} tiles).`);
@@ -265,10 +301,14 @@ function zdWsAdd(board, widget, params) {
   }
   const id = result.id;
   zdWsCommit(board, result.layout, '');
-  zdWsAnnounce(board, `Added ${zdWsTileNameById(board, id)}, ${result.layout.tiles.length} of ${result.layout.tiles.length}.`);
+  zdWsAnnounce(
+    board,
+    `Added ${zdWsTileNameById(board, id)}, ${result.layout.tiles.length} of ${result.layout.tiles.length}.`
+  );
   zdWsFocusTile(board, id);
   const entry = board.entries.get(id);
-  if (entry && typeof entry.parts.section.scrollIntoView === 'function') entry.parts.section.scrollIntoView({block: 'nearest'});
+  if (entry && typeof entry.parts.section.scrollIntoView === 'function')
+    entry.parts.section.scrollIntoView({ block: 'nearest' });
 }
 
 /**
@@ -284,7 +324,7 @@ function zdWsSwitchPreset(board, id) {
     if (board.texts.a === previous.sample) board.texts.a = preset.sample;
     if (board.texts.b === (previous.sampleB || '') && preset.sampleB) board.texts.b = preset.sampleB;
   }
-  board.workspace = {...board.workspace, current: id};
+  board.workspace = { ...board.workspace, current: id };
   zdWsSave(board);
   zdWsRebuild(board);
   zdWsAnnounce(board, `${zdWorkspace.edit.layoutLabel(board.workspace, id)} layout.`);
@@ -296,9 +336,12 @@ function zdWsToggleArrange(board) {
   board.openPanel = null;
   zdWsRefreshAll(board);
   zdWsRefreshBar(board);
-  zdWsAnnounce(board, board.arranging
-    ? 'Arrange mode on. Move and resize tiles with the buttons on each tile, or with Alt and the arrow keys.'
-    : 'Arrange mode off.');
+  zdWsAnnounce(
+    board,
+    board.arranging
+      ? 'Arrange mode on. Move and resize tiles with the buttons on each tile, or with Alt and the arrow keys.'
+      : 'Arrange mode off.'
+  );
 }
 
 /** Downloads the workspace as a JSON file (nothing is sent anywhere). @param {ZdWsBoard} board */
@@ -310,7 +353,9 @@ function zdWsExport(board) {
     zdWsAnnounce(board, 'This browser cannot save files from the page.');
     return;
   }
-  const url = win.URL.createObjectURL(new win.Blob([zdWorkspace.layout.exportText(board.workspace)], {type: 'application/json'}));
+  const url = win.URL.createObjectURL(
+    new win.Blob([zdWorkspace.layout.exportText(board.workspace)], { type: 'application/json' })
+  );
   const link = document.createElement('a');
   link.href = url;
   link.download = 'zoopdog-workspace.json';
@@ -346,7 +391,9 @@ function zdWsApplyImport(board, text) {
 function zdWsReadFile(win, file) {
   if (typeof file.text === 'function') return file.text();
   return new Promise((resolve, reject) => {
-    const reader = new /** @type {Window & {FileReader: typeof FileReader}} */ (/** @type {unknown} */ (win)).FileReader();
+    const reader = new /** @type {Window & {FileReader: typeof FileReader}} */ (
+      /** @type {unknown} */ (win)
+    ).FileReader();
     reader.addEventListener('load', () => resolve(String(reader.result)));
     reader.addEventListener('error', () => reject(reader.error));
     reader.readAsText(file);
@@ -360,8 +407,12 @@ function zdWsOnImportFile(board) {
   input.value = '';
   zdWsSetPopover(board, 'layout-menu', false);
   if (!file) return Promise.resolve(false);
-  if (file.size > zdWorkspace.layout.MAX_FILE_BYTES) return Promise.resolve(zdWsImportFailed(board, 'The file is too large to be a workspace layout.'));
-  return zdWsReadFile(board.win, file).then((text) => zdWsApplyImport(board, text), () => zdWsImportFailed(board, 'The file could not be read.'));
+  if (file.size > zdWorkspace.layout.MAX_FILE_BYTES)
+    return Promise.resolve(zdWsImportFailed(board, 'The file is too large to be a workspace layout.'));
+  return zdWsReadFile(board.win, file).then(
+    (text) => zdWsApplyImport(board, text),
+    () => zdWsImportFailed(board, 'The file could not be read.')
+  );
 }
 
 /** Puts the current preset back to its built-in layout. @param {ZdWsBoard} board */
@@ -397,7 +448,7 @@ function zdWsBuildBar(board) {
 
 /** Wires the bar, the board and the keys. @param {ZdWsBoard} board */
 function zdWsWire(board) {
-  const {el, document} = board;
+  const { el, document } = board;
   el.presets.addEventListener('click', (event) => {
     const button = /** @type {Element} */ (event.target).closest('[data-zd-ws-preset]');
     if (button) zdWsSwitchPreset(board, /** @type {string} */ (button.getAttribute('data-zd-ws-preset')));
@@ -419,7 +470,9 @@ function zdWsWire(board) {
     else if (name === 'delete') zdWsDeleteCurrent(board);
     else if (name === 'name-cancel') zdWsCloseNameForm(board, true);
   });
-  el['import-file'].addEventListener('change', () => { zdWsOnImportFile(board); });
+  el['import-file'].addEventListener('change', () => {
+    zdWsOnImportFile(board);
+  });
   el.board.addEventListener('click', (event) => {
     if (!zdWsOnTabEvent(board, event)) zdWsOnTileClick(board, event);
   });
@@ -449,7 +502,8 @@ function zdWsWire(board) {
 function zdWsStartNotice(status, reset) {
   if (reset) return 'The saved layout was cleared; the built-in layouts are shown.';
   if (status === 'invalid') return 'The saved layout could not be read, so the built-in layouts are shown.';
-  if (status === 'unavailable') return 'This browser is not keeping layouts (storage is blocked), so changes last until you leave the page.';
+  if (status === 'unavailable')
+    return 'This browser is not keeping layouts (storage is blocked), so changes last until you leave the page.';
   return '';
 }
 
@@ -484,21 +538,42 @@ function zdWsStart(win, options = {}) {
   const read = zdWorkspace.layout.read(storage, specs);
   /** @type {Record<string, HTMLElement>} */
   const el = {};
-  for (const name of ZD_WS_ELEMENT_IDS) el[name] = /** @type {HTMLElement} */ (document.getElementById(`zd-ws-${name}`));
+  for (const name of ZD_WS_ELEMENT_IDS)
+    el[name] = /** @type {HTMLElement} */ (document.getElementById(`zd-ws-${name}`));
   // The current preset's samples; a layout of the reader's starts with Pronunciation's and Compare's.
   const preset = zdWorkspace.layout.preset(read.workspace.current);
   const compare = zdWorkspace.layout.preset('compare');
   const texts = {
-    a: (preset || zdWorkspace.layout.preset(zdWorkspace.layout.DEFAULT_PRESET) || {sample: ''}).sample,
-    b: preset ? preset.sampleB || '' : (compare && compare.sampleB) || ''
+    a: (preset || zdWorkspace.layout.preset(zdWorkspace.layout.DEFAULT_PRESET) || { sample: '' }).sample,
+    b: preset ? preset.sampleB || '' : (compare && compare.sampleB) || '',
   };
   /** @type {ZdWsBoard} */
   const board = {
-    win, document, storage, specs, workspace: read.workspace, texts, arranging: false,
-    openPanel: null, entries: new Map(), lastTile: null, textTimer: undefined, drawPending: false, pronCache: new Map(),
-    homophoneCache: new Map(), savingWarned: read.status === 'unavailable', el, dragging: null, lastField: null, palette: null,
-    data: zdWorkspace.data.create(win, options.loadText), dictionary: null, dictionaryOptions: options.dictionary || {},
-    loader: zdWorkspace.widgets.createLoader(options.loadScript || ((src) => zdWorkspace.widgets.appendScript(document, src)))
+    win,
+    document,
+    storage,
+    specs,
+    workspace: read.workspace,
+    texts,
+    arranging: false,
+    openPanel: null,
+    entries: new Map(),
+    lastTile: null,
+    textTimer: undefined,
+    drawPending: false,
+    pronCache: new Map(),
+    homophoneCache: new Map(),
+    savingWarned: read.status === 'unavailable',
+    el,
+    dragging: null,
+    lastField: null,
+    palette: null,
+    data: zdWorkspace.data.create(win, options.loadText),
+    dictionary: null,
+    dictionaryOptions: options.dictionary || {},
+    loader: zdWorkspace.widgets.createLoader(
+      options.loadScript || ((src) => zdWorkspace.widgets.appendScript(document, src))
+    ),
   };
   zdWsBuildBar(board);
   zdWsWire(board);
@@ -512,10 +587,14 @@ function zdWsStart(win, options = {}) {
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {start: zdWsStart});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { start: zdWsStart });
 }
 
-if (typeof window !== 'undefined' && window.document && window.document.getElementById('zd-ws-board') &&
-    !(/** @type {any} */ (window).zdWorkspaceManualStart)) {
+if (
+  typeof window !== 'undefined' &&
+  window.document &&
+  window.document.getElementById('zd-ws-board') &&
+  !(/** @type {any} */ (window).zdWorkspaceManualStart)
+) {
   zdBrowserRuntime.runWhenReady(window.document, () => zdWsStart(window));
 }

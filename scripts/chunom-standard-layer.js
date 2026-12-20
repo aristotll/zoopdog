@@ -8,9 +8,9 @@
 // behind what the dictionaries have; its order never touches a term the user has an entry or an order row for.
 
 const fs = require('node:fs');
-const {cleanText, normalizeTerm, exactKey, toneShiftVariant} = require('./lib/text');
-const {mergeNomFormsIntoEntries} = require('./lib/nom-merge');
-const {readUserNomOrder} = require('./user-nom-order');
+const { cleanText, normalizeTerm, exactKey, toneShiftVariant } = require('./lib/text');
+const { mergeNomFormsIntoEntries } = require('./lib/nom-merge');
+const { readUserNomOrder } = require('./user-nom-order');
 
 /** @typedef {import('./user-nom-order').NomOrderEntry} NomOrderEntry */
 /** @typedef {import('./lib/nom-merge').NomEntry} NomEntry */
@@ -25,7 +25,9 @@ function validateChunomPayload(payload, sourcePath) {
   /** @param {string} field @param {string} [key] @returns {never} */
   const fail = (field, key) => {
     const where = key === undefined ? `\`${field}\`` : `\`${field}["${key}"]\``;
-    throw new Error(`${sourcePath}: chunom payload ${where} must be ${key === undefined ? 'an object' : 'an array of strings'} (re-run \`make import-chunom-standard\`)`);
+    throw new Error(
+      `${sourcePath}: chunom payload ${where} must be ${key === undefined ? 'an object' : 'an array of strings'} (re-run \`make import-chunom-standard\`)`
+    );
   };
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new Error(`${sourcePath}: chunom payload must be a JSON object (re-run \`make import-chunom-standard\`)`);
@@ -66,7 +68,7 @@ function mergeChunomIntoEntries(dictionary, payload) {
     return;
   }
   mergeNomFormsIntoEntries(dictionary, payload.entries, {
-    extraDefsFor: (term) => payload.meanings && payload.meanings[term]
+    extraDefsFor: (term) => payload.meanings && payload.meanings[term],
   });
 }
 
@@ -79,8 +81,14 @@ function chunomOrderRows(payload, excludedKeys = new Set()) {
   }
   // chunom writes the mark on the last vowel ("hoả"); the dictionaries spell it either way, so a reading also speaks for its other spelling.
   return Object.entries(payload.standard)
-    .flatMap(([vi, nom]) => [vi, toneShiftVariant(vi)].filter(Boolean).map((term) => ({vi: term, nom})))
-    .map(({vi, nom}) => ({vi, key: normalizeTerm(vi), exact: exactKey(vi), nom: nom.map((value) => cleanText(value)).filter(Boolean), caseSensitive: false}))
+    .flatMap(([vi, nom]) => [vi, toneShiftVariant(vi)].filter(Boolean).map((term) => ({ vi: term, nom })))
+    .map(({ vi, nom }) => ({
+      vi,
+      key: normalizeTerm(vi),
+      exact: exactKey(vi),
+      nom: nom.map((value) => cleanText(value)).filter(Boolean),
+      caseSensitive: false,
+    }))
     .filter((row) => row.nom.length && !excludedKeys.has(row.key));
 }
 
@@ -97,15 +105,15 @@ function readNomOrderRows(userSourcePath, userEntries = [], payload = null) {
   const userRows = readUserNomOrder(userSourcePath);
   const spoken = new Set([
     ...userRows.filter((row) => !row.caseSensitive).map((row) => row.key),
-    ...userEntries.map((entry) => entry.key)
+    ...userEntries.map((entry) => entry.key),
   ]);
-  return {userRows, chunomRows: chunomOrderRows(payload, spoken)};
+  return { userRows, chunomRows: chunomOrderRows(payload, spoken) };
 }
 
 // The rows every builder applies: chunom's first, then the user's (see `readNomOrderRows`).
 /** @param {string | undefined} userSourcePath @param {{key: string}[]} [userEntries] @param {ChunomPayload | null} [payload] */
 function readNomOrder(userSourcePath, userEntries = [], payload = null) {
-  const {userRows, chunomRows} = readNomOrderRows(userSourcePath, userEntries, payload);
+  const { userRows, chunomRows } = readNomOrderRows(userSourcePath, userEntries, payload);
   return [...chunomRows, ...userRows];
 }
 
@@ -115,16 +123,16 @@ function readNomOrder(userSourcePath, userEntries = [], payload = null) {
 //   chunomOrderRows  chunom's standard-character rows, minus the terms the user spoke for
 //   orderRows        [...chunomOrderRows, ...userOrderRows]: what to apply, the user's rows last so they win
 /** @param {{chunomPath?: string, orderPath?: string, userEntries?: {key: string}[]}} paths */
-function loadChunomLayer({chunomPath, orderPath, userEntries = []}) {
+function loadChunomLayer({ chunomPath, orderPath, userEntries = [] }) {
   const payload = readChunomStandard(chunomPath);
-  const {userRows, chunomRows} = readNomOrderRows(orderPath, userEntries, payload);
+  const { userRows, chunomRows } = readNomOrderRows(orderPath, userEntries, payload);
   return {
     payload,
     fold: (/** @type {NomEntry[]} */ entries) => mergeChunomIntoEntries(entries, payload),
     userOrderRows: userRows,
     chunomOrderRows: chunomRows,
-    orderRows: [...chunomRows, ...userRows]
+    orderRows: [...chunomRows, ...userRows],
   };
 }
 
-module.exports = {readChunomStandard, mergeChunomIntoEntries, chunomOrderRows, readNomOrder, loadChunomLayer};
+module.exports = { readChunomStandard, mergeChunomIntoEntries, chunomOrderRows, readNomOrder, loadChunomLayer };

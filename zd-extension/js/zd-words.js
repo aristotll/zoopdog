@@ -13,7 +13,8 @@
 // The U+0300-U+036F range covers decomposed input: when a page writes "vùng" as
 // "v" + "u" + U+0300 + "ng", a combining mark that is not a word char ends the walk in
 // getWordAndContext mid-syllable and the lookup sees "vu".
-const ZD_WORD_CHAR_RE = /[-ÐA-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụúủứừửữựỳýỵỷỹ\u0300-\u036f]/u;
+const ZD_WORD_CHAR_RE =
+  /[-ÐA-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụúủứừửữựỳýỵỷỹ\u0300-\u036f]/u;
 
 /**
  * A pointer position: client coordinates, and page coordinates where the caller has them.
@@ -81,8 +82,7 @@ function zdTextNodeAtPoint(root, x, y) {
     const element = /** @type {Element} */ (node);
     if (node.nodeType === 1 && typeof element.getBoundingClientRect === 'function') {
       const box = element.getBoundingClientRect();
-      if (box.width && box.height &&
-          (x < box.left || x > box.right || y < box.top || y > box.bottom)) {
+      if (box.width && box.height && (x < box.left || x > box.right || y < box.top || y > box.bottom)) {
         return;
       }
     }
@@ -168,32 +168,37 @@ function zdIsFiniteNumber(value) {
 function zdCaretFromPoint(mouse) {
   /** @type {[number, number][]} */
   const points = [[mouse.x, mouse.y]];
-  if (zdIsFiniteNumber(mouse.pageX) && zdIsFiniteNumber(mouse.pageY) &&
-      (mouse.pageX !== mouse.x || mouse.pageY !== mouse.y)) {
+  if (
+    zdIsFiniteNumber(mouse.pageX) &&
+    zdIsFiniteNumber(mouse.pageY) &&
+    (mouse.pageX !== mouse.x || mouse.pageY !== mouse.y)
+  ) {
     points.push([mouse.pageX, mouse.pageY]);
   }
 
   for (const [x, y] of points) {
-    if (document.caretPositionFromPoint) {            // Firefox
+    if (document.caretPositionFromPoint) {
+      // Firefox
       const position = document.caretPositionFromPoint(x, y);
       if (position) {
         if (position.offsetNode && position.offsetNode.nodeType === 3) {
-          return {node: /** @type {Text} */ (position.offsetNode), offset: position.offset};
+          return { node: /** @type {Text} */ (position.offsetNode), offset: position.offset };
         }
         const near = zdRecoverTextNode(position.offsetNode, x, y);
         if (near) {
-          return {node: near, offset: 0, atPoint: true};
+          return { node: near, offset: 0, atPoint: true };
         }
       }
-    } else if (document.caretRangeFromPoint) {        // Chrome
+    } else if (document.caretRangeFromPoint) {
+      // Chrome
       const range = document.caretRangeFromPoint(x, y);
       if (range) {
         if (range.startContainer && range.startContainer.nodeType === 3) {
-          return {node: /** @type {Text} */ (range.startContainer), offset: range.startOffset};
+          return { node: /** @type {Text} */ (range.startContainer), offset: range.startOffset };
         }
         const near = zdRecoverTextNode(range.startContainer, x, y);
         if (near) {
-          return {node: near, offset: 0, atPoint: true};
+          return { node: near, offset: 0, atPoint: true };
         }
       }
     } else {
@@ -267,8 +272,17 @@ function zdNextTextNode(node, boundary) {
 // but is neither literally "inline" nor "inline-block", so a narrower check would stop the walk
 // at the very first <ruby>, one level up from the click.
 const ZD_INLINE_DISPLAY_VALUES = new Set([
-  'inline', 'inline-block', 'inline-flex', 'inline-grid', 'inline-table', 'contents',
-  'ruby', 'ruby-base', 'ruby-text', 'ruby-base-container', 'ruby-text-container'
+  'inline',
+  'inline-block',
+  'inline-flex',
+  'inline-grid',
+  'inline-table',
+  'contents',
+  'ruby',
+  'ruby-base',
+  'ruby-text',
+  'ruby-base-container',
+  'ruby-text-container',
 ]);
 
 // How far a context walk may widen looking for a boundary ancestor -- deep enough to clear a
@@ -312,7 +326,7 @@ function zdBoundaryStyle(el, cache) {
   }
   if (entry === undefined) {
     const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
-    entry = style ? {display: style.display, flexDirection: style.flexDirection} : null;
+    entry = style ? { display: style.display, flexDirection: style.flexDirection } : null;
     cache.style.set(el, entry);
   }
   return entry;
@@ -323,7 +337,7 @@ function zdBoundaryStyle(el, cache) {
 // before: most text never needs a boundary at all (the matcher only asks when a word can continue).
 /** @param {Node[]} [roots] @returns {ZdBoundaryCache} */
 function zdCreateBoundaryCache(roots) {
-  return {style: new Map(), boundary: new Map(), pendingRoots: roots && roots.length ? roots : null};
+  return { style: new Map(), boundary: new Map(), pendingRoots: roots && roots.length ? roots : null };
 }
 
 // Reads every element under `root` (and `root`) in one go, while the page is still unchanged, so the
@@ -452,7 +466,7 @@ function zdWordSpans(node, begin, howManyWords) {
     }
     const start = /\s/.test(data[curBegin]) ? curBegin + 1 : curBegin;
     if (start < i) {
-      spans.push({node: curNode, start: start, end: i});
+      spans.push({ node: curNode, start: start, end: i });
     }
     if (words >= howManyWords || i < data.length) {
       break;
@@ -538,7 +552,7 @@ function getWordAndContext(mouse) {
     // otherwise cross-check the result against elementFromPoint can skip
     // that: containment is what produced this node in the first place, and
     // the element at the point may well be an overlay the text is not in.
-    atPoint: caret.atPoint === true
+    atPoint: caret.atPoint === true,
   };
 }
 
@@ -548,7 +562,12 @@ function generateCandidates(context, howManyWords) {
   /** @type {string[]} */
   const candidates = [];
   for (let i = 0; i < howManyWords && candidates.length < split.length; i++) {
-    candidates.push(split.slice(0, i + 1).join(' ').replace(/[ĐÐ]/ug, 'đ'));
+    candidates.push(
+      split
+        .slice(0, i + 1)
+        .join(' ')
+        .replace(/[ĐÐ]/gu, 'đ')
+    );
   }
   return candidates;
 }
@@ -568,8 +587,7 @@ function zdMostWords(keys) {
 /** @param {{x: number, y: number}} mouse @param {Iterable<ZdRect>} rects */
 function mouseInRects(mouse, rects) {
   for (const rect of rects) {
-    if (rect.left <= mouse.x && mouse.x <= rect.right &&
-        rect.top <= mouse.y && mouse.y <= rect.bottom) {
+    if (rect.left <= mouse.x && mouse.x <= rect.right && rect.top <= mouse.y && mouse.y <= rect.bottom) {
       return true;
     }
   }
@@ -592,6 +610,6 @@ if (typeof module !== 'undefined' && module.exports) {
     getWordAndContext,
     generateCandidates,
     zdMostWords,
-    mouseInRects
+    mouseInRects,
   };
 }

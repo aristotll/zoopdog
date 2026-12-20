@@ -13,7 +13,7 @@ function runWhenReady(documentTarget, initialize) {
     return true;
   }
   if (documentTarget.readyState === 'loading') {
-    documentTarget.addEventListener('DOMContentLoaded', start, {once: true});
+    documentTarget.addEventListener('DOMContentLoaded', start, { once: true });
   } else {
     start();
   }
@@ -23,10 +23,18 @@ function runWhenReady(documentTarget, initialize) {
 function createLatestTask() {
   let epoch = 0;
   return {
-    begin() { epoch += 1; return epoch; },
-    invalidate() { epoch += 1; return epoch; },
+    begin() {
+      epoch += 1;
+      return epoch;
+    },
+    invalidate() {
+      epoch += 1;
+      return epoch;
+    },
     /** @param {number} candidate */
-    isCurrent(candidate) { return candidate === epoch; }
+    isCurrent(candidate) {
+      return candidate === epoch;
+    },
   };
 }
 
@@ -37,15 +45,16 @@ const PASTE_LINEBREAK = 'ZOOPDOG-LINEBREAK';
 /** @param {string} html @returns {string} */
 function cleanPastedHtml(html) {
   // `[^>]*` keeps each tag match inside its own tag, and `\b` stops `p` matching <pre>/<picture>.
-  return html.replace(/<\/p>\s*<p\b[^>]*>/igu, PASTE_LINEBREAK + PASTE_LINEBREAK)
-    .replace(/<div>(.*?)<\/div>/igu, PASTE_LINEBREAK + '$1')
-    .replace(/<\/?(?:font|span|p|div)\b[^>]*>/igu, '')
+  return html
+    .replace(/<\/p>\s*<p\b[^>]*>/giu, PASTE_LINEBREAK + PASTE_LINEBREAK)
+    .replace(/<div>(.*?)<\/div>/giu, PASTE_LINEBREAK + '$1')
+    .replace(/<\/?(?:font|span|p|div)\b[^>]*>/giu, '')
     .replace(new RegExp(PASTE_LINEBREAK, 'gu'), '<br>')
     .normalize()
     .trim();
 }
 
-const zdBrowserRuntime = {cleanPastedHtml, createLatestTask, runWhenReady};
+const zdBrowserRuntime = { cleanPastedHtml, createLatestTask, runWhenReady };
 
 if (typeof globalThis !== 'undefined') {
   /** @type {any} */ (globalThis).zdBrowserRuntime = zdBrowserRuntime;

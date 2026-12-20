@@ -1,4 +1,3 @@
-
 /* No web font is fetched: the popup runs on every site, so a font import would contact Google from each
    host page and CSP-strict sites block it anyway. Fira Sans is used where it is installed, the
    system UI font elsewhere (docs/2026-12-14-visual-review.md X4). */
@@ -19,12 +18,20 @@
   overflow-y: auto;
   white-space: nowrap;
   /* A paper card with a hairline and soft layered shadows (docs/2026-12-18-aesthetic-pass.md). */
-  background: #FBF8F2;
+  background: #fbf8f2;
   border: 1px solid rgba(43, 38, 34, 0.12);
   border-radius: 12px;
-  box-shadow: 0 4px 10px rgba(43, 38, 34, 0.10), 0 18px 40px rgba(43, 38, 34, 0.20);
-  color: #2B2622;
-  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  box-shadow:
+    0 4px 10px rgba(43, 38, 34, 0.1),
+    0 18px 40px rgba(43, 38, 34, 0.2);
+  color: #2b2622;
+  font-family:
+    "Fira Sans",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   font-size: 14px;
   line-height: normal;
   touch-action: pan-x pan-y;
@@ -80,8 +87,13 @@
   background: none;
   box-shadow: none;
 }
-#zoopdog-userscript-popup-body :where(ul) { list-style: disc outside; }
-#zoopdog-userscript-popup-body :where(li) { display: list-item; list-style: inherit; }
+#zoopdog-userscript-popup-body :where(ul) {
+  list-style: disc outside;
+}
+#zoopdog-userscript-popup-body :where(li) {
+  display: list-item;
+  list-style: inherit;
+}
 #zoopdog-userscript-popup-body :where(h1, ul, li, span)::before,
 #zoopdog-userscript-popup-body :where(h1, ul, li, span)::after {
   content: none;
@@ -98,7 +110,9 @@
 }
 
 /* The 📌 sits at the top right of a pinned popup: keep the first headword clear of it. */
-#zoopdog-userscript-popup-body .zd-definition:first-child h1 { padding-right: 22px; }
+#zoopdog-userscript-popup-body .zd-definition:first-child h1 {
+  padding-right: 22px;
+}
 
 #zoopdog-userscript-popup-body ul {
   font-weight: 300;
@@ -115,12 +129,14 @@
   padding: 0;
 }
 
-#zoopdog-userscript-popup-body ul li::marker { color: #2E777B; }
+#zoopdog-userscript-popup-body ul li::marker {
+  color: #2e777b;
+}
 
 /* Part of speech: a plum-tinted chip (plum on it 5.7:1). */
 #zoopdog-userscript-popup-body ul li .zoopdog-pos {
-  background: #F2DFE9;
-  color: #8A3C66;
+  background: #f2dfe9;
+  color: #8a3c66;
   font-weight: bold;
   font-size: 9pt;
   letter-spacing: 0.02em;
@@ -138,7 +154,8 @@
 
 /* Hán/Nôm forms: a Nôm-capable stack (X5) so Extension B characters are not tofu where a Nôm font is installed. */
 #zoopdog-userscript-popup-body ul li.zoopdog-cjk-def {
-  font-family: "Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB", serif;
+  font-family: "Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB",
+    serif;
   font-size: 11pt;
   line-height: 1.4;
   word-break: keep-all;
@@ -153,7 +170,13 @@
   margin: 6px 0 2px;
   min-height: 28px;
   padding: 4px 10px;
-  font: 600 12px/1.2 "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    600 12px/1.2 "Fira Sans",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   color: #26686c;
   background: #fff;
   border: 1px solid #26686c;
@@ -161,23 +184,32 @@
   box-shadow: 0 1px 2px rgba(43, 38, 34, 0.08);
   cursor: pointer;
 }
-#zoopdog-userscript-popup-body .zd-action-btn:hover { background: #E6F0EF; color: #1F5A5E; border-color: #1F5A5E; }
-#zoopdog-userscript-popup-body .zd-action-btn:active { box-shadow: none; }
+#zoopdog-userscript-popup-body .zd-action-btn:hover {
+  background: #e6f0ef;
+  color: #1f5a5e;
+  border-color: #1f5a5e;
+}
+#zoopdog-userscript-popup-body .zd-action-btn:active {
+  box-shadow: none;
+}
 /* Touch screens: as easy to hit as the -local popup buttons and the review bar's (44 px;
    docs/2026-12-18-responsive-polish.md R9). */
 @media (pointer: coarse) {
-  #zoopdog-userscript-popup-body .zd-action-btn { min-height: 44px; padding: 8px 14px; }
+  #zoopdog-userscript-popup-body .zd-action-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
 }
 #zoopdog-userscript-popup-body .zd-action-btn:disabled {
   color: #4a4440;
-  background: #ECE2D0;
-  border-color: #BFB5AF;
+  background: #ece2d0;
+  border-color: #bfb5af;
   box-shadow: none;
   cursor: default;
 }
 
 #zoopdog-userscript-popup-body .zd-definition:not(:last-child) ul {
-  border-bottom: 1px solid #E2D8C9;
+  border-bottom: 1px solid #e2d8c9;
   padding-bottom: 6px !important;
   margin-bottom: 6px !important;
 }
@@ -198,7 +230,9 @@
   flex: 0 0 auto !important;
   margin: 0 !important;
   padding: 8px !important;
-  font: 16px/1.3 system-ui, sans-serif !important;
+  font:
+    16px/1.3 system-ui,
+    sans-serif !important;
   color: #f2f2f5 !important;
   background: #2b2b33 !important;
   border: 1px solid #666 !important;
@@ -220,7 +254,9 @@
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
-#zoopdog-nom-review-selection-bar button:disabled { opacity: .65 !important; }
+#zoopdog-nom-review-selection-bar button:disabled {
+  opacity: 0.65 !important;
+}
 
 /* Keyboard focus is always visible (X8). */
 #zoopdog-userscript-popup :focus-visible,
@@ -232,9 +268,16 @@
 /* Hover and press motion, only for readers who did not ask for less (docs/2026-12-18-aesthetic-pass.md). */
 @media (prefers-reduced-motion: no-preference) {
   #zoopdog-userscript-popup-body .zd-action-btn {
-    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+    transition:
+      color 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease,
+      box-shadow 160ms ease,
+      transform 120ms ease;
   }
-  #zoopdog-userscript-popup-body .zd-action-btn:not(:disabled):active { transform: translateY(1px); }
+  #zoopdog-userscript-popup-body .zd-action-btn:not(:disabled):active {
+    transform: translateY(1px);
+  }
 }
 
 /* The popup's own scroll bar (popup-result.js bindScrollBar): fixed on the card's right edge, shown only when
@@ -256,4 +299,6 @@
   border-radius: 4px;
   background: rgba(138, 60, 102, 0.55);
 }
-#zoopdog-userscript-popup-bar:hover #zoopdog-userscript-popup-thumb { background: rgba(138, 60, 102, 0.8); }
+#zoopdog-userscript-popup-bar:hover #zoopdog-userscript-popup-thumb {
+  background: rgba(138, 60, 102, 0.8);
+}

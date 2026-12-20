@@ -10,7 +10,7 @@ const {
   buildBaseDictionary,
   parseDictionaryLine,
   parseDictionarySource,
-  serializeBaseDictionary
+  serializeBaseDictionary,
 } = require('../scripts/build-extension-dictionary');
 
 test('import performs no I/O', () => {
@@ -28,20 +28,20 @@ test('a comment or colon-less line is dropped', () => {
 test('parsing matches the expected entry shape', () => {
   assert.deepEqual(parseDictionaryLine('chào : hello; to greet'), {
     en: [
-      {def: 'hello', pos: ''},
-      {def: 'to greet', pos: 'verb'}
+      { def: 'hello', pos: '' },
+      { def: 'to greet', pos: 'verb' },
     ],
-    vn: 'chào'
+    vn: 'chào',
   });
 });
 
 test('sense-number markers are stripped from each definition', () => {
   assert.deepEqual(parseDictionaryLine('đi : (1) to go; (2) to walk'), {
     en: [
-      {def: 'to go', pos: 'verb'},
-      {def: 'to walk', pos: 'verb'}
+      { def: 'to go', pos: 'verb' },
+      { def: 'to walk', pos: 'verb' },
     ],
-    vn: 'đi'
+    vn: 'đi',
   });
 });
 
@@ -51,7 +51,10 @@ test('sense-number markers are stripped from each definition', () => {
 test('a definition containing more than one colon preserves every sense', () => {
   const parsed = parseDictionaryLine('sói : (1) wolf: (2) bald; (3) chloranth');
   assert.deepEqual(parsed.vn, 'sói');
-  assert.deepEqual(parsed.en.map((item) => item.def), ['wolf:  bald', 'chloranth']);
+  assert.deepEqual(
+    parsed.en.map((item) => item.def),
+    ['wolf:  bald', 'chloranth']
+  );
 });
 
 test('a stray leading BOM on a line is passed through untouched, matching the Python original', () => {
@@ -60,21 +63,18 @@ test('a stray leading BOM on a line is passed through untouched, matching the Py
 });
 
 test('parseDictionarySource filters comments and colon-less lines across a whole file', () => {
-  const source = [
-    '﻿# VNEDICT header',
-    'a : first',
-    '',
-    'not a dictionary line',
-    'b : second; third'
-  ].join('\n');
+  const source = ['﻿# VNEDICT header', 'a : first', '', 'not a dictionary line', 'b : second; third'].join('\n');
 
-  assert.deepEqual(parseDictionarySource(source).map((entry) => entry.vn), ['a', 'b']);
+  assert.deepEqual(
+    parseDictionarySource(source).map((entry) => entry.vn),
+    ['a', 'b']
+  );
 });
 
-test('serializeBaseDictionary matches make_dict.py\'s pretty-printed, sorted-key JSON format', () => {
-  const bytes = serializeBaseDictionary([{en: [{def: 'dog', pos: ''}], vn: 'chó'}]);
-  assert.equal(bytes, JSON.stringify([{en: [{def: 'dog', pos: ''}], vn: 'chó'}], null, 4));
-  assert.ok(!bytes.endsWith('\n'), 'no trailing newline, matching json.dump\'s output');
+test("serializeBaseDictionary matches make_dict.py's pretty-printed, sorted-key JSON format", () => {
+  const bytes = serializeBaseDictionary([{ en: [{ def: 'dog', pos: '' }], vn: 'chó' }]);
+  assert.equal(bytes, JSON.stringify([{ en: [{ def: 'dog', pos: '' }], vn: 'chó' }], null, 4));
+  assert.ok(!bytes.endsWith('\n'), "no trailing newline, matching json.dump's output");
 });
 
 test('buildBaseDictionary writes via the injected writer and reports the entry count', () => {
@@ -83,13 +83,16 @@ test('buildBaseDictionary writes via the injected writer and reports the entry c
   const outputPath = path.join(dir, 'vnedict.json');
   fs.writeFileSync(sourcePath, '# header\na : one\nb : two; three\n', 'utf8');
 
-  const result = buildBaseDictionary({sourcePath, outputPath});
+  const result = buildBaseDictionary({ sourcePath, outputPath });
 
   assert.equal(result.entryCount, 2);
   const written = JSON.parse(fs.readFileSync(outputPath, 'utf8'));
-  assert.deepEqual(written.map((entry) => entry.vn), ['a', 'b']);
+  assert.deepEqual(
+    written.map((entry) => entry.vn),
+    ['a', 'b']
+  );
 
-  fs.rmSync(dir, {recursive: true, force: true});
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('the real vnedict.txt regenerates vnedict.json with only the colon-split fix as a difference', () => {
@@ -99,17 +102,18 @@ test('the real vnedict.txt regenerates vnedict.json with only the colon-split fi
 
   const result = buildBaseDictionary({
     sourcePath: path.join(repoRoot, 'zd-extension/db_src/vnedict.txt'),
-    outputPath
+    outputPath,
   });
 
-  const committed = JSON.parse(fs.readFileSync(
-    path.join(repoRoot, 'zd-extension/db_src/vnedict.json'), 'utf8'
-  ));
+  const committed = JSON.parse(fs.readFileSync(path.join(repoRoot, 'zd-extension/db_src/vnedict.json'), 'utf8'));
   const regenerated = JSON.parse(fs.readFileSync(outputPath, 'utf8'));
 
   assert.equal(result.entryCount, committed.length);
-  assert.deepEqual(regenerated.map((entry) => entry.vn), committed.map((entry) => entry.vn),
-    'every headword and its position must match exactly -- only definitions may differ');
+  assert.deepEqual(
+    regenerated.map((entry) => entry.vn),
+    committed.map((entry) => entry.vn),
+    'every headword and its position must match exactly -- only definitions may differ'
+  );
 
-  fs.rmSync(dir, {recursive: true, force: true});
+  fs.rmSync(dir, { recursive: true, force: true });
 });

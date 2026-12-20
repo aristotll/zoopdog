@@ -6,17 +6,17 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const {createPopupHarness} = require('./support/popup-harness');
+const { createPopupHarness } = require('./support/popup-harness');
 
-const RELAY = {type: 'zoopdog-shift-relay', nonce: 'press-1'};
+const RELAY = { type: 'zoopdog-shift-relay', nonce: 'press-1' };
 const nonces = (messages) => messages.map((message) => message.nonce);
 
 for (const localMode of [false, true]) {
   const label = localMode ? 'local build' : 'public build';
 
   test(`${label}: the top window and a normal frame are wired as before`, () => {
-    const top = createPopupHarness({localMode});
-    const frame = createPopupHarness({localMode, frame: {width: 600, height: 400}});
+    const top = createPopupHarness({ localMode });
+    const frame = createPopupHarness({ localMode, frame: { width: 600, height: 400 } });
 
     for (const harness of [top, frame]) {
       assert.equal(harness.calls.addStyle > 0, true, 'the popup style is added');
@@ -31,9 +31,14 @@ for (const localMode of [false, true]) {
     assert.deepEqual(frame.documentListenerTypes(), top.documentListenerTypes());
   });
 
-  for (const [width, height] of [[1, 1], [0, 0], [49, 300], [300, 49]]) {
+  for (const [width, height] of [
+    [1, 1],
+    [0, 0],
+    [49, 300],
+    [300, 49],
+  ]) {
     test(`${label}: a ${width}x${height} frame wires only the Shift relay`, () => {
-      const harness = createPopupHarness({localMode, frame: {width, height}});
+      const harness = createPopupHarness({ localMode, frame: { width, height } });
 
       assert.equal(harness.calls.addStyle, 0, 'no style is injected');
       assert.deepEqual(harness.windowListenerTypes(), ['keydown', 'message', 'resize']);
@@ -44,9 +49,9 @@ for (const localMode of [false, true]) {
   }
 
   test(`${label}: a tiny frame never schedules the idle pre-warm; a frame that becomes usable does on pointer activity`, () => {
-    const harness = createPopupHarness({localMode, frame: {width: 1, height: 1}, idleCallbacks: true});
-    harness.dispatch('pointermove', {type: 'pointermove', pointerType: 'mouse', clientX: 1, clientY: 1});
-    harness.dispatch('pointerdown', {type: 'pointerdown', pointerType: 'mouse'});
+    const harness = createPopupHarness({ localMode, frame: { width: 1, height: 1 }, idleCallbacks: true });
+    harness.dispatch('pointermove', { type: 'pointermove', pointerType: 'mouse', clientX: 1, clientY: 1 });
+    harness.dispatch('pointerdown', { type: 'pointerdown', pointerType: 'mouse' });
     assert.equal(harness.idle.length, 0, 'no pointer listener exists in a tiny frame');
     assert.equal(harness.parsed.length, 0);
 
@@ -57,26 +62,31 @@ for (const localMode of [false, true]) {
   });
 
   test(`${label}: a tiny frame still relays Shift to its parent and children`, () => {
-    const harness = createPopupHarness({localMode, frame: {width: 1, height: 1}});
-    const child = {messages: [], postMessage(message) { this.messages.push(message); }};
+    const harness = createPopupHarness({ localMode, frame: { width: 1, height: 1 } });
+    const child = {
+      messages: [],
+      postMessage(message) {
+        this.messages.push(message);
+      },
+    };
     harness.context.frames = [child];
 
-    harness.dispatch('message', {data: RELAY, source: harness.context});
+    harness.dispatch('message', { data: RELAY, source: harness.context });
     assert.equal(child.messages.length, 0, 'the page posting to its own window relays nothing');
 
-    harness.dispatch('message', {data: RELAY, source: harness.context.parent});
+    harness.dispatch('message', { data: RELAY, source: harness.context.parent });
     assert.deepEqual(nonces(child.messages), ['press-1'], 'forwarded down to the nested frame');
     assert.deepEqual(nonces(harness.parentMessages), ['press-1'], 'and up to the parent');
 
-    harness.dispatch('message', {data: RELAY, source: child});
+    harness.dispatch('message', { data: RELAY, source: child });
     assert.equal(child.messages.length, 1, 'a message coming around again is not relayed twice');
 
-    harness.dispatch('keydown', {which: 16, repeat: false});
+    harness.dispatch('keydown', { which: 16, repeat: false });
     assert.equal(child.messages.length, 2, 'a Shift pressed in the tiny frame itself is relayed too');
   });
 
   test(`${label}: a frame that becomes usable starts once, with a single relay`, () => {
-    const harness = createPopupHarness({localMode, frame: {width: 1, height: 1}});
+    const harness = createPopupHarness({ localMode, frame: { width: 1, height: 1 } });
 
     harness.resize(30, 30);
     assert.equal(harness.calls.addStyle, 0, 'still too small');

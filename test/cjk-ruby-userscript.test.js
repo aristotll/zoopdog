@@ -3,8 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const repoPaths = require('../scripts/lib/paths');
-const {buildUserscript, VARIANTS} = require('../scripts/build-cjk-ruby-userscript');
-const {readUserscriptVersion, PENDING_VERSION} = require('../scripts/lib/userscript');
+const { buildUserscript, VARIANTS } = require('../scripts/build-cjk-ruby-userscript');
+const { readUserscriptVersion, PENDING_VERSION } = require('../scripts/lib/userscript');
 
 test('release and (Local) CJK Ruby builds differ only in name and update location', () => {
   const [release, local] = VARIANTS.map((variant) => buildUserscript(variant));
@@ -35,10 +35,18 @@ test('the CJK Ruby runtime is one fault-tolerant pass that never touches other r
   assert.match(source, /hoistForeign/, 'translations a translator appends inside a ruby are moved out');
   assert.match(source, /zoopdogCjkError/, 'failures are readable from the page');
   assert.match(source, /createScriptURL/, 'Trusted Types pages get a policy for the worker and the library');
-  assert.match(source, /@require\s+https:\/\/cdn\.jsdelivr\.net\/npm\/to-jyutping@3\.1\.1/, 'the library is loaded by the manager, outside the page CSP');
+  assert.match(
+    source,
+    /@require\s+https:\/\/cdn\.jsdelivr\.net\/npm\/to-jyutping@3\.1\.1/,
+    'the library is loaded by the manager, outside the page CSP'
+  );
   assert.match(source, /requiredLibrary\(\)/, 'the required library is preferred over a worker or eval');
   assert.match(source, /viaFetch/, 'a failing userscript-manager request falls back to fetch');
-  assert.match(source, /if \(first === child\) return;/, 'a translator wrapper around the word itself is never hoisted out');
+  assert.match(
+    source,
+    /if \(first === child\) return;/,
+    'a translator wrapper around the word itself is never hoisted out'
+  );
   assert.match(source, /MODE_RULES/, 'the renderer is chosen per site');
   assert.match(source, /hupu\\\.com/, 'hupu uses the overlay renderer');
   assert.match(source, /SITE_FIXES/, 'per-site css and run limits live in one table');
@@ -63,11 +71,15 @@ test('the CJK Ruby runtime caches network labels between pages and falls back wh
   assert.match(source, /function showFallback\(/, 'local romaji shows while English is unavailable');
   assert.match(source, /solo\.has\(key\)/, 'an empty English batch answer is retried one by one');
   assert.match(source, /function limited\(/, 'requests are capped so a phone is not flooded');
-  assert.match(source, /addEventListener\('online', function \(\) \{ interrupt\(\); retryNow\(\); \}\)/, 'coming back online skips the retry back-off');
+  assert.match(
+    source,
+    /addEventListener\('online', function \(\) \{ interrupt\(\); retryNow\(\); \}\)/,
+    'coming back online skips the retry back-off'
+  );
   assert.match(source, /visibilitychange/, 'returning to the tab skips the retry back-off');
 
-  const start = source.indexOf('    var KANA_ROWS');
-  const end = source.indexOf('    var GTX_HOSTS');
+  const start = source.indexOf('var KANA_ROWS');
+  const end = source.indexOf('var GTX_HOSTS');
   const toRomaji = new Function(source.slice(start, end) + ';return katakanaToRomaji;')();
   assert.equal(toRomaji('アップル'), 'Appuru');
   assert.equal(toRomaji('コーヒー'), 'Kōhī');
@@ -78,14 +90,26 @@ test('the CJK Ruby runtime caches network labels between pages and falls back wh
 test('a page framework that rewrites its text node does not make the ruby wrap pile up', () => {
   const source = buildUserscript(VARIANTS[0]);
   assert.match(source, /var built = new WeakMap\(\)/, 'what was built from a framework-owned text node is remembered');
-  assert.match(source, /function dropStale\(node\)/, 'a rewritten node first loses the rubies built from its previous text');
+  assert.match(
+    source,
+    /function dropStale\(node\)/,
+    'a rewritten node first loses the rubies built from its previous text'
+  );
   assert.match(source, /node\.nodeValue === rec\.left/, 'our own split is not mistaken for a rewrite');
 });
 
 test('a label-less rt already holds its space and an element rewritten over and over is left alone', () => {
   const source = buildUserscript(VARIANTS[0]);
-  assert.match(source, /\.zd-cjk-rt:not\(\[data-rt\]\)::before \{ content: "\\\\00a0"; \}/, 'no second layout jump when the label arrives');
-  assert.match(source, /var MAX_REWRAPS = 3/, 'a text node rewritten three times in quick succession is not wrapped again');
+  assert.match(
+    source,
+    /\.zd-cjk-rt:not\(\[data-rt\]\)::before \{ content: "\\\\00a0"; \}/,
+    'no second layout jump when the label arrives'
+  );
+  assert.match(
+    source,
+    /var MAX_REWRAPS = 3/,
+    'a text node rewritten three times in quick succession is not wrapped again'
+  );
   assert.match(source, /var REWRAP_WINDOW_MS = 2000/, 'only rewrites that come quickly one after another count');
   assert.match(source, /if \(isFrozen\(node\)\) return;/, 'a frozen element is skipped by the scan');
 });
@@ -97,11 +121,11 @@ test('the chatgpt.com sidebar is never annotated, so its rows stop jumping while
 });
 
 async function withCjkPage(t, html, url, body, variant = VARIANTS[0]) {
-  const {JSDOM} = require('jsdom');
+  const { JSDOM } = require('jsdom');
   const source = buildUserscript(variant).split('// ==/UserScript==')[1];
-  const dom = new JSDOM(html, {runScripts: 'outside-only', url});
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url });
   const w = dom.window;
-  w.ToJyutping = {getJyutpingList: (text) => [...text].map((c) => [c, 'zik6'])};
+  w.ToJyutping = { getJyutpingList: (text) => [...text].map((c) => [c, 'zik6']) };
   try {
     await body(w, () => w.eval(source));
   } finally {
@@ -112,14 +136,14 @@ async function withCjkPage(t, html, url, body, variant = VARIANTS[0]) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 test('a to-jyutping @require that did not load is reported once at start, and a loaded one is not', async (t) => {
-  const {JSDOM} = require('jsdom');
+  const { JSDOM } = require('jsdom');
   const source = buildUserscript(VARIANTS[0]).split('// ==/UserScript==')[1];
   for (const loaded of [false, true]) {
-    const dom = new JSDOM('<body><p>hello</p></body>', {runScripts: 'outside-only', url: 'https://example.test/'});
+    const dom = new JSDOM('<body><p>hello</p></body>', { runScripts: 'outside-only', url: 'https://example.test/' });
     const w = dom.window;
     const warnings = [];
     w.console.warn = (...args) => warnings.push(args.join(' '));
-    if (loaded) w.ToJyutping = {getJyutpingList: (text) => [...text].map((c) => [c, 'zik6'])};
+    if (loaded) w.ToJyutping = { getJyutpingList: (text) => [...text].map((c) => [c, 'zik6']) };
     try {
       w.eval(source);
       const missing = warnings.filter((line) => /to-jyutping \(@require\) did not load/.test(line));
@@ -161,7 +185,9 @@ test('a streamed chat answer keeps its ruby: text that only grows is not a rewri
       await sleep(300);
     }
     await sleep(1200);
-    const bases = [...w.document.querySelectorAll('#answer ruby.zd-cjk-ruby')].map((ruby) => ruby.firstChild.textContent);
+    const bases = [...w.document.querySelectorAll('#answer ruby.zd-cjk-ruby')].map(
+      (ruby) => ruby.firstChild.textContent
+    );
     assert.deepEqual(bases, ['你好', '今天天气很好我们出去'], 'the finished answer is annotated');
   });
 });
@@ -195,9 +221,12 @@ test('quick rewrites of the same text freeze it, with one more try once it is qu
 
 async function withFailingEnglish(t, hidden, body) {
   await withCjkPage(t, '<body><p>アップル</p></body>', 'https://example.test/', async (w, start) => {
-    const page = {hidden, calls: 0};
-    Object.defineProperty(w.document, 'hidden', {get: () => page.hidden});
-    w.fetch = () => { page.calls++; return Promise.resolve({ok: false, status: 429, text: () => Promise.resolve('')}); };
+    const page = { hidden, calls: 0 };
+    Object.defineProperty(w.document, 'hidden', { get: () => page.hidden });
+    w.fetch = () => {
+      page.calls++;
+      return Promise.resolve({ ok: false, status: 429, text: () => Promise.resolve('') });
+    };
     page.returnToTab = () => {
       page.hidden = false;
       w.document.dispatchEvent(new w.Event('visibilitychange'));
@@ -236,39 +265,54 @@ function withLocalRules(rules, run) {
   const path = require('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zd-cjk-rules-'));
   const file = path.join(dir, 'rules.json');
-  fs.writeFileSync(file, JSON.stringify({rules}));
+  fs.writeFileSync(file, JSON.stringify({ rules }));
   const saved = process.env.ZOOPDOG_LOCAL_SITE_RULES;
   process.env.ZOOPDOG_LOCAL_SITE_RULES = file;
-  return Promise.resolve().then(run).finally(() => {
-    if (saved === undefined) delete process.env.ZOOPDOG_LOCAL_SITE_RULES;
-    else process.env.ZOOPDOG_LOCAL_SITE_RULES = saved;
-    fs.rmSync(dir, {recursive: true, force: true});
-  });
+  return Promise.resolve()
+    .then(run)
+    .finally(() => {
+      if (saved === undefined) delete process.env.ZOOPDOG_LOCAL_SITE_RULES;
+      else process.env.ZOOPDOG_LOCAL_SITE_RULES = saved;
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
 }
 
-test('a local rule\'s exclude is honoured, also on a host with a built-in fix (review finding 11)', async (t) => {
+test("a local rule's exclude is honoured, also on a host with a built-in fix (review finding 11)", async (t) => {
   const rules = [
-    {host: '(^|\\.)example\\.com$', scripts: ['cjk-ruby'], exclude: 'aside'},
-    {host: '(^|\\.)chatgpt\\.com$', scripts: ['cjk-ruby'], exclude: '.sources'}
+    { host: '(^|\\.)example\\.com$', scripts: ['cjk-ruby'], exclude: 'aside' },
+    { host: '(^|\\.)chatgpt\\.com$', scripts: ['cjk-ruby'], exclude: '.sources' },
   ];
-  const html = '<body><main><p id="text">中文</p></main><aside><p id="side">侧栏</p></aside>' +
+  const html =
+    '<body><main><p id="text">中文</p></main><aside><p id="side">侧栏</p></aside>' +
     '<div class="sources"><p id="src">来源</p></div><nav><p id="nav">导航</p></nav></body>';
   const count = (w, id) => w.document.querySelectorAll('#' + id + ' ruby').length;
   await withLocalRules(rules, async () => {
-    await withCjkPage(t, html, 'https://www.example.com/', async (w, start) => {
-      start();
-      await sleep(900);
-      assert.equal(count(w, 'text'), 1);
-      assert.equal(count(w, 'side'), 0, 'the local exclude reaches the runtime');
-      assert.equal(count(w, 'src'), 1, 'another host\'s rule does not apply');
-    }, VARIANTS[1]);
-    await withCjkPage(t, html, 'https://chatgpt.com/', async (w, start) => {
-      start();
-      await sleep(900);
-      assert.equal(count(w, 'text'), 1);
-      assert.equal(count(w, 'src'), 0, 'the local rule extends the built-in chatgpt.com fix');
-      assert.equal(count(w, 'nav'), 0, 'the built-in exclusion still applies');
-    }, VARIANTS[1]);
+    await withCjkPage(
+      t,
+      html,
+      'https://www.example.com/',
+      async (w, start) => {
+        start();
+        await sleep(900);
+        assert.equal(count(w, 'text'), 1);
+        assert.equal(count(w, 'side'), 0, 'the local exclude reaches the runtime');
+        assert.equal(count(w, 'src'), 1, "another host's rule does not apply");
+      },
+      VARIANTS[1]
+    );
+    await withCjkPage(
+      t,
+      html,
+      'https://chatgpt.com/',
+      async (w, start) => {
+        start();
+        await sleep(900);
+        assert.equal(count(w, 'text'), 1);
+        assert.equal(count(w, 'src'), 0, 'the local rule extends the built-in chatgpt.com fix');
+        assert.equal(count(w, 'nav'), 0, 'the built-in exclusion still applies');
+      },
+      VARIANTS[1]
+    );
   });
 });
 
@@ -280,43 +324,58 @@ function runCjkRuntime() {
   let nextId = 1;
   const documentStub = {
     body: {},
-    documentElement: {dataset: {}},
-    head: {appendChild() {}},
+    documentElement: { dataset: {} },
+    head: { appendChild() {} },
     querySelectorAll: () => [],
-    createElement: () => ({style: {}, dataset: {}}),
-    addEventListener: (type, fn) => { listeners[type] = fn; },
-    dispatchEvent() {}
+    createElement: () => ({ style: {}, dataset: {} }),
+    addEventListener: (type, fn) => {
+      listeners[type] = fn;
+    },
+    dispatchEvent() {},
   };
-  const state = {observerCallback: null};
+  const state = { observerCallback: null };
   const context = {
     document: documentStub,
-    location: {hostname: 'example.test', href: 'https://example.test/'},
+    location: { hostname: 'example.test', href: 'https://example.test/' },
     CustomEvent: function CustomEvent() {},
     MutationObserver: class {
-      constructor(callback) { state.observerCallback = callback; }
+      constructor(callback) {
+        state.observerCallback = callback;
+      }
       observe() {}
-      takeRecords() { return []; }
+      takeRecords() {
+        return [];
+      }
     },
-    setTimeout: (fn, delay) => { const id = nextId++; timers.push({id, fn, delay}); return id; },
+    setTimeout: (fn, delay) => {
+      const id = nextId++;
+      timers.push({ id, fn, delay });
+      return id;
+    },
     clearTimeout: (id) => {
       const at = timers.findIndex((timer) => timer.id === id);
       if (at !== -1) timers.splice(at, 1);
     },
-    console: {warn() {}, error() {}, log() {}}
+    console: { warn() {}, error() {}, log() {} },
   };
   context.window = Object.assign(context, {
-    addEventListener: (type, fn) => { listeners['window:' + type] = fn; },
-    localStorage: {getItem: () => null}
+    addEventListener: (type, fn) => {
+      listeners['window:' + type] = fn;
+    },
+    localStorage: { getItem: () => null },
   });
   vm.createContext(context);
   vm.runInContext(buildUserscript(VARIANTS[0]), context);
   return {
     delays: () => timers.map((timer) => timer.delay),
     // Fires the pending rescan timer once.
-    fire: () => { const timer = timers.shift(); timer.fn(); },
+    fire: () => {
+      const timer = timers.shift();
+      timer.fn();
+    },
     mutate: () => state.observerCallback([]),
     pageshow: () => listeners['window:pageshow'](),
-    rescanEvent: () => listeners['zoopdog-cjk-ruby-rescan']()
+    rescanEvent: () => listeners['zoopdog-cjk-ruby-rescan'](),
   };
 }
 
@@ -364,75 +423,101 @@ test('only the (Local) build may reach the book-translator server for katakana E
     assert.match(source, /GM_info\.script\.name/);
   }
   const body = local.split('// ==/UserScript==')[1];
-  assert.ok(body.indexOf('localEnglish(unknown).then') < body.indexOf('return rest.length ? translateRemote(kind, rest)'),
-    'the project\'s own words come first; only the unknown ones go to Google');
-  assert.match(body, /localDownUntil = Date\.now\(\) \+ LOCAL_COOLDOWN_MS/, 'a server that is off is left alone for a while');
+  assert.ok(
+    body.indexOf('localEnglish(unknown).then') < body.indexOf('return rest.length ? translateRemote(kind, rest)'),
+    "the project's own words come first; only the unknown ones go to Google"
+  );
+  assert.match(
+    body,
+    /localDownUntil = Date\.now\(\) \+ LOCAL_COOLDOWN_MS/,
+    'a server that is off is left alone for a while'
+  );
 });
 
 // A fake userscript manager: the project's server (`known`), Google (`google`) and a log of every request.
-async function katakanaPage(t, {scriptName, html, known = {}, google = {}, serverUp = true}, check) {
-  await withCjkPage(t, `<body><p>${html}</p></body>`, 'https://example.test/', async (w, start) => {
-    const asked = [];
-    const reviews = [];
-    w.GM_info = {script: {name: scriptName}};
-    w.GM_xmlhttpRequest = (details) => {
-      asked.push({method: details.method, url: details.url});
-      if (details.url.startsWith('http://127.0.0.1:8770/')) {
-        if (!serverUp) { details.onerror(); return; }
-        if (details.method === 'POST') {
-          reviews.push(JSON.parse(details.data).items);
-          details.onload({status: 200, responseText: '{"queued":1}'});
+async function katakanaPage(t, { scriptName, html, known = {}, google = {}, serverUp = true }, check) {
+  await withCjkPage(
+    t,
+    `<body><p>${html}</p></body>`,
+    'https://example.test/',
+    async (w, start) => {
+      const asked = [];
+      const reviews = [];
+      w.GM_info = { script: { name: scriptName } };
+      w.GM_xmlhttpRequest = (details) => {
+        asked.push({ method: details.method, url: details.url });
+        if (details.url.startsWith('http://127.0.0.1:8770/')) {
+          if (!serverUp) {
+            details.onerror();
+            return;
+          }
+          if (details.method === 'POST') {
+            reviews.push(JSON.parse(details.data).items);
+            details.onload({ status: 200, responseText: '{"queued":1}' });
+            return;
+          }
+          const words = JSON.parse(new URL(details.url).searchParams.get('words'));
+          const english = Object.fromEntries(words.filter((word) => known[word]).map((word) => [word, known[word]]));
+          details.onload({ status: 200, responseText: JSON.stringify({ english }) });
           return;
         }
-        const words = JSON.parse(new URL(details.url).searchParams.get('words'));
-        const english = Object.fromEntries(words.filter((word) => known[word]).map((word) => [word, known[word]]));
-        details.onload({status: 200, responseText: JSON.stringify({english})});
-        return;
-      }
-      const q = (new URL(details.url).searchParams.get('q') || '').split('\n');
-      const items = q.filter((word) => google[word]).map((word) => [google[word], word]);
-      if (items.length) details.onload({status: 200, responseText: JSON.stringify([items])});
-      else details.onerror();
-    };
-    w.fetch = () => Promise.reject(new Error('offline'));
-    start();
-    await sleep(1500);
-    await check(w, {asked, reviews});
-  }, VARIANTS[scriptName.includes('(Local)') ? 1 : 0]);
+        const q = (new URL(details.url).searchParams.get('q') || '').split('\n');
+        const items = q.filter((word) => google[word]).map((word) => [google[word], word]);
+        if (items.length) details.onload({ status: 200, responseText: JSON.stringify([items]) });
+        else details.onerror();
+      };
+      w.fetch = () => Promise.reject(new Error('offline'));
+      start();
+      await sleep(1500);
+      await check(w, { asked, reviews });
+    },
+    VARIANTS[scriptName.includes('(Local)') ? 1 : 0]
+  );
 }
 
-const englishOf = (w, word) => [...w.document.querySelectorAll('ruby.zd-cjk-ruby')]
-  .find((ruby) => ruby.firstChild.textContent === word)?.querySelector('rt')?.dataset.rt;
+const englishOf = (w, word) =>
+  [...w.document.querySelectorAll('ruby.zd-cjk-ruby')]
+    .find((ruby) => ruby.firstChild.textContent === word)
+    ?.querySelector('rt')?.dataset.rt;
 
-test('the release build has the project\'s katakana English built in: no server and no Google for those words', async (t) => {
-  const {readJaLoanwords} = require('../scripts/build-cjk-ruby-userscript');
+test("the release build has the project's katakana English built in: no server and no Google for those words", async (t) => {
+  const { readJaLoanwords } = require('../scripts/build-cjk-ruby-userscript');
   const [word, english] = Object.entries(readJaLoanwords())[0];
-  await katakanaPage(t, {scriptName: 'Zoopdog CJK Ruby', html: word}, (w, {asked}) => {
+  await katakanaPage(t, { scriptName: 'Zoopdog CJK Ruby', html: word }, (w, { asked }) => {
     assert.equal(englishOf(w, word), english);
     assert.equal(asked.length, 0, 'nothing was requested');
   });
 });
 
 test('(Local): the server is asked for words the build lacks, and only the rest goes to Google', async (t) => {
-  await katakanaPage(t, {
-    scriptName: 'Zoopdog CJK Ruby (Local)', html: 'ゾゾアア ゾゾイイ',
-    known: {ゾゾアア: 'Zozo A'}, google: {ゾゾイイ: 'Zozo I'}
-  }, (w, {asked}) => {
-    assert.equal(englishOf(w, 'ゾゾアア'), 'Zozo A', 'the project answered');
-    assert.equal(englishOf(w, 'ゾゾイイ'), 'Zozo I', 'Google answered the unknown word');
-    const google = asked.filter((request) => request.url.includes('translate.g'));
-    assert.ok(google.every((request) => !decodeURIComponent(request.url).includes('ゾゾアア')), 'a known word never reaches Google');
-  });
+  await katakanaPage(
+    t,
+    {
+      scriptName: 'Zoopdog CJK Ruby (Local)',
+      html: 'ゾゾアア ゾゾイイ',
+      known: { ゾゾアア: 'Zozo A' },
+      google: { ゾゾイイ: 'Zozo I' },
+    },
+    (w, { asked }) => {
+      assert.equal(englishOf(w, 'ゾゾアア'), 'Zozo A', 'the project answered');
+      assert.equal(englishOf(w, 'ゾゾイイ'), 'Zozo I', 'Google answered the unknown word');
+      const google = asked.filter((request) => request.url.includes('translate.g'));
+      assert.ok(
+        google.every((request) => !decodeURIComponent(request.url).includes('ゾゾアア')),
+        'a known word never reaches Google'
+      );
+    }
+  );
 });
 
-test('(Local): Google\'s English is submitted to be saved, and kept while the server is off', async (t) => {
-  const page = {scriptName: 'Zoopdog CJK Ruby (Local)', html: 'ゾゾイイ', google: {ゾゾイイ: 'Zozo I'}};
-  await katakanaPage(t, page, async (w, {reviews}) => {
+test("(Local): Google's English is submitted to be saved, and kept while the server is off", async (t) => {
+  const page = { scriptName: 'Zoopdog CJK Ruby (Local)', html: 'ゾゾイイ', google: { ゾゾイイ: 'Zozo I' } };
+  await katakanaPage(t, page, async (w, { reviews }) => {
     await sleep(2500);
-    assert.deepEqual(reviews, [{ゾゾイイ: 'Zozo I'}], 'submitted once');
+    assert.deepEqual(reviews, [{ ゾゾイイ: 'Zozo I' }], 'submitted once');
     assert.equal(w.localStorage.getItem('zoopdogCjkLearn:v1'), '{}', 'cleared once the server took it');
   });
-  await katakanaPage(t, {...page, serverUp: false}, async (w, {reviews}) => {
+  await katakanaPage(t, { ...page, serverUp: false }, async (w, { reviews }) => {
     await sleep(2500);
     assert.equal(reviews.length, 0);
     assert.equal(JSON.parse(w.localStorage.getItem('zoopdogCjkLearn:v1')).ゾゾイイ, 'Zozo I', 'kept for later');
@@ -440,15 +525,19 @@ test('(Local): Google\'s English is submitted to be saved, and kept while the se
 });
 
 test('the release build never asks the local server nor queues anything to save', async (t) => {
-  await katakanaPage(t, {scriptName: 'Zoopdog CJK Ruby', html: 'ゾゾイイ', known: {ゾゾイイ: 'x'}, google: {ゾゾイイ: 'Zozo I'}}, async (w, {asked}) => {
-    await sleep(2500);
-    assert.ok(asked.every((request) => !request.url.startsWith('http://127.0.0.1')));
-    assert.equal(w.localStorage.getItem('zoopdogCjkLearn:v1'), null);
-  });
+  await katakanaPage(
+    t,
+    { scriptName: 'Zoopdog CJK Ruby', html: 'ゾゾイイ', known: { ゾゾイイ: 'x' }, google: { ゾゾイイ: 'Zozo I' } },
+    async (w, { asked }) => {
+      await sleep(2500);
+      assert.ok(asked.every((request) => !request.url.startsWith('http://127.0.0.1')));
+      assert.equal(w.localStorage.getItem('zoopdogCjkLearn:v1'), null);
+    }
+  );
 });
 
 test('the embedded katakana list is only katakana -> English: the src column never reaches the scripts', () => {
-  const {readJaLoanwords} = require('../scripts/build-cjk-ruby-userscript');
+  const { readJaLoanwords } = require('../scripts/build-cjk-ruby-userscript');
   const words = readJaLoanwords();
   assert.ok(Object.values(words).every((english) => typeof english === 'string' && english));
   for (const variant of VARIANTS) {
@@ -474,64 +563,122 @@ function builtSlice(from, to, names, prelude = '') {
 }
 
 test('romaji readings become katakana, and katakana falls back to romaji', () => {
-  const {romajiToKatakana, katakanaToRomaji} = builtSlice('    var KANA_ROWS', '    var GTX_HOSTS',
-    ['romajiToKatakana', 'katakanaToRomaji']);
+  const { romajiToKatakana, katakanaToRomaji } = builtSlice('var KANA_ROWS', 'var GTX_HOSTS', [
+    'romajiToKatakana',
+    'katakanaToRomaji',
+  ]);
   const katakana = {
-    'Tōkyō': 'トーキョー', konnichiwa: 'コンニチワ', 'kan\'i': 'カンイ', kitte: 'キッテ', matcha: 'マッチャ',
-    shinbun: 'シンブン', 'Ryū-ō': 'リューオー', fyu: '', 'nǐ hǎo': '', '': '', 'Kyōto  shi': 'キョートシ', vu: 'ヴ'
+    Tōkyō: 'トーキョー',
+    konnichiwa: 'コンニチワ',
+    "kan'i": 'カンイ',
+    kitte: 'キッテ',
+    matcha: 'マッチャ',
+    shinbun: 'シンブン',
+    'Ryū-ō': 'リューオー',
+    fyu: '',
+    'nǐ hǎo': '',
+    '': '',
+    'Kyōto  shi': 'キョートシ',
+    vu: 'ヴ',
   };
   for (const [romaji, expected] of Object.entries(katakana)) assert.equal(romajiToKatakana(romaji), expected, romaji);
   const romaji = {
-    アップル: 'Appuru', コーヒー: 'Kōhī', チェック: 'Chekku', マッチ: 'Matchi', ジュース: 'Jūsu',
-    'ニュー・ヨーク': 'Nyū yōku', ヲタク: 'Otaku', ｱｯﾌﾟﾙ: '', abc: ''
+    アップル: 'Appuru',
+    コーヒー: 'Kōhī',
+    チェック: 'Chekku',
+    マッチ: 'Matchi',
+    ジュース: 'Jūsu',
+    'ニュー・ヨーク': 'Nyū yōku',
+    ヲタク: 'Otaku',
+    ｱｯﾌﾟﾙ: '',
+    abc: '',
   };
   for (const [word, expected] of Object.entries(romaji)) assert.equal(katakanaToRomaji(word), expected, word);
 });
 
 test('Google answers are aligned with the phrases asked, or the batch is refused', () => {
   const separator = /var SEPARATOR = ('[^']*')/.exec(buildUserscript(VARIANTS[0], {}))[1];
-  const {ENDPOINTS} = builtSlice('    function buildQueryString', '    var endpointDownUntil', ['ENDPOINTS'],
-    `var SEPARATOR = ${separator};`);
-  assert.deepEqual(ENDPOINTS.english.map((endpoint) => endpoint.id), [
-    'gtx-en@translate.googleapis.com', 'gtx-en@translate.google.com', 'gtx-en@translate.google.cn',
-    'dict-chrome-ex@translate.google.cn'
-  ]);
+  const { ENDPOINTS } = builtSlice(
+    'function buildQueryString',
+    'var endpointDownUntil',
+    ['ENDPOINTS'],
+    `var SEPARATOR = ${separator};`
+  );
+  assert.deepEqual(
+    ENDPOINTS.english.map((endpoint) => endpoint.id),
+    [
+      'gtx-en@translate.googleapis.com',
+      'gtx-en@translate.google.com',
+      'gtx-en@translate.google.cn',
+      'dict-chrome-ex@translate.google.cn',
+    ]
+  );
   const [gtx] = ENDPOINTS.english;
   const url = new URL(gtx.url(['アップル', 'ゲーム ']));
   assert.equal(url.host, 'translate.googleapis.com');
-  assert.deepEqual(Object.fromEntries(url.searchParams), {sl: 'ja', tl: 'en', dt: 't', client: 'gtx', q: 'アップル\nゲーム'});
-  assert.deepEqual(gtx.parse(['アップル', 'ゲーム'], [[['game\n', 'ゲーム\n'], ['apple ', 'アップル '], null]]), ['apple', 'game'],
-    'matched by original text');
-  assert.deepEqual(gtx.parse(['ア', 'イ'], [[['one', 'x'], ['two', 'y']]]), ['one', 'two'], 'by position when the originals were normalized');
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    sl: 'ja',
+    tl: 'en',
+    dt: 't',
+    client: 'gtx',
+    q: 'アップル\nゲーム',
+  });
+  assert.deepEqual(
+    gtx.parse(['アップル', 'ゲーム'], [[['game\n', 'ゲーム\n'], ['apple ', 'アップル '], null]]),
+    ['apple', 'game'],
+    'matched by original text'
+  );
+  assert.deepEqual(
+    gtx.parse(
+      ['ア', 'イ'],
+      [
+        [
+          ['one', 'x'],
+          ['two', 'y'],
+        ],
+      ]
+    ),
+    ['one', 'two'],
+    'by position when the originals were normalized'
+  );
   assert.throws(() => gtx.parse(['ア', 'イ'], [[['one', 'x']]]), /cannot align/);
 
   const dict = ENDPOINTS.english[3];
   assert.equal(new URL(dict.url(['ア'])).searchParams.get('client'), 'dict-chrome-ex');
   assert.deepEqual(dict.parse(['ア', 'イ'], ['one\n two ']), ['one', 'two']);
-  assert.deepEqual(dict.parse(['ア'], {sentences: [{orig: 'ア ', trans: ' a'}]}), ['a']);
+  assert.deepEqual(dict.parse(['ア'], { sentences: [{ orig: 'ア ', trans: ' a' }] }), ['a']);
   assert.throws(() => dict.parse(['ア', 'イ'], ['one']), /cannot align/);
-  assert.throws(() => dict.parse(['ア'], {sentences: [{orig: 'イ', trans: 'i'}]}), /cannot align/);
+  assert.throws(() => dict.parse(['ア'], { sentences: [{ orig: 'イ', trans: 'i' }] }), /cannot align/);
 
   const reading = ENDPOINTS.reading[0];
   assert.equal(reading.id, 'gtx-rm@translate.googleapis.com');
   assert.equal(new URL(reading.url(['東京', '大阪'])).searchParams.get('q'), `東京${separator.slice(1, -1)}大阪`);
-  assert.deepEqual(reading.parse(['東京', '大阪', '你好'], [[['x'], [null, null, null, 'Tōkyō | Ōsaka | nǐ hǎo']]]),
-    ['トーキョー', 'オーサカ', ''], 'a reading that is not romaji gets no label');
+  assert.deepEqual(
+    reading.parse(['東京', '大阪', '你好'], [[['x'], [null, null, null, 'Tōkyō | Ōsaka | nǐ hǎo']]]),
+    ['トーキョー', 'オーサカ', ''],
+    'a reading that is not romaji gets no label'
+  );
   assert.deepEqual(reading.parse(['東京'], [[[null, null, 'Tokyo']]]), ['トキョ']);
   assert.throws(() => reading.parse(['東京'], [[['x']]]), /no transliteration/);
   assert.throws(() => reading.parse(['東京', '大阪'], [[[null, null, null, 'Tōkyō']]]), /cannot align readings/);
 });
 
 // A Japanese page whose kanji get Google's reading above and the converter's Jyutping under.
-async function japanesePage(t, {html, readings = {}, cache}, check) {
+async function japanesePage(t, { html, readings = {}, cache }, check) {
   await withCjkPage(t, `<html lang="ja"><body>${html}</body></html>`, 'https://example.test/', async (w, start) => {
     const asked = [];
-    w.ToJyutping = {getJyutpingList: (text) => [...text].map((c) => [c, /\p{Unified_Ideograph}/u.test(c) ? 'j' + c.codePointAt(0) % 7 : null])};
+    w.ToJyutping = {
+      getJyutpingList: (text) =>
+        [...text].map((c) => [c, /\p{Unified_Ideograph}/u.test(c) ? 'j' + (c.codePointAt(0) % 7) : null]),
+    };
     w.GM_xmlhttpRequest = (details) => {
       asked.push(details.url);
       const q = new URL(details.url).searchParams.get('q').split(' | ');
       if (q.every((phrase) => readings[phrase])) {
-        details.onload({status: 200, responseText: JSON.stringify([[[null, null, null, q.map((phrase) => readings[phrase]).join(' | ')]]])});
+        details.onload({
+          status: 200,
+          responseText: JSON.stringify([[[null, null, null, q.map((phrase) => readings[phrase]).join(' | ')]]]),
+        });
       } else details.onerror();
     };
     w.fetch = () => Promise.reject(new Error('offline'));
@@ -542,64 +689,112 @@ async function japanesePage(t, {html, readings = {}, cache}, check) {
   });
 }
 
-const stackedLabels = (w) => [...w.document.querySelectorAll('ruby.zd-cjk-stacked')].map((ruby) => ({
-  word: ruby.querySelector('.zd-cjk-inner').firstChild.textContent,
-  reading: ruby.querySelector('.zd-cjk-kana').dataset.rt,
-  jyutping: ruby.querySelector('.zd-cjk-under').dataset.rt
-}));
+const stackedLabels = (w) =>
+  [...w.document.querySelectorAll('ruby.zd-cjk-stacked')].map((ruby) => ({
+    word: ruby.querySelector('.zd-cjk-inner').firstChild.textContent,
+    reading: ruby.querySelector('.zd-cjk-kana').dataset.rt,
+    jyutping: ruby.querySelector('.zd-cjk-under').dataset.rt,
+  }));
 
 test('Japanese kanji get the reading in katakana over the word and Jyutping under it, okurigana skipped', async (t) => {
-  await japanesePage(t, {html: '<p>東京へ行く</p>', readings: {東京: 'Tōkyō', 行く: 'iku'}}, (w, asked) => {
+  await japanesePage(t, { html: '<p>東京へ行く</p>', readings: { 東京: 'Tōkyō', 行く: 'iku' } }, (w, asked) => {
     assert.deepEqual(stackedLabels(w), [
-      {word: '東京', reading: 'トーキョー', jyutping: `j${'東'.codePointAt(0) % 7} j${'京'.codePointAt(0) % 7}`},
-      {word: '行く', reading: 'イク', jyutping: `j${'行'.codePointAt(0) % 7}`}
+      { word: '東京', reading: 'トーキョー', jyutping: `j${'東'.codePointAt(0) % 7} j${'京'.codePointAt(0) % 7}` },
+      { word: '行く', reading: 'イク', jyutping: `j${'行'.codePointAt(0) % 7}` },
     ]);
     assert.equal(asked.length, 1, 'both readings came in one request');
     w.dispatchEvent(new w.Event('pagehide'));
-    assert.deepEqual(JSON.parse(w.localStorage.getItem('zoopdogCjkLabels:v1')),
-      [['reading:東京', 'トーキョー'], ['reading:行く', 'イク']], 'readings are kept for the next page; Jyutping is not');
+    assert.deepEqual(
+      JSON.parse(w.localStorage.getItem('zoopdogCjkLabels:v1')),
+      [
+        ['reading:東京', 'トーキョー'],
+        ['reading:行く', 'イク'],
+      ],
+      'readings are kept for the next page; Jyutping is not'
+    );
   });
 });
 
 test('a cached reading is shown without asking Google again', async (t) => {
-  await japanesePage(t, {html: '<p>東京</p>', cache: [['reading:東京', 'トーキョー'], ['jyutping:東京', 'stale'], ['reading:x', '']]}, (w, asked) => {
-    assert.equal(stackedLabels(w)[0].reading, 'トーキョー');
-    assert.notEqual(stackedLabels(w)[0].jyutping, 'stale', 'only network labels are read from the cache');
-    assert.equal(asked.length, 0);
-  });
+  await japanesePage(
+    t,
+    {
+      html: '<p>東京</p>',
+      cache: [
+        ['reading:東京', 'トーキョー'],
+        ['jyutping:東京', 'stale'],
+        ['reading:x', ''],
+      ],
+    },
+    (w, asked) => {
+      assert.equal(stackedLabels(w)[0].reading, 'トーキョー');
+      assert.notEqual(stackedLabels(w)[0].jyutping, 'stale', 'only network labels are read from the cache');
+      assert.equal(asked.length, 0);
+    }
+  );
 });
 
 test('saving the label cache keeps what another tab saved since this one loaded', async (t) => {
-  await japanesePage(t, {html: '<p>東京</p>', readings: {東京: 'Tōkyō'}, cache: [['reading:京都', 'キョート']]}, (w) => {
-    // Another tab, open at the same time, saved its own new label after this page read the cache.
-    w.localStorage.setItem('zoopdogCjkLabels:v1', JSON.stringify([['reading:京都', 'キョート'], ['reading:大阪', 'オーサカ']]));
-    w.dispatchEvent(new w.Event('pagehide'));
-    assert.deepEqual(JSON.parse(w.localStorage.getItem('zoopdogCjkLabels:v1')),
-      [['reading:京都', 'キョート'], ['reading:大阪', 'オーサカ'], ['reading:東京', 'トーキョー']],
-      'the other tab\'s label stays and this tab\'s new one is newest');
-  });
+  await japanesePage(
+    t,
+    { html: '<p>東京</p>', readings: { 東京: 'Tōkyō' }, cache: [['reading:京都', 'キョート']] },
+    (w) => {
+      // Another tab, open at the same time, saved its own new label after this page read the cache.
+      w.localStorage.setItem(
+        'zoopdogCjkLabels:v1',
+        JSON.stringify([
+          ['reading:京都', 'キョート'],
+          ['reading:大阪', 'オーサカ'],
+        ])
+      );
+      w.dispatchEvent(new w.Event('pagehide'));
+      assert.deepEqual(
+        JSON.parse(w.localStorage.getItem('zoopdogCjkLabels:v1')),
+        [
+          ['reading:京都', 'キョート'],
+          ['reading:大阪', 'オーサカ'],
+          ['reading:東京', 'トーキョー'],
+        ],
+        "the other tab's label stays and this tab's new one is newest"
+      );
+    }
+  );
 });
 
 test('Chinese text gets Jyutping only, and a reading request that fails leaves the error readable', async (t) => {
-  await withCjkPage(t, '<body><p id="zh">你好</p><p lang="ja" id="ja">漢字</p></body>', 'https://example.test/', async (w, start) => {
-    w.GM_xmlhttpRequest = (details) => details.onload({status: 503, responseText: ''});
-    w.fetch = () => Promise.reject(new Error('offline'));
-    start();
-    await sleep(1500);
-    const zh = w.document.querySelector('#zh ruby.zd-cjk-ruby');
-    assert.ok(!zh.classList.contains('zd-cjk-stacked'));
-    assert.equal(zh.querySelector('rt').dataset.rt, 'zik6 zik6');
-    assert.equal(w.document.querySelector('#ja .zd-cjk-kana').dataset.rt, undefined, 'no reading yet');
-    assert.match(w.document.documentElement.dataset.zoopdogCjkError, /^reading: HTTP 503; fetch: offline \(1\)$/);
-  });
+  await withCjkPage(
+    t,
+    '<body><p id="zh">你好</p><p lang="ja" id="ja">漢字</p></body>',
+    'https://example.test/',
+    async (w, start) => {
+      w.GM_xmlhttpRequest = (details) => details.onload({ status: 503, responseText: '' });
+      w.fetch = () => Promise.reject(new Error('offline'));
+      start();
+      await sleep(1500);
+      const zh = w.document.querySelector('#zh ruby.zd-cjk-ruby');
+      assert.ok(!zh.classList.contains('zd-cjk-stacked'));
+      assert.equal(zh.querySelector('rt').dataset.rt, 'zik6 zik6');
+      assert.equal(w.document.querySelector('#ja .zd-cjk-kana').dataset.rt, undefined, 'no reading yet');
+      assert.match(w.document.documentElement.dataset.zoopdogCjkError, /^reading: HTTP 503; fetch: offline \(1\)$/);
+    }
+  );
 });
 
 test('a translation a translator appends INSIDE a Nom ruby is annotated, the Nom reading is not', async (t) => {
-  await withCjkPage(t, '<body><h1><ruby class="zoopdog-nom-ruby">nguyên tắc<font lang="ja"><br><font>原則</font></font><rt class="zoopdog-nom-rt">原則</rt></ruby></h1></body>', 'https://example.test/', async (w, start) => {
-    start();
-    await sleep(1200);
-    const h1 = w.document.querySelector('h1');
-    assert.equal(h1.querySelectorAll('font ruby.zd-cjk-ruby').length, 1, 'the translation inside the Nom ruby has its reading');
-    assert.equal(h1.querySelectorAll('rt.zoopdog-nom-rt ruby').length, 0, 'the Nom reading itself is left alone');
-  });
+  await withCjkPage(
+    t,
+    '<body><h1><ruby class="zoopdog-nom-ruby">nguyên tắc<font lang="ja"><br><font>原則</font></font><rt class="zoopdog-nom-rt">原則</rt></ruby></h1></body>',
+    'https://example.test/',
+    async (w, start) => {
+      start();
+      await sleep(1200);
+      const h1 = w.document.querySelector('h1');
+      assert.equal(
+        h1.querySelectorAll('font ruby.zd-cjk-ruby').length,
+        1,
+        'the translation inside the Nom ruby has its reading'
+      );
+      assert.equal(h1.querySelectorAll('rt.zoopdog-nom-rt ruby').length, 0, 'the Nom reading itself is left alone');
+    }
+  );
 });

@@ -2,19 +2,16 @@
 
 const fs = require('fs');
 const path = require('path');
-const {
-  readUserNomEntries,
-  mergeUserNomEntriesIntoNomMap
-} = require('./user-nom-entries');
+const { readUserNomEntries, mergeUserNomEntriesIntoNomMap } = require('./user-nom-entries');
 const {
   applyUserNomOrderToNomMap,
   pinCaseSensitiveVariantsIntoNomMap,
-  buildCaseSensitiveNomMap
+  buildCaseSensitiveNomMap,
 } = require('./user-nom-order');
-const {cleanText, normalizeTerm, splitCandidateText} = require('./lib/text');
-const {extractNomCandidates, isEmbeddableTerm} = require('./lib/cjk');
-const {mdxEntries, readJson} = require('./lib/sources');
-const {loadChunomLayer} = require('./chunom-standard-layer');
+const { cleanText, normalizeTerm, splitCandidateText } = require('./lib/text');
+const { extractNomCandidates, isEmbeddableTerm } = require('./lib/cjk');
+const { mdxEntries, readJson } = require('./lib/sources');
+const { loadChunomLayer } = require('./chunom-standard-layer');
 const repoPaths = require('./lib/paths');
 const {
   readRuntime,
@@ -23,7 +20,7 @@ const {
   jsonStringLiteral,
   PENDING_VERSION,
   VERSION_PLACEHOLDER,
-  writeVersionedUserscript
+  writeVersionedUserscript,
 } = require('./lib/userscript');
 
 const sourcePath = repoPaths.absolute.dictionary;
@@ -33,7 +30,8 @@ const userNomOrderPath = repoPaths.absolute.userNomOrder;
 const chunomPath = repoPaths.absolute.chunomStandard;
 const nomMatchEnginePath = path.join(repoPaths.rootDir, 'zd-extension/js/zd-nom-match.js');
 const wordsPath = path.join(repoPaths.rootDir, 'zd-extension/js/zd-words.js');
-const nomFontRemoteUrl = "url('https://github.com/nomfoundation/font/releases/download/v5.17/NomNaTong-Regular.ttf') format('truetype')";
+const nomFontRemoteUrl =
+  "url('https://github.com/nomfoundation/font/releases/download/v5.17/NomNaTong-Regular.ttf') format('truetype')";
 const nomFontLocalPath = repoPaths.absolute.nomFontLocal;
 
 // The -local variant is identical in every way except its update contract: it points at its
@@ -45,8 +43,8 @@ const nomFontLocalPath = repoPaths.absolute.nomFontLocal;
 
 /** @type {NomVariant[]} */
 const VARIANTS = [
-  {targetKey: 'nomUserscript', nameSuffix: ''},
-  {targetKey: 'nomLocalUserscript', nameSuffix: ' (Local)'}
+  { targetKey: 'nomUserscript', nameSuffix: '' },
+  { targetKey: 'nomLocalUserscript', nameSuffix: ' (Local)' },
 ];
 
 /** @param {NomEntry[]} entries @returns {Record<string, string>} term -> candidates joined by ' / ' */
@@ -142,30 +140,33 @@ function nomFontSrcFor(variant) {
 
 /** @param {Record<string, string>} nomMap @param {Record<string, string>} caseSensitiveNomMap @param {NomVariant} variant */
 function buildUserscript(nomMap, caseSensitiveNomMap, variant) {
-  const updateUrl = variant.targetKey === 'nomLocalUserscript'
-    ? repoPaths.localFileUrl(variant.targetKey)
-    : repoPaths.releaseUrl(variant.targetKey);
+  const updateUrl =
+    variant.targetKey === 'nomLocalUserscript'
+      ? repoPaths.localFileUrl(variant.targetKey)
+      : repoPaths.releaseUrl(variant.targetKey);
 
   return renderRuntime(readRuntime('nom-ruby.runtime.js'), {
-    '__ZOOPDOG_NOM_MATCH_ENGINE__': fs.readFileSync(nomMatchEnginePath, 'utf8'),
-    '__ZOOPDOG_WORDS__': fs.readFileSync(wordsPath, 'utf8'),
-    '__ZOOPDOG_OVERLAY_LABELS__': readRuntime('overlay-labels.js'),
-    '__ZOOPDOG_USERSCRIPT_COMMON__': readRuntime('zd-userscript-common.js'),
-    '__ZOOPDOG_ADD_STYLE__': readRuntime('zd-add-style.js'),
+    __ZOOPDOG_NOM_MATCH_ENGINE__: fs.readFileSync(nomMatchEnginePath, 'utf8'),
+    __ZOOPDOG_WORDS__: fs.readFileSync(wordsPath, 'utf8'),
+    __ZOOPDOG_OVERLAY_LABELS__: readRuntime('overlay-labels.js'),
+    __ZOOPDOG_USERSCRIPT_COMMON__: readRuntime('zd-userscript-common.js'),
+    __ZOOPDOG_ADD_STYLE__: readRuntime('zd-add-style.js'),
     // Moved out of nom-ruby.runtime.js verbatim; each sits at its original position (docs/runtime-boundaries.md).
-    '__ZOOPDOG_NOM_SCAN__': readRuntime('nom-ruby-scan.js'),
-    '__ZOOPDOG_NOM_ANNOTATE__': readRuntime('nom-ruby-annotate.js'),
-    '__ZOOPDOG_NOM_LIFECYCLE__': readRuntime('nom-ruby-lifecycle.js'),
-    '__ZOOPDOG_LOCAL_SITE_RULES__': JSON.stringify(readLocalSiteRules('nom-ruby', variant.targetKey === 'nomLocalUserscript')),
+    __ZOOPDOG_NOM_SCAN__: readRuntime('nom-ruby-scan.js'),
+    __ZOOPDOG_NOM_ANNOTATE__: readRuntime('nom-ruby-annotate.js'),
+    __ZOOPDOG_NOM_LIFECYCLE__: readRuntime('nom-ruby-lifecycle.js'),
+    __ZOOPDOG_LOCAL_SITE_RULES__: JSON.stringify(
+      readLocalSiteRules('nom-ruby', variant.targetKey === 'nomLocalUserscript')
+    ),
     '{"__ZOOPDOG_NOM_MAP__": true}': jsonStringLiteral(nomMap),
     '{"__ZOOPDOG_CASE_SENSITIVE_NOM_MAP__": true}': jsonStringLiteral(caseSensitiveNomMap),
-    '__ZOOPDOG_ENTRY_COUNT__': Object.keys(nomMap).length,
-    '__ZOOPDOG_NAME_SUFFIX__': variant.nameSuffix,
-    '__ZOOPDOG_UPDATE_URL__': updateUrl,
-    '__ZOOPDOG_DOWNLOAD_URL__': updateUrl,
-    '__ZOOPDOG_NOM_FONT_SRC__': nomFontSrcFor(variant),
+    __ZOOPDOG_ENTRY_COUNT__: Object.keys(nomMap).length,
+    __ZOOPDOG_NAME_SUFFIX__: variant.nameSuffix,
+    __ZOOPDOG_UPDATE_URL__: updateUrl,
+    __ZOOPDOG_DOWNLOAD_URL__: updateUrl,
+    __ZOOPDOG_NOM_FONT_SRC__: nomFontSrcFor(variant),
     // The real stamp is decided on write, by comparing this draft with the committed file.
-    [VERSION_PLACEHOLDER]: PENDING_VERSION
+    [VERSION_PLACEHOLDER]: PENDING_VERSION,
   });
 }
 
@@ -175,7 +176,7 @@ function buildUserscript(nomMap, caseSensitiveNomMap, variant) {
 // same repository state.
 function buildFullNomMap() {
   const userNomEntries = readUserNomEntries(userNomPath);
-  const chunom = loadChunomLayer({chunomPath, orderPath: userNomOrderPath, userEntries: userNomEntries});
+  const chunom = loadChunomLayer({ chunomPath, orderPath: userNomOrderPath, userEntries: userNomEntries });
   // chunom.org's words join the base dictionary in memory (nothing is written back): behind its own Nom forms, none twice
   const entries = readJson(sourcePath);
   chunom.fold(entries);
@@ -197,26 +198,23 @@ function buildFullNomMap() {
   pinCaseSensitiveVariantsIntoNomMap(nomMap, userNomOrder);
   const caseSensitiveNomMap = buildCaseSensitiveNomMap(nomMap, userNomOrder);
 
-  return {nomMap, caseSensitiveNomMap, userNomEntries, userNomOrder, chunomOrderCount: chunom.chunomOrderRows.length};
+  return { nomMap, caseSensitiveNomMap, userNomEntries, userNomOrder, chunomOrderCount: chunom.chunomOrderRows.length };
 }
 
 function main(argv = process.argv.slice(2)) {
   const localOnly = argv.includes('--local-only');
-  const variants = localOnly
-    ? VARIANTS.filter((variant) => variant.targetKey === 'nomLocalUserscript')
-    : VARIANTS;
-  const {nomMap, caseSensitiveNomMap, userNomEntries, userNomOrder, chunomOrderCount} = buildFullNomMap();
+  const variants = localOnly ? VARIANTS.filter((variant) => variant.targetKey === 'nomLocalUserscript') : VARIANTS;
+  const { nomMap, caseSensitiveNomMap, userNomEntries, userNomOrder, chunomOrderCount } = buildFullNomMap();
 
   for (const variant of variants) {
     const targetPath = repoPaths.absolute[variant.targetKey];
-    const {version, changed} = writeVersionedUserscript(
+    const { version, changed } = writeVersionedUserscript(
       targetPath,
       buildUserscript(nomMap, caseSensitiveNomMap, variant)
     );
 
     console.log(`Wrote ${targetPath}`);
     console.log(`Version ${version}${changed ? ' (content changed)' : ' (unchanged)'}`);
-
   }
 
   console.log(`Embedded ${Object.keys(nomMap).length} dictionary entries`);
@@ -246,7 +244,7 @@ module.exports = {
   buildFullNomMap,
   buildUserscript,
   VARIANTS,
-  main
+  main,
 };
 
 if (require.main === module) {

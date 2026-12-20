@@ -9,15 +9,17 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const zdLook = require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../zd-extension/js/zd-looks.js'), 'utf8') + '\nzdLooks;');
-const {viewport, cascaded, builtPage} = require('./support/css-cascade');
+const zdLook = require('node:vm').runInNewContext(
+  fs.readFileSync(path.join(__dirname, '../zd-extension/js/zd-looks.js'), 'utf8') + '\nzdLooks;'
+);
+const { viewport, cascaded, builtPage } = require('./support/css-cascade');
 
 const root = path.join(__dirname, '..');
 const SITE_PAGES = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html'];
 const LOOKS = zdLook.options.map((look) => look.id);
-const PHONE = viewport(390, {touch: true});
-const SMALL_PHONE = viewport(320, {touch: true});
-const TABLET = viewport(768, {touch: true});
+const PHONE = viewport(390, { touch: true });
+const SMALL_PHONE = viewport(320, { touch: true });
+const TABLET = viewport(768, { touch: true });
 const DESKTOP = viewport(1280);
 
 function page(name, look = 'classic') {
@@ -33,7 +35,12 @@ test('nav: the links and the Look picker are one control height (28 px with a mo
       const select = window.document.querySelector('nav .zd-site-look select');
       const links = Array.from(window.document.querySelectorAll('nav > a'));
       assert.ok(links.length >= 4, name);
-      for (const [at, height] of [[DESKTOP, '28px'], [TABLET, '44px'], [PHONE, '44px'], [SMALL_PHONE, '44px']]) {
+      for (const [at, height] of [
+        [DESKTOP, '28px'],
+        [TABLET, '44px'],
+        [PHONE, '44px'],
+        [SMALL_PHONE, '44px'],
+      ]) {
         const where = `${name} ${look} ${height}`;
         // An explicit height: iOS Safari ignores min-height on a native <select>.
         assert.equal(cascaded(window, select, 'height', at), height, where);
@@ -65,11 +72,17 @@ test('touch screens: every <select> of the site takes 16 px type (no iOS zoom) a
   // image), the dialect menu's as an inline SVG data URI (nothing fetched).
   const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
   const coarse = css.slice(css.indexOf('@media (pointer: coarse)'));
-  assert.match(coarse, /nav \.zd-site-look::after\s*\{[^}]*content: "";[^}]*border-right: 2px solid #4a4440;[^}]*transform: rotate\(45deg\)/);
+  assert.match(
+    coarse,
+    /nav \.zd-site-look::after\s*\{[^}]*content: "";[^}]*border-right: 2px solid #4a4440;[^}]*transform: rotate\(45deg\)/
+  );
   assert.match(coarse, /#container #dialect-menu\s*\{[^}]*background-image: url\("data:image\/svg\+xml,/);
   assert.doesNotMatch(css, /url\(["']?https?:\/\/(?!fonts\.googleapis)/);
   const look = fs.readFileSync(path.join(root, 'css/look.css'), 'utf8');
-  assert.match(look, /html\[data-app-look\]:is\([^)]+\)\[data-zd-site\] \.zd-site-look::after\s*\{\s*border-right-color: var\(--text\);\s*border-bottom-color: var\(--text\);/);
+  assert.match(
+    look,
+    /html\[data-app-look\]:is\([^)]+\)\[data-zd-site\] \.zd-site-look::after\s*\{\s*border-right-color: var\(--text\);\s*border-bottom-color: var\(--text\);/
+  );
 });
 
 test('demo page: the dialect menu is the height of the Retry button beside it, on its own row on a phone', () => {
@@ -77,7 +90,11 @@ test('demo page: the dialect menu is the height of the Retry button beside it, o
     const window = page('popupdict.html', look);
     const menu = window.document.getElementById('dialect-menu');
     const retry = window.document.getElementById('dictionary-retry');
-    for (const [at, height] of [[DESKTOP, '32px'], [TABLET, '44px'], [PHONE, '44px']]) {
+    for (const [at, height] of [
+      [DESKTOP, '32px'],
+      [TABLET, '44px'],
+      [PHONE, '44px'],
+    ]) {
       assert.equal(cascaded(window, menu, 'height', at), height, `${look} menu ${height}`);
       assert.equal(cascaded(window, retry, 'min-height', at), height, `${look} retry ${height}`);
       assert.equal(cascaded(window, menu, 'max-width', at), '100%', look);
@@ -101,7 +118,7 @@ test('one control radius (6 px) across the Classic controls', () => {
     [pron, pron.document.querySelector('#toggle-row .button')],
     [pron, pron.document.querySelector('.show-all')],
     [demo, demo.document.getElementById('dictionary-retry')],
-    [demo, demo.document.getElementById('dialect-menu')]
+    [demo, demo.document.getElementById('dialect-menu')],
   ];
   for (const [window, element] of controls) {
     assert.equal(cascaded(window, element, 'border-radius'), '6px', element.outerHTML.slice(0, 60));
@@ -115,7 +132,7 @@ test('tablets: the nav is in the page flow and no look keeps the room left for a
       const nav = window.document.querySelector('nav');
       const content = window.document.querySelector('#main, #container');
       for (const width of [701, 768, 834, 932, 1023]) {
-        const at = viewport(width, {touch: true});
+        const at = viewport(width, { touch: true });
         const where = `${look} ${name} ${width}`;
         if (look === 'split') {
           // Split's rail sits at the left, not above the page.
@@ -123,7 +140,8 @@ test('tablets: the nav is in the page flow and no look keeps the room left for a
           continue;
         }
         assert.equal(cascaded(window, nav, 'position', at), 'sticky', where);
-        const top = cascaded(window, content, 'margin-top', at) || cascaded(window, content, 'margin', at).split(' ')[0];
+        const top =
+          cascaded(window, content, 'margin-top', at) || cascaded(window, content, 'margin', at).split(' ')[0];
         assert.ok(parseFloat(top) <= 24, `${where}: ${top}`);
       }
       // A wide screen keeps the fixed nav and the room under it.
@@ -142,16 +160,17 @@ test('phones: the Classic nav uses 13 px links like the looks, so it takes fewer
   assert.equal(cascaded(window, window.document.querySelector('nav'), 'row-gap', PHONE), '4px');
 });
 
-test('popup userscripts on touch: the github build\'s Nôm button is 44 px like its -local siblings; modal fields take 16 px (R9, R10)', () => {
-  const {documentWithCss} = require('./support/css-cascade');
-  const {localModalsHtml} = require('./support/local-modals-html');
-  const html = '<div id="zoopdog-userscript-popup"><div id="zoopdog-userscript-popup-body">' +
+test("popup userscripts on touch: the github build's Nôm button is 44 px like its -local siblings; modal fields take 16 px (R9, R10)", () => {
+  const { documentWithCss } = require('./support/css-cascade');
+  const { localModalsHtml } = require('./support/local-modals-html');
+  const html =
+    '<div id="zoopdog-userscript-popup"><div id="zoopdog-userscript-popup-body">' +
     '<button class="zd-action-btn">+ Đánh dấu Nôm</button>' +
     '<div class="zd-local-actions"><button class="zd-local-btn">Set order</button></div></div></div>' +
     `<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`;
   const window = documentWithCss(html, ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']);
   const $ = (selector) => window.document.querySelector(selector);
-  const touch = viewport(390, {touch: true});
+  const touch = viewport(390, { touch: true });
   assert.equal(cascaded(window, $('.zd-action-btn'), 'min-height', touch), '44px');
   assert.equal(cascaded(window, $('.zd-local-btn'), 'min-height', touch), '44px');
   // A mouse keeps the compact 28 px buttons.
@@ -159,7 +178,15 @@ test('popup userscripts on touch: the github build\'s Nôm button is 44 px like 
   const fields = Array.from(window.document.querySelectorAll('.zd-modal label input:not([type="checkbox"])'));
   assert.ok(fields.length >= 5);
   for (const field of fields) {
-    assert.equal(cascaded(window, field, 'font-size', touch), field.classList.contains('zd-nom-order-pick') ? '20px' : '16px', field.id);
-    assert.equal(cascaded(window, field, 'font-size', DESKTOP), field.classList.contains('zd-nom-order-pick') ? '20px' : '15px', field.id);
+    assert.equal(
+      cascaded(window, field, 'font-size', touch),
+      field.classList.contains('zd-nom-order-pick') ? '20px' : '16px',
+      field.id
+    );
+    assert.equal(
+      cascaded(window, field, 'font-size', DESKTOP),
+      field.classList.contains('zd-nom-order-pick') ? '20px' : '15px',
+      field.id
+    );
   }
 });

@@ -14,22 +14,30 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const {JSDOM} = require('jsdom');
-const {cascaded, elementContrast, documentWithCss, builtPage} = require('./support/css-cascade');
-const {localModalsHtml} = require('./support/local-modals-html');
-const {inventory} = require('./support/ui-inventory');
+const { JSDOM } = require('jsdom');
+const { cascaded, elementContrast, documentWithCss, builtPage } = require('./support/css-cascade');
+const { localModalsHtml } = require('./support/local-modals-html');
+const { inventory } = require('./support/ui-inventory');
 
 const root = path.join(__dirname, '..');
 const FIXTURE = path.join(__dirname, 'fixtures', 'ui-element-inventory.json');
-const SITE_PAGES = ['index.html', 'popupdict.html', 'pronunciation.html', 'homophones.html', 'pronguide.html',
-  'zd-extension/frame.html'];
+const SITE_PAGES = [
+  'index.html',
+  'popupdict.html',
+  'pronunciation.html',
+  'homophones.html',
+  'pronguide.html',
+  'zd-extension/frame.html',
+];
 function currentInventory() {
   const result = {};
   for (const page of SITE_PAGES) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     result[page] = inventory(new JSDOM(html).window.document);
   }
-  result['-local modals'] = inventory(new JSDOM(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`).window.document);
+  result['-local modals'] = inventory(
+    new JSDOM(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`).window.document
+  );
   return result;
 }
 
@@ -40,12 +48,16 @@ test('the website pages and the -local modals keep exactly the same elements, id
   assert.deepEqual(Object.keys(current), Object.keys(recorded));
   for (const key of Object.keys(recorded)) assert.deepEqual(current[key], recorded[key], key);
   // The inventory is not trivially empty: the pages' controls are in it.
-  assert.ok(recorded['pronunciation.html'].some((line) => line.startsWith('button type=button') && line.includes('dialect=saigon')));
+  assert.ok(
+    recorded['pronunciation.html'].some(
+      (line) => line.startsWith('button type=button') && line.includes('dialect=saigon')
+    )
+  );
   assert.ok(recorded['-local modals'].some((line) => line.startsWith('button') && line.includes('type=submit')));
 });
 
-const phone = {media: (text) => /max-width:\s*480px/.test(text)};
-const coarse = {media: (text) => /pointer:\s*coarse/.test(text)};
+const phone = { media: (text) => /max-width:\s*480px/.test(text) };
+const coarse = { media: (text) => /pointer:\s*coarse/.test(text) };
 
 test('demo page: the mascot has its own gutter beside the instructions', () => {
   const window = builtPage('popupdict.html');
@@ -64,7 +76,8 @@ test('homophones: the result count sits in the flow above the IPA box (no longer
   assert.notEqual(cascaded(window, total, 'position'), 'absolute');
   assert.equal(cascaded(window, total, 'display'), 'table');
   assert.equal(cascaded(window, total, 'margin'), '-20px 0 8px auto');
-  pron.innerHTML = '<div class="total">12000 homophones</div><div class="warning">The number of results is too large to show.</div>';
+  pron.innerHTML =
+    '<div class="total">12000 homophones</div><div class="warning">The number of results is too large to show.</div>';
   assert.notEqual(cascaded(window, pron.querySelector('.warning'), 'position'), 'absolute');
 });
 
@@ -86,8 +99,10 @@ test('pronunciation and homophones: dialect toggles and "Show all" are 44 px tou
   }
 });
 test('-local modals on a phone: the modal fits the screen width and Cancel/Confirm share the row', () => {
-  const window = documentWithCss(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`,
-    ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']);
+  const window = documentWithCss(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`, [
+    'scripts/userscript/popupdict.css',
+    'scripts/userscript/popupdict-local.css',
+  ]);
   const document = window.document;
   const modal = document.querySelector('.zd-modal');
   const diff = document.querySelector('.zd-entry-diff-list');
@@ -105,8 +120,10 @@ test('-local modals on a phone: the modal fits the screen width and Cancel/Confi
 });
 
 test('-local modals: "Confirm update" is displayed as the main action, like the submit button it replaces', () => {
-  const window = documentWithCss(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`,
-    ['scripts/userscript/popupdict.css', 'scripts/userscript/popupdict-local.css']);
+  const window = documentWithCss(`<div id="zoopdog-userscript-modals">${localModalsHtml()}</div>`, [
+    'scripts/userscript/popupdict.css',
+    'scripts/userscript/popupdict-local.css',
+  ]);
   const document = window.document;
   for (const id of ['zoopdog-nom-confirm-update-btn', 'zoopdog-nom-order-confirm-btn']) {
     const confirm = document.getElementById(id);

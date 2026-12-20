@@ -1,7 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
-const {cleanText} = require('./text');
+const { cleanText } = require('./text');
 
 /** @param {string} target */
 function readJson(target) {
@@ -25,5 +25,5 @@ function definitionKey(def, pos) {
 module.exports = {
   readJson,
   mdxEntries,
-  definitionKey
+  definitionKey,
 };

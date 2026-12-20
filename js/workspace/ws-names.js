@@ -77,9 +77,10 @@ function zdWsOnNameSubmit(board, event) {
   event.preventDefault();
   const form = board.el['name-form'];
   const name = /** @type {HTMLInputElement} */ (board.el['name-input']).value;
-  const result = form.dataset.mode === 'rename'
-    ? zdWorkspace.edit.renameLayout(board.workspace, board.workspace.current, name)
-    : zdWorkspace.edit.saveLayoutAs(board.workspace, name);
+  const result =
+    form.dataset.mode === 'rename'
+      ? zdWorkspace.edit.renameLayout(board.workspace, board.workspace.current, name)
+      : zdWorkspace.edit.saveLayoutAs(board.workspace, name);
   if (!result.ok) {
     zdWsNameRefused(board, result.reason);
     return;
@@ -92,14 +93,18 @@ function zdWsOnNameSubmit(board, event) {
   zdWsRefreshBar(board);
   const label = zdWorkspace.edit.layoutLabel(board.workspace, board.workspace.current);
   zdWsAnnounce(board, renamed ? `Layout renamed “${label}”.` : `Saved as “${label}”; changes now go to this layout.`);
-  const tab = /** @type {HTMLElement | null} */ (board.el.presets.querySelector(`[data-zd-ws-preset="${board.workspace.current}"]`));
+  const tab = /** @type {HTMLElement | null} */ (
+    board.el.presets.querySelector(`[data-zd-ws-preset="${board.workspace.current}"]`)
+  );
   if (tab) tab.focus();
 }
 
 /** Deletes the current layout of the reader's on a second press (the first asks); the default preset opens. @param {ZdWsBoard} board */
 function zdWsDeleteCurrent(board) {
   const id = board.workspace.current;
-  const del = /** @type {HTMLElement | null} */ (board.el['layout-menu'].querySelector('[data-zd-ws-command="delete"]'));
+  const del = /** @type {HTMLElement | null} */ (
+    board.el['layout-menu'].querySelector('[data-zd-ws-command="delete"]')
+  );
   if (!del || !zdWorkspace.layout.CUSTOM_ID.test(id)) return;
   const label = zdWorkspace.edit.layoutLabel(board.workspace, id);
   if (del.dataset.confirm !== id) {
@@ -113,7 +118,10 @@ function zdWsDeleteCurrent(board) {
   zdWsSave(board);
   zdWsSetPopover(board, 'layout-menu', false);
   zdWsRebuild(board);
-  zdWsAnnounce(board, `Deleted “${label}”. ${zdWorkspace.edit.layoutLabel(board.workspace, board.workspace.current)} layout.`);
+  zdWsAnnounce(
+    board,
+    `Deleted “${label}”. ${zdWorkspace.edit.layoutLabel(board.workspace, board.workspace.current)} layout.`
+  );
   board.el.layout.focus();
 }
 
@@ -121,16 +129,18 @@ function zdWsDeleteCurrent(board) {
 function zdWsWireNames(board) {
   board.el['name-form'].addEventListener('submit', (event) => zdWsOnNameSubmit(board, event));
   board.el.layout.addEventListener('click', () => {
-    const del = /** @type {HTMLElement | null} */ (board.el['layout-menu'].querySelector('[data-zd-ws-command="delete"]'));
+    const del = /** @type {HTMLElement | null} */ (
+      board.el['layout-menu'].querySelector('[data-zd-ws-command="delete"]')
+    );
     if (del) delete del.dataset.confirm;
     zdWsCloseNameForm(board);
     zdWsRefreshLayoutMenu(board);
   });
 }
 
-const zdWsNames = {refreshMenu: zdWsRefreshLayoutMenu};
+const zdWsNames = { refreshMenu: zdWsRefreshLayoutMenu };
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {names: zdWsNames});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { names: zdWsNames });
 }

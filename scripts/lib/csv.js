@@ -94,4 +94,4 @@ function parseCsv(text, options = {}) {
   return rows;
 }
 
-module.exports = {parseCsv};
+module.exports = { parseCsv };

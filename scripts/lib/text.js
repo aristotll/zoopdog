@@ -16,9 +16,7 @@ function cleanText(value, options = {}) {
 // do), so the keys are byte-identical, and this is about 6x faster over the 76k headwords every builder normalizes.
 /** @param {unknown} value @param {{stripNul?: boolean}} [options] */
 function normalizeTerm(value, options = {}) {
-  return cleanText(value, options)
-    .toLowerCase()
-    .replace(/\s+/g, ' ');
+  return cleanText(value, options).toLowerCase().replace(/\s+/g, ' ');
 }
 
 // Same as `normalizeTerm` minus the lowercasing -- the key a `caseSensitive`
@@ -46,7 +44,8 @@ function foldAccents(value) {
 // word has one (the placement only varies at the very end of a syllable: "hoàng" has no "hòang").
 /** @param {unknown} value */
 function toneShiftVariant(value) {
-  const variant = normalizeTerm(value).normalize('NFD')
+  const variant = normalizeTerm(value)
+    .normalize('NFD')
     .replace(/([ou])([ae]|y)([\u0300\u0301\u0303\u0309\u0323])(?=\s|$)/g, '$1$3$2')
     .normalize('NFC');
   return variant === normalizeTerm(value) ? '' : variant;
@@ -88,5 +87,5 @@ module.exports = {
   stableUnique,
   asTextArray,
   splitCandidateText,
-  pad2
+  pad2,
 };

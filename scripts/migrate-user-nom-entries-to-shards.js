@@ -8,11 +8,11 @@
 // then deleted along with the old file it reads.
 const fs = require('node:fs');
 const path = require('node:path');
-const {stripJsonComments} = require('./lib/jsonc-strip');
-const {cleanText, normalizeTerm, stableUnique, asTextArray} = require('./lib/text');
-const {allShardPaths, shardPathFor} = require('./lib/shard-path');
-const {serializeShardCsv, parseShardCsv} = require('./lib/nom-entries-csv');
-const {atomicWrite} = require('./lib/fsutil');
+const { stripJsonComments } = require('./lib/jsonc-strip');
+const { cleanText, normalizeTerm, stableUnique, asTextArray } = require('./lib/text');
+const { allShardPaths, shardPathFor } = require('./lib/shard-path');
+const { serializeShardCsv, parseShardCsv } = require('./lib/nom-entries-csv');
+const { atomicWrite } = require('./lib/fsutil');
 const repoPaths = require('./lib/paths');
 
 /** @param {string} sourcePath @returns {Array<{vi: string, nom: string[], explain: string[]}>} */
@@ -28,7 +28,7 @@ function readOldEntries(sourcePath) {
     const explain = asTextArray(entry.explain || entry.explains || entry.explanation || entry.definitions);
     if (!vi) throw new Error(`${sourcePath} entry ${index + 1} is missing vi`);
     if (!nom.length) throw new Error(`${sourcePath} entry ${index + 1} is missing nom`);
-    return {vi, nom, explain};
+    return { vi, nom, explain };
   });
 }
 
@@ -47,7 +47,7 @@ function mergeDuplicates(entries) {
     const key = normalizeTerm(entry.vi);
     const existing = byKey.get(key);
     if (!existing) {
-      byKey.set(key, {vi: entry.vi, nom: [...entry.nom], explain: [...entry.explain]});
+      byKey.set(key, { vi: entry.vi, nom: [...entry.nom], explain: [...entry.explain] });
       continue;
     }
     existing.nom = stableUnique([...existing.nom, ...entry.nom]);
@@ -97,14 +97,16 @@ function main() {
   if (missing.length || unexpected.length || rereadEntries.length !== mergedEntries.length) {
     throw new Error(
       `Migration verification failed: ${missing.length} entries missing after migration, ` +
-      `${unexpected.length} unexpected entries introduced. Nothing further was written.`
+        `${unexpected.length} unexpected entries introduced. Nothing further was written.`
     );
   }
 
   const touchedShards = [...byShardPath.entries()].filter(([, entries]) => entries.length).length;
-  console.log(`Migrated ${oldEntries.length} entries (${duplicateKeyCount} duplicate-keyed rows ` +
-    `merged) into ${mergedEntries.length} rows across ${touchedShards} non-empty shards ` +
-    `(of ${allShardPaths().length} total) under ${path.relative(repoRoot, shardRoot)}.`);
+  console.log(
+    `Migrated ${oldEntries.length} entries (${duplicateKeyCount} duplicate-keyed rows ` +
+      `merged) into ${mergedEntries.length} rows across ${touchedShards} non-empty shards ` +
+      `(of ${allShardPaths().length} total) under ${path.relative(repoRoot, shardRoot)}.`
+  );
   console.log('Verified: re-read entry set matches the merged set exactly.');
 }
 
@@ -112,4 +114,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = {readOldEntries, mergeDuplicates, entrySetKey, main};
+module.exports = { readOldEntries, mergeDuplicates, entrySetKey, main };

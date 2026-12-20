@@ -12,401 +12,563 @@
 /** A field with an autofilled default; `_zooPointerFocus` is set while a mouse press focused it. */
 /** @typedef {HTMLInputElement & {_zooPointerFocus?: boolean}} ZooAutofillInput */
 
-  // GM_setClipboard first (works on any page), then the async clipboard API,
-  // then a hidden textarea + the legacy copy command for plain-HTTP pages.
-  /** @param {string} text @returns {Promise<void>} */
-  function zooCopyText(text) {
-    if (typeof GM_setClipboard === 'function') {
-      GM_setClipboard(text);
-      return Promise.resolve();
-    }
-    function legacy() {
-      var area = document.createElement('textarea');
-      area.value = text;
-      area.setAttribute('readonly', '');
-      area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-      document.body.appendChild(area);
-      area.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      document.body.removeChild(area);
-      return ok ? Promise.resolve() : Promise.reject(new Error('copy failed'));
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).catch(legacy);
-    }
-    return legacy();
+// GM_setClipboard first (works on any page), then the async clipboard API,
+// then a hidden textarea + the legacy copy command for plain-HTTP pages.
+/** @param {string} text @returns {Promise<void>} */
+function zooCopyText(text) {
+  if (typeof GM_setClipboard === 'function') {
+    GM_setClipboard(text);
+    return Promise.resolve();
   }
+  function legacy() {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (e) {
+      ok = false;
+    }
+    document.body.removeChild(area);
+    return ok ? Promise.resolve() : Promise.reject(new Error('copy failed'));
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(legacy);
+  }
+  return legacy();
+}
 
-  // The "Refresh all" list. Every row is finished by book-translator (notes_grouping.py, notes_merge_rules.py): label,
-  // text, the buttons (`actions`: label + GET; `choose` adds a pick list, `disabled` a reason) and a row's wordings
-  // (`variants`, each with its own label, Copy and buttons). Nothing is derived here. A button's reply that carries `rows`
-  // (a join/split/undo) is drawn at once; a wordings list the user opened stays open across redraws.
-  // Mirrors renderNotesRows in book-translator's shared/suggest.js.
-  /** @param {HTMLElement} list @param {ZooNotesRow[]} rows */
-  function zooRenderNotesAllRows(list, rows) {
-    /** @type {Record<string, boolean>} */
-    var open = {};
-    Array.prototype.forEach.call(list.querySelectorAll('details.zd-notes-all-variants'), function(/** @type {HTMLDetailsElement} */ d) {
+// The "Refresh all" list. Every row is finished by book-translator (notes_grouping.py, notes_merge_rules.py): label,
+// text, the buttons (`actions`: label + GET; `choose` adds a pick list, `disabled` a reason) and a row's wordings
+// (`variants`, each with its own label, Copy and buttons). Nothing is derived here. A button's reply that carries `rows`
+// (a join/split/undo) is drawn at once; a wordings list the user opened stays open across redraws.
+// Mirrors renderNotesRows in book-translator's shared/suggest.js.
+/** @param {HTMLElement} list @param {ZooNotesRow[]} rows @param {((text: string) => void) | undefined} [onJoined] */
+function zooRenderNotesAllRows(list, rows, onJoined) {
+  /** @type {Record<string, boolean>} */
+  var open = {};
+  Array.prototype.forEach.call(
+    list.querySelectorAll('details.zd-notes-all-variants'),
+    function (/** @type {HTMLDetailsElement} */ d) {
       if (d.open) open[d.dataset.key || ''] = true;
-    });
-    if (!rows.length) rows = [{ engines: [], text: '' }];
-    list.textContent = '';
-    rows.forEach(function(row) { list.appendChild(zooNotesRowItem(list, row, open)); });
-  }
+    }
+  );
+  if (!rows.length) rows = [{ engines: [], text: '' }];
+  list.textContent = '';
+  rows.forEach(function (row) {
+    list.appendChild(zooNotesRowItem(list, row, open, onJoined));
+  });
+}
 
-  /** @param {HTMLElement} list @param {ZooNotesRow} row @param {Record<string, boolean>} open @returns {HTMLLIElement} */
-  function zooNotesRowItem(list, row, open) {
-    var li = document.createElement('li');
-    if (row.outlier) li.className = 'zd-notes-all-outlier';
-    var label = document.createElement('strong');
-    label.textContent = row.label ? row.label + (row.unsupported ? '' : ': ') : '';
-    li.appendChild(label);
-    li.appendChild(document.createTextNode(row.text || row.message || (row.unsupported ? '' : row.skipped ? '(skipped: limited quota)' : row.engines.length ? '(no answer)' : 'No engine answered.')));
-    if (row.text) {
-      var copy = document.createElement('button');
-      copy.type = 'button';
-      copy.className = 'zd-notes-all-copy';
-      copy.title = 'Copy this translation';
-      copy.textContent = 'Copy';
-      copy.addEventListener('click', function() {
-        zooCopyText(String(row.text)).then(function() { copy.textContent = 'Copied'; }, function() { copy.textContent = 'Failed'; });
-        setTimeout(function() { copy.textContent = 'Copy'; }, 1200);
-      });
-      li.appendChild(document.createTextNode(' '));
-      li.appendChild(copy);
-    }
-    (row.actions || []).forEach(function(action) {
-      li.appendChild(document.createTextNode(' '));
-      zooNotesActionNodes(list, action).forEach(function(node) { li.appendChild(node); });
+/** @param {HTMLElement} list @param {ZooNotesRow} row @param {Record<string, boolean>} open @param {((text: string) => void) | undefined} onJoined @returns {HTMLLIElement} */
+function zooNotesRowItem(list, row, open, onJoined) {
+  var li = document.createElement('li');
+  if (row.outlier) li.className = 'zd-notes-all-outlier';
+  var label = document.createElement('strong');
+  label.textContent = row.label ? row.label + (row.unsupported ? '' : ': ') : '';
+  li.appendChild(label);
+  li.appendChild(
+    document.createTextNode(
+      row.text ||
+        row.message ||
+        (row.unsupported
+          ? ''
+          : row.skipped
+            ? '(skipped: limited quota)'
+            : row.engines.length
+              ? '(no answer)'
+              : 'No engine answered.')
+    )
+  );
+  if (row.text) {
+    var copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'zd-notes-all-copy';
+    copy.title = 'Copy this translation';
+    copy.textContent = 'Copy';
+    copy.addEventListener('click', function () {
+      zooCopyText(String(row.text)).then(
+        function () {
+          copy.textContent = 'Copied';
+        },
+        function () {
+          copy.textContent = 'Failed';
+        }
+      );
+      setTimeout(function () {
+        copy.textContent = 'Copy';
+      }, 1200);
     });
-    if (row.variants && row.variants.length) {
-      var details = document.createElement('details');
-      details.className = 'zd-notes-all-variants';
-      details.dataset.key = row.text || '';
-      details.open = !!open[details.dataset.key];
-      var summary = document.createElement('summary');
-      summary.textContent = row.variants_label || '';
-      var inner = document.createElement('ul');
-      row.variants.forEach(function(variant) { inner.appendChild(zooNotesRowItem(list, variant, open)); });
-      details.appendChild(summary);
-      details.appendChild(inner);
-      li.appendChild(details);
-    }
-    return li;
+    li.appendChild(document.createTextNode(' '));
+    li.appendChild(copy);
   }
+  (row.actions || []).forEach(function (action) {
+    li.appendChild(document.createTextNode(' '));
+    zooNotesActionNodes(list, action, onJoined).forEach(function (node) {
+      li.appendChild(node);
+    });
+  });
+  if (row.variants && row.variants.length) {
+    var details = document.createElement('details');
+    details.className = 'zd-notes-all-variants';
+    details.dataset.key = row.text || '';
+    details.open = !!open[details.dataset.key];
+    var summary = document.createElement('summary');
+    summary.textContent = row.variants_label || '';
+    var inner = document.createElement('ul');
+    row.variants.forEach(function (variant) {
+      inner.appendChild(zooNotesRowItem(list, variant, open, onJoined));
+    });
+    details.appendChild(summary);
+    details.appendChild(inner);
+    li.appendChild(details);
+  }
+  return li;
+}
 
-  // One server-made button: a failing channel's toggles and the join/split/undo of a row alike; we only send the GET.
-  /** @param {HTMLElement} list @param {ZooNotesAction} action @returns {HTMLElement[]} */
-  function zooNotesActionNodes(list, action) {
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'zd-notes-all-copy';
-    button.textContent = action.label;
-    if (action.disabled) {
-      button.disabled = true;
-      button.title = action.disabled;
-      return [button];
-    }
+// One server-made button: a failing channel's toggles and the join/split/undo of a row alike; we only send the GET.
+// A button with `choose` opens a pick list (the server's `options`): a click on a row's text decides at once; a row's check
+// box only selects it, and the server's `choose.multi` confirm button (shown once a box is ticked) sends every ticked row in
+// `multi.param` (a JSON list of the options' values). A finished join is copied and handed to `onJoined` (fills Notes).
+// Mirrors notesActionNodes in book-translator's shared/suggest.js.
+/** @param {HTMLElement} list @param {ZooNotesAction} action @param {((text: string) => void) | undefined} onJoined @returns {HTMLElement[]} */
+function zooNotesActionNodes(list, action, onJoined) {
+  var button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'zd-notes-all-copy';
+  button.textContent = action.label;
+  if (action.disabled) {
+    button.disabled = true;
+    button.title = action.disabled;
+    return [button];
+  }
+  /** @type {Record<string, string>} */
+  var base = {};
+  Object.keys(action.params || {}).forEach(function (key) {
+    base[key] = String((action.params || {})[key]);
+  });
+  var choose = action.choose;
+  /** @param {Record<string, string>} extra @param {string[] | null} picked @param {HTMLElement} trigger */
+  function send(extra, picked, trigger) {
     /** @type {Record<string, string>} */
-    var params = {};
-    Object.keys(action.params || {}).forEach(function(key) { params[key] = String((action.params || {})[key]); });
-    var choose = action.choose;
-    /** @type {HTMLSelectElement | null} */
-    var select = null;
-    if (choose) {
-      var picker = document.createElement('select');
-      select = picker;
-      picker.className = 'zd-notes-all-choose';
-      picker.setAttribute('aria-label', choose.prompt);
-      [{ value: '', label: choose.prompt }].concat(choose.options).forEach(function(item) {
-        var option = document.createElement('option');
-        option.value = item.value;
-        option.textContent = item.label;
-        picker.appendChild(option);
-      });
-      var prompt = choose.prompt;
-      var sync = function() { button.disabled = !picker.value; button.title = picker.value ? '' : prompt; };
-      // Choosing a row is the whole decision: join at once (no second click) and copy the joined wording.
-      picker.addEventListener('change', function() { sync(); if (picker.value) button.click(); });
-      sync();
-    }
-    button.addEventListener('click', function() {
-      if (select && choose) params[choose.param] = select.value;
-      button.disabled = true;
-      zooGetJSON(action.path, params).then(function(/** @type {ZooNotesReply} */ reply) {
+    var params = Object.assign({}, base, extra);
+    /** @type {any} */ (trigger).disabled = true;
+    zooGetJSON(action.path, params).then(
+      function (/** @type {ZooNotesReply} */ reply) {
         if (reply && reply.rows && reply.rows.length) {
-          zooRenderNotesAllRows(list, reply.rows);
-          if (select && choose) {
-            var wanted = JSON.parse(params.texts || '[]').concat(JSON.parse(select.value || '[]'));
-            var joined = reply.rows.filter(function(/** @type {any} */ r) {
-              var have = (r.variants || []).map(function(/** @type {any} */ v) { return v.text; }).concat(r.text);
-              return wanted.every(function(/** @type {string} */ t) { return have.indexOf(t) >= 0; });
-            })[0];
-            if (joined) zooCopyText(String(joined.text)).catch(function() {});
+          zooRenderNotesAllRows(list, reply.rows, onJoined);
+          if (picked) {
+            var wanted = JSON.parse(base.texts || '[]');
+            picked.forEach(function (value) {
+              wanted = wanted.concat(JSON.parse(value || '[]'));
+            });
+            // The row holding every joined wording; else the one holding most of them (a regrouped reply may fold a wording).
+            var score = function (/** @type {any} */ r) {
+              var have = (r.variants || [])
+                .map(function (/** @type {any} */ v) {
+                  return v.text;
+                })
+                .concat(r.text);
+              return wanted.filter(function (/** @type {string} */ t) {
+                return have.indexOf(t) >= 0;
+              }).length;
+            };
+            var best = reply.rows.reduce(function (/** @type {any} */ top, /** @type {any} */ r) {
+              return score(r) > score(top) ? r : top;
+            }, reply.rows[0]);
+            var joined = score(best) === wanted.length || score(best) >= 2 ? best : null;
+            if (joined) {
+              zooCopyText(String(joined.text)).catch(function () {});
+              if (onJoined) onJoined(String(joined.text));
+            }
           }
-        } else button.textContent = 'Done';
-      }, function(/** @type {Error} */ error) {
-        button.textContent = 'Failed';
-        button.title = (error && error.message) || '';
-        button.disabled = false;
-      });
-    });
-    return select ? [select, button] : [button];
-  }
-
-  // Wires a "Refresh all" button: results are listed under the note as
-  // "engines: translation" for reference, each with a Copy button. Returns
-  // { run } so the modal that owns this button can also trigger it itself --
-  // it auto-runs right after the modal opens (see zooOpenNomModal), without
-  // making the modal's own show wait on it.
-  /**
-   * @param {HTMLButtonElement} button @param {HTMLElement} list @param {string} kind @param {() => string} getText
-   * @param {string} statusId @returns {{run: () => void, cancel: () => void}}
-   */
-  function zooWireNotesAll(button, list, kind, getText, statusId) {
-    // Closing the box that shows the answers cancels the ask (the modal backdrop gets `hidden`): the stream connection is
-    // dropped and no further per-channel request is sent. The server stops the channels it has not started.
-    // A cancelled run draws nothing more (late replies of channels already in flight included) and gives the button
-    // back at once, so the box opened next for another word can run its own ask (review 2026-11-25, finding 2: the
-    // old word's rows landed in the new word's list and the auto-run found the button still disabled).
-    /** @type {ZooNotesControl | null} */
-    var control = null;
-    var backdrop = /** @type {HTMLElement | null} */ (list.closest && list.closest('.zd-modal-backdrop'));
-    if (backdrop && typeof MutationObserver === 'function') {
-      new MutationObserver(function() {
-        if (backdrop && backdrop.hidden) cancel();
-      }).observe(backdrop, { attributes: true, attributeFilter: ['hidden'] });
-    }
-    function cancel() {
-      var current = control;
-      if (!current || current.cancelled) return;
-      current.cancelled = true;
-      if (current.abort) current.abort();
-      if (current.stop) current.stop();
-    }
-    function run() {
-      var text = getText();
-      if (!text || button.disabled) return;
-      button.disabled = true;
-      /** @type {ZooNotesControl} */
-      var mine = control = { cancelled: false, abort: null, stop: null };
-      list.hidden = false;
-      list.textContent = '';
-      var pending = document.createElement('li');
-      pending.textContent = 'Asking every engine...';
-      list.appendChild(pending);
-      // Streamed replies can arrive dozens of times a second; redrawing on each one made the list flicker. Drawn at most once
-      // per ZOO_NOTES_ALL_REDRAW_MS (first reply at once, the latest rows after the pause); the final rows always replace it.
-      var lastDraw = 0;
-      /** @type {ZooNotesRow[]} */
-      var latest = [];
-      /** @type {ReturnType<typeof setTimeout> | null} */
-      var timer = null;
-      mine.stop = function() {
-        if (timer !== null) clearTimeout(timer);
-        timer = null;
-        button.disabled = false;
-      };
-      function drawLatest() { timer = null; if (mine.cancelled) return; lastDraw = Date.now(); zooRenderNotesAllRows(list, latest); }
-      /** @param {ZooNotesRow[]} shown */
-      function onRows(shown) {
-        if (mine.cancelled) return;
-        latest = shown;
-        var wait = lastDraw + ZOO_NOTES_ALL_REDRAW_MS - Date.now();
-        if (wait <= 0) drawLatest();
-        else if (timer === null) timer = setTimeout(drawLatest, wait);
+        } else trigger.textContent = 'Done';
+      },
+      function (/** @type {Error} */ error) {
+        trigger.textContent = 'Failed';
+        trigger.title = (error && error.message) || '';
+        /** @type {any} */ (trigger).disabled = false;
       }
-      zooFetchNotesAll(kind, text, onRows, mine).then(function(finalRows) {
-        if (timer !== null) clearTimeout(timer);
-        if (!mine.cancelled) zooRenderNotesAllRows(list, finalRows);
-      }, function() {
-        if (timer !== null) clearTimeout(timer);
-        if (mine.cancelled) return;
-        list.textContent = '';
-        zooSetModalStatus(statusId, zooLocalRequestRecoveryMessage(), true);
-      }).then(function() {
+    );
+  }
+  if (!choose) {
+    button.addEventListener('click', function () {
+      send({}, null, button);
+    });
+    return [button];
+  }
+  var picking = choose;
+  var wrap = document.createElement('span');
+  wrap.className = 'zd-notes-all-join';
+  var panel = document.createElement('ul');
+  panel.className = 'zd-notes-all-pick';
+  panel.hidden = true;
+  panel.setAttribute('aria-label', picking.prompt);
+  var confirm = document.createElement('button');
+  confirm.type = 'button';
+  confirm.className = 'zd-notes-all-copy zd-notes-all-confirm';
+  confirm.hidden = true;
+  var multi = picking.multi;
+  /** @type {string[]} */
+  var ticked = [];
+  function syncConfirm() {
+    confirm.hidden = ticked.length === 0;
+    confirm.textContent = ((multi && multi.label) || 'Join selected') + ' (' + ticked.length + ')';
+  }
+  picking.options.forEach(function (item) {
+    var li = document.createElement('li');
+    var box = document.createElement('input');
+    box.type = 'checkbox';
+    box.className = 'zd-notes-all-pick-box';
+    box.title = 'Select this row; tick several, then confirm';
+    box.setAttribute('aria-label', 'Select: ' + item.label);
+    box.addEventListener('change', function () {
+      ticked = ticked.filter(function (v) {
+        return v !== item.value;
+      });
+      if (box.checked) ticked.push(item.value);
+      syncConfirm();
+    });
+    var text = document.createElement('span');
+    text.className = 'zd-notes-all-pick-text';
+    text.textContent = item.label;
+    text.title = 'Join with this row now';
+    text.addEventListener('click', function () {
+      /** @type {Record<string, string>} */
+      var extra = {};
+      extra[picking.param] = item.value;
+      send(extra, [item.value], text);
+    });
+    li.appendChild(box);
+    li.appendChild(document.createTextNode(' '));
+    li.appendChild(text);
+    panel.appendChild(li);
+  });
+  button.setAttribute('aria-expanded', 'false');
+  button.addEventListener('click', function () {
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+  panel.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      panel.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      button.focus();
+    }
+  });
+  confirm.addEventListener('click', function () {
+    if (!multi) return;
+    var values = picking.options
+      .map(function (o) {
+        return o.value;
+      })
+      .filter(function (v) {
+        return ticked.indexOf(v) >= 0;
+      });
+    /** @type {Record<string, string>} */
+    var extra = {};
+    extra[multi.param] = JSON.stringify(values);
+    send(extra, values, confirm);
+  });
+  syncConfirm();
+  wrap.appendChild(button);
+  wrap.appendChild(document.createTextNode(' '));
+  if (multi) wrap.appendChild(confirm);
+  wrap.appendChild(panel);
+  return [wrap];
+}
+
+// Wires a "Refresh all" button: results are listed under the note as
+// "engines: translation" for reference, each with a Copy button. Returns
+// { run } so the modal that owns this button can also trigger it itself --
+// it auto-runs right after the modal opens (see zooOpenNomModal), without
+// making the modal's own show wait on it.
+/**
+ * @param {HTMLButtonElement} button @param {HTMLElement} list @param {string} kind @param {() => string} getText
+ * @param {string} statusId @param {HTMLInputElement | HTMLTextAreaElement} [notesInput] @returns {{run: () => void, cancel: () => void}}
+ */
+function zooWireNotesAll(button, list, kind, getText, statusId, notesInput) {
+  // `notesInput`: the Notes field; a finished join fills it with the joined wording (the user may edit it afterwards).
+  var onJoined = notesInput
+    ? function (/** @type {string} */ text) {
+        notesInput.value = text;
+        // The same `input` event a keystroke fires, so the form's own edit tracking and preview reset see the change.
+        if (typeof Event === 'function') notesInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    : undefined;
+  // Closing the box that shows the answers cancels the ask (the modal backdrop gets `hidden`): the stream connection is
+  // dropped and no further per-channel request is sent. The server stops the channels it has not started.
+  // A cancelled run draws nothing more (late replies of channels already in flight included) and gives the button
+  // back at once, so the box opened next for another word can run its own ask (review 2026-11-25, finding 2: the
+  // old word's rows landed in the new word's list and the auto-run found the button still disabled).
+  /** @type {ZooNotesControl | null} */
+  var control = null;
+  var backdrop = /** @type {HTMLElement | null} */ (list.closest && list.closest('.zd-modal-backdrop'));
+  if (backdrop && typeof MutationObserver === 'function') {
+    new MutationObserver(function () {
+      if (backdrop && backdrop.hidden) cancel();
+    }).observe(backdrop, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  function cancel() {
+    var current = control;
+    if (!current || current.cancelled) return;
+    current.cancelled = true;
+    if (current.abort) current.abort();
+    if (current.stop) current.stop();
+  }
+  function run() {
+    var text = getText();
+    if (!text || button.disabled) return;
+    button.disabled = true;
+    /** @type {ZooNotesControl} */
+    var mine = (control = { cancelled: false, abort: null, stop: null });
+    list.hidden = false;
+    list.textContent = '';
+    var pending = document.createElement('li');
+    pending.textContent = 'Asking every engine...';
+    list.appendChild(pending);
+    // Streamed replies can arrive dozens of times a second; redrawing on each one made the list flicker. Drawn at most once
+    // per ZOO_NOTES_ALL_REDRAW_MS (first reply at once, the latest rows after the pause); the final rows always replace it.
+    var lastDraw = 0;
+    /** @type {ZooNotesRow[]} */
+    var latest = [];
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    var timer = null;
+    mine.stop = function () {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      button.disabled = false;
+    };
+    function drawLatest() {
+      timer = null;
+      if (mine.cancelled) return;
+      lastDraw = Date.now();
+      zooRenderNotesAllRows(list, latest, onJoined);
+    }
+    /** @param {ZooNotesRow[]} shown */
+    function onRows(shown) {
+      if (mine.cancelled) return;
+      latest = shown;
+      var wait = lastDraw + ZOO_NOTES_ALL_REDRAW_MS - Date.now();
+      if (wait <= 0) drawLatest();
+      else if (timer === null) timer = setTimeout(drawLatest, wait);
+    }
+    zooFetchNotesAll(kind, text, onRows, mine)
+      .then(
+        function (finalRows) {
+          if (timer !== null) clearTimeout(timer);
+          if (!mine.cancelled) zooRenderNotesAllRows(list, finalRows, onJoined);
+        },
+        function () {
+          if (timer !== null) clearTimeout(timer);
+          if (mine.cancelled) return;
+          list.textContent = '';
+          zooSetModalStatus(statusId, zooLocalRequestRecoveryMessage(), true);
+        }
+      )
+      .then(function () {
         // A cancelled run gave the button back already; a newer run owns it now.
         if (!mine.cancelled) button.disabled = false;
       });
-    }
-    button.addEventListener('click', run);
-    return { run: run, cancel: cancel };
   }
+  button.addEventListener('click', run);
+  return { run: run, cancel: cancel };
+}
 
-  // Drops punctuation from a machine-translated note. A hyphen or apostrophe
-  // between two letters/digits ("don't", "well-known") is part of the word and
-  // stays; every other punctuation mark (ASCII or CJK) is removed, and the
-  // whitespace it leaves behind is collapsed.
-  /** @param {unknown} text @returns {string} */
-  function zooStripPunctuation(text) {
-    /** @param {string | undefined} ch */
-    function isWordChar(ch) { return !!ch && /[\p{L}\p{N}]/u.test(ch); }
-    return String(text)
-      .replace(/\p{P}/gu, function(mark, offset, whole) {
-        return (mark === "'" || mark === '\u2019' || mark === '-') &&
-          isWordChar(whole[offset - 1]) && isWordChar(whole[offset + 1]) ? mark : ' ';
-      })
-      .replace(/\s+/g, ' ')
-      .trim();
+// Drops punctuation from a machine-translated note. A hyphen or apostrophe
+// between two letters/digits ("don't", "well-known") is part of the word and
+// stays; every other punctuation mark (ASCII or CJK) is removed, and the
+// whitespace it leaves behind is collapsed.
+/** @param {unknown} text @returns {string} */
+function zooStripPunctuation(text) {
+  /** @param {string | undefined} ch */
+  function isWordChar(ch) {
+    return !!ch && /[\p{L}\p{N}]/u.test(ch);
   }
+  return String(text)
+    .replace(/\p{P}/gu, function (mark, offset, whole) {
+      return (mark === "'" || mark === '\u2019' || mark === '-') &&
+        isWordChar(whole[offset - 1]) &&
+        isWordChar(whole[offset + 1])
+        ? mark
+        : ' ';
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
-  /** @param {string} engine @param {boolean} ok */
-  function zooNotesEngineMessage(engine, ok) {
-    if (!engine) return ok ? 'Re-translated.' : 'Re-translate failed -- try again in a moment.';
-    return ok
-      ? 'Re-translated with ' + engine + '.'
-      : engine + ': no answer -- click again to try the next engine.';
-  }
+/** @param {string} engine @param {boolean} ok */
+function zooNotesEngineMessage(engine, ok) {
+  if (!engine) return ok ? 'Re-translated.' : 'Re-translate failed -- try again in a moment.';
+  return ok ? 'Re-translated with ' + engine + '.' : engine + ': no answer -- click again to try the next engine.';
+}
 
-  function zooCreateEngineRotator() {
-    var index = 0;
-    return function() { return index++; };
-  }
+function zooCreateEngineRotator() {
+  var index = 0;
+  return function () {
+    return index++;
+  };
+}
 
-  /** @param {HTMLElement} input */
-  function zooTrackEdits(input) {
-    var edited = false;
-    input.addEventListener('input', function() { edited = true; });
-    return {
-      get edited() { return edited; },
-      isEdited: function() { return edited; },
-      reset: function() { edited = false; },
-      mark: function() { edited = true; }
-    };
-  }
+/** @param {HTMLElement} input */
+function zooTrackEdits(input) {
+  var edited = false;
+  input.addEventListener('input', function () {
+    edited = true;
+  });
+  return {
+    get edited() {
+      return edited;
+    },
+    isEdited: function () {
+      return edited;
+    },
+    reset: function () {
+      edited = false;
+    },
+    mark: function () {
+      edited = true;
+    },
+  };
+}
 
-  /** @param {string} id @param {unknown[] | null | undefined} candidates */
-  function zooFillDatalist(id, candidates) {
-    var datalist = /** @type {ZooContainingDatalist | null} */ (document.getElementById(id));
-    if (!datalist) return;
-    var values = (candidates || []).map(String);
-    datalist._containingCandidates = values;
-    if (datalist.dataset.containingDatalist === 'true') {
-      zooRenderContainingDatalist(datalist, values, datalist._containingInput ? datalist._containingInput.value : '');
-      return;
-    }
-    var target = datalist;
-    target.textContent = '';
-    values.forEach(function(value) {
-      var option = document.createElement('option');
-      option.value = value;
-      target.appendChild(option);
-    });
+/** @param {string} id @param {unknown[] | null | undefined} candidates */
+function zooFillDatalist(id, candidates) {
+  var datalist = /** @type {ZooContainingDatalist | null} */ (document.getElementById(id));
+  if (!datalist) return;
+  var values = (candidates || []).map(String);
+  datalist._containingCandidates = values;
+  if (datalist.dataset.containingDatalist === 'true') {
+    zooRenderContainingDatalist(datalist, values, datalist._containingInput ? datalist._containingInput.value : '');
+    return;
   }
+  var target = datalist;
+  target.textContent = '';
+  values.forEach(function (value) {
+    var option = document.createElement('option');
+    option.value = value;
+    target.appendChild(option);
+  });
+}
 
-  // Browser datalists match prefixes only. The authoring picker instead
-  // matches anywhere in each Chữ Nôm rendering, so 𠊛 finds 𥪝𠊛.
-  /** @param {unknown[] | null | undefined} candidates @param {unknown} query @returns {string[]} */
-  function zooFilterContainingSuggestions(candidates, query) {
-    var needle = String(query || '');
-    return (candidates || []).map(String).filter(function(candidate) {
-      return !needle || candidate.indexOf(needle) !== -1;
-    });
-  }
+// Browser datalists match prefixes only. The authoring picker instead
+// matches anywhere in each Chữ Nôm rendering, so 𠊛 finds 𥪝𠊛.
+/** @param {unknown[] | null | undefined} candidates @param {unknown} query @returns {string[]} */
+function zooFilterContainingSuggestions(candidates, query) {
+  var needle = String(query || '');
+  return (candidates || []).map(String).filter(function (candidate) {
+    return !needle || candidate.indexOf(needle) !== -1;
+  });
+}
 
-  /** @param {HTMLElement} datalist @param {string[]} candidates @param {string} query */
-  function zooRenderContainingDatalist(datalist, candidates, query) {
-    var needle = String(query || '');
-    var matches = zooFilterContainingSuggestions(candidates, query);
-    datalist.textContent = '';
-    matches.forEach(function(value) {
-      var option = document.createElement('option');
-      option.value = value;
-      if (needle && value.indexOf(needle) !== 0) option.label = needle;
-      datalist.appendChild(option);
-    });
-  }
+/** @param {HTMLElement} datalist @param {string[]} candidates @param {string} query */
+function zooRenderContainingDatalist(datalist, candidates, query) {
+  var needle = String(query || '');
+  var matches = zooFilterContainingSuggestions(candidates, query);
+  datalist.textContent = '';
+  matches.forEach(function (value) {
+    var option = document.createElement('option');
+    option.value = value;
+    if (needle && value.indexOf(needle) !== 0) option.label = needle;
+    datalist.appendChild(option);
+  });
+}
 
-  /** @param {HTMLInputElement} input @param {ZooContainingDatalist} datalist */
-  function zooWireContainingDatalist(input, datalist) {
-    datalist.dataset.containingDatalist = 'true';
-    datalist._containingInput = input;
-    input.addEventListener('focus', function() {
-      zooRenderContainingDatalist(datalist, datalist._containingCandidates || [], input.value);
-    });
-    input.addEventListener('input', function() {
-      zooRenderContainingDatalist(datalist, datalist._containingCandidates || [], input.value);
-    });
-  }
+/** @param {HTMLInputElement} input @param {ZooContainingDatalist} datalist */
+function zooWireContainingDatalist(input, datalist) {
+  datalist.dataset.containingDatalist = 'true';
+  datalist._containingInput = input;
+  input.addEventListener('focus', function () {
+    zooRenderContainingDatalist(datalist, datalist._containingCandidates || [], input.value);
+  });
+  input.addEventListener('input', function () {
+    zooRenderContainingDatalist(datalist, datalist._containingCandidates || [], input.value);
+  });
+}
 
-  /** @param {HTMLInputElement} input @param {string} value */
-  function zooSetAutofillDefault(input, value) {
-    input.value = value;
-    input.dataset.autofillDefault = value;
-  }
+/** @param {HTMLInputElement} input @param {string} value */
+function zooSetAutofillDefault(input, value) {
+  input.value = value;
+  input.dataset.autofillDefault = value;
+}
 
-  // zooWireDatalistAutoClear's focus handler only fires once, at the moment
-  // the field is focused -- but suggestions arrive from an async fetch that
-  // can resolve *after* that moment (the reader clicked in, and only then
-  // did the network round-trip land). zooSetAutofillDefault still runs when
-  // it resolves, refilling the field with a full candidate while it is
-  // already focused, with no second 'focus' event to clear it again. The
-  // field is then left sitting at a value that exactly equals its own first
-  // datalist option, so the native dropdown -- opened before the data
-  // arrived, or reopened without a fresh focus -- filters to that one match
-  // (or shows nothing at all, if the browser cached an empty popup from
-  // before the options existed). Regression: "cứu người" --
-  // the field settled on "救人" post-fetch while focused, and the
-  // datalist never got a chance to show its other 79 candidates (including
-  // "救𠊛") until the input was blurred and refocused by
-  // hand. Setting the default and immediately clearing it back out
-  // (mirroring the focus handler's own condition) keeps the field blank
-  // whenever the reader is actively looking at it, so the dropdown --
-  // opened now or later -- always reflects the freshly-arrived, unfiltered
-  // list; zooWireDatalistAutoClear's blur handler still restores the
-  // default if nothing gets picked.
-  /** @param {ZooAutofillInput} input @param {string} value @param {() => boolean} isEdited */
-  function zooSetAutofillDefaultLive(input, value, isEdited) {
-    zooSetAutofillDefault(input, value);
-    if (document.activeElement === input && !isEdited() && !input._zooPointerFocus) input.value = '';
-  }
+// zooWireDatalistAutoClear's focus handler only fires once, at the moment
+// the field is focused -- but suggestions arrive from an async fetch that
+// can resolve *after* that moment (the reader clicked in, and only then
+// did the network round-trip land). zooSetAutofillDefault still runs when
+// it resolves, refilling the field with a full candidate while it is
+// already focused, with no second 'focus' event to clear it again. The
+// field is then left sitting at a value that exactly equals its own first
+// datalist option, so the native dropdown -- opened before the data
+// arrived, or reopened without a fresh focus -- filters to that one match
+// (or shows nothing at all, if the browser cached an empty popup from
+// before the options existed). Regression: "cứu người" --
+// the field settled on "救人" post-fetch while focused, and the
+// datalist never got a chance to show its other 79 candidates (including
+// "救𠊛") until the input was blurred and refocused by
+// hand. Setting the default and immediately clearing it back out
+// (mirroring the focus handler's own condition) keeps the field blank
+// whenever the reader is actively looking at it, so the dropdown --
+// opened now or later -- always reflects the freshly-arrived, unfiltered
+// list; zooWireDatalistAutoClear's blur handler still restores the
+// default if nothing gets picked.
+/** @param {ZooAutofillInput} input @param {string} value @param {() => boolean} isEdited */
+function zooSetAutofillDefaultLive(input, value, isEdited) {
+  zooSetAutofillDefault(input, value);
+  if (document.activeElement === input && !isEdited() && !input._zooPointerFocus) input.value = '';
+}
 
-  /** @param {Record<string, string>} ids */
-  function zooClearNomGeneratedState(ids) {
-    zooFillDatalist(ids.suggestions, []);
-    var nomInput = /** @type {HTMLInputElement} */ (document.getElementById(ids.nom));
-    nomInput.value = '';
-    delete nomInput.dataset.autofillDefault;
-  }
+/** @param {Record<string, string>} ids */
+function zooClearNomGeneratedState(ids) {
+  zooFillDatalist(ids.suggestions, []);
+  var nomInput = /** @type {HTMLInputElement} */ (document.getElementById(ids.nom));
+  nomInput.value = '';
+  delete nomInput.dataset.autofillDefault;
+}
 
-  function zooNomStaleMessage() {
-    return 'The reader server did not answer; showing the suggestions from the last successful lookup. Press \u21BB to retry.';
-  }
+function zooNomStaleMessage() {
+  return 'The reader server did not answer; showing the suggestions from the last successful lookup. Press \u21BB to retry.';
+}
 
-  function zooNomFailedMessage() {
-    return 'No Ch\u1EEF N\u00F4m suggestions yet (the reader server did not answer after retries). Press \u21BB next to the field to try again, or type the characters.';
-  }
+function zooNomFailedMessage() {
+  return 'No Ch\u1EEF N\u00F4m suggestions yet (the reader server did not answer after retries). Press \u21BB next to the field to try again, or type the characters.';
+}
 
-  function zooLocalRequestRecoveryMessage() {
-    return 'Unable to contact the local reader server. Reload the page and try again.';
-  }
+function zooLocalRequestRecoveryMessage() {
+  return 'Unable to contact the local reader server. Reload the page and try again.';
+}
 
-  // The default is blanked only for keyboard focus. A mouse press means the reader is
-  // pointing at its characters to select or edit them: blanking the text under the caret
-  // (and again when a late suggestion refills it) left the browser's selection offsets on
-  // the wrong character, so "select 糖, delete" removed 蜜. Pointer focus keeps the text.
-  /** @param {ZooAutofillInput} input @param {() => boolean} isEdited */
-  function zooWireDatalistAutoClear(input, isEdited) {
-    input.addEventListener('mousedown', function() { input._zooPointerFocus = true; });
-    input.addEventListener('focus', function() {
-      if (input._zooPointerFocus) return;
-      if (!isEdited() && input.value && input.value === input.dataset.autofillDefault) input.value = '';
-    });
-    input.addEventListener('blur', function() {
-      input._zooPointerFocus = false;
-      if (!isEdited() && !input.value && input.dataset.autofillDefault) input.value = input.dataset.autofillDefault;
-    });
-  }
+// The default is blanked only for keyboard focus. A mouse press means the reader is
+// pointing at its characters to select or edit them: blanking the text under the caret
+// (and again when a late suggestion refills it) left the browser's selection offsets on
+// the wrong character, so "select 糖, delete" removed 蜜. Pointer focus keeps the text.
+/** @param {ZooAutofillInput} input @param {() => boolean} isEdited */
+function zooWireDatalistAutoClear(input, isEdited) {
+  input.addEventListener('mousedown', function () {
+    input._zooPointerFocus = true;
+  });
+  input.addEventListener('focus', function () {
+    if (input._zooPointerFocus) return;
+    if (!isEdited() && input.value && input.value === input.dataset.autofillDefault) input.value = '';
+  });
+  input.addEventListener('blur', function () {
+    input._zooPointerFocus = false;
+    if (!isEdited() && !input.value && input.dataset.autofillDefault) input.value = input.dataset.autofillDefault;
+  });
+}
 
-  /** @param {HTMLInputElement} input */
-  function zooWirePickerAutoClear(input) {
-    var valueBeforeFocus = '';
-    input.addEventListener('focus', function() {
-      valueBeforeFocus = input.value;
-      if (input.value) input.value = '';
-    });
-    input.addEventListener('blur', function() {
-      if (!input.value) input.value = valueBeforeFocus;
-    });
-  }
+/** @param {HTMLInputElement} input */
+function zooWirePickerAutoClear(input) {
+  var valueBeforeFocus = '';
+  input.addEventListener('focus', function () {
+    valueBeforeFocus = input.value;
+    if (input.value) input.value = '';
+  });
+  input.addEventListener('blur', function () {
+    if (!input.value) input.value = valueBeforeFocus;
+  });
+}

@@ -12,9 +12,9 @@
 
 const fs = require('node:fs');
 const https = require('node:https');
-const {atomicWrite} = require('./lib/fsutil');
+const { atomicWrite } = require('./lib/fsutil');
 const repoPaths = require('./lib/paths');
-const {STANDARD_LIST_URL, parseStandardList, buildPayload} = require('./lib/chunom-standard');
+const { STANDARD_LIST_URL, parseStandardList, buildPayload } = require('./lib/chunom-standard');
 
 const MIN_ROWS = 3000;
 const TIMEOUT_MS = 30000;
@@ -23,8 +23,8 @@ const MAX_REDIRECTS = 5;
 /** @param {string} url @param {number} [redirects] @returns {Promise<string>} */
 function fetchText(url, redirects = MAX_REDIRECTS) {
   return new Promise((resolve, reject) => {
-    const request = https.get(url, {headers: {'Accept-Encoding': 'identity'}, timeout: TIMEOUT_MS}, (response) => {
-      const {statusCode = 0, headers} = response;
+    const request = https.get(url, { headers: { 'Accept-Encoding': 'identity' }, timeout: TIMEOUT_MS }, (response) => {
+      const { statusCode = 0, headers } = response;
       if (statusCode >= 300 && statusCode < 400 && headers.location && redirects > 0) {
         response.resume();
         resolve(fetchText(new URL(headers.location, url).href, redirects - 1));
@@ -58,11 +58,13 @@ async function main(argv = process.argv.slice(2), paths = repoPaths.absolute) {
   }
   const payload = buildPayload(rows);
   atomicWrite(paths.chunomStandard, `${JSON.stringify(payload, null, 1)}\n`);
-  console.log(`Wrote ${paths.chunomStandard}: ${rows.length} rows (${payload.characterCount} characters, ${payload.entryCount} terms)`);
-  return {rows: rows.length, payload};
+  console.log(
+    `Wrote ${paths.chunomStandard}: ${rows.length} rows (${payload.characterCount} characters, ${payload.entryCount} terms)`
+  );
+  return { rows: rows.length, payload };
 }
 
-module.exports = {main};
+module.exports = { main };
 
 if (require.main === module) {
   main().catch((error) => {

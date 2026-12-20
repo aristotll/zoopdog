@@ -6,8 +6,22 @@
 // links, in the same (DOM, reading and tab) order.
 
 const CONTROLS = 'a, button, input, select, option, textarea, label, h1, h2, nav, [id], [role], [aria-label], [title]';
-const ATTRIBUTES = ['id', 'href', 'type', 'name', 'for', 'role', 'aria-label', 'aria-pressed', 'title', 'dialect',
-  'value', 'placeholder', 'hidden', 'disabled'];
+const ATTRIBUTES = [
+  'id',
+  'href',
+  'type',
+  'name',
+  'for',
+  'role',
+  'aria-label',
+  'aria-pressed',
+  'title',
+  'dialect',
+  'value',
+  'placeholder',
+  'hidden',
+  'disabled',
+];
 
 /** One line per control, heading, labelled or id'd element: tag, the attributes above, its own text. */
 function inventory(document) {
@@ -20,4 +34,4 @@ function inventory(document) {
   });
 }
 
-module.exports = {CONTROLS, ATTRIBUTES, inventory};
+module.exports = { CONTROLS, ATTRIBUTES, inventory };

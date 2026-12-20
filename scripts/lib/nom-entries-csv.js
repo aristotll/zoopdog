@@ -3,8 +3,8 @@
 // The `user_nom_entries` shard row shape on the shared RFC 4180 parser (./csv.js) and a matching
 // writer. No external dependency is used (this repo has no runtime npm dependency, per
 // AGENTS.md); the format is three columns with no quoting edge case beyond RFC 4180 itself.
-const {parseCsv} = require('./csv');
-const {cleanText, normalizeTerm} = require('./text');
+const { parseCsv } = require('./csv');
+const { cleanText, normalizeTerm } = require('./text');
 
 const HEADER = ['vi', 'nom', 'explain'];
 const LIST_SEPARATOR = '|';
@@ -43,7 +43,7 @@ function assertNoListSeparator(values, field, vi) {
     if (value.includes(LIST_SEPARATOR)) {
       throw new Error(
         `Cannot store "${vi}": ${field} value ${JSON.stringify(value)} contains the reserved ` +
-        `list separator "${LIST_SEPARATOR}"`
+          `list separator "${LIST_SEPARATOR}"`
       );
     }
   }
@@ -54,7 +54,7 @@ function assertNoListSeparator(values, field, vi) {
 // parses to an empty array.
 /** @param {unknown} text */
 function parseShardCsv(text) {
-  const rows = parseCsv(String(text || ''), {columns: HEADER.length});
+  const rows = parseCsv(String(text || ''), { columns: HEADER.length });
   /** @type {{vi: string, nom: string[], explain: string[]}[]} */
   const entries = [];
   for (const row of rows) {
@@ -64,7 +64,7 @@ function parseShardCsv(text) {
     entries.push({
       vi: cleanText(vi),
       nom: splitList(nom).map((/** @type {string} */ value) => cleanText(value)),
-      explain: splitList(explain).map((/** @type {string} */ value) => cleanText(value))
+      explain: splitList(explain).map((/** @type {string} */ value) => cleanText(value)),
     });
   }
   return entries;
@@ -102,5 +102,5 @@ function serializeShardCsv(entries) {
 // Python reader (scripts/reader/nom_sources.py), which keeps its own copy.
 module.exports = {
   parseShardCsv,
-  serializeShardCsv
+  serializeShardCsv,
 };

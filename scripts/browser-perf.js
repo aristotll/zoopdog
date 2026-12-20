@@ -42,24 +42,24 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const {execFileSync} = require('node:child_process');
-const {loadPlaywright, GM_SHIM} = require('./lib/playwright');
+const { execFileSync } = require('node:child_process');
+const { loadPlaywright, GM_SHIM } = require('./lib/playwright');
 
 const root = path.resolve(__dirname, '..');
 const ORIGIN = 'http://perf.test';
 
 const DEFAULTS = {
   popup: path.join(root, 'zoopdog-popupdict.user.js'),
-  nom: path.join(root, 'zoopdog-nom-ruby.user.js')
+  nom: path.join(root, 'zoopdog-nom-ruby.user.js'),
 };
 const BUILDERS = {
   popup: path.join(__dirname, 'build-popupdict-userscript.js'),
-  nom: path.join(__dirname, 'build-nom-userscript.js')
+  nom: path.join(__dirname, 'build-nom-userscript.js'),
 };
 
 /** @param {string[]} argv */
 function parseArgs(argv) {
-  const options = {popup: null, nom: null, runs: 3, only: null, json: false, require: false};
+  const options = { popup: null, nom: null, runs: 3, only: null, json: false, require: false };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -91,7 +91,7 @@ function summarize(values) {
   const sorted = numbers.slice().sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-  return {median, min: sorted[0], max: sorted[sorted.length - 1], runs: sorted.length};
+  return { median, min: sorted[0], max: sorted[sorted.length - 1], runs: sorted.length };
 }
 
 /** @param {Record<string, number>[]} records one object of metrics per run */
@@ -111,7 +111,8 @@ function format(value) {
 /** @param {Record<string, {median: number, min: number, max: number} | null>} summary */
 function formatSummary(summary) {
   return Object.entries(summary).map(([name, stat]) =>
-    (stat ? `${name} ${format(stat.median)} (${format(stat.min)}-${format(stat.max)})` : `${name} n/a`));
+    stat ? `${name} ${format(stat.median)} (${format(stat.min)}-${format(stat.max)})` : `${name} n/a`
+  );
 }
 
 /** Returns the userscript text, building it at its default path first when the default is missing. */
@@ -120,35 +121,46 @@ function readUserscript(kind, requested) {
   if (!fs.existsSync(file)) {
     if (requested) throw new Error(`${file} does not exist`);
     console.log(`building ${path.basename(file)} ...`);
-    execFileSync(process.execPath, [BUILDERS[kind]], {cwd: root, stdio: 'pipe'});
+    execFileSync(process.execPath, [BUILDERS[kind]], { cwd: root, stdio: 'pipe' });
   }
-  return {file, source: fs.readFileSync(file, 'utf8')};
+  return { file, source: fs.readFileSync(file, 'utf8') };
 }
 
 // --- generated pages -------------------------------------------------------------------------
 
 const ENGLISH = 'The quick brown fox jumps over the lazy dog while the committee reviews the quarterly budget. ';
-const VIETNAMESE = 'Xin chào các bạn, hôm nay chúng ta cùng nhau tìm hiểu về lịch sử và văn hóa của đất nước Việt Nam. ';
+const VIETNAMESE =
+  'Xin chào các bạn, hôm nay chúng ta cùng nhau tìm hiểu về lịch sử và văn hóa của đất nước Việt Nam. ';
 
 function popupPage(withFrames) {
   const frames = withFrames
-    ? Array.from({length: 5}, (_, i) => `<iframe src="/frame-${i}.html" width="300" height="200"></iframe>`).join('')
+    ? Array.from({ length: 5 }, (_, i) => `<iframe src="/frame-${i}.html" width="300" height="200"></iframe>`).join('')
     : '';
-  return '<!doctype html><html><head><meta charset="utf-8"><title>perf</title></head>' +
-    '<body style="margin:0;font:24px/1.4 sans-serif"><p>' + ENGLISH.repeat(3) + '</p>' +
-    '<p id="vi" style="margin:20px">bạn bè ơi, chào các bạn</p>' + frames + '</body></html>';
+  return (
+    '<!doctype html><html><head><meta charset="utf-8"><title>perf</title></head>' +
+    '<body style="margin:0;font:24px/1.4 sans-serif"><p>' +
+    ENGLISH.repeat(3) +
+    '</p>' +
+    '<p id="vi" style="margin:20px">bạn bè ơi, chào các bạn</p>' +
+    frames +
+    '</body></html>'
+  );
 }
 
 function framePage() {
-  return '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;font:14px sans-serif">' +
-    `<p>${ENGLISH}</p><p>${VIETNAMESE}</p></body></html>`;
+  return (
+    '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;font:14px sans-serif">' +
+    `<p>${ENGLISH}</p><p>${VIETNAMESE}</p></body></html>`
+  );
 }
 
 function longVietnamesePage(paragraphs) {
   const body = [];
   for (let i = 0; i < paragraphs; i++) body.push(`<p>${VIETNAMESE}Đoạn ${i + 1}.</p>`);
-  return '<!doctype html><html><head><meta charset="utf-8"><title>perf</title></head>' +
-    `<body style="font:16px/1.5 sans-serif">${body.join('')}</body></html>`;
+  return (
+    '<!doctype html><html><head><meta charset="utf-8"><title>perf</title></head>' +
+    `<body style="font:16px/1.5 sans-serif">${body.join('')}</body></html>`
+  );
 }
 
 // Installed in every frame before the page's own scripts, so long tasks during injection are kept.
@@ -179,7 +191,7 @@ const MUTATION_SCRIPT = `(function() {
 // --- measurement helpers ---------------------------------------------------------------------
 
 async function newMeasuredPage(browser, pages) {
-  const context = await browser.newContext({viewport: {width: 1000, height: 700}});
+  const context = await browser.newContext({ viewport: { width: 1000, height: 700 } });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -187,12 +199,12 @@ async function newMeasuredPage(browser, pages) {
   await page.route(`${ORIGIN}/**`, (route) => {
     const name = new URL(route.request().url()).pathname;
     const body = pages[name];
-    if (body === undefined) return route.fulfill({status: 404, body: 'not found'});
-    return route.fulfill({status: 200, contentType: 'text/html; charset=utf-8', body});
+    if (body === undefined) return route.fulfill({ status: 404, body: 'not found' });
+    return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body });
   });
   const cdp = await context.newCDPSession(page);
   await cdp.send('Performance.enable');
-  return {context, page, cdp, errors};
+  return { context, page, cdp, errors };
 }
 
 async function heapMB(cdp) {
@@ -203,22 +215,26 @@ async function heapMB(cdp) {
 }
 
 async function taskSeconds(cdp) {
-  const {metrics} = await cdp.send('Performance.getMetrics');
+  const { metrics } = await cdp.send('Performance.getMetrics');
   const entry = metrics.find((metric) => metric.name === 'TaskDuration');
   return entry ? entry.value : 0;
 }
 
 /** Longest long task (ms) that started at or after `since` (page time), 0 when none. */
 async function longestLongTask(page, since) {
-  return page.evaluate((from) => window.__zdLong.reduce((max, [start, duration]) =>
-    (start >= from && duration > max ? duration : max), 0), since);
+  return page.evaluate(
+    (from) => window.__zdLong.reduce((max, [start, duration]) => (start >= from && duration > max ? duration : max), 0),
+    since
+  );
 }
 
 const now = (page) => page.evaluate(() => performance.now());
 
 // Hands the source to a frame without running it, so that its transfer is not part of any measure.
 function stageSource(frame, source) {
-  return frame.evaluate((text) => { window.__zdSource = text; }, GM_SHIM + source);
+  return frame.evaluate((text) => {
+    window.__zdSource = text;
+  }, GM_SHIM + source);
 }
 
 // Runs the staged source as an inline script (what a userscript manager does) and returns the
@@ -244,13 +260,26 @@ async function movePointer(page, x, y) {
 
 async function waitForPopup(page, timeout) {
   const started = Date.now();
-  const shown = await page.waitForFunction(() => {
-    const popup = document.getElementById('zoopdog-userscript-popup');
-    if (!popup) return false;
-    const box = popup.getBoundingClientRect();
-    return box.width > 0 && box.height > 0 && getComputedStyle(popup).display !== 'none' &&
-      (popup.textContent || '').trim().length > 0;
-  }, null, {timeout, polling: 'raf'}).then(() => true, () => false);
+  const shown = await page
+    .waitForFunction(
+      () => {
+        const popup = document.getElementById('zoopdog-userscript-popup');
+        if (!popup) return false;
+        const box = popup.getBoundingClientRect();
+        return (
+          box.width > 0 &&
+          box.height > 0 &&
+          getComputedStyle(popup).display !== 'none' &&
+          (popup.textContent || '').trim().length > 0
+        );
+      },
+      null,
+      { timeout, polling: 'raf' }
+    )
+    .then(
+      () => true,
+      () => false
+    );
   return shown ? Date.now() - started : null;
 }
 
@@ -258,13 +287,13 @@ async function waitForPopup(page, timeout) {
  * One popup run. `withFrames`: five 300x200 same-origin iframes. `warm`: before hovering the word the
  * pointer moves over blank space and the page idles, which is what lets the idle pre-warm run.
  */
-async function measurePopup(browser, source, {withFrames, warm}) {
-  const pages = {'/page.html': popupPage(withFrames)};
+async function measurePopup(browser, source, { withFrames, warm }) {
+  const pages = { '/page.html': popupPage(withFrames) };
   for (let i = 0; i < 5; i++) pages[`/frame-${i}.html`] = framePage();
-  const {context, page, cdp, errors} = await newMeasuredPage(browser, pages);
+  const { context, page, cdp, errors } = await newMeasuredPage(browser, pages);
   const record = {};
   try {
-    await page.goto(`${ORIGIN}/page.html`, {waitUntil: 'load'});
+    await page.goto(`${ORIGIN}/page.html`, { waitUntil: 'load' });
     await page.waitForTimeout(500);
     const heapBefore = await heapMB(cdp);
     for (const frame of page.frames()) await stageSource(frame, source);
@@ -309,17 +338,21 @@ async function measurePopup(browser, source, {withFrames, warm}) {
 }
 
 async function measureNom(browser, source, paragraphs) {
-  const {context, page, cdp, errors} = await newMeasuredPage(browser, {'/long.html': longVietnamesePage(paragraphs)});
+  const { context, page, cdp, errors } = await newMeasuredPage(browser, {
+    '/long.html': longVietnamesePage(paragraphs),
+  });
   const record = {};
   try {
-    await page.goto(`${ORIGIN}/long.html`, {waitUntil: 'load'});
+    await page.goto(`${ORIGIN}/long.html`, { waitUntil: 'load' });
     await page.evaluate(MUTATION_SCRIPT);
     await page.waitForTimeout(500);
     const heapBefore = await heapMB(cdp);
     await stageSource(page, source);
     await page.waitForTimeout(500);
     const tasksBefore = await taskSeconds(cdp);
-    await page.evaluate(() => { window.__zdMaxGap = 0; });
+    await page.evaluate(() => {
+      window.__zdMaxGap = 0;
+    });
     const injectedAt = await now(page);
 
     record.evalMs = await runStagedSource(page);
@@ -350,18 +383,58 @@ async function measureNom(browser, source, paragraphs) {
 // --- driver ----------------------------------------------------------------------------------
 
 const POPUP_SCENARIOS = [
-  {name: 'popup, plain page: load', key: 'popup-plain', options: {withFrames: false, warm: false},
-    metrics: ['evalMs', 'loadLongTaskMs', 'loadTaskMs', 'heapLoadMB', 'heapLoadDeltaMB']},
-  {name: 'popup, plain page: first hover', key: 'popup-plain', options: {withFrames: false, warm: false},
-    metrics: ['latencyMs', 'hoverLongTaskMs', 'hoverTaskMs', 'heapHoverMB', 'heapHoverDeltaMB']},
-  {name: 'popup, plain page: first hover after idle', key: 'popup-plain-warm', options: {withFrames: false, warm: true},
-    metrics: ['idleLongTaskMs', 'idleTaskMs', 'latencyMs', 'hoverLongTaskMs', 'hoverTaskMs', 'heapHoverMB', 'heapHoverDeltaMB']},
-  {name: 'popup, 5 iframes: load', key: 'popup-frames', options: {withFrames: true, warm: false},
-    metrics: ['evalMs', 'loadLongTaskMs', 'loadTaskMs', 'heapLoadMB', 'heapLoadDeltaMB']},
-  {name: 'popup, 5 iframes: first hover', key: 'popup-frames', options: {withFrames: true, warm: false},
-    metrics: ['latencyMs', 'hoverLongTaskMs', 'hoverTaskMs', 'heapHoverMB', 'heapHoverDeltaMB']},
-  {name: 'popup, 5 iframes: first hover after idle', key: 'popup-frames-warm', options: {withFrames: true, warm: true},
-    metrics: ['idleLongTaskMs', 'idleTaskMs', 'latencyMs', 'hoverLongTaskMs', 'hoverTaskMs', 'heapHoverMB', 'heapHoverDeltaMB']}
+  {
+    name: 'popup, plain page: load',
+    key: 'popup-plain',
+    options: { withFrames: false, warm: false },
+    metrics: ['evalMs', 'loadLongTaskMs', 'loadTaskMs', 'heapLoadMB', 'heapLoadDeltaMB'],
+  },
+  {
+    name: 'popup, plain page: first hover',
+    key: 'popup-plain',
+    options: { withFrames: false, warm: false },
+    metrics: ['latencyMs', 'hoverLongTaskMs', 'hoverTaskMs', 'heapHoverMB', 'heapHoverDeltaMB'],
+  },
+  {
+    name: 'popup, plain page: first hover after idle',
+    key: 'popup-plain-warm',
+    options: { withFrames: false, warm: true },
+    metrics: [
+      'idleLongTaskMs',
+      'idleTaskMs',
+      'latencyMs',
+      'hoverLongTaskMs',
+      'hoverTaskMs',
+      'heapHoverMB',
+      'heapHoverDeltaMB',
+    ],
+  },
+  {
+    name: 'popup, 5 iframes: load',
+    key: 'popup-frames',
+    options: { withFrames: true, warm: false },
+    metrics: ['evalMs', 'loadLongTaskMs', 'loadTaskMs', 'heapLoadMB', 'heapLoadDeltaMB'],
+  },
+  {
+    name: 'popup, 5 iframes: first hover',
+    key: 'popup-frames',
+    options: { withFrames: true, warm: false },
+    metrics: ['latencyMs', 'hoverLongTaskMs', 'hoverTaskMs', 'heapHoverMB', 'heapHoverDeltaMB'],
+  },
+  {
+    name: 'popup, 5 iframes: first hover after idle',
+    key: 'popup-frames-warm',
+    options: { withFrames: true, warm: true },
+    metrics: [
+      'idleLongTaskMs',
+      'idleTaskMs',
+      'latencyMs',
+      'hoverLongTaskMs',
+      'hoverTaskMs',
+      'heapHoverMB',
+      'heapHoverDeltaMB',
+    ],
+  },
 ];
 const NOM_PARAGRAPHS = 3000;
 
@@ -374,11 +447,15 @@ async function run(options) {
 
   const popup = options.only === 'nom' ? null : readUserscript('popup', options.popup);
   const nom = options.only === 'popup' ? null : readUserscript('nom', options.nom);
-  const browser = await playwright.chromium.launch({args: ['--js-flags=--expose-gc', '--enable-precise-memory-info']});
+  const browser = await playwright.chromium.launch({
+    args: ['--js-flags=--expose-gc', '--enable-precise-memory-info'],
+  });
   const report = {
-    chromium: browser.version(), runs: options.runs,
-    files: {popup: popup && popup.file, nom: nom && nom.file},
-    popup: {}, nom: null
+    chromium: browser.version(),
+    runs: options.runs,
+    files: { popup: popup && popup.file, nom: nom && nom.file },
+    popup: {},
+    nom: null,
   };
   try {
     if (popup) {
@@ -393,11 +470,15 @@ async function run(options) {
           }
           cache.set(scenario.key, records);
         }
-        const summary = summarizeRuns(cache.get(scenario.key).map((record) => {
-          const picked = {};
-          scenario.metrics.forEach((metric) => { picked[metric] = record[metric]; });
-          return picked;
-        }));
+        const summary = summarizeRuns(
+          cache.get(scenario.key).map((record) => {
+            const picked = {};
+            scenario.metrics.forEach((metric) => {
+              picked[metric] = record[metric];
+            });
+            return picked;
+          })
+        );
         report.popup[scenario.name] = summary;
       }
     }
@@ -431,7 +512,7 @@ async function run(options) {
   return 0;
 }
 
-module.exports = {parseArgs, summarize, summarizeRuns, formatSummary, run};
+module.exports = { parseArgs, summarize, summarizeRuns, formatSummary, run };
 
 if (require.main === module) {
   let options;
@@ -441,8 +522,13 @@ if (require.main === module) {
     console.error(error.message);
     process.exit(2);
   }
-  run(options).then((code) => { process.exitCode = code; }, (error) => {
-    console.error(error);
-    process.exitCode = 1;
-  });
+  run(options).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error) => {
+      console.error(error);
+      process.exitCode = 1;
+    }
+  );
 }

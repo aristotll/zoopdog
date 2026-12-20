@@ -6,7 +6,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const {isFile} = require('./fsutil');
+const { isFile } = require('./fsutil');
 
 // Indentation and list marker are both free: a sub-task a reader can see must be a task the
 // completeness gate can see, or a checked parent silently archives its unchecked children.
@@ -26,7 +26,7 @@ function parseTaskRows(text) {
       indent: match[1].length,
       checked: match[3].toLowerCase() === 'x',
       text: match[4].trim(),
-      line: text.slice(0, match.index).split('\n').length
+      line: text.slice(0, match.index).split('\n').length,
     });
   }
   return rows;
@@ -70,7 +70,10 @@ function parseMarker(text, name, scan = maskCodeSpans(text)) {
   const rest = `${text.slice(0, start)} ${text.slice(end + 1)}`;
   return {
     reason: text.slice(start + found[0].length, end).trim(),
-    rest: rest.replace(/\s+/g, ' ').trim().replace(/^[-—\s]+|[-—\s]+$/g, '')
+    rest: rest
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^[-—\s]+|[-—\s]+$/g, ''),
   };
 }
 
@@ -88,4 +91,4 @@ function readTaskRows(changeDir) {
   return parseTaskRows(fs.readFileSync(tasksPath, 'utf8'));
 }
 
-module.exports = {parseTaskRows, maskCodeSpans, parseMarker, isOperatorOnly, readTaskRows};
+module.exports = { parseTaskRows, maskCodeSpans, parseMarker, isOperatorOnly, readTaskRows };

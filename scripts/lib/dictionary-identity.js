@@ -42,8 +42,8 @@ const GROUPED_SCHEMA_VERSION = 1;
  */
 /** @typedef {{schemaVersion: number, totalKeys: number, collisionCount: number, collisions: Collision[]}} CollisionReport */
 
-const {cleanText, normalizeTerm} = require('./text');
-const {definitionKey} = require('./sources');
+const { cleanText, normalizeTerm } = require('./text');
+const { definitionKey } = require('./sources');
 const {
   isAsciiText,
   synonymTokens,
@@ -53,7 +53,7 @@ const {
   posCompatible,
   isTokenCoveredByBundle,
   isEdgeWordOf,
-  normalizeForEdge
+  normalizeForEdge,
 } = require('./sense-redundancy');
 
 /**
@@ -76,12 +76,13 @@ function assertSourceEntries(entries) {
       throw new TypeError(`Dictionary source row ${index} must have an "en" array`);
     }
     entry.en.forEach((/** @type {any} */ definition, /** @type {number} */ definitionIndex) => {
-      if (!definition || typeof definition !== 'object'
-          || typeof definition.def !== 'string'
-          || typeof definition.pos !== 'string') {
-        throw new TypeError(
-          `Dictionary source row ${index} definition ${definitionIndex} must have string def/pos`
-        );
+      if (
+        !definition ||
+        typeof definition !== 'object' ||
+        typeof definition.def !== 'string' ||
+        typeof definition.pos !== 'string'
+      ) {
+        throw new TypeError(`Dictionary source row ${index} definition ${definitionIndex} must have string def/pos`);
       }
     });
   });
@@ -105,9 +106,8 @@ function pickRicherSense(senses, matchIndices, def, pos) {
     const delimited = coversDelimitedSense(winnerDef, existing.def) || coversDelimitedSense(existing.def, winnerDef);
     const richnessWinner = synonymTokens(winnerDef, delimited).length;
     const richnessExisting = synonymTokens(existing.def, delimited).length;
-    const winnerWins = richnessWinner !== richnessExisting
-      ? richnessWinner > richnessExisting
-      : winnerDef.length > existing.def.length;
+    const winnerWins =
+      richnessWinner !== richnessExisting ? richnessWinner > richnessExisting : winnerDef.length > existing.def.length;
     if (!winnerWins) {
       winnerDef = existing.def;
     }
@@ -115,7 +115,7 @@ function pickRicherSense(senses, matchIndices, def, pos) {
       winnerPos = existing.pos;
     }
   }
-  return {def: winnerDef, pos: winnerPos};
+  return { def: winnerDef, pos: winnerPos };
 }
 
 // Adds one cleaned source sense to its group: skipped when already seen, folded into the
@@ -142,12 +142,12 @@ function addSense(group, headword, def, pos) {
     }
   });
   if (!matchIndices.length) {
-    group.senseOrder.push({def, pos, headword});
+    group.senseOrder.push({ def, pos, headword });
     return;
   }
-  const {def: winnerDef, pos: winnerPos} = pickRicherSense(group.senseOrder, matchIndices, def, pos);
+  const { def: winnerDef, pos: winnerPos } = pickRicherSense(group.senseOrder, matchIndices, def, pos);
   if (!coversDefinition(winnerDef, def)) {
-    group.senseOrder.push({def, pos, headword});
+    group.senseOrder.push({ def, pos, headword });
     return;
   }
 
@@ -165,12 +165,12 @@ function addSense(group, headword, def, pos) {
     return posCompatible(winnerPos, existing.pos) && coversDefinition(winnerDef, existing.def);
   });
   if (!removableIndices.length) {
-    group.senseOrder.push({def, pos, headword});
+    group.senseOrder.push({ def, pos, headword });
     return;
   }
   const firstIndex = removableIndices[0];
   const keptHeadword = group.senseOrder[firstIndex].headword;
-  group.senseOrder[firstIndex] = {def: winnerDef, pos: winnerPos, headword: keptHeadword};
+  group.senseOrder[firstIndex] = { def: winnerDef, pos: winnerPos, headword: keptHeadword };
   // Remove every OTHER removable sense (descending order so earlier indices stay valid).
   for (let i = removableIndices.length - 1; i >= 1; i--) {
     group.senseOrder.splice(removableIndices[i], 1);
@@ -201,7 +201,7 @@ function groupEntries(sourceEntries) {
         headwordOrder: [],
         headwordSeen: new Set(),
         senseOrder: [],
-        senseSeen: new Set()
+        senseSeen: new Set(),
       };
       byKey.set(key, group);
       order.push(key);
@@ -223,11 +223,11 @@ function groupEntries(sourceEntries) {
     const primary = headwords[0];
     const en = group.senseOrder.map((sense) => {
       if (headwords.length > 1 && sense.headword !== primary) {
-        return {def: sense.def, pos: sense.pos, headword: sense.headword};
+        return { def: sense.def, pos: sense.pos, headword: sense.headword };
       }
-      return {def: sense.def, pos: sense.pos};
+      return { def: sense.def, pos: sense.pos };
     });
-    return {key, headwords, en};
+    return { key, headwords, en };
   });
 
   verifyLossless(sourceEntries, groups);
@@ -248,7 +248,7 @@ function verifyLossless(sourceEntries, groups) {
     if (!key) continue;
     const list = expected.get(key) || [];
     for (const definition of entry.en) {
-      list.push({def: cleanText(definition.def), pos: cleanText(definition.pos), headword: cleanText(entry.vn)});
+      list.push({ def: cleanText(definition.def), pos: cleanText(definition.pos), headword: cleanText(entry.vn) });
     }
     expected.set(key, list);
   }
@@ -258,23 +258,32 @@ function verifyLossless(sourceEntries, groups) {
   for (const [key, expectedList] of expected) {
     const group = actualByKey.get(key);
     const actualList = group ? group.en : [];
-    for (const {def, pos, headword} of expectedList) {
+    for (const { def, pos, headword } of expectedList) {
       const senseKey = definitionKey(def, pos);
-      const suitable = actualList.filter((sense) =>
-        (sense.headword || /** @type {GroupedEntry} */ (group).headwords[0]) === headword && (!pos || sense.pos === pos));
-      const reachable = suitable.some(sense => definitionKey(sense.def, sense.pos) === senseKey ||
-        coversDelimitedSense(sense.def, def)) ||
-        (isAsciiText(def) && synonymTokens(def).every(token => suitable.some((sense) => {
-          if (!isAsciiText(sense.def)) return false;
-          const host = synonymTokens(sense.def);
-          return isTokenCoveredByBundle(token, host) ||
-            isEdgeWordOf(normalizeForEdge(token), host.map(normalizeForEdge));
-        })));
+      const suitable = actualList.filter(
+        (sense) =>
+          (sense.headword || /** @type {GroupedEntry} */ (group).headwords[0]) === headword &&
+          (!pos || sense.pos === pos)
+      );
+      const reachable =
+        suitable.some(
+          (sense) => definitionKey(sense.def, sense.pos) === senseKey || coversDelimitedSense(sense.def, def)
+        ) ||
+        (isAsciiText(def) &&
+          synonymTokens(def).every((token) =>
+            suitable.some((sense) => {
+              if (!isAsciiText(sense.def)) return false;
+              const host = synonymTokens(sense.def);
+              return (
+                isTokenCoveredByBundle(token, host) || isEdgeWordOf(normalizeForEdge(token), host.map(normalizeForEdge))
+              );
+            })
+          ));
       if (!reachable) {
         throw new Error(`Lossy grouping detected for key "${key}": missing sense ${senseKey}`);
       }
     }
-    if (expectedList.some(({headword}) => !group || !group.headwords.includes(headword))) {
+    if (expectedList.some(({ headword }) => !group || !group.headwords.includes(headword))) {
       throw new Error(`Lossy grouping detected for key "${key}": missing headword`);
     }
   }
@@ -282,21 +291,25 @@ function verifyLossless(sourceEntries, groups) {
 
 /** @param {any} entry An unvalidated row. @param {number} index @returns {GroupedEntry} */
 function validateGroupedEntry(entry, index) {
-  const valid = entry
-    && typeof entry === 'object'
-    && !Array.isArray(entry)
-    && typeof entry.key === 'string'
-    && entry.key.length > 0
-    && Array.isArray(entry.headwords)
-    && entry.headwords.length > 0
-    && entry.headwords.every((/** @type {unknown} */ headword) => typeof headword === 'string' && headword.length > 0)
-    && Array.isArray(entry.en)
-    && entry.en.every((/** @type {any} */ sense) => sense
-      && typeof sense === 'object'
-      && typeof sense.def === 'string'
-      && typeof sense.pos === 'string'
-      && (sense.headword === undefined || typeof sense.headword === 'string')
-      && Object.keys(sense).every((prop) => prop === 'def' || prop === 'pos' || prop === 'headword'));
+  const valid =
+    entry &&
+    typeof entry === 'object' &&
+    !Array.isArray(entry) &&
+    typeof entry.key === 'string' &&
+    entry.key.length > 0 &&
+    Array.isArray(entry.headwords) &&
+    entry.headwords.length > 0 &&
+    entry.headwords.every((/** @type {unknown} */ headword) => typeof headword === 'string' && headword.length > 0) &&
+    Array.isArray(entry.en) &&
+    entry.en.every(
+      (/** @type {any} */ sense) =>
+        sense &&
+        typeof sense === 'object' &&
+        typeof sense.def === 'string' &&
+        typeof sense.pos === 'string' &&
+        (sense.headword === undefined || typeof sense.headword === 'string') &&
+        Object.keys(sense).every((prop) => prop === 'def' || prop === 'pos' || prop === 'headword')
+    );
   if (!valid) {
     throw new TypeError(`Grouped dictionary entry ${index} does not match the grouped schema`);
   }
@@ -321,7 +334,7 @@ function buildCollisionReport(groups) {
     .map((group) => ({
       key: group.key,
       headwordCount: group.headwords.length,
-      senseCount: group.en.length
+      senseCount: group.en.length,
     }))
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 
@@ -329,7 +342,7 @@ function buildCollisionReport(groups) {
     schemaVersion: GROUPED_SCHEMA_VERSION,
     totalKeys: groups.length,
     collisionCount: collisions.length,
-    collisions
+    collisions,
   };
 }
 
@@ -345,5 +358,5 @@ module.exports = {
   verifyLossless,
   validateGroupedEntries,
   buildCollisionReport,
-  formatCollisionDiagnostics
+  formatCollisionDiagnostics,
 };

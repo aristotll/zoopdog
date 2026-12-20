@@ -1,8 +1,8 @@
 'use strict';
 
 const fs = require('node:fs');
-const {atomicWrite} = require('./lib/fsutil');
-const {absolute} = require('./lib/paths');
+const { atomicWrite } = require('./lib/fsutil');
+const { absolute } = require('./lib/paths');
 
 const SENSE_MARKER_PATTERN = /\(\d+\)/g;
 const LEADING_WHITESPACE = /^\p{White_Space}+/u;
@@ -42,16 +42,17 @@ function parseDictionaryLine(line) {
     const trimmedDef = pythonStrip(definition.replace(SENSE_MARKER_PATTERN, ''));
     return {
       def: trimmedDef,
-      pos: trimmedDef.startsWith('to ') ? 'verb' : ''
+      pos: trimmedDef.startsWith('to ') ? 'verb' : '',
     };
   });
 
-  return {en, vn};
+  return { en, vn };
 }
 
 /** @param {string} text */
 function parseDictionarySource(text) {
-  return text.split('\n')
+  return text
+    .split('\n')
     .map(parseDictionaryLine)
     .filter((entry) => entry !== null);
 }
@@ -64,13 +65,13 @@ function serializeBaseDictionary(entries) {
 function buildBaseDictionary({
   sourcePath = absolute.baseDictionarySource,
   outputPath = absolute.baseDictionary,
-  write = atomicWrite
+  write = atomicWrite,
 } = {}) {
   const source = fs.readFileSync(sourcePath, 'utf8');
   const entries = parseDictionarySource(source);
   const bytes = serializeBaseDictionary(entries);
   write(outputPath, bytes);
-  return {outputPath, entryCount: entries.length};
+  return { outputPath, entryCount: entries.length };
 }
 
 function main() {
@@ -87,5 +88,5 @@ module.exports = {
   buildBaseDictionary,
   parseDictionaryLine,
   parseDictionarySource,
-  serializeBaseDictionary
+  serializeBaseDictionary,
 };

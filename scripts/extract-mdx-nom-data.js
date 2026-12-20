@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 const path = require('path');
-const {atomicWrite} = require('./lib/fsutil');
+const { atomicWrite } = require('./lib/fsutil');
 
 // js-mdict is an optional, out-of-repo dependency used only when actually extracting.
 // Loading it lazily keeps this module importable (and testable) without it installed.
@@ -20,17 +20,17 @@ function loadMdx() {
 }
 
 const sharedText = require('./lib/text');
-const {CJK_PATTERN: cjkPattern, CJK_SEQUENCE_PATTERN: cjkSequencePattern} = require('./lib/cjk');
+const { CJK_PATTERN: cjkPattern, CJK_SEQUENCE_PATTERN: cjkSequencePattern } = require('./lib/cjk');
 const repoPaths = require('./lib/paths');
 
-const vietnameseKeyPattern = /[A-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụúủứừửữựỳýỵỷỹ]/u;
+const vietnameseKeyPattern =
+  /[A-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụúủứừửữựỳýỵỷỹ]/u;
 
 // MDX payloads can carry embedded NUL bytes, so this script always strips them. These are
 // the shared helpers with one option set, not a second implementation.
-const MDX_TEXT = {stripNul: true};
+const MDX_TEXT = { stripNul: true };
 const cleanMdxText = (/** @type {unknown} */ value) => sharedText.cleanText(value, MDX_TEXT);
 const normalizeMdxTerm = (/** @type {unknown} */ value) => sharedText.normalizeTerm(value, MDX_TEXT);
-
 
 /** @param {unknown} value */
 function stripHtml(value) {
@@ -65,17 +65,12 @@ function addEntry(entries, key, candidates) {
     return;
   }
 
-  entries[normalizedKey] = Array.from(new Set([
-    ...(entries[normalizedKey] || []),
-    ...candidates
-  ]));
+  entries[normalizedKey] = Array.from(new Set([...(entries[normalizedKey] || []), ...candidates]));
 }
 
 function main() {
   const sourcePath = process.argv[2];
-  const outputPath = process.argv[3]
-    ? path.resolve(process.argv[3])
-    : repoPaths.absolute.mdxNom;
+  const outputPath = process.argv[3] ? path.resolve(process.argv[3]) : repoPaths.absolute.mdxNom;
 
   if (!sourcePath) {
     console.error('Usage: node scripts/extract-mdx-nom-data.js <dict.mdx> [output.json]');
@@ -122,7 +117,7 @@ function main() {
     withCandidates,
     skippedNonVietnamese,
     entryCount: Object.keys(entries).length,
-    entries
+    entries,
   };
 
   atomicWrite(outputPath, JSON.stringify(payload, null, 2));
@@ -139,7 +134,7 @@ module.exports = {
   addEntry,
   cleanMdxText,
   normalizeMdxTerm,
-  main
+  main,
 };
 
 if (require.main === module) {

@@ -19,8 +19,10 @@ const ZD_WS_DRAG_SCROLL = 14;
  * @param {{left: number, top: number, right: number, bottom: number}[]} rects @param {{x: number, y: number}} point @param {number} skip
  */
 function zdWsDropTarget(rects, point, skip) {
-  return rects.findIndex((rect, index) => index !== skip && point.x >= rect.left && point.x <= rect.right &&
-    point.y >= rect.top && point.y <= rect.bottom);
+  return rects.findIndex(
+    (rect, index) =>
+      index !== skip && point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom
+  );
 }
 
 /**
@@ -51,7 +53,7 @@ function zdWsDragOver(board, drag, point) {
   const from = tiles.findIndex((tile) => tile.id === drag.id);
   const rects = tiles.map((tile) => {
     const entry = board.entries.get(tile.id);
-    return entry ? entry.parts.section.getBoundingClientRect() : {left: 0, top: 0, right: -1, bottom: -1};
+    return entry ? entry.parts.section.getBoundingClientRect() : { left: 0, top: 0, right: -1, bottom: -1 };
   });
   const target = zdWsDropTarget(rects, point, from);
   const over = target === -1 ? null : tiles[target].id;
@@ -80,7 +82,8 @@ function zdWsEndDrag(board, drag, cancel) {
   const name = zdWsTileNameById(board, drag.id);
   board.dragging = null;
   board.el.board.classList.remove('is-dragging-tile');
-  if (drag.grip.releasePointerCapture && drag.grip.hasPointerCapture && drag.grip.hasPointerCapture(drag.pointerId)) drag.grip.releasePointerCapture(drag.pointerId);
+  if (drag.grip.releasePointerCapture && drag.grip.hasPointerCapture && drag.grip.hasPointerCapture(drag.pointerId))
+    drag.grip.releasePointerCapture(drag.pointerId);
   if (!section) return;
   const offset = section.style.transform;
   section.style.transform = '';
@@ -91,7 +94,10 @@ function zdWsEndDrag(board, drag, cancel) {
     return;
   }
   if (offset && zdWsMotionOk(board.win) && typeof section.animate === 'function') {
-    section.animate([{transform: offset}, {transform: 'none'}], {duration: ZD_WS_GLIDE_MS, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)'});
+    section.animate([{ transform: offset }, { transform: 'none' }], {
+      duration: ZD_WS_GLIDE_MS,
+      easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)',
+    });
   }
   const tiles = zdWsLayoutNow(board).tiles;
   const index = tiles.findIndex((tile) => tile.id === drag.id);
@@ -104,7 +110,7 @@ function zdWsEndDrag(board, drag, cancel) {
  * @param {ZdWsBoard} board
  */
 function zdWsWireDrag(board) {
-  const {document} = board;
+  const { document } = board;
   /** @type {ZdWsDrag | null} */
   let drag = null;
   board.el.board.addEventListener('pointerdown', (event) => {
@@ -113,13 +119,21 @@ function zdWsWireDrag(board) {
     if (!grip || !section || !board.arranging || drag || (event.pointerType === 'mouse' && event.button !== 0)) return;
     event.preventDefault();
     const box = section.getBoundingClientRect();
-    drag = {id: section.dataset.tileId || '', pointerId: event.pointerId, start: {x: event.clientX, y: event.clientY},
-      grab: {x: event.clientX - box.left, y: event.clientY - box.top}, started: false, original: zdWsLayoutNow(board), over: null, grip};
+    drag = {
+      id: section.dataset.tileId || '',
+      pointerId: event.pointerId,
+      start: { x: event.clientX, y: event.clientY },
+      grab: { x: event.clientX - box.left, y: event.clientY - box.top },
+      started: false,
+      original: zdWsLayoutNow(board),
+      over: null,
+      grip,
+    };
     if (typeof grip.setPointerCapture === 'function') grip.setPointerCapture(event.pointerId);
   });
   document.addEventListener('pointermove', (event) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    const point = {x: event.clientX, y: event.clientY};
+    const point = { x: event.clientX, y: event.clientY };
     if (!drag.started) {
       if (Math.hypot(point.x - drag.start.x, point.y - drag.start.y) < ZD_WS_DRAG_SLOP) return;
       drag.started = true;
@@ -143,18 +157,22 @@ function zdWsWireDrag(board) {
   };
   document.addEventListener('pointerup', (event) => finish(event, false));
   document.addEventListener('pointercancel', (event) => finish(event, true));
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && drag && drag.started) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      finish(event, true);
-    }
-  }, true);
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape' && drag && drag.started) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        finish(event, true);
+      }
+    },
+    true
+  );
 }
 
-const zdWsDrag = {dropTarget: zdWsDropTarget, SLOP: ZD_WS_DRAG_SLOP};
+const zdWsDrag = { dropTarget: zdWsDropTarget, SLOP: ZD_WS_DRAG_SLOP };
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {drag: zdWsDrag});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { drag: zdWsDrag });
 }

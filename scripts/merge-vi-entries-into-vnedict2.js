@@ -11,11 +11,11 @@
 // userscript and website builds); a candidate left with no gloss is dropped. Existing rows keep their order and new rows go
 // last, so a rerun with the same input adds nothing.
 
-const {atomicWrite} = require('./lib/fsutil');
-const {withDictionarySourceLock, reportDictionarySourceError} = require('./lib/dictionary-source-lock');
-const {readJson} = require('./lib/sources');
-const {groupEntries, verifyLossless} = require('./lib/dictionary-identity');
-const {normalizeTerm} = require('./lib/text');
+const { atomicWrite } = require('./lib/fsutil');
+const { withDictionarySourceLock, reportDictionarySourceError } = require('./lib/dictionary-source-lock');
+const { readJson } = require('./lib/sources');
+const { groupEntries, verifyLossless } = require('./lib/dictionary-identity');
+const { normalizeTerm } = require('./lib/text');
 const repoPaths = require('./lib/paths');
 
 /** @param {{vn: string, en: {def: string, pos: string}[]}} entry */
@@ -38,12 +38,12 @@ function vetCandidate(candidate) {
     if (!sense || typeof sense.def !== 'string' || !sense.def.trim()) {
       continue;
     }
-    const trial = {vn: candidate.vn, en: [...kept, {def: sense.def, pos: sense.pos || ''}]};
+    const trial = { vn: candidate.vn, en: [...kept, { def: sense.def, pos: sense.pos || '' }] };
     if (isLossless(trial)) {
       kept.push(trial.en[trial.en.length - 1]);
     }
   }
-  return kept.length ? {vn: candidate.vn, en: kept} : null;
+  return kept.length ? { vn: candidate.vn, en: kept } : null;
 }
 
 /**
@@ -52,7 +52,7 @@ function vetCandidate(candidate) {
  */
 function mergeViEntries(dictionary, candidates) {
   const known = new Set(dictionary.map((entry) => normalizeTerm(entry.vn)));
-  const result = {added: 0, skippedExisting: 0, droppedEntries: 0, droppedSenses: 0};
+  const result = { added: 0, skippedExisting: 0, droppedEntries: 0, droppedSenses: 0 };
   for (const candidate of candidates) {
     const key = normalizeTerm(candidate.vn || '');
     if (!key || known.has(key)) {
@@ -76,8 +76,14 @@ function readCandidates(input) {
   const candidates = readJson(input);
   if (!Array.isArray(candidates)) throw new Error(`Invalid import ${input}: expected a JSON array`);
   for (const [index, candidate] of candidates.entries()) {
-    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate) ||
-        typeof candidate.vn !== 'string' || !candidate.vn.trim() || !Array.isArray(candidate.en)) {
+    if (
+      !candidate ||
+      typeof candidate !== 'object' ||
+      Array.isArray(candidate) ||
+      typeof candidate.vn !== 'string' ||
+      !candidate.vn.trim() ||
+      !Array.isArray(candidate.en)
+    ) {
       throw new Error(`Invalid import ${input}: row ${index + 1} must contain nonempty vn and an en array`);
     }
   }
@@ -98,19 +104,25 @@ function main(argv = process.argv.slice(2)) {
   function apply(dictionary, publish) {
     const result = mergeViEntries(dictionary, candidates);
     if (result.added) publish(JSON.stringify(dictionary));
-    console.log(`Added ${result.added} entries (skipped existing: ${result.skippedExisting}, dropped entries: ` +
-      `${result.droppedEntries}, dropped glosses: ${result.droppedSenses}); total ${dictionary.length}`);
+    console.log(
+      `Added ${result.added} entries (skipped existing: ${result.skippedExisting}, dropped entries: ` +
+        `${result.droppedEntries}, dropped glosses: ${result.droppedSenses}); total ${dictionary.length}`
+    );
     return result;
   }
   if (argv.includes('--dry-run')) return apply(readJson(dictionaryPath), () => {});
   return withDictionarySourceLock(dictionaryPath, (bytes, replace) => {
     if (!bytes) throw new Error(`Missing dictionary: ${dictionaryPath}`);
-    return apply(JSON.parse(bytes.toString('utf8')), body => replace(body, atomicWrite));
+    return apply(JSON.parse(bytes.toString('utf8')), (body) => replace(body, atomicWrite));
   });
 }
 
-module.exports = {mergeViEntries, vetCandidate, main};
+module.exports = { mergeViEntries, vetCandidate, main };
 
 if (require.main === module) {
-  try { main(); } catch (error) { process.exitCode = reportDictionarySourceError(error); }
+  try {
+    main();
+  } catch (error) {
+    process.exitCode = reportDictionarySourceError(error);
+  }
 }

@@ -1,6 +1,6 @@
 'use strict';
 
-const {cleanText} = require('./text');
+const { cleanText } = require('./text');
 
 // The one place these CJK code-point ranges are written down. Every script that recognizes
 // Nom/CJK characters imports from here.
@@ -22,39 +22,27 @@ const DEFAULT_SEPARATORS = /[|/,;，、]+/u;
  * @returns {string[]}
  */
 function extractNomCandidates(value, options = {}) {
-  const {
-    requireCjk = true,
-    stripParentheticals = true,
-    separators = DEFAULT_SEPARATORS,
-    cleanOptions = {}
-  } = options;
+  const { requireCjk = true, stripParentheticals = true, separators = DEFAULT_SEPARATORS, cleanOptions = {} } = options;
 
   const text = cleanText(value, cleanOptions);
   if (requireCjk && !CJK_PATTERN.test(text)) {
     return [];
   }
 
-  const stripped = stripParentheticals
-    ? text.replace(/[（(][^）)]*[）)]/gu, '')
-    : text;
+  const stripped = stripParentheticals ? text.replace(/[（(][^）)]*[）)]/gu, '') : text;
 
   if (!separators) {
     return stripped.match(CJK_SEQUENCE_PATTERN) || [];
   }
 
-  return stripped
-    .split(separators)
-    .flatMap((piece) => piece.match(CJK_SEQUENCE_PATTERN) || []);
+  return stripped.split(separators).flatMap((piece) => piece.match(CJK_SEQUENCE_PATTERN) || []);
 }
 
 // A term is embedded in NOM_MAP only if it is long enough or non-ASCII; short ASCII words
 // would otherwise annotate ordinary English prose.
 /** @param {string} term */
 function isEmbeddableTerm(term) {
-  return Boolean(term) && (
-    Array.from(term.replace(/\s/g, '')).length >= 2 ||
-    /[^\x00-\x7F]/.test(term)
-  );
+  return Boolean(term) && (Array.from(term.replace(/\s/g, '')).length >= 2 || /[^\x00-\x7F]/.test(term));
 }
 
 module.exports = {
@@ -62,5 +50,5 @@ module.exports = {
   CJK_SEQUENCE_PATTERN,
   CJK_ONLY_PATTERN,
   extractNomCandidates,
-  isEmbeddableTerm
+  isEmbeddableTerm,
 };

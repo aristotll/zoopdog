@@ -3,7 +3,9 @@
   "private": true,
   "description": "Build and static-check tooling only; no runtime dependencies.",
   "scripts": {
-    "verify": "make verify"
+    "verify": "make verify",
+    "format": "npx --yes prettier@3.3.3 --write \"**/*.{js,css}\"",
+    "format:check": "npx --yes prettier@3.3.3 --check \"**/*.{js,css}\""
   },
   "devDependencies": {
     "@types/node": "24.19.2",

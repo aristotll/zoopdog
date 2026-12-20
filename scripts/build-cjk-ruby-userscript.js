@@ -11,7 +11,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const repoPaths = require('./lib/paths');
-const {parseCsv} = require('./lib/csv');
+const { parseCsv } = require('./lib/csv');
 const {
   readRuntime,
   renderRuntime,
@@ -19,7 +19,7 @@ const {
   PENDING_VERSION,
   VERSION_PLACEHOLDER,
   writeVersionedUserscript,
-  jsonStringLiteral
+  jsonStringLiteral,
 } = require('./lib/userscript');
 
 // The English of katakana words that book-translator has learned (memory/japanese_loanword_learned.csv) is built
@@ -30,7 +30,8 @@ const {
 function jaLoanwordsPath() {
   return path.join(
     process.env.BOOK_TRANSLATOR_DIR || path.join(repoPaths.rootDir, '..', 'book-translator'),
-    'memory', 'japanese_loanword_learned.csv'
+    'memory',
+    'japanese_loanword_learned.csv'
   );
 }
 
@@ -69,17 +70,17 @@ function readJaLoanwords() {
 // Groups moved out of cjk-ruby.runtime.js verbatim, inlined where they used to sit (docs/runtime-boundaries.md).
 // They come first in the replacements: cjk-ruby-translate.js carries __ZOOPDOG_JA_LOANWORDS__, filled after.
 const FRAGMENTS = {
-  '__ZOOPDOG_CJK_TRANSPORT__': 'cjk-ruby-transport.js',
-  '__ZOOPDOG_CJK_ENDPOINTS__': 'cjk-ruby-endpoints.js',
-  '__ZOOPDOG_CJK_JYUTPING__': 'cjk-ruby-jyutping.js',
-  '__ZOOPDOG_CJK_LABEL_STORE__': 'cjk-ruby-label-store.js',
-  '__ZOOPDOG_CJK_TRANSLATE__': 'cjk-ruby-translate.js',
-  '__ZOOPDOG_CJK_DOM__': 'cjk-ruby-dom.js'
+  __ZOOPDOG_CJK_TRANSPORT__: 'cjk-ruby-transport.js',
+  __ZOOPDOG_CJK_ENDPOINTS__: 'cjk-ruby-endpoints.js',
+  __ZOOPDOG_CJK_JYUTPING__: 'cjk-ruby-jyutping.js',
+  __ZOOPDOG_CJK_LABEL_STORE__: 'cjk-ruby-label-store.js',
+  __ZOOPDOG_CJK_TRANSLATE__: 'cjk-ruby-translate.js',
+  __ZOOPDOG_CJK_DOM__: 'cjk-ruby-dom.js',
 };
 
 const VARIANTS = [
-  {targetKey: 'cjkRubyUserscript', nameSuffix: '', localMode: false},
-  {targetKey: 'cjkRubyLocalUserscript', nameSuffix: ' (Local)', localMode: true}
+  { targetKey: 'cjkRubyUserscript', nameSuffix: '', localMode: false },
+  { targetKey: 'cjkRubyLocalUserscript', nameSuffix: ' (Local)', localMode: true },
 ];
 
 /** @param {{targetKey: string, nameSuffix: string, localMode: boolean}} variant @param {Record<string, string>} [loanwords] */
@@ -89,8 +90,7 @@ function buildUserscript(variant, loanwords) {
     : repoPaths.releaseUrl(variant.targetKey);
 
   // The suffix decorates every localized @name, so it legitimately occurs more than once.
-  const source = readRuntime('cjk-ruby.runtime.js')
-    .split('__ZOOPDOG_NAME_SUFFIX__').join(variant.nameSuffix);
+  const source = readRuntime('cjk-ruby.runtime.js').split('__ZOOPDOG_NAME_SUFFIX__').join(variant.nameSuffix);
 
   /** @type {Record<string, string>} */
   const fragments = {};
@@ -98,31 +98,29 @@ function buildUserscript(variant, loanwords) {
 
   return renderRuntime(source, {
     ...fragments,
-    '__ZOOPDOG_OVERLAY_LABELS__': readRuntime('overlay-labels.js'),
-    '__ZOOPDOG_USERSCRIPT_COMMON__': readRuntime('zd-userscript-common.js'),
-    '__ZOOPDOG_JA_LOANWORDS__': jsonStringLiteral(loanwords === undefined ? readJaLoanwords() : loanwords),
-    '__ZOOPDOG_LOCAL_CONNECT__': variant.localMode ? '\n// @connect     127.0.0.1' : '',
-    '__ZOOPDOG_LOCAL_SITE_RULES__': JSON.stringify(readLocalSiteRules('cjk-ruby', variant.localMode)),
-    '__ZOOPDOG_UPDATE_URL__': updateUrl,
-    '__ZOOPDOG_DOWNLOAD_URL__': updateUrl,
-    [VERSION_PLACEHOLDER]: PENDING_VERSION
+    __ZOOPDOG_OVERLAY_LABELS__: readRuntime('overlay-labels.js'),
+    __ZOOPDOG_USERSCRIPT_COMMON__: readRuntime('zd-userscript-common.js'),
+    __ZOOPDOG_JA_LOANWORDS__: jsonStringLiteral(loanwords === undefined ? readJaLoanwords() : loanwords),
+    __ZOOPDOG_LOCAL_CONNECT__: variant.localMode ? '\n// @connect     127.0.0.1' : '',
+    __ZOOPDOG_LOCAL_SITE_RULES__: JSON.stringify(readLocalSiteRules('cjk-ruby', variant.localMode)),
+    __ZOOPDOG_UPDATE_URL__: updateUrl,
+    __ZOOPDOG_DOWNLOAD_URL__: updateUrl,
+    [VERSION_PLACEHOLDER]: PENDING_VERSION,
   });
 }
 
 function main(argv = process.argv.slice(2)) {
-  const variants = argv.includes('--local-only')
-    ? VARIANTS.filter((variant) => variant.localMode)
-    : VARIANTS;
+  const variants = argv.includes('--local-only') ? VARIANTS.filter((variant) => variant.localMode) : VARIANTS;
 
   for (const variant of variants) {
     const targetPath = repoPaths.absolute[variant.targetKey];
-    const {version, changed} = writeVersionedUserscript(targetPath, buildUserscript(variant));
+    const { version, changed } = writeVersionedUserscript(targetPath, buildUserscript(variant));
     console.log(`Wrote ${targetPath}`);
     console.log(`Version ${version}${changed ? ' (content changed)' : ' (unchanged)'}`);
   }
 }
 
-module.exports = {VARIANTS, FRAGMENTS, buildUserscript, main, readJaLoanwords, jaLoanwordsPath};
+module.exports = { VARIANTS, FRAGMENTS, buildUserscript, main, readJaLoanwords, jaLoanwordsPath };
 
 if (require.main === module) {
   try {

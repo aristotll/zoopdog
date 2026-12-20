@@ -46,7 +46,7 @@ const ZD_WS_POINT = '[data-zd-ws-point]';
 /** Open the same grouped cache as the Classic popup dictionary. @param {any} DexieClass */
 function zdWsOpenEntries(DexieClass) {
   const db = new DexieClass('zoopdog-website-dictionary');
-  db.version(1).stores({entries: '&key,*headwords', metadata: '&key'});
+  db.version(1).stores({ entries: '&key,*headwords', metadata: '&key' });
   return db;
 }
 
@@ -59,7 +59,7 @@ function zdWsStatusText(readiness) {
     'ready-current': `Dictionary ready (${readiness.entryCount} entries).`,
     'ready-refreshed': `Dictionary refreshed (${readiness.entryCount} entries).`,
     'ready-stale': `Using the previous dictionary. ${remedy}`,
-    unavailable: `Dictionary unavailable. ${remedy}`
+    unavailable: `Dictionary unavailable. ${remedy}`,
   };
   return (labels[readiness.state] || `Dictionary state: ${readiness.state}`).trim();
 }
@@ -71,7 +71,7 @@ function zdWsStatusText(readiness) {
  * @returns {Promise<{results: ZdWsEntry[], words: number} | null>}
  */
 async function zdWsFindEntries(db, origin, isCurrent) {
-  const searchTerm = origin.word.replace(/[Đ\u00D0]/ug, 'đ');
+  const searchTerm = origin.word.replace(/[Đ\u00D0]/gu, 'đ');
   const keys = await db.entries.where('headwords').startsWithIgnoreCase(`${searchTerm} `).uniqueKeys();
   if (!isCurrent()) return null;
   const candidates = generateCandidates(origin.context, zdMostWords(keys));
@@ -79,7 +79,7 @@ async function zdWsFindEntries(db, origin, isCurrent) {
   const results = await db.entries.where('headwords').anyOfIgnoreCase(candidates).distinct().toArray();
   if (!isCurrent() || !results.length) return null;
   results.sort((a, b) => b.headwords[0].split(' ').length - a.headwords[0].split(' ').length);
-  return {results, words: results[0].headwords[0].split(' ').length};
+  return { results, words: results[0].headwords[0].split(' ').length };
 }
 
 /**
@@ -111,14 +111,15 @@ function zdWsDockFrame(document) {
       };
       if (port.start) port.start();
       const target = iframe.contentWindow;
-      if (target) target.postMessage({type: 'zd:init', version: zdPopupProtocol.PROTOCOL_VERSION}, '*', [channel.port2]);
+      if (target)
+        target.postMessage({ type: 'zd:init', version: zdPopupProtocol.PROTOCOL_VERSION }, '*', [channel.port2]);
       resolve(undefined);
     });
   });
   iframe.src = ZD_WS_FRAME_SRC;
   /** @type {ZdWsDockedFrame['send']} */
   const send = (message) => {
-    const envelope = {...message, version: zdPopupProtocol.PROTOCOL_VERSION};
+    const envelope = { ...message, version: zdPopupProtocol.PROTOCOL_VERSION };
     if (!zdPopupProtocol.validateParentMessage(envelope)) return Promise.resolve(false);
     return ready.then(() => {
       if (!port) return false;
@@ -133,22 +134,29 @@ function zdWsDockFrame(document) {
     populate(results, dialect) {
       if (!lookSent) {
         lookSent = true;
-        send({type: 'look', look: 'classic'});
+        send({ type: 'look', look: 'classic' });
       }
-      return send({type: 'populate', results, dialect});
+      return send({ type: 'populate', results, dialect });
     },
     close() {
       if (port) port.close();
       port = null;
       iframe.remove();
-    }
+    },
   };
 }
 
 /** True when `element` has a size and some of it is inside the viewport. @param {Window} win @param {Element} element */
 function zdWsOnScreen(win, element) {
   const box = element.getBoundingClientRect();
-  return box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < win.innerHeight && box.right > 0 && box.left < win.innerWidth;
+  return (
+    box.width > 0 &&
+    box.height > 0 &&
+    box.bottom > 0 &&
+    box.top < win.innerHeight &&
+    box.right > 0 &&
+    box.left < win.innerWidth
+  );
 }
 
 /**
@@ -174,8 +182,10 @@ function zdWsCreateInstaller(db, options) {
   /** @type {Set<(readiness: ZdWsReadiness | null, busy: boolean) => void>} */
   const listeners = new Set();
   /** @type {{readiness: ZdWsReadiness | null, busy: boolean, current: Promise<ZdWsReadiness> | null}} */
-  const state = {readiness: null, busy: false, current: null};
-  const notify = () => { for (const listener of listeners) listener(state.readiness, state.busy); };
+  const state = { readiness: null, busy: false, current: null };
+  const notify = () => {
+    for (const listener of listeners) listener(state.readiness, state.busy);
+  };
   const coordinator = zdDictionaryRuntime.createCoordinator({
     adapter: options.createAdapter ? options.createAdapter(db) : zdDictionaryRuntime.createDexieAdapter(db),
     fetchMetadata: async () => {
@@ -183,21 +193,26 @@ function zdWsCreateInstaller(db, options) {
       try {
         return JSON.parse(text);
       } catch (error) {
-        throw new zdDictionaryRuntime.RuntimeError(zdDictionaryRuntime.ERRORS.METADATA_INVALID, 'Runtime dictionary metadata is not valid JSON', error);
+        throw new zdDictionaryRuntime.RuntimeError(
+          zdDictionaryRuntime.ERRORS.METADATA_INVALID,
+          'Runtime dictionary metadata is not valid JSON',
+          error
+        );
       }
     },
-    fetchDictionaryText: (metadata) => options.load(metadata.payload ? `zd-extension/js/${metadata.payload}` : ZD_WS_LEGACY_PAYLOAD_URL),
+    fetchDictionaryText: (metadata) =>
+      options.load(metadata.payload ? `zd-extension/js/${metadata.payload}` : ZD_WS_LEGACY_PAYLOAD_URL),
     digest: options.digest || undefined,
     onState: (readiness) => {
       state.readiness = readiness;
       notify();
-    }
+    },
   });
   /** @param {boolean} force */
   const install = (force) => {
     state.busy = true;
     notify();
-    state.current = coordinator.ensureReady({force}).then((readiness) => {
+    state.current = coordinator.ensureReady({ force }).then((readiness) => {
       state.readiness = readiness;
       state.busy = false;
       notify();
@@ -214,8 +229,10 @@ function zdWsCreateInstaller(db, options) {
     subscribe(listener) {
       listeners.add(listener);
       listener(state.readiness, state.busy);
-      return () => { listeners.delete(listener); };
-    }
+      return () => {
+        listeners.delete(listener);
+      };
+    },
   };
 }
 
@@ -232,7 +249,7 @@ function zdWsCreateInstaller(db, options) {
 
 /** The highlighter (highlighter.js's class; the type check knows a userscript class of that name). @param {ZdWsPointing} state */
 function zdWsMarker(state) {
-  if (!state.highlighter) state.highlighter = new (/** @type {any} */ (Highlighter))();
+  if (!state.highlighter) state.highlighter = new /** @type {any} */ (Highlighter)();
   return state.highlighter;
 }
 
@@ -285,20 +302,25 @@ function zdWsDockFor(state, area) {
 async function zdWsLookUpWord(state, origin) {
   const docks = Array.from(state.docks).filter((dock) => dock.open());
   const dock = docks.find((one) => zdWsOnScreen(state.win, one.frame.element)) || docks[0];
-  if (!dock) return {status: 'closed'};
+  if (!dock) return { status: 'closed' };
   zdWsForget(state);
   zdWsClearMarks(state);
   const task = state.tasks.begin();
   const isCurrent = () => state.tasks.isCurrent(task);
   const readiness = await state.installer.ensure();
-  if (!isCurrent()) return {status: 'stale'};
-  if (readiness.state === zdDictionaryRuntime.STATES.UNAVAILABLE) return {status: 'unavailable'};
-  const found = await zdWsFindEntries(state.db, {...origin, node: /** @type {any} */ (null), begin: 0}, isCurrent);
-  if (!isCurrent()) return {status: 'stale'};
-  if (!found) return {status: 'none'};
+  if (!isCurrent()) return { status: 'stale' };
+  if (readiness.state === zdDictionaryRuntime.STATES.UNAVAILABLE) return { status: 'unavailable' };
+  const found = await zdWsFindEntries(state.db, { ...origin, node: /** @type {any} */ (null), begin: 0 }, isCurrent);
+  if (!isCurrent()) return { status: 'stale' };
+  if (!found) return { status: 'none' };
   await dock.frame.populate(found.results, dock.dialect());
   dock.shown(found.results);
-  return {status: 'found', headword: found.results[0].headwords[0], count: found.results.length, section: dock.section};
+  return {
+    status: 'found',
+    headword: found.results[0].headwords[0],
+    count: found.results.length,
+    section: dock.section,
+  };
 }
 
 /**
@@ -335,7 +357,8 @@ async function zdWsShowFound(state, area, origin, found, isCurrent) {
  */
 async function zdWsPoint(state, mouse) {
   if (!state.docks.size || (state.floating && state.floating.locked)) return true;
-  if (state.highlighter && state.highlighter.highlights.length && mouseInRects(mouse, state.highlighter.highlights)) return true;
+  if (state.highlighter && state.highlighter.highlights.length && mouseInRects(mouse, state.highlighter.highlights))
+    return true;
   const origin = /** @type {ZdWsOrigin | null} */ (getWordAndContext(mouse));
   const element = state.win.document.elementFromPoint(mouse.x, mouse.y);
   const area = element ? element.closest(ZD_WS_POINT) : null;
@@ -363,7 +386,10 @@ async function zdWsPoint(state, mouse) {
     const found = await zdWsFindEntries(state.db, origin, isCurrent);
     const shown = found ? await zdWsShowFound(state, area, origin, found, isCurrent) : false;
     if (!found && isCurrent()) state.oldWord = null;
-    if (shown) state.win.setTimeout(() => { if (isCurrent()) state.oldWord = null; }, 500);
+    if (shown)
+      state.win.setTimeout(() => {
+        if (isCurrent()) state.oldWord = null;
+      }, 500);
     return shown;
   } catch (error) {
     if (isCurrent()) state.oldWord = null;
@@ -379,14 +405,14 @@ async function zdWsPoint(state, mouse) {
  * @param {ZdWsPointing} state @param {HTMLElement} root
  */
 function zdWsWirePointing(state, root) {
-  const {win} = state;
+  const { win } = state;
   const inArea = (/** @type {EventTarget | null} */ target) => {
     const element = /** @type {Element | null} */ (target);
     return element && element.closest ? element.closest(ZD_WS_POINT) : null;
   };
   root.addEventListener('mousemove', (event) => {
     if (!state.docks.size || !inArea(event.target)) return;
-    const mouse = {x: event.clientX, y: event.clientY};
+    const mouse = { x: event.clientX, y: event.clientY };
     if (typeof win.requestAnimationFrame !== 'function') {
       zdWsPoint(state, mouse);
       return;
@@ -401,7 +427,8 @@ function zdWsWirePointing(state, root) {
     });
   });
   root.addEventListener('pointerup', (event) => {
-    if (state.docks.size && event.pointerType !== 'mouse' && inArea(event.target)) zdWsPoint(state, {x: event.clientX, y: event.clientY});
+    if (state.docks.size && event.pointerType !== 'mouse' && inArea(event.target))
+      zdWsPoint(state, { x: event.clientX, y: event.clientY });
   });
   root.addEventListener('mouseout', (event) => {
     const area = inArea(event.target);
@@ -416,10 +443,14 @@ function zdWsWirePointing(state, root) {
     zdWsClearMarks(state);
     if (state.highlighter) state.highlighter.resize();
   });
-  win.document.addEventListener('scroll', () => {
-    zdWsForget(state);
-    zdWsClearMarks(state);
-  }, true);
+  win.document.addEventListener(
+    'scroll',
+    () => {
+      zdWsForget(state);
+      zdWsClearMarks(state);
+    },
+    true
+  );
   win.addEventListener('keydown', (event) => {
     if (event.key !== 'Shift' || !state.floating) return;
     const target = /** @type {Element | null} */ (event.target);
@@ -441,11 +472,19 @@ function zdWsCreateDictionary(win, options) {
   const scope = /** @type {Window & typeof globalThis & {Dexie?: unknown}} */ (win);
   const db = options.openDatabase ? options.openDatabase() : zdWsOpenEntries(scope.Dexie);
   const digest = options.digest !== undefined ? options.digest : zdWsDigest(scope);
-  const installer = zdWsCreateInstaller(db, {load: options.load, createAdapter: options.createAdapter, digest});
+  const installer = zdWsCreateInstaller(db, { load: options.load, createAdapter: options.createAdapter, digest });
   /** @type {ZdWsPointing} */
   const state = {
-    win, db, installer, docks: new Set(), tasks: zdBrowserRuntime.createLatestTask(),
-    oldWord: null, pendingMouse: null, pendingFrame: 0, highlighter: null, floating: null
+    win,
+    db,
+    installer,
+    docks: new Set(),
+    tasks: zdBrowserRuntime.createLatestTask(),
+    oldWord: null,
+    pendingMouse: null,
+    pendingFrame: 0,
+    highlighter: null,
+    floating: null,
   };
   zdWsWirePointing(state, options.root);
   return {
@@ -467,9 +506,15 @@ function zdWsCreateDictionary(win, options) {
     point: (mouse) => zdWsPoint(state, mouse),
     /** @param {{word: string, context: string}} origin */
     lookUp: (origin) => zdWsLookUpWord(state, origin),
-    get docks() { return state.docks.size; },
-    get floating() { return state.floating; },
-    get highlighter() { return state.highlighter; }
+    get docks() {
+      return state.docks.size;
+    },
+    get floating() {
+      return state.floating;
+    },
+    get highlighter() {
+      return state.highlighter;
+    },
   };
 }
 
@@ -481,12 +526,12 @@ const zdWsDictionary = {
   findEntries: zdWsFindEntries,
   onScreen: zdWsOnScreen,
   openEntries: zdWsOpenEntries,
-  statusText: zdWsStatusText
+  statusText: zdWsStatusText,
 };
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {dictionary: zdWsDictionary});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { dictionary: zdWsDictionary });
 }
 
 if (typeof module !== 'undefined' && module.exports) {

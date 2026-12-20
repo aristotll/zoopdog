@@ -15,48 +15,48 @@ const STATES = Object.freeze({
   READY_CURRENT: 'ready-current',
   READY_REFRESHED: 'ready-refreshed',
   READY_STALE: 'ready-stale',
-  UNAVAILABLE: 'unavailable'
+  UNAVAILABLE: 'unavailable',
 });
 
 const ERRORS = Object.freeze({
   STORAGE_READ: Object.freeze({
     code: 'storage-read',
-    remedy: 'Retry reading the saved dictionary.'
+    remedy: 'Retry reading the saved dictionary.',
   }),
   METADATA_FETCH: Object.freeze({
     code: 'metadata-fetch',
-    remedy: 'Retry loading the dictionary metadata.'
+    remedy: 'Retry loading the dictionary metadata.',
   }),
   METADATA_INVALID: Object.freeze({
     code: 'metadata-invalid',
-    remedy: 'Rebuild the runtime dictionary metadata and retry.'
+    remedy: 'Rebuild the runtime dictionary metadata and retry.',
   }),
   PAYLOAD_FETCH: Object.freeze({
     code: 'payload-fetch',
-    remedy: 'Retry loading the dictionary data.'
+    remedy: 'Retry loading the dictionary data.',
   }),
   PAYLOAD_INVALID: Object.freeze({
     code: 'payload-invalid',
-    remedy: 'Rebuild the runtime dictionary and retry.'
+    remedy: 'Rebuild the runtime dictionary and retry.',
   }),
   DIGEST_MISMATCH: Object.freeze({
     code: 'digest-mismatch',
-    remedy: 'Rebuild the dictionary and metadata together, then retry.'
+    remedy: 'Rebuild the dictionary and metadata together, then retry.',
   }),
   DIGEST_UNAVAILABLE: Object.freeze({
     code: 'digest-unavailable',
-    remedy: 'Use a secure context or update the dictionary to revision-specific metadata, then retry.'
+    remedy: 'Use a secure context or update the dictionary to revision-specific metadata, then retry.',
   }),
   TRANSACTION_FAILED: Object.freeze({
     code: 'transaction-failed',
-    remedy: 'Retry the dictionary update; the previous dictionary was preserved.'
-  })
+    remedy: 'Retry the dictionary update; the previous dictionary was preserved.',
+  }),
 });
 
 class RuntimeError extends Error {
   /** @param {ErrorDefinition} definition @param {string} [message] @param {unknown} [cause] */
   constructor(definition, message, cause) {
-    super(message || definition.code, cause ? {cause} : undefined);
+    super(message || definition.code, cause ? { cause } : undefined);
     this.name = 'RuntimeError';
     this.code = definition.code;
     this.remedy = definition.remedy;
@@ -70,15 +70,16 @@ function runtimeError(definition, message, cause) {
 
 /** @param {any} metadata @returns {DictionaryMetadata} */
 function validateMetadata(metadata) {
-  const valid = metadata
-    && typeof metadata === 'object'
-    && !Array.isArray(metadata)
-    && metadata.schemaVersion === ZD_DICTIONARY_METADATA_SCHEMA_VERSION
-    && typeof metadata.revision === 'string'
-    && /^[a-f0-9]{64}$/u.test(metadata.revision)
-    && (metadata.payload === undefined || metadata.payload === `vnedict.${metadata.revision}.json`)
-    && Number.isSafeInteger(metadata.entryCount)
-    && metadata.entryCount >= 0;
+  const valid =
+    metadata &&
+    typeof metadata === 'object' &&
+    !Array.isArray(metadata) &&
+    metadata.schemaVersion === ZD_DICTIONARY_METADATA_SCHEMA_VERSION &&
+    typeof metadata.revision === 'string' &&
+    /^[a-f0-9]{64}$/u.test(metadata.revision) &&
+    (metadata.payload === undefined || metadata.payload === `vnedict.${metadata.revision}.json`) &&
+    Number.isSafeInteger(metadata.entryCount) &&
+    metadata.entryCount >= 0;
   if (!valid) {
     throw runtimeError(ERRORS.METADATA_INVALID, 'Invalid runtime dictionary metadata');
   }
@@ -91,26 +92,29 @@ function validateMetadata(metadata) {
 // is rejected here rather than silently accepted, so old and new schemas can never mix.
 /** @param {any} entry @param {number} index */
 function validateDictionaryEntry(entry, index) {
-  const valid = entry
-    && typeof entry === 'object'
-    && !Array.isArray(entry)
-    && typeof entry.key === 'string'
-    && entry.key.length > 0
-    && Array.isArray(entry.headwords)
-    && entry.headwords.length > 0
-    && entry.headwords.every((/** @type {any} */ headword) => typeof headword === 'string' && headword.length > 0)
-    && Array.isArray(entry.en)
-    && entry.en.every((/** @type {any} */ sense) => sense
-      && typeof sense === 'object'
-      && typeof sense.def === 'string'
-      && typeof sense.pos === 'string'
-      && (sense.headword === undefined || typeof sense.headword === 'string')
-      && Object.keys(sense).every((/** @type {string} */ prop) => prop === 'def' || prop === 'pos' || prop === 'headword'));
-  if (!valid) {
-    throw runtimeError(
-      ERRORS.PAYLOAD_INVALID,
-      `Invalid runtime dictionary entry at index ${index}`
+  const valid =
+    entry &&
+    typeof entry === 'object' &&
+    !Array.isArray(entry) &&
+    typeof entry.key === 'string' &&
+    entry.key.length > 0 &&
+    Array.isArray(entry.headwords) &&
+    entry.headwords.length > 0 &&
+    entry.headwords.every((/** @type {any} */ headword) => typeof headword === 'string' && headword.length > 0) &&
+    Array.isArray(entry.en) &&
+    entry.en.every(
+      (/** @type {any} */ sense) =>
+        sense &&
+        typeof sense === 'object' &&
+        typeof sense.def === 'string' &&
+        typeof sense.pos === 'string' &&
+        (sense.headword === undefined || typeof sense.headword === 'string') &&
+        Object.keys(sense).every(
+          (/** @type {string} */ prop) => prop === 'def' || prop === 'pos' || prop === 'headword'
+        )
     );
+  if (!valid) {
+    throw runtimeError(ERRORS.PAYLOAD_INVALID, `Invalid runtime dictionary entry at index ${index}`);
   }
 }
 
@@ -149,14 +153,14 @@ function installedStateIsUsable(installed) {
  */
 function resultFor(state, metadata, verification, error) {
   /** @type {DictionaryReadiness} */
-  const result = {state};
+  const result = { state };
   if (metadata) {
     result.revision = metadata.revision;
     result.entryCount = metadata.entryCount;
   }
   if (verification) result.verification = verification;
   if (error) {
-    result.error = {code: error.code, message: error.message, remedy: error.remedy};
+    result.error = { code: error.code, message: error.message, remedy: error.remedy };
   }
   return result;
 }
@@ -178,11 +182,14 @@ function withinBudget(signal, operation) {
   return new Promise((resolve, reject) => {
     const abort = () => reject(signal.reason);
     if (signal.aborted) return abort();
-    signal.addEventListener('abort', abort, {once: true});
-    Promise.resolve().then(() => {
-      signal.throwIfAborted();
-      return operation();
-    }).then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+    signal.addEventListener('abort', abort, { once: true });
+    Promise.resolve()
+      .then(() => {
+        signal.throwIfAborted();
+        return operation();
+      })
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', abort));
   });
 }
 
@@ -198,9 +205,9 @@ async function verifiedEntries(signal, digest, metadata, dictionaryText) {
     if (actualRevision !== metadata.revision) {
       throw runtimeError(ERRORS.DIGEST_MISMATCH, 'Runtime dictionary digest does not match metadata');
     }
-    return {entries, verification: 'sha256'};
+    return { entries, verification: 'sha256' };
   }
-  return {entries, verification: 'shape-and-count'};
+  return { entries, verification: 'shape-and-count' };
 }
 
 /**
@@ -213,7 +220,15 @@ async function verifiedEntries(signal, digest, metadata, dictionaryText) {
  * @param {(metadata: DictionaryMetadata) => void} [options.onCached]
  * @param {number} [options.deadlineMs]
  */
-function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest, onState = () => {}, onCached = () => {}, deadlineMs = 12000}) {
+function createCoordinator({
+  adapter,
+  fetchMetadata,
+  fetchDictionaryText,
+  digest,
+  onState = () => {},
+  onCached = () => {},
+  deadlineMs = 12000,
+}) {
   if (!adapter || typeof adapter.readState !== 'function' || typeof adapter.replace !== 'function') {
     throw new TypeError('Dictionary coordinator requires a database adapter');
   }
@@ -224,7 +239,11 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
 
   /** @param {AbortSignal} signal @param {any} fallback */
   async function readInstalled(signal, fallback) {
-    try { return await withinBudget(signal, () => adapter.readState()); } catch (_error) { return fallback; }
+    try {
+      return await withinBudget(signal, () => adapter.readState());
+    } catch (_error) {
+      return fallback;
+    }
   }
 
   /**
@@ -233,7 +252,7 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
    */
   async function observeCurrent(signal, pointer, readFailed) {
     const observed = await readInstalled(signal, readFailed);
-    return {observed, current: installedStateIsUsable(observed) && samePointer(observed.metadata, pointer)};
+    return { observed, current: installedStateIsUsable(observed) && samePointer(observed.metadata, pointer) };
   }
 
   /** @param {symbol} readFailed */
@@ -241,8 +260,10 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     // Only called after the writer's terminal result. This never refreshes
     // publication metadata, authorizes a write, or turns a cache into current.
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(new Error('Dictionary recovery read timed out')),
-      Math.min(300, deadlineMs));
+    const timer = setTimeout(
+      () => controller.abort(new Error('Dictionary recovery read timed out')),
+      Math.min(300, deadlineMs)
+    );
     try {
       return await readInstalled(controller.signal, readFailed);
     } finally {
@@ -287,8 +308,12 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
       verifiedPointer = undefined;
     }
     let installed = observed === readFailed ? previous : observed;
-    if (observed !== readFailed && installedStateIsUsable(observed) && verifiedPointer &&
-        samePointer(observed.metadata, verifiedPointer)) {
+    if (
+      observed !== readFailed &&
+      installedStateIsUsable(observed) &&
+      verifiedPointer &&
+      samePointer(observed.metadata, verifiedPointer)
+    ) {
       if (!recheckPointer) return report(resultFor(STATES.READY_CURRENT, verifiedPointer, 'revision'));
       // Do not disguise a failed forced reload of the already installed payload.
       if (!installedStateIsUsable(previous) || !samePointer(previous.metadata, verifiedPointer)) {
@@ -296,15 +321,21 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
         // The installation may have changed again while the publication check was in flight.
         observed = await readInstalled(signal, readFailed);
         if (observed !== readFailed) installed = observed;
-        if (latest && samePointer(latest, verifiedPointer) && observed !== readFailed &&
-            installedStateIsUsable(observed) && samePointer(observed.metadata, latest)) {
+        if (
+          latest &&
+          samePointer(latest, verifiedPointer) &&
+          observed !== readFailed &&
+          installedStateIsUsable(observed) &&
+          samePointer(observed.metadata, latest)
+        ) {
           return report(resultFor(STATES.READY_CURRENT, latest, 'revision'));
         }
       }
     }
     const usable = installedStateIsUsable(installed);
-    return report(resultFor(usable ? STATES.READY_STALE : STATES.UNAVAILABLE,
-      usable ? installed.metadata : null, null, failure));
+    return report(
+      resultFor(usable ? STATES.READY_STALE : STATES.UNAVAILABLE, usable ? installed.metadata : null, null, failure)
+    );
   }
 
   /**
@@ -319,8 +350,7 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     const readFailed = Symbol('dictionary read failed');
     const installed = snapshot === undefined ? await readInstalled(signal, readFailed) : snapshot;
     if (installed === readFailed) {
-      return report(resultFor(STATES.UNAVAILABLE, null, null,
-        classifyFailure(signal.reason, ERRORS.STORAGE_READ)));
+      return report(resultFor(STATES.UNAVAILABLE, null, null, classifyFailure(signal.reason, ERRORS.STORAGE_READ)));
     }
 
     if (installedStateIsUsable(installed)) onCached(installed.metadata);
@@ -334,7 +364,7 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
 
     if (!force && installedStateIsUsable(installed) && samePointer(installed.metadata, metadata)) {
       // The tab may have observed A before a peer installed B during the metadata request.
-      const {observed, current} = await observeCurrent(signal, metadata, readFailed);
+      const { observed, current } = await observeCurrent(signal, metadata, readFailed);
       if (current) {
         return report(resultFor(STATES.READY_CURRENT, metadata, 'revision'));
       }
@@ -342,21 +372,34 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
       if (usable) {
         try {
           const latest = validateMetadata(await withinBudget(signal, () => fetchMetadata(signal)));
-          const {observed: readBack, current: verified} = await observeCurrent(signal, latest, readFailed);
+          const { observed: readBack, current: verified } = await observeCurrent(signal, latest, readFailed);
           if (verified) {
             return report(resultFor(STATES.READY_CURRENT, latest, 'revision'));
           }
           if (readBack !== readFailed) {
             const available = installedStateIsUsable(readBack);
-            return report(resultFor(available ? STATES.READY_STALE : STATES.UNAVAILABLE,
-              available ? readBack.metadata : null, null,
-              runtimeError(ERRORS.TRANSACTION_FAILED, 'Dictionary changed during the current check')));
+            return report(
+              resultFor(
+                available ? STATES.READY_STALE : STATES.UNAVAILABLE,
+                available ? readBack.metadata : null,
+                null,
+                runtimeError(ERRORS.TRANSACTION_FAILED, 'Dictionary changed during the current check')
+              )
+            );
           }
-        } catch (_error) { /* keep the most recent observed cache */ }
+        } catch (_error) {
+          /* keep the most recent observed cache */
+        }
       }
       const cached = usable ? observed : observed === readFailed ? installed : null;
-      return report(resultFor(cached ? STATES.READY_STALE : STATES.UNAVAILABLE, cached?.metadata, null,
-        runtimeError(ERRORS.STORAGE_READ, 'Could not confirm the current dictionary')));
+      return report(
+        resultFor(
+          cached ? STATES.READY_STALE : STATES.UNAVAILABLE,
+          cached?.metadata,
+          null,
+          runtimeError(ERRORS.STORAGE_READ, 'Could not confirm the current dictionary')
+        )
+      );
     }
 
     let dictionaryText;
@@ -368,14 +411,16 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
 
     let entries, verification;
     try {
-      ({entries, verification} = await verifiedEntries(signal, digest, metadata, dictionaryText));
+      ({ entries, verification } = await verifiedEntries(signal, digest, metadata, dictionaryText));
     } catch (error) {
       // Legacy metadata names a mutable payload. Recheck the pointer before retrying.
       if (!metadata.payload && retries > 0) {
         try {
           const latest = validateMetadata(await withinBudget(signal, () => fetchMetadata(signal)));
           if (!samePointer(latest, metadata)) return run(signal, force, latest, retries - 1);
-        } catch (_retryError) { /* retain the original validation failure */ }
+        } catch (_retryError) {
+          /* retain the original validation failure */
+        }
       }
       return fail(signal, classifyFailure(error, ERRORS.PAYLOAD_INVALID), installed);
     }
@@ -406,19 +451,35 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
       const madeProgress = () => {
         clearTimeout(writeTimer);
         if (!writer.signal.aborted) {
-          writeTimer = setTimeout(() => writer.abort(new Error('Dictionary storage stopped making progress')), deadlineMs);
+          writeTimer = setTimeout(
+            () => writer.abort(new Error('Dictionary storage stopped making progress')),
+            deadlineMs
+          );
         }
       };
       madeProgress();
       try {
         writeAttempted = true;
-        const wrote = await adapter.replace(entries, metadata, installed?.metadata || null, writer.signal, madeProgress);
+        const wrote = await adapter.replace(
+          entries,
+          metadata,
+          installed?.metadata || null,
+          writer.signal,
+          madeProgress
+        );
         if (wrote !== false) return report(resultFor(STATES.READY_REFRESHED, metadata, verification));
       } finally {
         clearTimeout(writeTimer);
       }
     } catch (error) {
-      return fail(signal, classifyFailure(error, ERRORS.TRANSACTION_FAILED), installed, undefined, false, writeAttempted);
+      return fail(
+        signal,
+        classifyFailure(error, ERRORS.TRANSACTION_FAILED),
+        installed,
+        undefined,
+        false,
+        writeAttempted
+      );
     }
 
     // Another tab won the CAS. Starting from that installation, we can retry even
@@ -429,14 +490,22 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     try {
       latest = validateMetadata(await withinBudget(signal, () => fetchMetadata(signal)));
     } catch (error) {
-      return fail(signal, classifyFailure(error, ERRORS.METADATA_FETCH),
-        afterConflict === readFailed ? installed : afterConflict, undefined, false, true);
+      return fail(
+        signal,
+        classifyFailure(error, ERRORS.METADATA_FETCH),
+        afterConflict === readFailed ? installed : afterConflict,
+        undefined,
+        false,
+        true
+      );
     }
-    const {observed, current} = await observeCurrent(signal, latest, readFailed);
+    const { observed, current } = await observeCurrent(signal, latest, readFailed);
     if (current) return report(resultFor(STATES.READY_CURRENT, latest, 'revision'));
 
-    const beforeUsable = installedStateIsUsable(afterConflict), afterUsable = installedStateIsUsable(observed);
-    const changed = beforeUsable !== afterUsable ||
+    const beforeUsable = installedStateIsUsable(afterConflict),
+      afterUsable = installedStateIsUsable(observed);
+    const changed =
+      beforeUsable !== afterUsable ||
       (beforeUsable && afterUsable && !samePointer(afterConflict.metadata, observed.metadata));
     // Do not download against a pointer that may have gone stale while a peer
     // installed a third generation. Finish degraded and let a new check retry.
@@ -452,7 +521,7 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new Error('Dictionary refresh timed out')), deadlineMs);
     const promise = run(controller.signal, force).finally(() => clearTimeout(timer));
-    current = {promise, forced: force};
+    current = { promise, forced: force };
     promise.finally(() => {
       if (current && current.promise === promise) current = null;
     });
@@ -463,7 +532,7 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
   // cannot join it -- that run may resolve to `ready-current` and skip the replacement the
   // caller asked for. Queue exactly one forced follow-up run instead of starting a second one
   // in parallel, and coalesce any further force requests into that same queued follow-up.
-  function ensureReady({force = false} = {}) {
+  function ensureReady({ force = false } = {}) {
     if (!current) return startRun(force);
     if (!force || current.forced) return current.promise;
     if (queuedForce) return queuedForce;
@@ -474,13 +543,17 @@ function createCoordinator({adapter, fetchMetadata, fetchDictionaryText, digest,
     return queuedForce;
   }
 
-  return {ensureReady};
+  return { ensureReady };
 }
 
 /** @param {DictionaryMetadata} first @param {DictionaryMetadata} second */
 function samePointer(first, second) {
-  return first.revision === second.revision && first.schemaVersion === second.schemaVersion &&
-    first.payload === second.payload && first.entryCount === second.entryCount;
+  return (
+    first.revision === second.revision &&
+    first.schemaVersion === second.schemaVersion &&
+    first.payload === second.payload &&
+    first.entryCount === second.entryCount
+  );
 }
 
 /**
@@ -500,79 +573,102 @@ function replaceNativeDictionary(db, entries, metadata, expected, signal, madePr
     const cleanup = () => signal?.removeEventListener('abort', cancel);
     const cancel = () => {
       failure = signal?.reason;
-      if (!transaction) { cleanup(); return reject(failure); }
-      try { transaction.abort(); } catch (_error) { /* already committed or completed */ }
-    };
-    signal?.addEventListener('abort', cancel, {once: true});
-    if (signal?.aborted) return cancel();
-    Promise.resolve().then(() => db.isOpen() ? db : db.open()).then(() => {
-      if (signal?.aborted) return;
-      /** @type {IDBTransaction} */
-      const tx = db.backendDB().transaction(['entries', 'metadata'], 'readwrite');
-      transaction = tx;
-      madeProgress?.();
-      let wrote = false;
-      tx.oncomplete = () => { cleanup(); resolve(wrote); };
-      tx.onabort = () => {
+      if (!transaction) {
         cleanup();
-        reject(failure || tx.error || runtimeError(ERRORS.TRANSACTION_FAILED, 'Dictionary transaction aborted'));
-      };
-      tx.onerror = event => { failure ||= /** @type {IDBRequest} */ (event.target)?.error; };
-      function failWrite(/** @type {unknown} */ error) {
-        failure ||= error;
-        // A signal listener may already have aborted this transaction during
-        // the same request's success event. Only the terminal event settles.
-        try { tx.abort(); } catch (_error) { /* transaction is already finishing */ }
+        return reject(failure);
       }
       try {
-        const rows = tx.objectStore('entries');
-        const records = tx.objectStore('metadata');
-        const before = records.get('dictionary');
-        before.onsuccess = () => {
-          try {
-            signal?.throwIfAborted();
-            const current = before.result;
-            const matches = current && expected ? samePointer(current, expected) : !current && !expected;
-            if (expected !== undefined && !matches) return;
-            madeProgress?.();
-            rows.clear();
-            let offset = 0;
-            const nextBatch = () => {
-              try {
-                signal?.throwIfAborted();
-                if (offset < entries.length) {
-                  const end = Math.min(offset + 256, entries.length);
-                  /** @type {IDBRequest|undefined} */
-                  let tail;
-                  while (offset < end) tail = rows.add(entries[offset++]);
-                  if (tail) tail.onsuccess = () => {
-                    madeProgress?.();
-                    nextBatch();
-                  };
-                  return;
-                }
-                records.put({...metadata, key: 'dictionary'});
-                const count = rows.count();
-                count.onsuccess = () => {
-                  if (count.result !== metadata.entryCount) {
-                    failWrite(runtimeError(ERRORS.TRANSACTION_FAILED, 'IndexedDB row count does not match metadata'));
-                  } else {
-                    wrote = true;
-                  }
-                };
-              } catch (error) {
-                failWrite(error);
-              }
-            };
-            nextBatch();
-          } catch (error) {
-            failWrite(error);
-          }
-        };
-      } catch (error) {
-        failWrite(error);
+        transaction.abort();
+      } catch (_error) {
+        /* already committed or completed */
       }
-    }).catch(error => { cleanup(); reject(error); });
+    };
+    signal?.addEventListener('abort', cancel, { once: true });
+    if (signal?.aborted) return cancel();
+    Promise.resolve()
+      .then(() => (db.isOpen() ? db : db.open()))
+      .then(() => {
+        if (signal?.aborted) return;
+        /** @type {IDBTransaction} */
+        const tx = db.backendDB().transaction(['entries', 'metadata'], 'readwrite');
+        transaction = tx;
+        madeProgress?.();
+        let wrote = false;
+        tx.oncomplete = () => {
+          cleanup();
+          resolve(wrote);
+        };
+        tx.onabort = () => {
+          cleanup();
+          reject(failure || tx.error || runtimeError(ERRORS.TRANSACTION_FAILED, 'Dictionary transaction aborted'));
+        };
+        tx.onerror = (event) => {
+          failure ||= /** @type {IDBRequest} */ (event.target)?.error;
+        };
+        function failWrite(/** @type {unknown} */ error) {
+          failure ||= error;
+          // A signal listener may already have aborted this transaction during
+          // the same request's success event. Only the terminal event settles.
+          try {
+            tx.abort();
+          } catch (_error) {
+            /* transaction is already finishing */
+          }
+        }
+        try {
+          const rows = tx.objectStore('entries');
+          const records = tx.objectStore('metadata');
+          const before = records.get('dictionary');
+          before.onsuccess = () => {
+            try {
+              signal?.throwIfAborted();
+              const current = before.result;
+              const matches = current && expected ? samePointer(current, expected) : !current && !expected;
+              if (expected !== undefined && !matches) return;
+              madeProgress?.();
+              rows.clear();
+              let offset = 0;
+              const nextBatch = () => {
+                try {
+                  signal?.throwIfAborted();
+                  if (offset < entries.length) {
+                    const end = Math.min(offset + 256, entries.length);
+                    /** @type {IDBRequest|undefined} */
+                    let tail;
+                    while (offset < end) tail = rows.add(entries[offset++]);
+                    if (tail)
+                      tail.onsuccess = () => {
+                        madeProgress?.();
+                        nextBatch();
+                      };
+                    return;
+                  }
+                  records.put({ ...metadata, key: 'dictionary' });
+                  const count = rows.count();
+                  count.onsuccess = () => {
+                    if (count.result !== metadata.entryCount) {
+                      failWrite(runtimeError(ERRORS.TRANSACTION_FAILED, 'IndexedDB row count does not match metadata'));
+                    } else {
+                      wrote = true;
+                    }
+                  };
+                } catch (error) {
+                  failWrite(error);
+                }
+              };
+              nextBatch();
+            } catch (error) {
+              failWrite(error);
+            }
+          };
+        } catch (error) {
+          failWrite(error);
+        }
+      })
+      .catch((error) => {
+        cleanup();
+        reject(error);
+      });
   });
 }
 
@@ -583,8 +679,10 @@ function createDexieAdapter(db) {
       return db.transaction('r', db.entries, db.metadata, (/** @type {any} */ transaction) => {
         const entries = transaction?.table ? transaction.table('entries') : db.entries;
         const metadata = transaction?.table ? transaction.table('metadata') : db.metadata;
-        return Promise.all([metadata.get('dictionary'), entries.count()])
-          .then(([stored, entryCount]) => ({metadata: stored, entryCount}));
+        return Promise.all([metadata.get('dictionary'), entries.count()]).then(([stored, entryCount]) => ({
+          metadata: stored,
+          entryCount,
+        }));
       });
     },
     /**
@@ -595,7 +693,8 @@ function createDexieAdapter(db) {
      * @param {() => void} [madeProgress]
      */
     async replace(entries, metadata, expected, signal, madeProgress) {
-      if (typeof db.backendDB === 'function') return replaceNativeDictionary(db, entries, metadata, expected, signal, madeProgress);
+      if (typeof db.backendDB === 'function')
+        return replaceNativeDictionary(db, entries, metadata, expected, signal, madeProgress);
       /** @type {any} */
       let activeTransaction;
       let started = false;
@@ -611,19 +710,24 @@ function createDexieAdapter(db) {
           signal?.throwIfAborted();
           const matches = current && expected ? samePointer(current, expected) : !current && !expected;
           if (expected !== undefined && !matches) return false;
-          return rows.clear().then(() => {
-            signal?.throwIfAborted();
-            return rows.bulkAdd(entries);
-          }).then(() => {
-            signal?.throwIfAborted();
-            return records.put({...metadata, key: 'dictionary'});
-          }).then(() => rows.count()).then((/** @type {number} */ actualCount) => {
-            signal?.throwIfAborted();
-            if (actualCount !== metadata.entryCount) {
-              throw runtimeError(ERRORS.TRANSACTION_FAILED, 'IndexedDB row count does not match metadata');
-            }
-            return true;
-          });
+          return rows
+            .clear()
+            .then(() => {
+              signal?.throwIfAborted();
+              return rows.bulkAdd(entries);
+            })
+            .then(() => {
+              signal?.throwIfAborted();
+              return records.put({ ...metadata, key: 'dictionary' });
+            })
+            .then(() => rows.count())
+            .then((/** @type {number} */ actualCount) => {
+              signal?.throwIfAborted();
+              if (actualCount !== metadata.entryCount) {
+                throw runtimeError(ERRORS.TRANSACTION_FAILED, 'IndexedDB row count does not match metadata');
+              }
+              return true;
+            });
         });
       });
       if (!signal) return pending;
@@ -631,13 +735,19 @@ function createDexieAdapter(db) {
         const abort = () => {
           if (!started) return reject(signal.reason);
           // Once begun, let the transaction promise report its actual commit/abort outcome.
-          try { activeTransaction?.abort(); } catch (_error) { /* already completed */ }
+          try {
+            activeTransaction?.abort();
+          } catch (_error) {
+            /* already completed */
+          }
         };
-        signal.addEventListener('abort', abort, {once: true});
+        signal.addEventListener('abort', abort, { once: true });
         if (signal.aborted) abort();
-        Promise.resolve(pending).then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+        Promise.resolve(pending)
+          .then(resolve, reject)
+          .finally(() => signal.removeEventListener('abort', abort));
       });
-    }
+    },
   };
 }
 
@@ -650,7 +760,7 @@ const zdDictionaryRuntime = {
   installedStateIsUsable,
   parseDictionary,
   validateDictionaryEntry,
-  validateMetadata
+  validateMetadata,
 };
 
 if (typeof globalThis !== 'undefined') {

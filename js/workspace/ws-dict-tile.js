@@ -22,7 +22,7 @@ function zdWsDictState(document) {
   retry.type = 'button';
   retry.hidden = true;
   state.append(status, retry);
-  return {state, status, retry};
+  return { state, status, retry };
 }
 
 /** The shared text as plain lines to point at (or a hint when it is empty). @param {HTMLElement} words @param {string} text */
@@ -30,7 +30,10 @@ function zdWsDictText(words, text) {
   const document = words.ownerDocument;
   words.textContent = '';
   const lines = text.split('\n').filter((line) => line.trim());
-  if (!lines.length) words.appendChild(zdWsDictElement(document, 'p', 'zd-ws-hint', 'Type Vietnamese text in a Text tile to look its words up.'));
+  if (!lines.length)
+    words.appendChild(
+      zdWsDictElement(document, 'p', 'zd-ws-hint', 'Type Vietnamese text in a Text tile to look its words up.')
+    );
   for (const line of lines) words.appendChild(zdWsDictElement(document, 'p', '', line));
 }
 
@@ -44,7 +47,7 @@ function zdWsDictText(words, text) {
 function zdWsMountDictionary(element, context) {
   const document = context.document;
   const service = context.dictionary();
-  const {state, status, retry} = zdWsDictState(document);
+  const { state, status, retry } = zdWsDictState(document);
   const label = zdWsDictElement(document, 'p', 'zd-ws-dict-label', 'Point at a word, or tap it on a touch screen:');
   label.id = `zd-ws-dict-label-${context.section.dataset.tileId}`;
   const words = zdWsDictElement(document, 'div', 'zd-ws-dict-text');
@@ -53,7 +56,12 @@ function zdWsMountDictionary(element, context) {
   words.setAttribute('role', 'region');
   words.setAttribute('aria-labelledby', label.id);
   const entry = zdWsDictElement(document, 'div', 'zd-ws-dict-entry');
-  const empty = zdWsDictElement(document, 'p', 'zd-ws-hint zd-ws-dict-empty', 'The entries of the word you point at show here.');
+  const empty = zdWsDictElement(
+    document,
+    'p',
+    'zd-ws-hint zd-ws-dict-empty',
+    'The entries of the word you point at show here.'
+  );
   const frame = zdWorkspace.dictionary.dockFrame(document);
   frame.element.hidden = true;
   entry.append(empty, frame.element);
@@ -68,17 +76,21 @@ function zdWsMountDictionary(element, context) {
     retry.hidden = !readiness || !['ready-stale', 'unavailable'].includes(readiness.state);
     retry.disabled = busy;
   });
-  const onRetry = () => { service.retry(); };
+  const onRetry = () => {
+    service.retry();
+  };
   retry.addEventListener('click', onRetry);
   const removeDock = service.addDock({
-    section: context.section, frame, dialect: () => context.params.dialect,
+    section: context.section,
+    frame,
+    dialect: () => context.params.dialect,
     // Open: the tile is not collapsed and this pane is the tab on show.
     open: () => !context.section.classList.contains('is-collapsed') && !context.pane.hidden,
     shown(results) {
       last = results;
       empty.hidden = true;
       frame.element.hidden = false;
-    }
+    },
   });
   service.ensure();
   return {
@@ -94,15 +106,15 @@ function zdWsMountDictionary(element, context) {
       removeDock();
       retry.removeEventListener('click', onRetry);
       frame.close();
-    }
+    },
   };
 }
 
-const zdWsDictTile = {mount: zdWsMountDictionary};
+const zdWsDictTile = { mount: zdWsMountDictionary };
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {dictTile: zdWsDictTile});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { dictTile: zdWsDictTile });
 }
 
 if (typeof module !== 'undefined' && module.exports) {

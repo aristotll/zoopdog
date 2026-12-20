@@ -71,4 +71,4 @@ function stripJsonComments(source) {
   return result;
 }
 
-module.exports = {stripJsonComments};
+module.exports = { stripJsonComments };

@@ -9,12 +9,16 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const {spawnSync} = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 const repoPaths = require('./lib/paths');
 
 function localRepos(env = process.env, root = repoPaths.rootDir) {
   const listed = env.ZOOPDOG_LOCAL_REPOS;
-  if (listed !== undefined) return listed.split(path.delimiter).filter(Boolean).map(dir => path.resolve(dir));
+  if (listed !== undefined)
+    return listed
+      .split(path.delimiter)
+      .filter(Boolean)
+      .map((dir) => path.resolve(dir));
   return [path.resolve(root, '..', 'book-translator')];
 }
 
@@ -23,9 +27,15 @@ function isPublishable(dir, exists = fs.existsSync) {
 }
 
 /** @returns {{published: string[], skipped: string[], failed: string[]}} */
-function releaseLocalRepos({env = process.env, root = repoPaths.rootDir, dryRun = false, exists = fs.existsSync,
-  run = (dir, args) => spawnSync('make', args, {cwd: dir, stdio: 'inherit'}).status, log = console.log} = {}) {
-  const result = {published: [], skipped: [], failed: []};
+function releaseLocalRepos({
+  env = process.env,
+  root = repoPaths.rootDir,
+  dryRun = false,
+  exists = fs.existsSync,
+  run = (dir, args) => spawnSync('make', args, { cwd: dir, stdio: 'inherit' }).status,
+  log = console.log,
+} = {}) {
+  const result = { published: [], skipped: [], failed: [] };
   if (env.SKIP_LOCAL_REPOS === '1') {
     log('Local repositories: skipped (SKIP_LOCAL_REPOS).');
     return result;
@@ -43,12 +53,14 @@ function releaseLocalRepos({env = process.env, root = repoPaths.rootDir, dryRun 
   return result;
 }
 
-module.exports = {localRepos, isPublishable, releaseLocalRepos};
+module.exports = { localRepos, isPublishable, releaseLocalRepos };
 
 if (require.main === module) {
-  const {failed} = releaseLocalRepos({dryRun: process.argv.includes('--dry-run')});
+  const { failed } = releaseLocalRepos({ dryRun: process.argv.includes('--dry-run') });
   if (failed.length) {
-    console.error(`Local repository release failed: ${failed.join(', ')} (retry just this step with make release-local-repos).`);
+    console.error(
+      `Local repository release failed: ${failed.join(', ')} (retry just this step with make release-local-repos).`
+    );
     process.exit(1);
   }
 }

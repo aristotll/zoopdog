@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const repoPaths = require('./lib/paths');
-const {zdCreateNomMatcher} = require('../zd-extension/js/zd-nom-match');
+const { zdCreateNomMatcher } = require('../zd-extension/js/zd-nom-match');
 
 /** @param {bigint} start a `process.hrtime.bigint()` reading */
 function ms(start) {
@@ -21,7 +21,7 @@ function ms(start) {
 function timeIt(fn) {
   const start = process.hrtime.bigint();
   const result = fn();
-  return {result, ms: ms(start)};
+  return { result, ms: ms(start) };
 }
 
 // The value of `var NAME_JSON = <string literal>;` in a generated userscript, as source text.
@@ -51,23 +51,27 @@ function main(argv = process.argv.slice(2)) {
    *   parseNomMap?: {terms: number, ms: number}, parseDictionary?: {keys: number, ms: number},
    *   buildMatcherMs?: number, userscript?: string}}
    */
-  const result = {scans: []};
+  const result = { scans: [] };
   const nom = evalMap(repoPaths.absolute.nomUserscript, 'NOM_MAP');
   const popup = evalMap(repoPaths.absolute.popupUserscript, 'ZOO_DICTIONARY');
-  result.parseNomMap = {terms: Object.keys(nom.result).length, ms: Number(nom.ms)};
-  result.parseDictionary = {keys: Object.keys(popup.result).length, ms: Number(popup.ms)};
+  result.parseNomMap = { terms: Object.keys(nom.result).length, ms: Number(nom.ms) };
+  result.parseDictionary = { keys: Object.keys(popup.result).length, ms: Number(popup.ms) };
   log(`parse NOM_MAP (${Object.keys(nom.result).length} terms): ${nom.ms} ms`);
   log(`parse ZOO_DICTIONARY (${Object.keys(popup.result).length} keys): ${popup.ms} ms`);
 
-  const built = timeIt(() => zdCreateNomMatcher(nom.result, {annotateAsciiTerms: 'safe'}));
+  const built = timeIt(() => zdCreateNomMatcher(nom.result, { annotateAsciiTerms: 'safe' }));
   result.buildMatcherMs = Number(built.ms);
   log(`build matcher: ${built.ms} ms`);
 
-  const sample = 'Tôi có duyên gặp anh ấy ở Hà Nội vào một buổi chiều mùa thu, khi những chiếc lá vàng rơi ' +
+  const sample =
+    'Tôi có duyên gặp anh ấy ở Hà Nội vào một buổi chiều mùa thu, khi những chiếc lá vàng rơi ' +
     'đầy trên phố cổ và người ta vẫn kể cho nhau nghe những câu chuyện cũ. ';
   const text = sample.repeat(150);
   const long = sample.replace(/, /g, ' ').repeat(40);
-  for (const [label, body] of [['clauses', text], ['one long run', long]]) {
+  for (const [label, body] of [
+    ['clauses', text],
+    ['one long run', long],
+  ]) {
     const scan = timeIt(() => {
       let count = 0;
       let offset = 0;
@@ -78,7 +82,7 @@ function main(argv = process.argv.slice(2)) {
       }
       return count;
     });
-    result.scans.push({label, chars: body.length, matches: scan.result, ms: Number(scan.ms)});
+    result.scans.push({ label, chars: body.length, matches: scan.result, ms: Number(scan.ms) });
     log(`scan ${label} (${body.length} chars, ${scan.result} matches): ${scan.ms} ms`);
   }
   result.userscript = path.basename(repoPaths.absolute.nomUserscript);
@@ -94,4 +98,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = {main};
+module.exports = { main };

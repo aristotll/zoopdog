@@ -50,53 +50,66 @@ const ZD_WS_MAX_NAME = 40;
  * text the board starts with when that preset opens first (the matching Classic page's sample), and
  * `classic` the Classic page it corresponds to.
  */
-const ZD_WS_PRESETS = /** @type {ReadonlyArray<ZdWsPreset>} */ (/** @type {unknown} */ (Object.freeze([
-  // Phase 2: the text, the dictionary to point at, a reading and a guide section side by side.
-  Object.freeze({
-    id: 'reading', label: 'Reading', classic: 'popupdict.html',
-    sample: 'Buổi sáng khi thức dậy, ta biết rằng ta có hai mươi bốn giờ trước mặt để sống.',
-    tiles: [
-      {widget: 'text', w: 4, h: 1},
-      {widget: 'dictionary', params: {dialect: 'saigon'}, w: 2, h: 3},
-      {widget: 'reading', params: {dialect: 'saigon'}, w: 2, h: 1},
-      {widget: 'guide', params: {section: 'vowels'}, w: 2, h: 2},
-      {widget: 'about', w: 4, h: 1}
-    ]
-  }),
-  Object.freeze({
-    id: 'pronunciation', label: 'Pronunciation', classic: 'pronunciation.html',
-    sample: 'Chào bạn! Bạn có khoẻ không?',
-    tiles: [
-      {widget: 'text', w: 2, h: 2},
-      {widget: 'reading', params: {dialect: 'hanoi'}, w: 2, h: 2},
-      {widget: 'reading', params: {dialect: 'quangnam'}, w: 2, h: 2},
-      {widget: 'reading', params: {dialect: 'saigon'}, w: 2, h: 2},
-      {widget: 'about', w: 4, h: 1}
-    ]
-  }),
-  Object.freeze({
-    id: 'homophones', label: 'Homophones', classic: 'homophones.html',
-    sample: 'Giảm giá là gì? Nguyễn Hoàng là ai?',
-    tiles: [
-      {widget: 'text', w: 4, h: 1},
-      {widget: 'homophones', params: {dialect: 'hanoi'}, w: 2, h: 3},
-      {widget: 'homophones', params: {dialect: 'saigon'}, w: 2, h: 3},
-      {widget: 'about', w: 4, h: 1}
-    ]
-  }),
-  // Phase 3: two texts side by side, each read by its own tiles (Text A, Text B).
-  Object.freeze({
-    id: 'compare', label: 'Compare', classic: 'pronunciation.html',
-    sample: 'Chào bạn! Bạn có khoẻ không?', sampleB: 'Cảm ơn bạn, tôi khoẻ.',
-    tiles: [
-      {widget: 'text', w: 2, h: 1},
-      {widget: 'text', params: {source: 'b'}, w: 2, h: 1},
-      {widget: 'reading', params: {dialect: 'hanoi'}, w: 2, h: 2},
-      {widget: 'reading', params: {dialect: 'hanoi', source: 'b'}, w: 2, h: 2},
-      {widget: 'about', w: 4, h: 1}
-    ]
-  })
-])));
+const ZD_WS_PRESETS = /** @type {ReadonlyArray<ZdWsPreset>} */ (
+  /** @type {unknown} */ (
+    Object.freeze([
+      // Phase 2: the text, the dictionary to point at, a reading and a guide section side by side.
+      Object.freeze({
+        id: 'reading',
+        label: 'Reading',
+        classic: 'popupdict.html',
+        sample: 'Buổi sáng khi thức dậy, ta biết rằng ta có hai mươi bốn giờ trước mặt để sống.',
+        tiles: [
+          { widget: 'text', w: 4, h: 1 },
+          { widget: 'dictionary', params: { dialect: 'saigon' }, w: 2, h: 3 },
+          { widget: 'reading', params: { dialect: 'saigon' }, w: 2, h: 1 },
+          { widget: 'guide', params: { section: 'vowels' }, w: 2, h: 2 },
+          { widget: 'about', w: 4, h: 1 },
+        ],
+      }),
+      Object.freeze({
+        id: 'pronunciation',
+        label: 'Pronunciation',
+        classic: 'pronunciation.html',
+        sample: 'Chào bạn! Bạn có khoẻ không?',
+        tiles: [
+          { widget: 'text', w: 2, h: 2 },
+          { widget: 'reading', params: { dialect: 'hanoi' }, w: 2, h: 2 },
+          { widget: 'reading', params: { dialect: 'quangnam' }, w: 2, h: 2 },
+          { widget: 'reading', params: { dialect: 'saigon' }, w: 2, h: 2 },
+          { widget: 'about', w: 4, h: 1 },
+        ],
+      }),
+      Object.freeze({
+        id: 'homophones',
+        label: 'Homophones',
+        classic: 'homophones.html',
+        sample: 'Giảm giá là gì? Nguyễn Hoàng là ai?',
+        tiles: [
+          { widget: 'text', w: 4, h: 1 },
+          { widget: 'homophones', params: { dialect: 'hanoi' }, w: 2, h: 3 },
+          { widget: 'homophones', params: { dialect: 'saigon' }, w: 2, h: 3 },
+          { widget: 'about', w: 4, h: 1 },
+        ],
+      }),
+      // Phase 3: two texts side by side, each read by its own tiles (Text A, Text B).
+      Object.freeze({
+        id: 'compare',
+        label: 'Compare',
+        classic: 'pronunciation.html',
+        sample: 'Chào bạn! Bạn có khoẻ không?',
+        sampleB: 'Cảm ơn bạn, tôi khoẻ.',
+        tiles: [
+          { widget: 'text', w: 2, h: 1 },
+          { widget: 'text', params: { source: 'b' }, w: 2, h: 1 },
+          { widget: 'reading', params: { dialect: 'hanoi' }, w: 2, h: 2 },
+          { widget: 'reading', params: { dialect: 'hanoi', source: 'b' }, w: 2, h: 2 },
+          { widget: 'about', w: 4, h: 1 },
+        ],
+      }),
+    ])
+  )
+);
 const ZD_WS_DEFAULT_PRESET = 'pronunciation';
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
@@ -123,12 +136,12 @@ function zdWsClampInt(value, min, max, fallback) {
 /** The smallest size `spec` allows. @param {ZdWsWidgetSpec} spec @returns {ZdWsSize} */
 function zdWsMinSize(spec) {
   const min = spec.size && spec.size.min;
-  return {w: min ? min.w : 1, h: min ? min.h : 1};
+  return { w: min ? min.w : 1, h: min ? min.h : 1 };
 }
 
 /** A tile's panes in tab order: its own first, then its stacked tabs. @param {ZdWsTile} tile @returns {ZdWsPane[]} */
 function zdWsPanes(tile) {
-  return [{id: tile.id, widget: tile.widget, params: tile.params}, ...(tile.tabs || [])];
+  return [{ id: tile.id, widget: tile.widget, params: tile.params }, ...(tile.tabs || [])];
 }
 
 /** The pane a tile shows. @param {ZdWsTile} tile */
@@ -139,7 +152,7 @@ function zdWsActivePane(tile) {
 
 /** The smallest size every pane of `tile` allows. @param {ZdWsTile} tile @param {ZdWsSpecs} specs @returns {ZdWsSize} */
 function zdWsTileMin(tile, specs) {
-  const size = {w: 1, h: 1};
+  const size = { w: 1, h: 1 };
   for (const pane of zdWsPanes(tile)) {
     const min = zdWsMinSize(specs[pane.widget]);
     size.w = Math.max(size.w, min.w);
@@ -175,7 +188,12 @@ function zdWsParam(pane, name, specs) {
 /** A layout name as stored: control characters dropped, spaces collapsed, at most 40 characters ('' when none). @param {unknown} value */
 function zdWsLayoutName(value) {
   if (typeof value !== 'string') return '';
-  return value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, ZD_WS_MAX_NAME).trim();
+  return value
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, ZD_WS_MAX_NAME)
+    .trim();
 }
 
 /** A tile id not in `taken`, built from the widget id. @param {string} widget @param {Set<string>} taken */
@@ -196,9 +214,12 @@ function zdWsNormalizePane(value, specs, taken) {
   const widget = zdWsOwn(value, 'widget');
   if (typeof widget !== 'string' || !Object.prototype.hasOwnProperty.call(specs, widget)) return null;
   const given = zdWsOwn(value, 'id');
-  const id = typeof given === 'string' && ZD_WS_TILE_ID.test(given) && !taken.has(given) ? given : zdWsFreshTileId(widget, taken);
+  const id =
+    typeof given === 'string' && ZD_WS_TILE_ID.test(given) && !taken.has(given)
+      ? given
+      : zdWsFreshTileId(widget, taken);
   taken.add(id);
-  return {id, widget, params: zdWsNormalizeParams(specs[widget], zdWsOwn(value, 'params'))};
+  return { id, widget, params: zdWsNormalizeParams(specs[widget], zdWsOwn(value, 'params')) };
 }
 
 /**
@@ -210,7 +231,7 @@ function zdWsNormalizeTile(value, specs, taken) {
   const pane = zdWsNormalizePane(value, specs, taken);
   if (!pane || !zdWsIsRecord(value)) return null;
   /** @type {ZdWsTile} */
-  const tile = {...pane, w: 0, h: 0};
+  const tile = { ...pane, w: 0, h: 0 };
   const tabs = zdWsOwn(value, 'tabs');
   if (Array.isArray(tabs)) {
     const panes = [];
@@ -227,7 +248,7 @@ function zdWsNormalizeTile(value, specs, taken) {
   }
   const spec = specs[pane.widget];
   const min = zdWsTileMin(tile, specs);
-  const fallback = (spec.size && spec.size.default) || {w: 2, h: 1};
+  const fallback = (spec.size && spec.size.default) || { w: 2, h: 1 };
   tile.w = zdWsClampInt(zdWsOwn(value, 'w'), min.w, ZD_WS_MAX_COLUMNS, Math.max(min.w, fallback.w));
   tile.h = zdWsClampInt(zdWsOwn(value, 'h'), min.h, ZD_WS_MAX_ROWS, Math.max(min.h, fallback.h));
   if (zdWsOwn(value, 'collapsed') === true) tile.collapsed = true;
@@ -246,13 +267,14 @@ function zdWsNormalizeLayout(value, specs) {
     const tile = zdWsNormalizeTile(item, specs, taken);
     if (tile) result.push(tile);
   }
-  return {tiles: result};
+  return { tiles: result };
 }
 
 /** The preset's own layout, freshly built (tile ids `<widget>-<n>`). @param {string} id @param {ZdWsSpecs} specs @returns {ZdWsLayout} */
 function zdWsPresetLayout(id, specs) {
-  const preset = zdWsPreset(id) || /** @type {NonNullable<ReturnType<typeof zdWsPreset>>} */ (zdWsPreset(ZD_WS_DEFAULT_PRESET));
-  return /** @type {ZdWsLayout} */ (zdWsNormalizeLayout({tiles: preset.tiles}, specs));
+  const preset =
+    zdWsPreset(id) || /** @type {NonNullable<ReturnType<typeof zdWsPreset>>} */ (zdWsPreset(ZD_WS_DEFAULT_PRESET));
+  return /** @type {ZdWsLayout} */ (zdWsNormalizeLayout({ tiles: preset.tiles }, specs));
 }
 
 /** Every preset at its built-in layout, the default one current. @param {ZdWsSpecs} specs @returns {ZdWsWorkspace} */
@@ -260,7 +282,7 @@ function zdWsDefaultWorkspace(specs) {
   /** @type {Record<string, ZdWsLayout>} */
   const layouts = {};
   for (const preset of ZD_WS_PRESETS) layouts[preset.id] = zdWsPresetLayout(preset.id, specs);
-  return {v: ZD_WS_VERSION, current: ZD_WS_DEFAULT_PRESET, layouts};
+  return { v: ZD_WS_VERSION, current: ZD_WS_DEFAULT_PRESET, layouts };
 }
 
 /**
@@ -294,7 +316,7 @@ function zdWsMigrate(value, migrations, target) {
  * optional parts (tabs, named layouts, Text B), so a v1 value is a v2 value.
  */
 const ZD_WS_MIGRATIONS = Object.freeze({
-  1: (/** @type {Record<string, unknown>} */ value) => ({...value, v: 2})
+  1: (/** @type {Record<string, unknown>} */ value) => ({ ...value, v: 2 }),
 });
 
 /**
@@ -318,10 +340,10 @@ function zdWsNormalizeCustom(layouts, specs) {
       continue;
     }
     if (layout.tiles.length !== givenTiles.length) repaired = true;
-    custom[key] = {name, tiles: layout.tiles};
+    custom[key] = { name, tiles: layout.tiles };
     count += 1;
   }
-  return {custom, repaired};
+  return { custom, repaired };
 }
 
 /**
@@ -334,7 +356,7 @@ function zdWsNormalizeWorkspace(value, specs, migrations = ZD_WS_MIGRATIONS) {
   const fallback = zdWsDefaultWorkspace(specs);
   const migrated = zdWsIsRecord(value) ? zdWsMigrate(value, migrations, ZD_WS_VERSION) : null;
   const layouts = migrated ? zdWsOwn(migrated, 'layouts') : null;
-  if (!migrated || !zdWsIsRecord(layouts)) return {workspace: fallback, status: 'invalid'};
+  if (!migrated || !zdWsIsRecord(layouts)) return { workspace: fallback, status: 'invalid' };
   let repaired = false;
   let usable = 0;
   for (const preset of ZD_WS_PRESETS) {
@@ -354,15 +376,16 @@ function zdWsNormalizeWorkspace(value, specs, migrations = ZD_WS_MIGRATIONS) {
     fallback.layouts[preset.id] = layout;
     usable += 1;
   }
-  const {custom, repaired: customRepaired} = zdWsNormalizeCustom(layouts, specs);
+  const { custom, repaired: customRepaired } = zdWsNormalizeCustom(layouts, specs);
   Object.assign(fallback.layouts, custom);
   usable += Object.keys(custom).length;
   if (customRepaired) repaired = true;
   const current = zdWsOwn(migrated, 'current');
-  if (typeof current === 'string' && Object.prototype.hasOwnProperty.call(fallback.layouts, current)) fallback.current = current;
+  if (typeof current === 'string' && Object.prototype.hasOwnProperty.call(fallback.layouts, current))
+    fallback.current = current;
   else repaired = true;
-  if (!usable) return {workspace: zdWsDefaultWorkspace(specs), status: 'invalid'};
-  return {workspace: fallback, status: repaired ? 'repaired' : 'ok'};
+  if (!usable) return { workspace: zdWsDefaultWorkspace(specs), status: 'invalid' };
+  return { workspace: fallback, status: repaired ? 'repaired' : 'ok' };
 }
 
 /**
@@ -374,17 +397,17 @@ function zdWsNormalizeWorkspace(value, specs, migrations = ZD_WS_MIGRATIONS) {
 function zdWsReadWorkspace(storage, specs) {
   let text;
   try {
-    if (!storage) return {workspace: zdWsDefaultWorkspace(specs), status: 'unavailable'};
+    if (!storage) return { workspace: zdWsDefaultWorkspace(specs), status: 'unavailable' };
     text = storage.getItem(ZD_WS_STORAGE_KEY);
   } catch (error) {
-    return {workspace: zdWsDefaultWorkspace(specs), status: 'unavailable'};
+    return { workspace: zdWsDefaultWorkspace(specs), status: 'unavailable' };
   }
-  if (text === null || text === undefined) return {workspace: zdWsDefaultWorkspace(specs), status: 'empty'};
+  if (text === null || text === undefined) return { workspace: zdWsDefaultWorkspace(specs), status: 'empty' };
   let value;
   try {
     value = JSON.parse(text);
   } catch (error) {
-    return {workspace: zdWsDefaultWorkspace(specs), status: 'invalid'};
+    return { workspace: zdWsDefaultWorkspace(specs), status: 'invalid' };
   }
   return zdWsNormalizeWorkspace(value, specs);
 }
@@ -413,7 +436,13 @@ function zdWsClearWorkspace(storage) {
 
 /** The export file's text: the workspace with a `kind` marker. @param {ZdWsWorkspace} workspace */
 function zdWsExportText(workspace) {
-  return JSON.stringify({kind: ZD_WS_FILE_KIND, v: workspace.v, current: workspace.current, layouts: workspace.layouts}, null, 2) + '\n';
+  return (
+    JSON.stringify(
+      { kind: ZD_WS_FILE_KIND, v: workspace.v, current: workspace.current, layouts: workspace.layouts },
+      null,
+      2
+    ) + '\n'
+  );
 }
 
 /**
@@ -423,27 +452,28 @@ function zdWsExportText(workspace) {
  * @returns {{ok: true, workspace: ZdWsWorkspace, repaired: boolean} | {ok: false, reason: string}}
  */
 function zdWsImportText(text, specs) {
-  if (typeof text !== 'string' || !text.trim()) return {ok: false, reason: 'The file is empty.'};
-  if (text.length > ZD_WS_MAX_FILE_BYTES) return {ok: false, reason: 'The file is too large to be a workspace layout.'};
+  if (typeof text !== 'string' || !text.trim()) return { ok: false, reason: 'The file is empty.' };
+  if (text.length > ZD_WS_MAX_FILE_BYTES)
+    return { ok: false, reason: 'The file is too large to be a workspace layout.' };
   let value;
   try {
     value = JSON.parse(text);
   } catch (error) {
-    return {ok: false, reason: 'The file is not a workspace layout (it is not JSON).'};
+    return { ok: false, reason: 'The file is not a workspace layout (it is not JSON).' };
   }
   if (!zdWsIsRecord(value) || zdWsOwn(value, 'kind') !== ZD_WS_FILE_KIND) {
-    return {ok: false, reason: 'The file is not a Zoopdog workspace layout.'};
+    return { ok: false, reason: 'The file is not a Zoopdog workspace layout.' };
   }
-  const {workspace, status} = zdWsNormalizeWorkspace(value, specs);
-  if (status === 'invalid') return {ok: false, reason: 'The file has no layout this version can use.'};
-  return {ok: true, workspace, repaired: status === 'repaired'};
+  const { workspace, status } = zdWsNormalizeWorkspace(value, specs);
+  if (status === 'invalid') return { ok: false, reason: 'The file has no layout this version can use.' };
+  return { ok: true, workspace, repaired: status === 'repaired' };
 }
 
 /** A copy of `workspace` whose current layout has the tiles of `layout` (a named layout keeps its name). @param {ZdWsWorkspace} workspace @param {ZdWsLayout} layout @returns {ZdWsWorkspace} */
 function zdWsWithLayout(workspace, layout) {
   const old = workspace.layouts[workspace.current];
-  const next = old && old.name ? {name: old.name, tiles: layout.tiles} : layout;
-  return {...workspace, layouts: {...workspace.layouts, [workspace.current]: next}};
+  const next = old && old.name ? { name: old.name, tiles: layout.tiles } : layout;
+  return { ...workspace, layouts: { ...workspace.layouts, [workspace.current]: next } };
 }
 
 /** @param {ZdWsLayout} layout @param {string} id */
@@ -453,7 +483,7 @@ function zdWsTileIndex(layout, id) {
 
 /** @param {ZdWsLayout} layout @param {number} index @param {(tile: ZdWsTile) => ZdWsTile} change @returns {ZdWsLayout} */
 function zdWsReplaceTile(layout, index, change) {
-  return {tiles: layout.tiles.map((tile, i) => (i === index ? change(tile) : tile))};
+  return { tiles: layout.tiles.map((tile, i) => (i === index ? change(tile) : tile)) };
 }
 
 /** The layout with tile `id` moved `delta` places (clamped); unchanged when it cannot move. @param {ZdWsLayout} layout @param {string} id @param {number} delta */
@@ -465,7 +495,7 @@ function zdWsMoveTile(layout, id, delta) {
   const tiles = layout.tiles.slice();
   const [tile] = tiles.splice(from, 1);
   tiles.splice(to, 0, tile);
-  return {tiles};
+  return { tiles };
 }
 
 /**
@@ -481,7 +511,7 @@ function zdWsResizeTile(layout, id, dw, dh, specs) {
   const w = Math.min(ZD_WS_MAX_COLUMNS, Math.max(min.w, tile.w + dw));
   const h = Math.min(ZD_WS_MAX_ROWS, Math.max(min.h, tile.h + dh));
   if (w === tile.w && h === tile.h) return layout;
-  return zdWsReplaceTile(layout, index, (old) => ({...old, w, h}));
+  return zdWsReplaceTile(layout, index, (old) => ({ ...old, w, h }));
 }
 
 /**
@@ -491,19 +521,20 @@ function zdWsResizeTile(layout, id, dw, dh, specs) {
  * @returns {{layout: ZdWsLayout, id: string | null}}
  */
 function zdWsAddTile(layout, widget, specs, options = {}) {
-  if (!Object.prototype.hasOwnProperty.call(specs, widget) || layout.tiles.length >= ZD_WS_MAX_TILES) return {layout, id: null};
+  if (!Object.prototype.hasOwnProperty.call(specs, widget) || layout.tiles.length >= ZD_WS_MAX_TILES)
+    return { layout, id: null };
   const taken = new Set(layout.tiles.map((tile) => tile.id));
-  const tile = /** @type {ZdWsTile} */ (zdWsNormalizeTile({widget, params: options.params}, specs, taken));
+  const tile = /** @type {ZdWsTile} */ (zdWsNormalizeTile({ widget, params: options.params }, specs, taken));
   const tiles = layout.tiles.slice();
   const after = options.afterId ? zdWsTileIndex(layout, options.afterId) : -1;
   tiles.splice(after === -1 ? tiles.length : after + 1, 0, tile);
-  return {layout: {tiles}, id: tile.id};
+  return { layout: { tiles }, id: tile.id };
 }
 
 /** The layout without tile `id`. @param {ZdWsLayout} layout @param {string} id */
 function zdWsRemoveTile(layout, id) {
   const tiles = layout.tiles.filter((tile) => tile.id !== id);
-  return tiles.length === layout.tiles.length ? layout : {tiles};
+  return tiles.length === layout.tiles.length ? layout : { tiles };
 }
 
 /**
@@ -517,9 +548,12 @@ function zdWsSetParam(layout, id, name, value, specs) {
   const pane = zdWsActivePane(tile);
   const param = (specs[pane.widget].params || {})[name];
   if (!param || !param.values.includes(value) || zdWsParam(pane, name, specs) === value) return layout;
-  const params = zdWsNormalizeParams(specs[pane.widget], {...pane.params, [name]: value});
-  if (pane.id === tile.id) return zdWsReplaceTile(layout, index, (old) => ({...old, params}));
-  return zdWsReplaceTile(layout, index, (old) => ({...old, tabs: (old.tabs || []).map((tab) => (tab.id === pane.id ? {...tab, params} : tab))}));
+  const params = zdWsNormalizeParams(specs[pane.widget], { ...pane.params, [name]: value });
+  if (pane.id === tile.id) return zdWsReplaceTile(layout, index, (old) => ({ ...old, params }));
+  return zdWsReplaceTile(layout, index, (old) => ({
+    ...old,
+    tabs: (old.tabs || []).map((tab) => (tab.id === pane.id ? { ...tab, params } : tab)),
+  }));
 }
 
 /** The layout with tile `id` collapsed (or expanded). @param {ZdWsLayout} layout @param {string} id @param {boolean} collapsed */
@@ -527,7 +561,7 @@ function zdWsSetCollapsed(layout, id, collapsed) {
   const index = zdWsTileIndex(layout, id);
   if (index === -1 || Boolean(layout.tiles[index].collapsed) === collapsed) return layout;
   return zdWsReplaceTile(layout, index, (old) => {
-    const tile = {...old};
+    const tile = { ...old };
     if (collapsed) tile.collapsed = true;
     else delete tile.collapsed;
     return tile;
@@ -572,12 +606,12 @@ const zdWsLayout = {
   setCollapsed: zdWsSetCollapsed,
   setParam: zdWsSetParam,
   withLayout: zdWsWithLayout,
-  write: zdWsWriteWorkspace
+  write: zdWsWriteWorkspace,
 };
 
 if (typeof globalThis !== 'undefined') {
   const scope = /** @type {any} */ (globalThis);
-  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, {layout: zdWsLayout});
+  scope.zdWorkspace = Object.assign(scope.zdWorkspace || {}, { layout: zdWsLayout });
 }
 
 if (typeof module !== 'undefined' && module.exports) {

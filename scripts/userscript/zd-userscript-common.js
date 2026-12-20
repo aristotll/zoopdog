@@ -51,7 +51,7 @@ function zdCreateBackoffPoll(options) {
     }
   }
 
-  return {start: start, stop: stop, wake: wake};
+  return { start: start, stop: stop, wake: wake };
 }
 
 /**
@@ -75,7 +75,7 @@ function zdCreateBackoffPoll(options) {
 function zdPickSiteFix(fixes, hostname) {
   /** @type {ZdSiteFix} */
   var fix = {};
-  fixes.forEach(function(entry) {
+  fixes.forEach(function (entry) {
     if (!entry.host || !entry.host.test(hostname)) return;
     if (entry.css) fix.css = fix.css ? fix.css + '\n' + entry.css : entry.css;
     if (entry.exclude) fix.exclude = fix.exclude ? fix.exclude + ', ' + entry.exclude : entry.exclude;
@@ -108,7 +108,9 @@ function zdChooseMode(options) {
   try {
     var saved = window.localStorage.getItem(options.storageKey + ':' + options.hostname);
     if (saved === 'ruby' || saved === 'overlay') return saved;
-  } catch (error) { /* storage blocked: use the rules */ }
+  } catch (error) {
+    /* storage blocked: use the rules */
+  }
   var rules = options.rules || [];
   for (var i = 0; i < rules.length; i++) {
     if (rules[i].host.test(options.hostname)) return rules[i].mode;
@@ -123,9 +125,15 @@ function zdRegisterModeMenu(options, mode) {
   if (typeof register !== 'function') return;
   var next = mode === 'ruby' ? 'overlay' : 'ruby';
   try {
-    register(options.label + ' on ' + options.hostname + ': ' + mode + ' -> ' + next + ' (reloads)', function() {
-      try { window.localStorage.setItem(options.storageKey + ':' + options.hostname, next); } catch (error) { /* storage blocked: the switch is not kept */ }
+    register(options.label + ' on ' + options.hostname + ': ' + mode + ' -> ' + next + ' (reloads)', function () {
+      try {
+        window.localStorage.setItem(options.storageKey + ':' + options.hostname, next);
+      } catch (error) {
+        /* storage blocked: the switch is not kept */
+      }
       location.reload();
     });
-  } catch (error) { /* the manager has no menu */ }
+  } catch (error) {
+    /* the manager has no menu */
+  }
 }

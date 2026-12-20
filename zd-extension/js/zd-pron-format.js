@@ -14,11 +14,11 @@
  * @returns {string}
  */
 function zdCaseLike(part, unit) {
-  var letters = unit.replace(/[^\p{L}]/gu, "")
-  if (!letters) return part
-  if (letters.length > 1 && letters === letters.toUpperCase()) return part.toUpperCase()
-  if (letters[0] !== letters[0].toLowerCase()) return part.charAt(0).toUpperCase() + part.slice(1)
-  return part
+  var letters = unit.replace(/[^\p{L}]/gu, '');
+  if (!letters) return part;
+  if (letters.length > 1 && letters === letters.toUpperCase()) return part.toUpperCase();
+  if (letters[0] !== letters[0].toLowerCase()) return part.charAt(0).toUpperCase() + part.slice(1);
+  return part;
 }
 
 /**
@@ -28,22 +28,22 @@ function zdCaseLike(part, unit) {
  * @returns {string[]}
  */
 function zdFormatHomophonesLike(str, homophones, wordUnitsRegex) {
-  var source     = (str === null || str === undefined) ? "" : String(str).normalize()
-    , units      = /** @type {string[]} */ ([])
-    , separators = /** @type {string[]} */ ([])
-    , cursor     = 0
+  var source = str === null || str === undefined ? '' : String(str).normalize(),
+    units = /** @type {string[]} */ ([]),
+    separators = /** @type {string[]} */ ([]),
+    cursor = 0;
   for (const match of source.matchAll(wordUnitsRegex)) {
-    separators.push(source.slice(cursor, match.index))
-    units.push(match[0])
-    cursor = (match.index || 0) + match[0].length
+    separators.push(source.slice(cursor, match.index));
+    units.push(match[0]);
+    cursor = (match.index || 0) + match[0].length;
   }
   return homophones.map((homophone) => {
-    var parts = homophone.split(" ")
-    if (parts.length !== units.length) return homophone
-    return parts.map((part, i) => (i ? separators[i] : "") + zdCaseLike(part, units[i])).join("")
-  })
+    var parts = homophone.split(' ');
+    if (parts.length !== units.length) return homophone;
+    return parts.map((part, i) => (i ? separators[i] : '') + zdCaseLike(part, units[i])).join('');
+  });
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {zdFormatHomophonesLike};
+  module.exports = { zdFormatHomophonesLike };
 }

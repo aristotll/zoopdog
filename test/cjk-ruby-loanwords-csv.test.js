@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const {readJaLoanwords} = require('../scripts/build-cjk-ruby-userscript');
+const { readJaLoanwords } = require('../scripts/build-cjk-ruby-userscript');
 
 function withLoanwordsCsv(t, csv) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zd-loanwords-'));
@@ -20,18 +20,18 @@ function withLoanwordsCsv(t, csv) {
   t.after(() => {
     if (previous === undefined) delete process.env.BOOK_TRANSLATOR_DIR;
     else process.env.BOOK_TRANSLATOR_DIR = previous;
-    fs.rmSync(root, {recursive: true, force: true});
+    fs.rmSync(root, { recursive: true, force: true });
   });
 }
 
 test('loanword columns are found by header name, in any order', (t) => {
   withLoanwordsCsv(t, 'src,english,katakana\nbook-a,test,テスト\nbook-b,coffee,コーヒー\n');
-  assert.deepEqual(readJaLoanwords(), {'テスト': 'test', 'コーヒー': 'coffee'});
+  assert.deepEqual(readJaLoanwords(), { テスト: 'test', コーヒー: 'coffee' });
 });
 
 test('the usual column order and a byte-order mark still read', (t) => {
   withLoanwordsCsv(t, '﻿katakana,english,src\r\nテスト,test,book-a\r\n');
-  assert.deepEqual(readJaLoanwords(), {'テスト': 'test'});
+  assert.deepEqual(readJaLoanwords(), { テスト: 'test' });
 });
 
 test('a missing column fails the build and names the file and the column', (t) => {

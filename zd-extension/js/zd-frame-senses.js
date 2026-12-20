@@ -37,10 +37,10 @@ function zdGroupFrameSenses(senses) {
       items.push(sense);
     }
   }
-  if (forms.length) items.push({def: forms.join(' · '), pos: '', cjk: true});
+  if (forms.length) items.push({ def: forms.join(' · '), pos: '', cjk: true });
   return items;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {zdIsCjkOnlySense, zdGroupFrameSenses};
+  module.exports = { zdIsCjkOnlySense, zdGroupFrameSenses };
 }

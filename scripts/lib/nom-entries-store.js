@@ -7,10 +7,10 @@
 // store would have returned. See openspec/changes/shard-user-nom-entries-csv/design.md.
 const fs = require('node:fs');
 const path = require('node:path');
-const {atomicWrite} = require('./fsutil');
-const {normalizeTerm, stableUnique, cleanText} = require('./text');
-const {allShardPaths, shardPathFor} = require('./shard-path');
-const {parseShardCsv, serializeShardCsv} = require('./nom-entries-csv');
+const { atomicWrite } = require('./fsutil');
+const { normalizeTerm, stableUnique, cleanText } = require('./text');
+const { allShardPaths, shardPathFor } = require('./shard-path');
+const { parseShardCsv, serializeShardCsv } = require('./nom-entries-csv');
 
 /**
  * One row of a shard CSV, as `parseShardCsv` returns it: the Vietnamese term, its Chu Nom renderings
@@ -64,7 +64,7 @@ function readAllEntries(rootDir) {
   const entries = [];
   for (const relativeShardPath of allShardPaths()) {
     for (const entry of readShard(rootDir, relativeShardPath)) {
-      entries.push({...entry, key: normalizeTerm(entry.vi)});
+      entries.push({ ...entry, key: normalizeTerm(entry.vi) });
     }
   }
   return entries;
@@ -98,15 +98,15 @@ function writeShardIfChanged(rootDir, relativeShardPath, entries) {
  */
 function mergeEntry(existing, incoming) {
   if (!existing) {
-    return {vi: incoming.vi, nom: stableUnique(incoming.nom), explain: stableUnique(incoming.explain)};
+    return { vi: incoming.vi, nom: stableUnique(incoming.nom), explain: stableUnique(incoming.explain) };
   }
   if (incoming.replace) {
-    return {vi: incoming.vi, nom: stableUnique(incoming.nom), explain: stableUnique(incoming.explain)};
+    return { vi: incoming.vi, nom: stableUnique(incoming.nom), explain: stableUnique(incoming.explain) };
   }
   return {
     vi: incoming.vi,
     nom: stableUnique([...existing.nom, ...incoming.nom]),
-    explain: stableUnique([...existing.explain, ...incoming.explain])
+    explain: stableUnique([...existing.explain, ...incoming.explain]),
   };
 }
 
@@ -122,7 +122,7 @@ function groupIncoming(incomingEntries) {
     const nom = stableUnique((entry.nom || []).map((/** @type {string} */ value) => cleanText(value)));
     const explain = stableUnique((entry.explain || []).map((/** @type {string} */ value) => cleanText(value)));
     if (!grouped.has(key)) {
-      grouped.set(key, {vi: entry.vi, nom, explain, replace: Boolean(entry.replace)});
+      grouped.set(key, { vi: entry.vi, nom, explain, replace: Boolean(entry.replace) });
       continue;
     }
     const existing = /** @type {GroupedNomEntry} */ (grouped.get(key));
@@ -130,7 +130,7 @@ function groupIncoming(incomingEntries) {
       vi: existing.vi,
       nom: stableUnique([...existing.nom, ...nom]),
       explain: stableUnique([...existing.explain, ...explain]),
-      replace: Boolean(existing.replace || entry.replace)
+      replace: Boolean(existing.replace || entry.replace),
     });
   }
   return grouped;
@@ -147,11 +147,16 @@ function indexShardRows(rows) {
   for (const row of rows) {
     const key = normalizeTerm(row.vi);
     const earlier = byKey.get(key);
-    byKey.set(key, earlier ? {
-      vi: row.vi,
-      nom: stableUnique([...row.nom, ...earlier.nom]),
-      explain: stableUnique([...earlier.explain, ...row.explain])
-    } : row);
+    byKey.set(
+      key,
+      earlier
+        ? {
+            vi: row.vi,
+            nom: stableUnique([...row.nom, ...earlier.nom]),
+            explain: stableUnique([...earlier.explain, ...row.explain]),
+          }
+        : row
+    );
   }
   return byKey;
 }
@@ -196,11 +201,11 @@ function upsertEntries(rootDir, incomingEntries) {
     const changed = writeShardIfChanged(rootDir, relativeShardPath, entries);
     (changed ? written : unchanged).push(relativeShardPath);
   }
-  return {written, unchanged};
+  return { written, unchanged };
 }
 
 module.exports = {
   MissingShardError,
   readAllEntries,
-  upsertEntries
+  upsertEntries,
 };

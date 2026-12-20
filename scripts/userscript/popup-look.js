@@ -9,8 +9,11 @@ let zooReflowPopupLook = null;
 const ZOO_LOOK_KEY = 'app.look';
 const ZOO_TYPE_KEY = 'app.text-size';
 const ZOO_LOOK_ROOTS = [
-  'zoopdog-userscript-popup', 'zoopdog-userscript-modals', 'zoopdog-userscript-selection-bar',
-  'zoopdog-nom-review-selection-bar', 'zoopdog-nom-review-export'
+  'zoopdog-userscript-popup',
+  'zoopdog-userscript-modals',
+  'zoopdog-userscript-selection-bar',
+  'zoopdog-nom-review-selection-bar',
+  'zoopdog-nom-review-export',
 ];
 
 function zooReadPopupLook() {
@@ -19,40 +22,58 @@ function zooReadPopupLook() {
 
 function zooStartPopupLook() {
   if (zooPopupLook) return;
-  zooPopupLook = zdLooks.create({
-    read: zooReadPopupLook,
-    write(id) { if (typeof GM_setValue === 'function') GM_setValue(ZOO_LOOK_KEY, id); },
-    subscribe(receive) {
-      if (typeof GM_addValueChangeListener !== 'function') return;
-      GM_addValueChangeListener(ZOO_LOOK_KEY, () => {
-        try { receive(zooReadPopupLook()); } catch { /* keep current look */ }
-      });
+  zooPopupLook = zdLooks.create(
+    {
+      read: zooReadPopupLook,
+      write(id) {
+        if (typeof GM_setValue === 'function') GM_setValue(ZOO_LOOK_KEY, id);
+      },
+      subscribe(receive) {
+        if (typeof GM_addValueChangeListener !== 'function') return;
+        GM_addValueChangeListener(ZOO_LOOK_KEY, () => {
+          try {
+            receive(zooReadPopupLook());
+          } catch {
+            /* keep current look */
+          }
+        });
+      },
+    },
+    (id) => {
+      // No host classes, styles, storage, or dataset attributes: only overlay roots we created.
+      for (const name of ZOO_LOOK_ROOTS) {
+        const root = document.getElementById(name);
+        if (root) zdLooks.paint(root, id);
+      }
+      zooReflowPopupLook?.();
     }
-  }, (id) => {
-    // No host classes, styles, storage, or dataset attributes: only overlay roots we created.
-    for (const name of ZOO_LOOK_ROOTS) {
-      const root = document.getElementById(name);
-      if (root) zdLooks.paint(root, id);
-    }
-    zooReflowPopupLook?.();
-  });
+  );
   const readSize = () => typeof GM_getValue === 'function' && GM_getValue(ZOO_TYPE_KEY, '') === 'large';
-  zooPopupType = zdLooks.createSize({
-    read: readSize,
-    write(enabled) { if (typeof GM_setValue === 'function') GM_setValue(ZOO_TYPE_KEY, enabled ? 'large' : ''); },
-    subscribe(receive) {
-      if (typeof GM_addValueChangeListener !== 'function') return;
-      GM_addValueChangeListener(ZOO_TYPE_KEY, () => {
-        try { receive(readSize()); } catch { /* keep current text size */ }
-      });
+  zooPopupType = zdLooks.createSize(
+    {
+      read: readSize,
+      write(enabled) {
+        if (typeof GM_setValue === 'function') GM_setValue(ZOO_TYPE_KEY, enabled ? 'large' : '');
+      },
+      subscribe(receive) {
+        if (typeof GM_addValueChangeListener !== 'function') return;
+        GM_addValueChangeListener(ZOO_TYPE_KEY, () => {
+          try {
+            receive(readSize());
+          } catch {
+            /* keep current text size */
+          }
+        });
+      },
+    },
+    (enabled) => {
+      for (const name of ZOO_LOOK_ROOTS) {
+        const root = document.getElementById(name);
+        if (root) zdLooks.paintSize(root, enabled);
+      }
+      zooReflowPopupLook?.();
     }
-  }, enabled => {
-    for (const name of ZOO_LOOK_ROOTS) {
-      const root = document.getElementById(name);
-      if (root) zdLooks.paintSize(root, enabled);
-    }
-    zooReflowPopupLook?.();
-  });
+  );
 }
 
 /** @param {HTMLElement} root */
@@ -92,24 +113,41 @@ function zooBindPopupLook(popup, reflow) {
   styleLabel.appendChild(style);
   appearance.appendChild(styleLabel);
   const key = zdLooks.popupStyleKey;
-  const readStyle = () => typeof GM_getValue === 'function' ? GM_getValue(key, null) : null;
-  const styles = zdLooks.create({
-    read: readStyle,
-    write(id) { if (typeof GM_setValue === 'function') GM_setValue(key, id); },
-    subscribe(receive) {
-      if (typeof GM_addValueChangeListener !== 'function') return;
-      GM_addValueChangeListener(key, () => {
-        try { receive(readStyle()); } catch { /* optional live synchronization */ }
-      });
-    }
-  }, id => { zdLooks.paintPopupStyle(popup, id); reflow(); }, zdLooks.popupStyles);
+  const readStyle = () => (typeof GM_getValue === 'function' ? GM_getValue(key, null) : null);
+  const styles = zdLooks.create(
+    {
+      read: readStyle,
+      write(id) {
+        if (typeof GM_setValue === 'function') GM_setValue(key, id);
+      },
+      subscribe(receive) {
+        if (typeof GM_addValueChangeListener !== 'function') return;
+        GM_addValueChangeListener(key, () => {
+          try {
+            receive(readStyle());
+          } catch {
+            /* optional live synchronization */
+          }
+        });
+      },
+    },
+    (id) => {
+      zdLooks.paintPopupStyle(popup, id);
+      reflow();
+    },
+    zdLooks.popupStyles
+  );
   styles.bind(style);
 
   const viewLabel = document.createElement('label');
   viewLabel.className = 'zd-popup-view-choice';
   viewLabel.textContent = 'View ';
   const view = document.createElement('select');
-  const names = new Map([['classic', 'Classic'], ['peek', 'Peek'], ['deep-dive', 'Deep Dive']]);
+  const names = new Map([
+    ['classic', 'Classic'],
+    ['peek', 'Peek'],
+    ['deep-dive', 'Deep Dive'],
+  ]);
   const viewKey = 'zd.popup-view';
   names.forEach((name, id) => {
     const option = document.createElement('option');
@@ -118,24 +156,35 @@ function zooBindPopupLook(popup, reflow) {
     view.appendChild(option);
   });
   /** @param {unknown} value */
-  const applyView = value => {
+  const applyView = (value) => {
     const id = typeof value === 'string' && names.has(value) ? value : 'classic';
     view.value = id;
     popup.dataset.zdView = id;
     reflow();
   };
   const refreshView = () => {
-    try { applyView(typeof GM_getValue === 'function' ? GM_getValue(viewKey, 'classic') : 'classic'); }
-    catch { /* Optional storage. */ }
+    try {
+      applyView(typeof GM_getValue === 'function' ? GM_getValue(viewKey, 'classic') : 'classic');
+    } catch {
+      /* Optional storage. */
+    }
   };
   viewLabel.appendChild(view);
   appearance.appendChild(viewLabel);
   refreshView();
   view.addEventListener('change', () => {
     applyView(view.value);
-    try { if (typeof GM_setValue === 'function') GM_setValue(viewKey, view.value); } catch { /* current popup still usable */ }
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(viewKey, view.value);
+    } catch {
+      /* current popup still usable */
+    }
   });
   if (typeof GM_addValueChangeListener === 'function') {
-    try { GM_addValueChangeListener(viewKey, refreshView); } catch { /* optional live synchronization */ }
+    try {
+      GM_addValueChangeListener(viewKey, refreshView);
+    } catch {
+      /* optional live synchronization */
+    }
   }
 }

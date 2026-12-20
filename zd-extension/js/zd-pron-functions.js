@@ -10,11 +10,11 @@
 // Load order (see pronunciation.pug, pronguide.pug, homophones.pug, zd-extension/frame.pug):
 // zd-pron-data.js, [realwords.js and zd-pron-format.js, only where homophones are used], zd-pron-core.js,
 // this file.
-const pronunciationGuide      = ZDPronCore.pronunciationGuide
-const getHomophones           = ZDPronCore.getHomophones
-const getShortLongPairs       = ZDPronCore.getShortLongPairs
-const getMultiWordHomophones  = ZDPronCore.getMultiWordHomophones
-const numbersToWords          = ZDPronCore.numbersToWords
+const pronunciationGuide = ZDPronCore.pronunciationGuide;
+const getHomophones = ZDPronCore.getHomophones;
+const getShortLongPairs = ZDPronCore.getShortLongPairs;
+const getMultiWordHomophones = ZDPronCore.getMultiWordHomophones;
+const numbersToWords = ZDPronCore.numbersToWords;
 // zd-pron-format.js; loaded only where homophones are shown, so it is looked up on call.
 /** @param {unknown} str @param {string[]} homophones */
-const formatHomophonesLike    = (str, homophones) => zdFormatHomophonesLike(str, homophones, wordUnitsRegex)
+const formatHomophonesLike = (str, homophones) => zdFormatHomophonesLike(str, homophones, wordUnitsRegex);

@@ -14,7 +14,8 @@ function zooCollectShadowRoots(node, scanLimit) {
   if (!node) return roots;
   var start = node.nodeType === 1 ? node : node.parentElement;
   if (!start) return roots;
-  var queue = [start], scanned = 0;
+  var queue = [start],
+    scanned = 0;
   while (queue.length && scanned < scanLimit) {
     var current = queue.pop();
     scanned++;
@@ -35,7 +36,7 @@ function zooReadComposedSelection(options, selection, container) {
   try {
     var roots = zooCollectShadowRoots(container, options.scanLimit);
     if (!roots.length) return null;
-    var ranges = selection.getComposedRanges({shadowRoots: roots});
+    var ranges = selection.getComposedRanges({ shadowRoots: roots });
     if (!ranges || !ranges.length) return null;
     var range = options.document.createRange();
     range.setStart(ranges[0].startContainer, ranges[0].startOffset);
@@ -44,11 +45,13 @@ function zooReadComposedSelection(options, selection, container) {
     if (!rect || (!rect.width && !rect.height)) return null;
     var holder = options.document.createElement('div');
     holder.appendChild(range.cloneContents());
-    Array.prototype.forEach.call(holder.querySelectorAll('rt, rp'), function(node) {
+    Array.prototype.forEach.call(holder.querySelectorAll('rt, rp'), function (node) {
       node.parentNode.removeChild(node);
     });
-    return {rect: rect, text: holder.textContent};
-  } catch (error) { return null; }
+    return { rect: rect, text: holder.textContent };
+  } catch (error) {
+    return null;
+  }
 }
 // The term of a selection is the page's own words: Chu Nom <rt>/<rp> annotations are dropped even
 // when the browser reports them in toString() (user-select:none is not honoured everywhere, and
@@ -62,16 +65,24 @@ function zooSelectionPlainText(doc, selection) {
     for (var i = 0; i < selection.rangeCount; i++) holder.appendChild(selection.getRangeAt(i).cloneContents());
     var notes = holder.querySelectorAll('rt, rp');
     if (!notes.length) return raw;
-    Array.prototype.forEach.call(notes, function(node) { node.parentNode.removeChild(node); });
+    Array.prototype.forEach.call(notes, function (node) {
+      node.parentNode.removeChild(node);
+    });
     return holder.textContent;
-  } catch (error) { return raw; }
+  } catch (error) {
+    return raw;
+  }
 }
 /** @param {ZooSelectionOptions} options */
 function createZooSelectionTools(options) {
   /** @param {unknown} value */
   function trim(value) {
-    return String(value || '').trim().replace(/\p{Cf}/gu, '')
-      .replace(/^\p{P}+|\p{P}+$/gu, '').trim().normalize('NFC');
+    return String(value || '')
+      .trim()
+      .replace(/\p{Cf}/gu, '')
+      .replace(/^\p{P}+|\p{P}+$/gu, '')
+      .trim()
+      .normalize('NFC');
   }
   // "Copy protection" plugins (WordPress wccp, `disable_copy`) cancel mousedown/selectstart on the
   // document and body, so no text can be selected at all. Drop only those handlers, recognised by
@@ -79,17 +90,18 @@ function createZooSelectionTools(options) {
   var BLOCKER = /disable_copy|wccp|disableselect|nocontext/;
   function unblockSelection() {
     var doc = options.document;
-    /** @type {any[]} */ ([doc, doc.body, doc.documentElement]).forEach(function(target) {
+    /** @type {any[]} */ ([doc, doc.body, doc.documentElement]).forEach(function (target) {
       if (!target) return;
-      ['onselectstart', 'onmousedown', 'ondragstart'].forEach(function(name) {
+      ['onselectstart', 'onmousedown', 'ondragstart'].forEach(function (name) {
         var handler = target[name];
-        if (typeof handler === 'function' && BLOCKER.test(Function.prototype.toString.call(handler))) target[name] = null;
+        if (typeof handler === 'function' && BLOCKER.test(Function.prototype.toString.call(handler)))
+          target[name] = null;
       });
     });
   }
   /** @param {number} x @param {number} y */
   function annotationInLinkAt(x, y) {
-    var caret = options.caretFromPoint({x: x, y: y});
+    var caret = options.caretFromPoint({ x: x, y: y });
     /** @type {any} */
     var node = caret && caret.node;
     if (!node) return null;
@@ -104,13 +116,15 @@ function createZooSelectionTools(options) {
     try {
       range.setStart(start.node, start.offset);
       range.setEnd(end.node, end.offset);
-    } catch (error) { return null; }
+    } catch (error) {
+      return null;
+    }
     return range.collapsed ? null : range;
   }
   /** @param {{x: number, y: number}} from @param {{x: number, y: number}} to */
   function selectBetweenPoints(from, to) {
-    var start = options.caretFromPoint({x: from.x, y: from.y});
-    var end = options.caretFromPoint({x: to.x, y: to.y});
+    var start = options.caretFromPoint({ x: from.x, y: from.y });
+    var end = options.caretFromPoint({ x: to.x, y: to.y });
     if (!start || !end) return;
     // A reverse drag collapses the first range; retry the carets in document order.
     var range = rangeBetween(start, end) || rangeBetween(end, start);
@@ -125,13 +139,22 @@ function createZooSelectionTools(options) {
     selection.removeAllRanges();
     selection.addRange(range);
   }
-  return {trim: trim,
+  return {
+    trim: trim,
     /** @param {any} node */
-    collectRoots: function(node) { return zooCollectShadowRoots(node, options.scanLimit); },
+    collectRoots: function (node) {
+      return zooCollectShadowRoots(node, options.scanLimit);
+    },
     /** @param {any} selection @param {any} container */
-    composed: function(selection, container) { return zooReadComposedSelection(options, selection, container); },
+    composed: function (selection, container) {
+      return zooReadComposedSelection(options, selection, container);
+    },
     /** @param {any} selection */
-    plainText: function(selection) { return zooSelectionPlainText(options.document, selection); },
+    plainText: function (selection) {
+      return zooSelectionPlainText(options.document, selection);
+    },
     unblockSelection: unblockSelection,
-    annotationInLinkAt: annotationInLinkAt, selectBetweenPoints: selectBetweenPoints};
+    annotationInLinkAt: annotationInLinkAt,
+    selectBetweenPoints: selectBetweenPoints,
+  };
 }

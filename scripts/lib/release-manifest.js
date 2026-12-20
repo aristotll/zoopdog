@@ -2,8 +2,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const {execFileSync} = require('node:child_process');
-const {readUserscriptVersion} = require('./userscript');
+const { execFileSync } = require('node:child_process');
+const { readUserscriptVersion } = require('./userscript');
 
 /**
  * One inventoried file: content hash and size; `version` is only set on built `*.user.js` assets.
@@ -40,12 +40,12 @@ const {readUserscriptVersion} = require('./userscript');
 /** @param {string} file @returns {ManifestFileInfo} */
 function fileInfo(file) {
   const bytes = fs.readFileSync(file);
-  return {sha256: crypto.createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length};
+  return { sha256: crypto.createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length };
 }
 
 // Deterministic inventory of actual input and output bytes. Missing optional sources are explicit.
 /** @param {ReleaseManifestOptions} options @returns {ReleaseManifest} */
-function createReleaseManifest({root, inputs, optional, assets, commit, nodeVersion, toolVersions, external}) {
+function createReleaseManifest({ root, inputs, optional, assets, commit, nodeVersion, toolVersions, external }) {
   /** @type {Record<string, ManifestFileInfo>} */
   const inputFiles = {};
   /** @param {string} relative */
@@ -74,21 +74,39 @@ function createReleaseManifest({root, inputs, optional, assets, commit, nodeVers
     }
     outputFiles[relative] = info;
   }
-  const manifest = {schemaVersion: 1, commit, nodeVersion, toolVersions, inputRoots: inputs,
-    inputs: inputFiles, optional: optionalFiles, assets: outputFiles};
+  const manifest = {
+    schemaVersion: 1,
+    commit,
+    nodeVersion,
+    toolVersions,
+    inputRoots: inputs,
+    inputs: inputFiles,
+    optional: optionalFiles,
+    assets: outputFiles,
+  };
   if (!external) return manifest;
-  return {...manifest, external: Object.fromEntries(Object.entries(external).map(([name, file]) => [name, fileInfo(file)]))};
+  return {
+    ...manifest,
+    external: Object.fromEntries(Object.entries(external).map(([name, file]) => [name, fileInfo(file)])),
+  };
 }
 
 /** @param {string} root @param {ReleaseManifest} manifest */
 function verifyReleaseManifest(root, manifest) {
   try {
     const external = manifest.external
-      ? {japanese_loanwords: require('../build-cjk-ruby-userscript').jaLoanwordsPath()}
+      ? { japanese_loanwords: require('../build-cjk-ruby-userscript').jaLoanwordsPath() }
       : undefined;
-    const actual = createReleaseManifest({root, inputs: manifest.inputRoots,
-      optional: Object.keys(manifest.optional), assets: Object.keys(manifest.assets),
-      commit: manifest.commit, nodeVersion: manifest.nodeVersion, toolVersions: manifest.toolVersions, external});
+    const actual = createReleaseManifest({
+      root,
+      inputs: manifest.inputRoots,
+      optional: Object.keys(manifest.optional),
+      assets: Object.keys(manifest.assets),
+      commit: manifest.commit,
+      nodeVersion: manifest.nodeVersion,
+      toolVersions: manifest.toolVersions,
+      external,
+    });
     if (JSON.stringify(actual) !== JSON.stringify(manifest)) throw new Error('contents differ');
   } catch (error) {
     throw new Error(`Release manifest validation failed: ${/** @type {Error} */ (error).message}`);
@@ -97,28 +115,46 @@ function verifyReleaseManifest(root, manifest) {
 
 /** @param {string} root @param {string[]} [assets] @param {string} [commit] @returns {ReleaseManifestOptions} */
 function releaseManifestOptions(root, assets = [], commit) {
-  const {jaLoanwordsPath} = require('../build-cjk-ruby-userscript');
+  const { jaLoanwordsPath } = require('../build-cjk-ruby-userscript');
   return {
     root,
-    inputs: ['scripts', 'zd-extension/db_src', 'zd-extension/js/zd-words.js',
-      'zd-extension/js/zd-nom-match.js', 'package-lock.json'],
-    external: {japanese_loanwords: jaLoanwordsPath()},
+    inputs: [
+      'scripts',
+      'zd-extension/db_src',
+      'zd-extension/js/zd-words.js',
+      'zd-extension/js/zd-nom-match.js',
+      'package-lock.json',
+    ],
+    external: { japanese_loanwords: jaLoanwordsPath() },
     optional: ['zd-extension/db_src/chunom_standard.json', 'zd-extension/db_src/fonts/NomNaTong-Regular.otf'],
     assets,
-    commit: commit || execFileSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim(),
+    commit: commit || execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
     nodeVersion: process.version,
-    toolVersions: {esbuild: require('esbuild/package.json').version, pug: require('pug/package.json').version,
-      stylus: require('stylus/package.json').version, typescript: require('typescript/package.json').version}
+    toolVersions: {
+      esbuild: require('esbuild/package.json').version,
+      pug: require('pug/package.json').version,
+      stylus: require('stylus/package.json').version,
+      typescript: require('typescript/package.json').version,
+    },
   };
 }
 
 /** @param {ReleaseManifest} before @param {ReleaseManifest} after */
 function assertReleaseInputsUnchanged(before, after) {
-  for (const field of /** @type {const} */ (['schemaVersion', 'commit', 'nodeVersion', 'toolVersions', 'inputRoots', 'inputs', 'optional', 'external'])) {
+  for (const field of /** @type {const} */ ([
+    'schemaVersion',
+    'commit',
+    'nodeVersion',
+    'toolVersions',
+    'inputRoots',
+    'inputs',
+    'optional',
+    'external',
+  ])) {
     if (JSON.stringify(before[field]) !== JSON.stringify(after[field])) {
       throw new Error(`Release inputs changed during build (${field}); rebuild before publishing`);
     }
   }
 }
 
-module.exports = {createReleaseManifest, verifyReleaseManifest, releaseManifestOptions, assertReleaseInputsUnchanged};
+module.exports = { createReleaseManifest, verifyReleaseManifest, releaseManifestOptions, assertReleaseInputsUnchanged };

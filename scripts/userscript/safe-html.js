@@ -8,24 +8,42 @@
  */
 function zooBuildSafeFragment(doc, html) {
   var tags = ['div', 'h1', 'h2', 'ul', 'li', 'span', 'button', 'form', 'p', 'label', 'input', 'datalist'];
-  var attributes = ['id', 'class', 'type', 'title', 'role', 'aria-label', 'aria-labelledby', 'aria-live', 'hidden', 'disabled', 'required', 'list', 'autocomplete', 'data-zd-action', 'data-zd-vi', 'data-zd-modal-cancel'];
+  var attributes = [
+    'id',
+    'class',
+    'type',
+    'title',
+    'role',
+    'aria-label',
+    'aria-labelledby',
+    'aria-live',
+    'hidden',
+    'disabled',
+    'required',
+    'list',
+    'autocomplete',
+    'data-zd-action',
+    'data-zd-vi',
+    'data-zd-modal-cancel',
+  ];
   /** @type {Record<string, string>} */
-  var entities = {'amp': '&', 'lt': '<', 'gt': '>', 'quot': '"', '#39': "'"};
+  var entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
   /** @param {string} text */
   function decode(text) {
-    return text.replace(/&([^;]*);|&/g, function(/** @type {string} */ match, /** @type {string} */ name) {
+    return text.replace(/&([^;]*);|&/g, function (/** @type {string} */ match, /** @type {string} */ name) {
       if (!Object.prototype.hasOwnProperty.call(entities, name)) throw new Error('Unsupported HTML entity');
       return entities[name];
     });
   }
   var root = doc.createDocumentFragment();
   /** @type {{name: string, node: Node}[]} */
-  var stack = [{name: '', node: root}];
+  var stack = [{ name: '', node: root }];
   var position = 0;
   while (position < html.length) {
     var next = html.indexOf('<', position);
     if (next < 0) next = html.length;
-    if (next > position) stack[stack.length - 1].node.appendChild(doc.createTextNode(decode(html.slice(position, next))));
+    if (next > position)
+      stack[stack.length - 1].node.appendChild(doc.createTextNode(decode(html.slice(position, next))));
     if (next === html.length) break;
     var end = html.indexOf('>', next + 1);
     if (end < 0) throw new Error('Malformed HTML tag');
@@ -47,7 +65,7 @@ function zooBuildSafeFragment(doc, html) {
         rest = rest.slice(attribute[0].length);
       }
       stack[stack.length - 1].node.appendChild(element);
-      if (opening[1] !== 'input') stack.push({name: opening[1], node: element});
+      if (opening[1] !== 'input') stack.push({ name: opening[1], node: element });
     }
     position = end + 1;
   }
