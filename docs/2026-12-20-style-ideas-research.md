@@ -1,0 +1,360 @@
+# Style ideas from research (2026-12-20; the pick is built)
+
+Owner, 2026-12-20: "brainstorm more styles, maybe search github/ gitlab/ online for more hints?" Standing rules:
+"Remember always make decisions for me no need ask again" (so this doc picks one), light mode only.
+
+**Status (2026-12-20, evening): the pick (D1 Tone staff + D2 Tone atlas) is built** as section 4 says, with the
+deviations in "Changed during build" at the end: `1db84cb` and `5687286` (tone staff), `1f8cfd7` (Tones tile).
+Owner, after the picks were announced: "impl all of them carefully". The other 13 ideas are built in two batches,
+both done; the table below is the status per idea, and "Changed during build (batch 1)" and "(batch 2)" at the end
+say what differs from each idea as written.
+
+| Idea | Shipped as | Status |
+| --- | --- | --- |
+| T1 Specimen | Look `specimen` | Built `3d8e422` |
+| T2 Interlinear ruby | Classic change, nom-ruby and cjk-ruby userscripts (CSS only) | Built `5fc71b6` |
+| T3 Exhibit | Look `exhibit` | Built `0c3101b` |
+| T4 Fluid type | Classic change (`clamp()`; desktop sizes unchanged) | Built `9759452` |
+| C1 Đông Hồ | Look `dongho` (menu label "Đông Hồ") | Built `3696326` |
+| C2 Tone hues | Part of the Specimen look (tone bars under the words) | Built `3d8e422` (with T1) |
+| C3 Pattern-coded phonemes | Classic change, everywhere the chips are (switch `$phoneme-cues`) | Built `b0f5a95`, `4f04c36` |
+| L1 Intrinsic dialect columns | Classic change (switch `$dialect-switcher`; Classic only) | Built `ee935e6` |
+| L2 North to south | Look `northsouth` (menu label "North to south") | Built `ed30019` |
+| M1 Look morph | `zd-look.js` (`zdLook.morph`), every site page | Built `ab93caf` |
+| M2 Guide progress | Classic change on the notation guide (CSS only, gated) | Built `cbc56e5` |
+| D1 Tone staff | Classic change (gated) | Built `1db84cb`, `5687286` |
+| D2 Tone atlas | Workspace tile | Built `1f8cfd7` |
+| D3 Joined tone letters | Test-only: already true (see batch 2 below) | Built as guards `7d54d81` |
+| A1 Calm reading | Look `calm` (menu label "Calm reading") | Built `6e608ab` |
+| P1 Chunky | Look `chunky` | Built `20a86b6` |
+
+This doc began as a plan; nothing in the code changed with the research itself. Every idea below is an idea taken
+from a source we read; no code or asset is copied. Where a source's licence matters (code, fonts, data), it is
+named in the Sources list.
+
+## 1. What exists (so the gap is visible)
+
+| Layer | What it is | Where |
+| --- | --- | --- |
+| Classic | The site's own design, refined 2026-12-18: warm paper neutrals, teal accent, plum brand, 1.2 type scale, tokens in `css/design.styl` | `docs/2026-12-18-aesthetic-pass.md` |
+| Arrangement looks | Conversation, Ledger, Split, Deck: same elements, different page kind | `docs/2026-12-17-display-styles.md`, `docs/look.md` |
+| Material looks | Glass, Paper, Lacquer (sơn mài), Press (newsprint): depth, texture, type, a little motion | `docs/2026-12-17-visual-effects.md`, `docs/look.md` |
+| Free layout | The Workspace board (`workspace.html`): tiles, presets, tabs in a tile, drag, Find palette, named layouts, Text A / B | `docs/2026-12-19-free-layout-shell-plan.md` |
+| Userscripts | Popup, `-local` bar / forms, nom-ruby, cjk-ruby: Classic only (no settings surface) | `docs/look.md` |
+| Rejected before | Blueprint, Risograph, Neumorphic, Brutalist, Typewriter, Clay; View Transitions and a Motion toggle "need owner OK" | `docs/2026-12-17-visual-effects.md` |
+
+The gap: every round so far restyled the **chrome** (nav, panes, buttons, cards). None changed how zoopdog's own
+content is drawn: the tone contours, the IPA tone letters, the Nôm / Hán ruby, the dialect comparison. That content
+is what learners look at, and it is where the phonetics and CJK sources below have the most to offer.
+
+Facts checked in the code for this plan:
+
+- The engine already writes tones as Chao tone letters: `tones` in `zd-extension/js/zd-pron-data.js` (for example
+  hỏi: Hà Nội `˧˩̰_`, Quảng Nam `˧˩˦`, Sài Gòn `˨˩˦`), each `.zoopdog-word` carries it as `tone="…"`, and
+  `drawTone` in `zd-pron-drawtones.js` maps the letters to five levels (`levels`). The canvas colours are fixed hex
+  (`colors`, top of that file).
+- The shipped `zd-extension/css/fonts/CharisSIL-R.woff` is Charis SIL **5.000** (OFL). Its GSUB table has `ccmp`,
+  `liga`, `smcp`, `ss01/04/05/06` and many `cvNN` features; its name table lists "Vietnamese-style diacritics" and
+  "Tone numbers" among the feature names. Which `cvNN` tag is the Vietnamese one, and whether this version joins
+  tone letters into one contour glyph, is **[ASSUMPTION] to confirm with a render** before any idea relies on it.
+- nom-ruby sets `ruby-position: over` and a `rubyCss` block (`scripts/userscript/nom-ruby.runtime.js`); cjk-ruby
+  colours `rt` plum `#8A3C66` and stacks two rubies (`cjk-ruby.runtime.js`).
+
+## 2. Ideas (15)
+
+Fit columns: **Light** = light only; **Local** = no network font / CDN (file:// works); **Keeps** = a Look keeps
+every element (`docs/look.md` rules), a Workspace widget may add a tile. Effort: S one round, M two to three,
+L four or more. Sources are numbered as in section 5.
+
+### Typography-led
+
+| # | Name | What it looks like | Pages / views | Hint from | Fit | Effort | Risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T1 | **Specimen** (Look) | The typed text as a large display line in the local Charis with Vietnamese-style diacritics (marks side by side, not stacked); dialect readings as specimen rows under their own headings; notation symbols as an even glyph grid | all five site pages, frame | 20, 21, 22 | Light, Local (Charis shipped), Keeps | M | Charis 5.000 feature tag unconfirmed; IPA and notation keep DejaVu |
+| T2 | **Interlinear ruby** (Classic change, userscripts) | nom-ruby / cjk-ruby follow the W3C ruby rules: `rt` at half the base size, `ruby-align: space-around` for multi-syllable groups, line height grows only on lines that carry ruby, plum `rt` with a thin paper halo over busy host pages | nom-ruby, cjk-ruby on any site | 14, 15, 16, 17, 18, 19 | Light, Local, Keeps (CSS only) | S | Host page CSS; `ruby-align` needs Chrome 128+, Safari 18.2+, Firefox |
+| T3 | **Exhibit** (Look) | Museum-label hierarchy: dialect name as a label title, the reading as body, credits as a small tombstone line; index as wall text; flush left, wide margins, hairline under each title | all site pages, frame | 23, 33 | Light, Local, Keeps | M | Close to Press; must stay sans and airy to differ |
+| T4 | **Fluid type** (Classic change) | Headings and the typed text scale smoothly from phone to desktop (`clamp()`, 1.2 ratio at 360 px to 1.25 at 1240 px); controls keep fixed "productive" sizes | all site pages, Workspace | 34, 33 | Light, Local, Keeps | S | `test/aesthetic-pass.test.js` pins fixed sizes; update the pins |
+
+### Colour / material
+
+| # | Name | What it looks like | Pages / views | Hint from | Fit | Effort | Risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C1 | **Đông Hồ** (Look) | Giấy điệp page (warm off-white with a faint shell sparkle, ≤ 5 % ink), flat woodblock inks: charcoal text, earth-red headings, ochre and leaf-green blocks under headings, thick printed outlines; a 1 px offset second outline on headings only (never on text) | all site pages, frame | 24, 25 | Light, Local (inline SVG / gradients), Keeps | M | Yellow fails as text colour: use it only as a fill under ink; sparkle must stay under 5 % behind diacritics |
+| C2 | **Tone hues** (option inside a look) | Each tone gets one hue on an OKLCH wheel at equal lightness, used only for the source word's underline; tones that merge in a dialect (Quảng Nam and Sài Gòn hỏi / ngã, both `˧˩˦` / `˨˩˦`) share a hue by themselves, since the rule selects on the `tone` value | pronunciation, homophones, Reading tile | 26, 27, 28 | Light, Local, Keeps; semantic chip colours untouched | M | Six hues are hard for colour-blind readers: pair with a dash pattern; selectors per dialect value |
+| C3 | **Pattern-coded phonemes** (Classic change) | The phoneme chips keep their fills and get a second cue at their bottom edge (dots for glide, a double rule for long vowel / consonant), so the encoding no longer rests on hue alone | pronunciation, homophones, frame, Reading tile | 40, 42, 38 | Light, Local, Keeps | S | Patterns must sit outside the letters to keep 4.5:1 |
+
+### Layout / composition
+
+| # | Name | What it looks like | Pages / views | Hint from | Fit | Effort | Risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| L1 | **Intrinsic dialect columns** (Classic change) | The three dialect blocks go from three columns to one by the width of their container (the Switcher pattern), not by the 700 px viewport, so the same rule is right inside a Workspace tile | pronunciation, homophones, Reading / Homophones tiles | 31 | Light, Local, Keeps | S | Phone tests that assume the 700 px breakpoint |
+| L2 | **North to south** (Look) | The dialect blocks hang on one line with a stop per block (Hà Nội, Quảng Nam, Sài Gòn are already in north-to-south order): vertical on phones, horizontal on desktop; index start links as stations | pronunciation, homophones, index | 6, 8 | Light, Local, Keeps (order is the page's own) | M | The line must not run under tone canvases |
+
+### Motion / interaction
+
+| # | Name | What it looks like | Pages / views | Hint from | Fit | Effort | Risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| M1 | **Look morph** (zd-look.js) | Changing the Look cross-fades the page (View Transitions) where the browser has it and motion is allowed; elsewhere the change is instant as today | every site page | 35 | Light, Local, Keeps | S | Was "needs owner OK" on 2026-12-17 (a JS change); under the standing "decide for me" rule: **yes**, because the result (the attribute, the stored id, the frame message) is the same |
+| M2 | **Guide progress** (Classic change) | The notation guide's own section bar fills along its bottom edge as you scroll (`animation-timeline: scroll()`), no element added; static where unsupported | pronguide | 36 | Light, Local, Keeps | S | Off under reduced motion |
+
+### Data-viz / state display
+
+| # | Name | What it looks like | Pages / views | Hint from | Fit | Effort | Risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| D1 | **Tone staff** (Classic change, gated) | Each contour is drawn on five faint Chao levels (the staff of the tone letters), with a start tick and the end dot it already has; colours come from CSS variables, falling back to today's hex | pronunciation, homophones, frame (`dt.zd`), Reading tile | 7, 9, 10, 11, 12, 13, 4 | Light, Local, Keeps (canvas only) | M | Shared file for Classic and Workspace; redrawn on each keystroke (+5 lines a word) |
+| D2 | **Tone atlas** (Workspace widget) | A tile with six tones × three dialects as small multiples on the same staff, read from the engine's `tones` table; cells with the same contour (merged tones) are outlined together | Workspace | 5, 6, 8, 13 | Light, Local; adds a tile (allowed in the Workspace) | M | Old Workspace builds drop an unknown widget (the normaliser does that) |
+| D3 | **Joined tone letters** (Classic change) | The IPA line is set in the local Charis so `˧˩˦` reads as one contour glyph next to the transcription | homophones IPA line, IPA tile | 7, 20 | Light, Local, Keeps | S | Depends on Charis 5.000 joining tone letters ([ASSUMPTION], render first) |
+
+### Accessibility-forward
+
+| # | Name | What it looks like | Pages / views | Hint from | Fit | Effort | Risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A1 | **Calm reading** (Look) | Cream page, 18 px body, 1.5 leading, +0.035 em tracking, flush left, ≤ 66 ch, no italics; focus is a yellow fill with a thick ink bar under it | all site pages, frame | 37, 38, 39 | Light, Local (system faces; Atkinson is not shipped and its Vietnamese coverage is unconfirmed), Keeps | S | The yellow focus must be checked against every surface (3:1) |
+
+### Playful
+
+| # | Name | What it looks like | Pages / views | Hint from | Fit | Effort | Risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| P1 | **Chunky** (Look) | Round, thick shapes; dialect switches and start links have a 4 px ledge that collapses when pressed; big radii; bright but light palette | all site pages, Workspace bar | 41 | Light, Local, Keeps | S | Can read as childish for adult learners; nothing under `#output-row` moves |
+
+Considered and not proposed:
+
+| Idea | Why not | Hint |
+| --- | --- | --- |
+| Nôm stroke-order animation | The stroke data behind the known library is Arphic-licensed and covers Hán characters, not the Nôm-specific ones; no data | 43 |
+| Board export as JSON Canvas | Interop, not style; the spec page states no licence | 44 |
+| Swiss grid look | Close to Ledger; Swiss red collides with the danger colour | 32 |
+| Sketchbook (hand-drawn borders, hachure) | Low value for a reading tool; hachure behind Vietnamese text blurs diacritics | 42 |
+| 12-step colour scales for Classic | Mostly invisible; worth it only when a new look needs more steps | 29, 30 |
+| Parallel Nôm / quốc ngữ line view | The Nôm Foundation page we read did not show its layout; nothing to learn from it yet | 45 |
+
+## 3. Top 3
+
+### 1. Tone staff + Tone atlas (D1 + D2): **my pick**
+
+```
+ Sài Gòn                                    Workspace: Tones tile
+ 5 ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄            ngang huyền sắc  hỏi  ngã  nặng
+ 4 ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄   Hà Nội   ───   ╲    ╱   ╲_   ─ʔ╱   ╲ʔ
+ 3 ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄   Q. Nam   ───   ─╲   ╱  ┌╲╱┐ ┌╲╱┐  ╲_
+ 2 ●━━━━━╮┄┄┄┄┄┄┄●━━╮┄┄┄┄┄╭┄┄┄   Sài Gòn  ───   ╲    ╱  ┌╲╱┐ ┌╲╱┐  ╲╱
+ 1 ┄┄┄┄┄┄╰━━━●┄┄┄┄┄┄╰┅┅┅┅┅╯┄┄┄                        └ same contour ┘
+    [ch|a|o]           [b|a|n]
+     chào                bạn
+```
+
+The staff lines are hairlines; the contour keeps its weight and its dashes (harsh voice) and thickness (breathy).
+The atlas cells use the same drawing, so a learner sees the system once and then the same marks on every word.
+
+**Why this one** (owner asked us to decide): nine looks and a free-layout board already cover the chrome; a tenth
+look has less to add. The tone contour is the one thing only zoopdog shows, it sits on every result of the most
+used page and in the Workspace, and the data for it (Chao letters per dialect) is already in the engine. The
+sources agree on the form: pitch on a fixed five-level scale (tone letters, 7), a curve over faint guides (Praat,
+9, 10; OJAD, 11), word-sized and comparable in stacks (Tufte, 13), and per-dialect tables (5, 6). It also unlocks
+the Workspace plan's optional Phase 4 step ("drawtones reads CSS variables").
+
+### 2. Đông Hồ look (C1)
+
+```
+┌───────────────────────────────────────────┐  giấy điệp: warm off-white, faint shell sparkle
+│ ▓▓ ZOOPDOG ▓▓  Home  Popup  Pron  Guide   │  nav: earth-red block, ink outline
+├───────────────────────────────────────────┤
+│ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  │
+│ ┃ Chào bạn! Bạn có khoẻ không?          ┃  │  text box: thick printed outline
+│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  │
+│ [Hà Nội] [Quảng Nam] [Sài Gòn]            │  switches: ochre fill, ink text
+│ ╔═Hà Nội══╗ ╔═Quảng Nam═╗ ╔═Sài Gòn═╗     │  headings: green / red / ochre blocks,
+│ ║ …       ║ ║ …         ║ ║ …       ║     │  1 px offset outline (headings only)
+└───────────────────────────────────────────┘
+```
+
+A standout material that belongs to the language (folk woodblock prints on shell paper), flat and printed where
+Lacquer is deep and glossy. One look file, no new script.
+
+### 3. Specimen look (T1)
+
+```
+  Chào bạn! Bạn có khoẻ không?          ← 48 px Charis, Vietnamese-style marks
+  ─────────────────────────────────────
+  Hà Nội      ▸ readings at 22 px, captions in small caps
+  Quảng Nam   ▸ …
+  Sài Gòn     ▸ …
+  ┌──┬──┬──┬──┬──┬──┐
+  │ b│ ɓ│ c│ d│ đ│ ɗ│  notation guide: an even glyph grid
+  └──┴──┴──┴──┴──┘
+```
+
+Type as the whole design: the local Charis at display size, which no look uses yet for the Vietnamese itself.
+Blocked on one check: the render of the Vietnamese-style diacritics feature in the shipped Charis 5.000.
+
+Quick win outside the top 3, worth doing in any round: **T2 Interlinear ruby** (S, daily-use userscripts, CSS only).
+
+## 4. How the pick ships
+
+Two parts, each its own commit, each with its own rollback.
+
+**Part 1: tone staff (a Classic change, gated by a CSS variable, also used by the Workspace).**
+
+| File | Change |
+| --- | --- |
+| `zd-extension/js/zd-pron-drawtones.js` | `drawTonesAndGradients` reads the drawing style once per call from `getComputedStyle` of the first `.block` / board (not per word): `--zd-tone-staff` (`none` / `lines`), `--zd-tone-line`, `--zd-tone-staff-color`, `--zd-tone-dot`. Missing values give today's hex and no staff. `drawTone` draws five 0.5 px lines at the same `yCoords` the contour uses, before the contour; a start tick beside the start dot |
+| `css/design.styl` | Classic sets `--zd-tone-staff: lines` and the staff colour (decorative; the contour keeps 3:1 against the page) |
+| `css/workspace.styl` | The same variables for the Workspace's own palette |
+| `css/look.styl` | Nothing at first: looks inherit Classic's variables (each may set its own colours later) |
+
+Tests (each fails without the change), in the style of `test/visual-light.test.js` (canvas call recorder):
+
+- Without the variables, the recorded calls for `˧˥`, `˨˩˦`, `˧ʔ˥` and `˨˩̰ʔ_` equal today's (byte-identical drawing).
+- With `--zd-tone-staff: lines`, five horizontal strokes at the five level heights come before the contour strokes.
+- Colours come from the variables; the fallback is the current `colors` hex.
+- `getComputedStyle` is called once per render, not once per word (spy count), so typing stays as fast.
+- `test/aesthetic-pass.test.js` / `test/look-styles.test.js`: the contour colour is ≥ 3:1 against every look's
+  result surface.
+
+Rollback, one step: delete the `--zd-tone-staff: lines` line in `css/design.styl` (and `css/workspace.styl`); the
+first test proves the drawing is then exactly today's. Or `git revert <sha>`.
+
+**Part 2: Tone atlas (a Workspace widget, Classic untouched).**
+
+| File | Change |
+| --- | --- |
+| `js/workspace/ws-tones.js` (new) | Renders 6 × 3 cells as `.zoopdog-word[tone]` from the engine's `tones` table, with tone and dialect names; draws them with `drawTone` |
+| `js/workspace/ws-widgets.js` | Registry entry `tones` in the pronunciation script group; Add tray and Find palette pick it up from the registry |
+| `css/workspace.styl` | The atlas grid; merged-tone outline |
+
+Tests: the tray lists Tones; 18 cells whose `tone` values equal `tones` for each dialect; merged pairs grouped
+(Quảng Nam hỏi / ngã, Sài Gòn hỏi / ngã); the Workspace contract test (no network, local script groups only)
+still passes; a saved layout with a Tones tile read by a build without the widget is normalised (tile dropped,
+notice shown). Render sheets at 390 and 1280 px go outside the repository, as in earlier rounds.
+
+Rollback, one step: remove the `tones` registry entry (saved tiles are then dropped by the normaliser), or
+`git revert <sha>`.
+
+Gate for both: `make build-pages build-styles`, then `make verify` (at most 2 test workers).
+
+## 5. Sources (45)
+
+Read as data on 2026-12-20; ideas only, no code or assets copied. Licence noted where borrowing more than an idea
+would matter.
+
+| # | Source | URL | What we took |
+| --- | --- | --- | --- |
+| 1 | Interactive IPA Vowel Trapezoid (SFU) | https://www.sfu.ca/~ngsaran/resources/vowel_chart.html | Front / central / back × close…open frame; editable cells, SVG export |
+| 2 | westonruter/ipa-chart (MIT) | https://github.com/westonruter/ipa-chart | IPA chart as plain HTML tables; font coverage of tie bars and diacritics varies by font |
+| 3 | UVic multimedia IPA chart | https://www.uvic.ca/humanities/linguistics/resources/ipa/chart/index.php | Click a symbol to hear it; row headers with their own audio |
+| 4 | Basic Vietnamese, Section 2: tone and tone marks (MSU, CC BY-NC 4.0) | https://openbooks.lib.msu.edu/vietnamese/chapter/section-2-tone-and-tone-marks/ | A pitch-level diagram for the six tones next to plain-word descriptions |
+| 5 | VN tone contours (kanji.org, PDF) | https://www.kanji.org/jack/vietnamese/VN_Tone_contours.pdf | Hà Nội / Sài Gòn tones side by side in numeric contours with voice-quality notes |
+| 6 | Help:IPA/Vietnamese (Wikipedia) | https://en.Wikipedia.com/wiki/Help:IPA/Vietnamese | Tone table with a column per dialect in Chao letters |
+| 7 | Tone letter (Wikipedia) | https://en.wikipedia.org/wiki/Tone_letter | Five-level staff; letters join into contours in supporting OpenType fonts; SIL fonts can hide the staff |
+| 8 | vPhon (GPL-3.0) | https://gitee.com/tystudioFF/vPhon | Northern / Central / Southern transcription with a Chao output option |
+| 9 | Praat manual, Intro 4.2 | https://www.fon.hum.uva.nl/praat/manual/Intro_4_2__Configuring_the_pitch_contour.html | Pitch as a curve over a fixed vertical range |
+| 10 | praatpicture manual: pitch | https://rpuggaardrode.github.io/praatpicture_manual/pitch.html | Line vs speckle; semitone scale; a wide pale line under the trace for legibility |
+| 11 | OJAD (Univ. of Tokyo) | https://www.gavo.t.u-tokyo.ac.jp/ojad/eng/pages/home | Pitch contour shown over text for learners (Suzuki-kun) |
+| 12 | jaPitchPlotter | https://github.com/lrenaud/jaPitchPlotter | Pitch patterns as SVG with configurable colours and spacing |
+| 13 | Tufte, Sparkline theory and practice | https://www.edwardtufte.com/notebook/sparkline-theory-and-practice-edward-tufte/ | Word-sized graphics; mark endpoints; no frames; compare in stacks |
+| 14 | W3C, Rules for Simple Placement of Japanese Ruby | https://www.w3.org/TR/simple-ruby/ | Ruby at half size, centred, jukugo / group rules, line-gap options |
+| 15 | W3C, CSS Ruby Annotation Layout Level 1 | https://w3.org/TR/css-ruby-1/ | The properties T2 uses (listing read; spec not read in full) |
+| 16 | Chrome: line-breakable ruby and `ruby-align` | https://developer.chrome.com/blog/line-breakable-ruby | `ruby-align` values; support Chrome / Edge 128, Firefox 38, Safari 18.2 |
+| 17 | caniuse: `ruby-position` | https://caniuse.com/mdn-css_properties_ruby-position | Property supported in all three engines (values not broken out) |
+| 18 | r12a, Bopomofo on the web (CC BY 4.0) | https://r12a.github.io/scripts/bopomofo/ontheweb | Per-character annotation; tone marks placed after the syllable; plain `<ruby>` markup |
+| 19 | heti | https://codeberg.org/gty/heti | Presets for interlinear notes, vertical text and classical poetry layouts |
+| 20 | Charis SIL (Wikipedia; font OFL) | https://en.wikipedia.org/wiki/Charis_SIL | Vietnamese-style diacritics, small caps, staveless tone letters as OpenType options |
+| 21 | Typekit Practice: type specimens | https://practice.typekit.com/lesson/getting-the-most-out-of-type-specimens | Specimen anatomy: meaningful sample text, sizes, glyph set |
+| 22 | beautiful-web-type (MIT; fonts OFL) | https://github.com/ubuwaits/beautiful-web-type | Specimen page structure per family |
+| 23 | CMHR graphic standards: text hierarchy | https://id.humanrights.ca/graphic-standards-for-exhibits/text-hierarchy-and-readability | Label levels (title, subtitle, body, caption) with word limits; two languages side by side |
+| 24 | Đông Hồ painting (Wikipedia) | https://en.wikipedia.org/wiki/%C4%90%C3%B4ng_H%E1%BB%93_painting | Giấy điệp (shell-powder paper), natural red and black pigments, one block per colour |
+| 25 | UNESCO ICH: Đông Hồ folk woodblock printing (listing) | https://ich.unesco.org/en/USL/art-of-dong-ho-folk-woodblock-printing-01737 | Inscribed 2025; confirms the craft's standing (search listing, page not read) |
+| 26 | Sinosplice, Tone and color in Chinese | https://www.sinosplice.com/life/archives/2009/08/11/tone-and-color-in-chinese | Tone-to-colour schemes are arbitrary; warm / cool grouping by perceived similarity |
+| 27 | chromapinyin | https://github.com/travisgk/chromapinyin | Tone colour palettes of several dictionaries; per-syllable pitch graph in a table |
+| 28 | Evil Martians, OKLCH in CSS | https://evilmartians.com/chronicles/oklch-in-css-why-quit-rgb-hsl | Equal-lightness hues by rotating hue; supported in current browsers |
+| 29 | Radix Colors: understanding the scale | https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale | 12 steps by role: backgrounds, borders, solids, text |
+| 30 | Open Props (MIT) | https://open-props.style/ | Token categories: easing, shadows, gradients, noise, masks |
+| 31 | Every Layout: layouts | https://every-layout.dev/layouts | Switcher and Sidebar: switch by available width, no media query |
+| 32 | Swiss International style guide | https://ggprompts.github.io/htmlstyleguides/styles/swiss-international.html | Grid, flush-left, no radius / shadow; red accent (rejected for us) |
+| 33 | Carbon: type style strategies | https://carbondesignsystem.com/elements/typography/style-strategies/ | Productive (fixed) vs expressive (fluid) type and when to use each |
+| 34 | Utopia: fluid type scale | https://utopia.fyi/type/ | Two-ended scale (360 px / 1.2 to 1240 px / 1.25) as `clamp()` |
+| 35 | MDN: Using the View Transition API | https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API/Using | Same-document transition with a feature-detect fallback |
+| 36 | WebKit: scroll-driven animations | https://webkit.org/blog/17101/a-guide-to-scroll-driven-animations-with-just-css/ | `scroll()` progress bar pattern; wrap larger motion in reduced-motion |
+| 37 | GOV.UK: focus states | https://design-system.service.gov.uk/get-started/focus-states | Yellow fill plus thick black bar, visible on light and dark |
+| 38 | Dyslexia Scotland: dyslexia-friendly typed formats | https://dyslexiascotland.org.uk/dyslexia-friendly-typed-formats | 1.5 leading, +0.03–0.035 em tracking, cream backgrounds, flush left, 50–75 characters |
+| 39 | Atkinson Hyperlegible (OFL) | https://github.com/googlefonts/atkinson-hyperlegible | Legibility-first letterforms; not used (not shipped, Vietnamese coverage unconfirmed) |
+| 40 | iA Writer: syntax highlight | https://ia.net/writer/support/editor/syntax-highlight/syntax-highlight-iphone | Words doing the same job share a colour; each class can be switched on alone |
+| 41 | Duolingo: shape language | https://blog.duolingo.com/shape-language-duolingos-art-style/ | Few basic, rounded shapes; rounded buttons |
+| 42 | Rough.js (MIT) | https://roughjs.com/ | Hachure, dots and zigzag fills as a non-colour cue (idea only, no library) |
+| 43 | Hanzi Writer licence | https://hanziwriter.org/license.html | Code MIT, stroke data Arphic Public License (why the Nôm stroke idea is out) |
+| 44 | JSON Canvas 1.0 | https://jsoncanvas.org/spec/1.0/ | Nodes with x / y / size / colour and edges (interop idea, not style) |
+| 45 | Nôm Foundation: line-by-line Kiều comparison | https://nomfoundation.org/nom-project/tale-of-kieu/Line-by-line-comparison-between-versions-of-Kieu?uiLang=en | Line lookup across versions; the page did not show its layout |
+
+Not used: a tone-colour article whose host redirected to another host (not followed); a Wikimedia file page that
+returned not found; a bento-grid guide whose article body did not come through. Nothing was downloaded, cloned or
+run; queries named only generic design topics.
+
+## Changed during build (2026-12-20)
+
+What section 4 said and what was built differ in these places; each choice under the owner's standing "make
+decisions for me".
+
+| Section 4 said | Built | Why |
+| --- | --- | --- |
+| Read the style from the first `.block` / board | Read once per render from the **first word** (`zdToneStyle(words[0])` in `drawTonesAndGradients`; the Tones tile reads its first shown cell) | The word is the element that carries the variables on every page (site, frame, guide, Workspace), so one selector serves all; still one `getComputedStyle` per render (tested) |
+| `--zd-tone-staff`, `--zd-tone-line`, `--zd-tone-staff-color`, `--zd-tone-dot` | The same four and **`--zd-tone-halo`** (the band under the line) | The Workspace's white tiles want a white halo; Classic keeps its beige `#F2ECE1`. The glottal mark's fill stays `#ECE2D0` |
+| Classic "sets the variables in `css/design.styl`" | `design.styl` holds the tokens and the switch (`$tone-staff = lines`, `$tone-line`, `$tone-halo`, `$tone-staff-color`); **`zd-extension/css/zd-pron.styl` emits them** on `.zoopdog-word` under `:where(html:not([data-zd-page="workspace"]))` | `design.styl` emits no rules and is imported by four sheets (a rule there would be copied four times); `zd-pron.css` is the sheet of the tone canvases on every page that draws them. Scoping it away from the Workspace keeps the two rollbacks separate |
+| Rollback: delete the `--zd-tone-staff: lines` line | Set `$tone-staff = none` (Classic) or `$ws-tone-staff = none` (Workspace) and `make build-styles` | A deleted Stylus variable would be emitted as its literal name; `none` is explicit and the first test proves the drawing is then today's |
+| Five 0.5 px lines and "a start tick beside the start dot" | Five 0.5 px lines across the word's canvas at the contour's own five heights, and an 8 px tick at the left edge at the level the contour starts on | The first build drew a full-height stave; the render showed it, with the top and bottom levels, framing every word in a box (`5687286` replaced it by the tick) |
+| Workspace colours | Deep plum `#9B2966` on a white halo (7.3:1), staff `$ws-muted` at 30 % | The Workspace has no plum token and its accent (ultramarine) means focus and selection; a plum keeps the contour the same thing on both interfaces |
+| Atlas: cells drawn with `drawTone` | The board's draw (`engines.draw(root)`) draws the readings, then every Tones tile: shown cells only, once per size (`data-zd-ws-drawn`), and again after a window resize | A hidden tab has no size; a redraw on every keystroke of 18 unchanged cells would be waste |
+| Atlas: "tone and dialect names" | A table: tone names with a syllable that carries the mark (ma, mà, má, mả, mã, mạ), dialect names in the dialect tints of the tile chips, under each contour its tone letters as text (as the IPA line writes them, without the engine's `ʔ` and `_`), a note under the table from the data | The letters make the cell readable without the drawing (the drawing is `aria-hidden`); the render showed Charis SIL joining them into one contour glyph, which settles the D3 [ASSUMPTION] for this font build in WeasyPrint (a browser check is still owed) |
+| Atlas size | Default 2 x 2, minimum 2 columns; the table scrolls sideways in a narrower tile; on phones a narrower name column | Six columns need about 320 px |
+| Classic link of the tile | `pronguide.html` (the notation guide) | The closest Classic page: its "Tones and stops" section |
+
+Tests: `test/tone-staff.test.js` (canvas recorder `test/support/canvas-recorder.js`; the drawing before the
+change is kept as `test/fixtures/tone-contours-before-staff.json`, recorded from `ea8271b`) and
+`test/workspace-tones.test.js`; the existing Workspace tests now count 14 sources and list `tones` in the
+registry. Render sheets (not in the repository): `/mnt/project-files/visual-review/picks-2026-12-20/zoopdog/`.
+The renderer (WeasyPrint) runs no script and has no canvas, so the sheets replay the real `drawTone` into SVG at
+the size WeasyPrint lays each word out; it cannot show hover, focus, scrolling or a real browser's font
+shaping.
+
+## Changed during build (batch 1: T1, T2, T3, T4, C1, C2, C3; 2026-12-20)
+
+Each choice under the owner's standing "make decisions for me". Render sheets (not in the repository):
+`/mnt/project-files/visual-review/ideas-2026-12-20/zoopdog/sheets/`.
+
+| Idea | As written | Built | Why |
+| --- | --- | --- | --- |
+| T1 | "Charis with Vietnamese-style diacritics", feature tag an [ASSUMPTION] | `font-feature-settings: "cv75" 1`: the shipped `CharisSIL-R.woff` maps ấ ầ ẩ ẫ (and the other circumflex + tone letters) to `.VN` glyphs under `cv75` (read with fontTools; the test reads the GSUB table from the WOFF) | Settles the assumption for the font file; how a browser shapes it is still a device check (TODO.md) |
+| T1 | All five pages in Charis | Pronunciation, homophones, the guide and the frame link `fonts.css` and get Charis; home and the popup demo do not link it, so their Vietnamese falls back to the book serif (Noto Serif / Palatino / Times) | Adding `fonts.css` to those two pages would change Classic's `<head>`; the fallback is a full-Vietnamese serif |
+| T1 | "dialect readings as specimen rows under their own headings" | The three dialect blocks stay side by side on desktop (one column on phones), each opened by a rule and a counter number (CSS counter, from the page's order) and the dialect name in Charis | The chips and canvases need the column width; a full-width row per dialect would triple the page |
+| C2 | "option inside a look", "the source word's underline" | Part of the Specimen look: a bar under each word (an absolutely positioned `::after`, so the canvas still measures the word), hue and pattern by the word's own `tone` value: ngang thin solid, huyền long dashes, sắc dots, hỏi dash-dot, ngã double, nặng heavy; six OKLCH hues at L 0.52, C 0.085 (C 0.12 left the gamut for teal) | The source word (`.source-word`) is shown only on hover; a picker for one option would add an element to every page; Specimen is the one look whose only colour is the chips, so the hues read there. Not in the Workspace (it has no looks) |
+| C3 | "a second cue at their bottom edge (dots for glide, a double rule for long)" | A 4 px inline bottom border in one ink (`#4a4440`): dotted for a transition vowel, double for a long vowel or long ending, clear on the others; the chip's fill is clipped to its padding box (`!important`, over the glide's inline gradient), so the line sits on the page under the chip | The first build (3 px, `b0f5a95`) drew the line over the chip's own dark fill, where it was lost (render); one ink keeps the pattern as the only cue, and the clear strip keeps all chips one height. The notation guide's Length section says what the lines mean |
+| T2 | `rt` at half size, line height only where ruby is, plum `rt` with a halo | `ruby-align: space-around` on Nôm ruby (multi-syllable readings such as 情感 over "tình cảm"); readings reset `font-style`, `font-variant`, `text-transform`, `letter-spacing` (the host line's emphasis); a 1-2 px white text halo. Size stays `max(0.65em, 10px)` | Half size would undo the earlier legibility floor (10 px); the browser already grows only the lines that carry ruby, so no line-height rule was added; cjk-ruby already had `space-around` and its line heights |
+| T4 | 1.2 at 360 px to 1.25 at 1240 px | 1.15 at 360 px to the fixed 1.2 at 1240 px: home title 32 to 40 px, dialect and guide headings 21 to 23 px, the generators' text box 18 px to 16 pt, the demo's sample 16 px to 14 pt; Classic only | A desktop page keeps its sizes exactly (a pure improvement, nothing pinned changes at 1240 px and wider); the typed text never drops under 16 px (iOS zoom) |
+| T3 | Museum labels, sans, airy | As written: white label panels with the title over a hairline, the home page as flush-left wall text, guide sections as labels with an introduction, the credits a 12 px tombstone line, one umber accent | |
+| C1 | Thick printed outlines, "1 px offset second outline on headings only" | 2 px charcoal outlines on panes, 3 px on the home print; the second outline is a `::after` frame in the red, 3 px down and right, on the dialect names, guide headings and the home title (not the frame's headword, which has a red rule); leaf / rose / ochre blocks for Hà Nội / Quảng Nam / Sài Gòn; the sparkle at 5 % | A shifted box-shadow fills the gap; a frame reads as misregistration. Fills only under charcoal ink (tested) |
+
+No look of this batch moves (no animation or transition), so none needs a reduced-motion block. What the renderer
+cannot show: canvases (the tone contours are replayed into SVG for the pronunciation and guide sheets only),
+hover and focus, a real browser's OpenType shaping (whether `cv75` and the joined tone letters render), the picker
+showing the chosen look (the 2026-12-18 snapshots keep "Classic" in the menu), and sticky / fixed positions (the
+fixed footer sits over the 800 px viewport's bottom in some sheets, as in Classic).
+
+## Changed during build (batch 2: L1, L2, M1, M2, D3, A1, P1; 2026-12-20)
+
+Each choice under the owner's standing "make decisions for me". Render sheets (not in the repository):
+`/mnt/project-files/visual-review/ideas2-2026-12-20/zoopdog/sheets/`.
+
+| Idea | As written | Built | Why |
+| --- | --- | --- | --- |
+| D3 | Set the IPA line in Charis so `˧˩˦` reads as one contour glyph; "[ASSUMPTION], render first" | Nothing to change: the check found it already so. The shipped `CharisSIL-R.woff` joins the five tone letters in `ccmp` (chained-context lookups pick one of five contour forms of each letter by its neighbour; read from the WOFF's GSUB by `test/support/woff-tables.js`), browsers apply `ccmp` by default, and every IPA line (the homophones line, the hover IPA, the Workspace IPA and Homophones tiles) already names Charis SIL first. Shipped as guards (`test/joined-tone-letters.test.js`): the GSUB joining, Charis first on every IPA line in Classic and every look (desktop and phone), no tracking on the IPA line (letter-spacing pulls the joined pieces apart), and no sheet turning `ccmp` off | A change would have been a no-op; the guards keep it true (Calm reading's +0.035 em tracking would otherwise have broken it). How a browser shapes it is still a device check (TODO.md) |
+| L1 | Three columns to one by the container's width, not the 700 px viewport; also inside Workspace tiles | Classic already wraps by the row's width (no viewport rule; `flex-wrap` with 240 px columns), and the Workspace shows one dialect per tile. What was wrong was the 2 + 1 wrap at 600-900 px windows (two columns and a lone wider third). Built the Switcher on the row: with all three shown (`:has()`), `flex-basis: calc((720px - 100%) * 999) !important` (720 px = three 240 px columns, no gap), so they are all in a row or all stacked. Classic only; `$dialect-switcher = none` in `css/design.styl` turns it off | At 720 px of row and wider the basis is 0, as the page script's inline `flex: 1` already made it, so desktop is unchanged; phones already stacked. It changes the arrangement only in the 600-900 px band, keeps order and elements, and removes an unequal column, so it ships in Classic with a switch rather than as a menu choice. `!important` outranks the inline `flex: 1`; browsers without `:has()` keep the old wrap |
+| L2 | A line with a stop per dialect block, vertical on phones, horizontal on desktop; index start links as stations | As written, as a railway line (the Thống Nhất line runs Hà Nội to Sài Gòn): white stops ringed in red, the dialect name under each stop, the reading on a white card below; the line runs only from the first shown station to the last (`:not(.block.on ~ .block.on)` and `:not(:has(~ .block.on))`), so switching Hà Nội off moves the start. The desktop row does not wrap (columns shrink instead), so the line never breaks. The guide's sections are stations down the left; the popup's senses hang from its headword | "The line must not run under tone canvases": it sits at the station names (desktop) or left of the cards (phones), and the cards keep 30 px above their first words for the canvases (tested). The stops are drawn over the line (`z-index`) |
+| M1 | Cross-fade on a look change where View Transitions exist and motion is allowed | As written, for the picker only: the saved look on load, a change from another tab and the frame's look switch at once. The stored id is written before the transition starts; the attribute, picker and frame message end the same. A skipped transition's rejected `ready` promise is caught (no console error) | Earlier "needs owner OK" (2026-12-17); decided yes under the standing rule, since the result is the same and it is off under reduced motion and where unsupported |
+| M2 | The guide's section bar fills as you scroll, no element added, static where unsupported | The nav's own `::after`, a 3 px line in the page colour on the plum nav, `animation-timeline: scroll(root block)` scaling it from 0 to the full width; inside `@supports (animation-timeline: scroll())` and `prefers-reduced-motion: no-preference`, so elsewhere nothing is drawn (rather than a static full bar, which would read as "done"). Classic only | The looks restyle the nav (Split makes it a side rail, where a bottom edge means nothing) |
+| A1 | Cream, 18 px, 1.5, +0.035 em, flush left, ≤ 66 ch, no italics; yellow focus with a thick ink bar, checked 3:1 on every surface | As written, in Verdana / Noto Sans / DejaVu Sans (local, full Vietnamese); links underlined. The no-italics rule is `!important`, since the pages set italics with id selectors (the guide's note, the empty hint, the popup's headword). Focus: GOV.UK's pattern for links and buttons (yellow fill, ink text, ink bar under); a yellow ring with an ink inner edge for the text box, the sample text and menus (what is typed keeps its background); a chosen dialect switch keeps an accent ring while focused. The chips and the IPA line stay untracked | The yellow itself is 1.25:1 on the cream page and cannot carry 3:1 there; the ink bar does (18:1 or more on every surface) and ink on the yellow is 14.5:1, which is what the test checks |
+| P1 | Round, thick shapes, a 4 px ledge that collapses when pressed, big radii, bright but light | As written: the dialect switches, nav links, home start links and the demo's Retry drop 4 px onto their ledge (0.08 s, `transform` and `box-shadow` only, off under reduced motion through the looks' reduced-motion block); cards on a static 6 px ledge; a warm page, one green, sky / sun / coral tints under the dialect names, ink on all of them. "Show all" sits under `#output-row`, so it keeps a static ledge and does not drop | "Can read as childish": plain type (`ui-rounded` where the system has it, else Fira Sans), no mascots, no bounce, the readings untouched |
+
+What the renderer cannot show: M1 (a view transition), M2 (a scroll timeline), P1's press and A1's focus (no
+interaction), the picker showing the chosen look (the snapshots keep "Classic" in the menu), Verdana (the renderer
+machine has DejaVu Sans, the third face in Calm's list), `ui-rounded` (Apple only), and canvases except where
+`render.py` replays the real `drawTone` into SVG (pronunciation and guide sheets). `classic-l1-820.png` shows L1:
+Classic at an 820 px window before (2 + 1) and after (all three stacked).

@@ -30,6 +30,22 @@ $focus = #05698a         // the keyboard focus ring ($bluetext): 4.8:1 on $page-
 $warn = #B07A12          // the stale-dictionary dot (decoration beside text that says it)
 $danger = #b3261e        // the unavailable-dictionary dot
 
+// -- tone contours: the style zd-extension/js/zd-pron-drawtones.js reads from the words (zd-pron.styl sets it;
+// docs/2026-12-20-style-ideas-research.md, D1). $tone-staff is Classic's switch: `none` draws as before.
+$tone-staff = lines
+$tone-line = #B6638F     // the contour and its dots: 3.45:1 on its halo, 3.1:1 or more on every look's surfaces
+$tone-halo = #F2ECE1     // the band under the contour, so it reads across the (dark) phoneme chips
+$tone-staff-color = rgba(95, 87, 79, 0.32)  // $muted, faint: decoration only
+
+// -- phoneme chips: a second cue beside the fill colour (zd-pron.styl; docs/2026-12-20-style-ideas-research.md,
+// C3), a line under the chip's bottom edge, outside the letters. $phoneme-cues is the switch: `none` draws none.
+$phoneme-cues = lines
+$cue-ink = #4a4440       // one ink for every cue, so the pattern alone carries it: 7.5:1 on $page-tool, 8.8:1 on $sunken
+
+// -- dialect columns: with all three shown, all side by side or all stacked, by the row's own width (pronunciation.styl;
+// docs/2026-12-20-style-ideas-research.md, L1). $dialect-switcher is the switch: `none` wraps as before (2 + 1).
+$dialect-switcher = on
+
 // -- type: a 1.2 scale; the site's Fira Sans import stays, the system faces follow it
 $font-ui = "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
 $fs-meta = 13px
@@ -40,6 +56,15 @@ $fs-h2 = 23px
 $fs-display = 40px
 $lh-read = 1.6
 $track-label = 0.06em
+// Fluid type (docs/2026-12-20-style-ideas-research.md, T4; Utopia's two-ended scale): the headings and the
+// typed text grow smoothly with the window instead of one size for every screen. At 1240 px and wider each is
+// exactly its fixed size (the 1.2 scale above, so a desktop page is unchanged); at 360 px and narrower it is
+// the size of a 1.15 scale; linear between (clamp(min, intercept + slope * 100vw, max), worked out by hand and
+// checked in test/fluid-type.test.js). Controls keep their fixed sizes (metrics.styl). Classic only.
+$fs-h2-fluid = unquote('clamp(21px, 20.18px + 0.2273vw, 23px)')        // 21 -> 23 px
+$fs-display-fluid = unquote('clamp(32px, 28.73px + 0.9091vw, 40px)')   // 32 -> 40 px
+$fs-typed-fluid = unquote('clamp(18px, 16.64px + 0.3788vw, 21.33px)')  // the generators' text box: 18 px -> 16 pt
+$fs-sample-fluid = unquote('clamp(16px, 14.91px + 0.303vw, 18.67px)')  // the demo's sample text: 16 px -> 14 pt
 
 // -- space (a 4 / 8 rhythm)
 $s1 = 4px

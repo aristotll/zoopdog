@@ -18,6 +18,12 @@ const zdLooks = (() => {
     Object.freeze({ id: 'paper', label: 'Paper' }),
     Object.freeze({ id: 'lacquer', label: 'Lacquer' }),
     Object.freeze({ id: 'press', label: 'Press' }),
+    Object.freeze({ id: 'specimen', label: 'Specimen' }),
+    Object.freeze({ id: 'exhibit', label: 'Exhibit' }),
+    Object.freeze({ id: 'dongho', label: 'Đông Hồ' }),
+    Object.freeze({ id: 'northsouth', label: 'North to south' }),
+    Object.freeze({ id: 'calm', label: 'Calm reading' }),
+    Object.freeze({ id: 'chunky', label: 'Chunky' }),
   ]);
   const defaultId = options[0].id;
   const popupStyles = Object.freeze([
@@ -46,6 +52,45 @@ const zdLooks = (() => {
   /** @param {HTMLElement} root @param {unknown} value */
   function paint(root, value) {
     root.dataset.appLook = normalize(value);
+  }
+
+  /**
+   * Runs `update` (a look change the reader picked) as a cross-fade of the page where the browser has
+   * same-document View Transitions and the reader has not asked for less motion; anywhere else, or when starting
+   * one throws, at once. Either way `update` runs exactly once and the result is the same; only the cross-fade
+   * differs. Returns whether a transition was started. docs/2026-12-20-style-ideas-research.md, M1.
+   * @param {Window | null | undefined} win @param {() => void} update
+   */
+  function morph(win, update) {
+    const doc = /** @type {any} */ (win?.document);
+    let motion = false;
+    try {
+      motion =
+        typeof doc?.startViewTransition === 'function' &&
+        typeof win?.matchMedia === 'function' &&
+        win.matchMedia('(prefers-reduced-motion: no-preference)').matches === true;
+    } catch {
+      motion = false;
+    }
+    if (!motion) {
+      update();
+      return false;
+    }
+    let ran = false;
+    const once = () => {
+      if (ran) return;
+      ran = true;
+      update();
+    };
+    try {
+      const transition = doc.startViewTransition(once);
+      // A skipped transition (a hidden tab, a newer change) rejects `ready`; the change itself still runs.
+      if (transition?.ready && typeof transition.ready.catch === 'function') transition.ready.catch(() => {});
+      return true;
+    } catch {
+      once();
+      return false;
+    }
   }
 
   /**
@@ -102,12 +147,16 @@ const zdLooks = (() => {
             menu.value = current;
             return;
           }
-          refresh(menu.value);
+          const picked = menu.value;
+          // The stored id is written at once; only the page's change may wait for the cross-fade (morph).
           try {
-            storage.write(current);
+            storage.write(picked);
           } catch {
             /* keep the current page usable */
           }
+          // Only the website's own pages cross-fade; a userscript's popup never animates the host page.
+          if (doc.documentElement.hasAttribute('data-zd-site')) morph(doc.defaultView, () => refresh(picked));
+          else refresh(picked);
         });
       },
     };
@@ -171,6 +220,7 @@ const zdLooks = (() => {
     options,
     isKnown,
     paint,
+    morph,
     create,
     paintSize,
     createSize,

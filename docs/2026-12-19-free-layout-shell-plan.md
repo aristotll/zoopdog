@@ -293,7 +293,7 @@ The workspace must not look like Classic (warm paper, plum nav, teal) or any loo
 | Chrome | A slim top bar: wordmark, preset tabs, "+ Add", "Arrange", "Classic". Phone: the same four in a bottom bar |
 | Tile header | Title, the settings chip (tap to change dialect or section), a menu button |
 | Motion | Tiles glide to their new place (about 180 ms), new tiles fade in, the palette scales in; all behind `prefers-reduced-motion: no-preference`; results never animate (they re-render on every keystroke) |
-| Tone canvases | Classic colours until `zd-pron-drawtones.js` reads CSS variables (Phase 4, optional, shared-code change) |
+| Tone canvases | Done 2026-12-20: `zd-pron-drawtones.js` reads CSS variables; the Workspace sets a deep plum on a white halo and the tone staff in `css/workspace.styl` (`docs/2026-12-20-style-ideas-research.md`) |
 
 The popup frame keeps its Classic paper card in Phase 2 (it gets the `look` message `classic`). A workspace skin for
 the frame would be a new look id in `ZD_LOOKS`; not planned unless asked.
@@ -465,6 +465,7 @@ In Workspace, choose **Layout → Reading Rail** for a full-width vertical readi
 | Named layouts | Layout menu → **Save as a new layout…** keeps a copy of the board under a name (up to eight, in this browser and in the export file); it then appears after the built-in layouts and your changes go to it. **Rename “…”** and **Delete “…”** (press twice) act on your own layouts; the built-in ones have **Reset** instead |
 | Text A / Text B | The **Compare** layout has two Text tiles, each over its own Hà Nội reading. Adding a second Text tile anywhere makes it Text B; then every tile that reads text shows a Text A / Text B chip. Both texts are kept while you switch layouts (not across visits) |
 | Look up from the keyboard | With a Dictionary tile on the board, put the caret on a word in a Text tile and press Ctrl+Enter (⌘+Enter), or the tile's **Look up** button, or Find → "Look up the word at the caret": the entries show in the Dictionary tile (a collapsed one opens, a hidden tab is shown) and the result is said aloud. Pointing and tapping work as before |
+| Tones (2026-12-20) | **Add → Tones** (or Find → "Add Tones"): the six tones in each dialect drawn on one staff, with the tone letters under each contour. Tones that sound alike in a dialect (hỏi and ngã in Quảng Nam and Sài Gòn) sit in one outline; the line under the table says which. The tile reads no text and has no settings; on a narrow screen the table scrolls sideways. The contours on every tile now sit on the same faint staff |
 
 ## Decided during build (Phase 3)
 

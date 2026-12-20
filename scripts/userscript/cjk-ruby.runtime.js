@@ -326,7 +326,11 @@ __ZOOPDOG_USERSCRIPT_COMMON__
     var STYLE = [
         '.zd-cjk-rt::before { content: attr(data-rt); }',
         // The readings in the same plum as the nom-ruby layer, so they recede behind the hanzi (7.19:1 on white).
+        // Then interlinear ruby (docs/2026-12-20-style-ideas-research.md, T2): like the Nôm readings, a reading never
+        // takes the host line's italic, small caps, upper case or tracking, and has a thin paper halo for
+        // pictures and busy backgrounds (invisible on white).
         '.zd-cjk-rt { color: #8A3C66; }',
+        '.zd-cjk-rt { font-style: normal; font-variant: normal; text-transform: none; letter-spacing: normal; text-shadow: 0 0 1px #FFFFFF, 0 0 2px #FFFFFF; }',
         // A label arrives after its ruby was inserted (batched, from the converter). Until then the rt
         // holds a non-breaking space, so the line already has its final height and the text does not
         // jump a second time when data-rt is set (the reload "blink" on chatgpt.com).

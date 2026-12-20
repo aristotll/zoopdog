@@ -1,0 +1,97 @@
+// The exhibit look (css/look.styl, docs/look.md, docs/2026-12-20-style-ideas-research.md T3). $site scopes the
+// website pages, $frame the popup frame.
+$site = 'html[data-app-look="exhibit"][data-zd-site]'
+$frame = 'html[data-app-look="exhibit"][data-zd-page="frame"]'
+
+// Exhibit: museum labels on a gallery wall. Every result is a white label panel on a pale wall: the dialect name
+// is the label's title with a hairline under it, the reading its body, the homophone count its caption; the
+// home page is the wall text that opens the room (a large flush-left title, an intro, two labels); the notation
+// guide's sections are labels with an introduction; the footer's credits are the small tombstone line. A sans
+// face throughout (the site's Fira Sans), flush left, wide margins, generous line spacing; one umber accent.
+// It differs from Press (newsprint: serif, double rules, columns) by staying sans, airy and boxed in white.
+// No textures, shadows or motion.
+$label = "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+// -- website shell
+{$site}, {$site} body { background: var(--bg); color: var(--text); }
+{$site} body { font-family: $label; font-weight: 400; }
+{$site} nav { background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: none; gap: 4px; }
+{$site} nav a { color: var(--text); margin: 0; padding: 4px 12px; border-radius: 0; font-family: $label; font-size: 14px; font-weight: 600; }
+{$site} nav a.active, {$site} nav a:active { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); background: transparent; }
+{$site} nav .zd-look-picker { margin: 0 0 0 12px; font-size: 14px; }
+{$site} nav .zd-look-picker select { border-radius: 0; }
+// The credits are the tombstone line: small, quiet, flush left under a hairline.
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; text-align: left; font-size: 12px; line-height: 1.6; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+{$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+// -- pronunciation / homophones
+{$site} #main { max-width: 1120px; margin-top: 84px; padding: 0 24px; }
+{$site} #input-wrapper #input { width: 100%; margin: 0; min-height: 140px; padding: 22px 28px; font-family: $label; font-size: 21px; font-weight: 300; line-height: 1.5; color: var(--text); background: var(--surface); border: 1px solid var(--control-line); border-radius: 0; box-shadow: none; }
+{$site} #toggle-row { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 8px; margin: 18px 0 28px; }
+{$site} #toggle-row .button { margin: 0; padding: 4px 16px; border-radius: 0; background: var(--surface); color: var(--text); border: 1px solid var(--control-line); font-family: $label; font-size: 14px; font-weight: 600; box-shadow: none; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+// Each dialect is a label panel: title, hairline, body.
+{$site} #output-row { background: transparent; gap: 32px; }
+{$site} #output-row .block.on { margin: 0; padding: 22px 26px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+{$site} #output-row .block h1 { margin: 0; padding: 0 0 10px; text-align: left; background: none; color: var(--text); font-family: $label; font-size: 21px; font-weight: 700; letter-spacing: 0; border-radius: 0; border-bottom: 1px solid var(--text); }
+{$site} #output-row .block .pron { margin: 0; padding: 26px 0 4px; background: transparent; border-radius: 0; box-shadow: none; }
+{$site} #output-row .block .pron > div { margin-bottom: 26px; }
+{$site} #output-row .block .pron p.empty-hint { color: var(--muted); }
+// Homophones: the count is the label's caption, the IPA a tinted line, each homophone a body line.
+{$site} #output-row .block .pron.homophones { padding-top: 12px; }
+{$site} #output-row .block .pron .total { display: block; margin: 0 0 10px; padding: 0; background: none; color: var(--muted); text-align: left; font-size: 12px; letter-spacing: 0.04em; }
+{$site} #output-row .block .pron .ipa { margin: 0 0 12px; padding: 10px 14px 6px; border-radius: 0; background: var(--tint); color: var(--text); border: 0; box-shadow: none; }
+{$site} #output-row .block .pron p.homophone { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 16px; line-height: 1.5; }
+{$site} #output-row .block .pron .warning { border-radius: 0; max-width: none; text-align: left; }
+{$site} #output-row .block .pron .show-all { margin: 14px 0 18px; border-radius: 0; border-width: 1px; border-color: var(--control-line); background: var(--surface); color: var(--accent); font-family: $label; box-shadow: none; }
+// -- index: the wall text that opens the room, flush left with wide margins; the two links two labels
+{$site}[data-zd-page="index"] #container { max-width: 880px; height: auto; margin-top: 96px; padding: 0 24px; text-align: left; }
+{$site}[data-zd-page="index"] #container #logo { width: 84px; height: 84px; margin: 0 0 18px; }
+{$site}[data-zd-page="index"] #container > p.subtitle { margin: 6px 0; color: var(--muted); font-style: normal; }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] { font-size: 19px; font-weight: 300; color: var(--text); }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] .emph { background: var(--tint); color: var(--accent); }
+{$site}[data-zd-page="index"] #container > h1.main-header { display: block; margin: 10px 0 12px; padding: 0 0 14px; background: none; color: var(--text); font-family: $label; font-size: 60px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.05; border-radius: 0; border-bottom: 1px solid var(--text); box-shadow: none; }
+{$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { font-size: 22px; font-weight: 300; line-height: 1.45; max-width: 30em; }
+{$site}[data-zd-page="index"] #get-started { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin: 36px 0 0; }
+{$site}[data-zd-page="index"] #get-started .cta-card { border: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--text); padding: 18px 22px; box-shadow: none; }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { font-size: 18px; font-weight: 700; color: var(--text); padding-bottom: 8px; border-bottom: 1px solid var(--text); }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-text { color: var(--muted); font-size: 14px; line-height: 1.6; }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { border-color: var(--accent); background: var(--surface); color: var(--text); box-shadow: inset 0 4px 0 var(--accent); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-title { color: var(--accent); border-bottom-color: var(--accent); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-text { color: var(--muted); }
+// -- popupdict.html demo: the how-to is a small label beside the object, the sample text the object itself
+{$site}[data-zd-page="popupdict"] #container { max-width: 800px; }
+{$site} #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) { color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+{$site} #container #dictionary-retry { background: var(--accent); color: var(--on-accent); border-radius: 0; box-shadow: none; }
+{$site} #container #instructions { width: 100%; margin: 14px 0 0; padding: 12px 92px 12px 18px; color: var(--text); background-color: var(--surface); border: 1px solid var(--line); border-radius: 0; box-shadow: none; background-position: right 12px center; font-size: 14px; line-height: 1.6; }
+{$site} #container #textfield { margin: 18px 0 0; padding: 26px 30px; font-family: $label; font-size: 18px; font-weight: 300; line-height: 1.8; color: var(--text); background: var(--surface); border: 1px solid var(--control-line); border-radius: 0; box-shadow: none; }
+{$site} #container #textcredit { color: var(--muted); font-size: 12px; }
+// -- pronguide: each section is a label with an introduction
+{$site} #legend { max-width: 960px; }
+{$site} #legend h2 { margin: 40px 5px 0; padding: 0 0 10px; text-align: left; background: none; color: var(--text); font-family: $label; font-size: 26px; font-weight: 800; border: 0; border-bottom: 1px solid var(--text); border-radius: 0; }
+{$site} #legend dl { margin: 0 5px; padding: 20px 26px 12px; background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0; box-shadow: none; }
+{$site} #legend dl > p.note { color: var(--muted); font-style: normal; font-size: 16px; line-height: 1.6; max-width: 46em; }
+{$site} #legend dl > label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; }
+{$site} #legend dl > dt { margin: 0; padding: 14px 0 6px; }
+{$site} #legend dl > dd { margin: 0; padding: 0 0 12px; max-width: 62ch; line-height: 1.65; border-bottom: 1px solid var(--line); }
+// -- the popup frame: one label
+{$frame}, {$frame} body { background: var(--surface); }
+{$frame} #zoopdog-popup-body h1 { color: var(--text); font-family: $label; font-size: 21px; font-weight: 700; margin: 2px 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--text); }
+{$frame} #zoopdog-popup-body ul li { margin: 0; padding: 5px 0; color: var(--text); line-height: 1.5; border-bottom: 1px solid var(--line); }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+{$frame} .zd-definition:not(:last-child) ul { border-bottom: 1px solid var(--text); }
+// -- phones: one column, narrower margins
+@media (max-width: 700px) {
+  {$site} nav { padding: 6px; }
+  {$site} nav a { font-size: 13px; padding: 3px 8px; }
+  {$site} #main { margin-top: 16px; width: auto; margin-left: 0; margin-right: 0; padding: 0 12px; }
+  {$site} #input-wrapper #input { padding: 14px 16px; font-size: 18px; }
+  {$site} #output-row .block.on { padding: 16px 16px 4px; }
+  {$site}[data-zd-page="index"] #container { margin: 20px 0 0; width: auto; padding: 0 16px; }
+  {$site}[data-zd-page="index"] #container > h1.main-header { font-size: 42px; }
+  {$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { font-size: 18px; }
+  {$site}[data-zd-page="index"] #get-started { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site} #container #instructions { padding-right: 64px; }
+  {$site} #container #textfield { padding: 16px 18px; }
+  {$site} #legend dl { padding: 14px 16px 8px; }
+}

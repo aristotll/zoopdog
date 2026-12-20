@@ -1,3 +1,9 @@
+:where(html:not([data-zd-page="workspace"])) .zoopdog-word {
+  --zd-tone-staff: lines;
+  --zd-tone-staff-color: rgba(95,87,79,0.32);
+  --zd-tone-line: #b6638f;
+  --zd-tone-halo: #f2ece1;
+}
 .zoopdog-word {
   font-family: "DejaVuSansMono-Regular", sans-serif;
   position: relative;
@@ -69,6 +75,19 @@
 .zoopdog-word .phonemic-unit.long-consonant {
   background: #9b2966;
   color: #9b2966;
+}
+.zoopdog-word .phonemes:not(.blank-bg) .phonemic-unit {
+  border-bottom: 4px solid transparent;
+  background-clip: padding-box !important;
+}
+.zoopdog-word .phonemes:not(.blank-bg) .phonemic-unit.glide {
+  border-bottom: 4px dotted #4a4440;
+}
+.zoopdog-word .phonemes:not(.blank-bg) .phonemic-unit.long-vowel {
+  border-bottom: 4px double #4a4440;
+}
+.zoopdog-word .phonemes:not(.blank-bg) .phonemic-unit.long-consonant {
+  border-bottom: 4px double #4a4440;
 }
 .block .zoopdog-word:hover .source-word {
   display: block;
@@ -213,7 +232,7 @@
   color: #2b2622;
 }
 :where(html:not([data-app-look]), html[data-app-look="classic"]) #legend h2 {
-  font-size: 23px;
+  font-size: clamp(21px, 20.18px + 0.2273vw, 23px);
   letter-spacing: 0.01em;
   padding: 12px;
   background-color: #26686c;

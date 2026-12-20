@@ -15,7 +15,7 @@
   --zd-look-accent: #775039;
   --zd-look-focus: #88532c;
   --zd-look-muted: #6c5141;
-  --zd-look-panel: #ebdac5;
+  --zd-look-panel: #eedecb; /* 3.08:1 behind the tone contour ($tone-line, design.styl) */
   --zd-look-nav: #ead8c2;
   --zd-look-nav-ink: #513727;
   --zd-look-heading: Georgia, "Times New Roman", serif;

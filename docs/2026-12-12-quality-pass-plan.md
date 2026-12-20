@@ -909,3 +909,36 @@ Text B with a Compare preset, and keyboard lookup (Ctrl+Enter / ⌘+Enter, Look 
 look `f9e0535`). Classic popup headword bug verified and fixed in `frame.js` (`ec44090`, `test/frame-width.test.js`).
 Tests `test/workspace-phase3.test.js` (`6be93ee`, `a359c29`). Decisions in the plan's "Decided during build
 (Phase 3)". Sheets outside the repository (`/mnt/project-files/visual-review/shell-phase3-2026-12-19/zoopdog/`).
+
+### Tone staff and Tone atlas (2026-12-20)
+
+Built the research round's pick (`docs/2026-12-20-style-ideas-research.md`, section 4, deviations in its
+"Changed during build"): `zd-pron-drawtones.js` reads its drawing style from CSS variables once per render and
+draws the contours on the five Chao levels; unset, the drawing is call for call the one before (`1db84cb`,
+`5687286`). Classic opts in from `css/design.styl`, the Workspace from `css/workspace.styl`. The Workspace's new
+Tones tile shows six tones x three dialects on the same staff, tones that sound alike outlined (`1f8cfd7`). Tests
+`test/tone-staff.test.js`, `test/workspace-tones.test.js`. Sheets outside the repository
+(`/mnt/project-files/visual-review/picks-2026-12-20/zoopdog/`).
+
+### Style ideas, batch 1 (2026-12-20)
+
+Owner: "impl all of them carefully". Built seven of the research doc's ideas (status table at its top, deviations
+in its "Changed during build (batch 1)"): fluid type in Classic (`9759452`), pattern-coded phonemes under the chips
+(`b0f5a95`, `4f04c36`), interlinear ruby in the two ruby userscripts (`5fc71b6`), and three new looks in the Look
+menu: Specimen with tone hues (`3d8e422`), Exhibit (`0c3101b`) and Đông Hồ (`3696326`). Classic's desktop sizes,
+the backend, the endpoints and the frame protocol are unchanged. Tests `test/fluid-type.test.js`,
+`test/phoneme-cues.test.js`, `test/interlinear-ruby.test.js`, `test/look-type-print.test.js`. Sheets outside the
+repository (`/mnt/project-files/visual-review/ideas-2026-12-20/zoopdog/sheets/`).
+
+### Style ideas, batch 2 (2026-12-20)
+
+The other seven of the research doc's ideas (status table at its top, deviations in its "Changed during build
+(batch 2)"): three new looks in the Look menu, North to south (`ed30019`), Calm reading (`6e608ab`) and Chunky
+(`20a86b6`); a cross-fade when a look is picked, where the browser has View Transitions and motion is allowed
+(`ab93caf`); in Classic, dialect columns that switch as one on 600-900 px windows (`ee935e6`, switch
+`$dialect-switcher`) and a scroll progress line on the notation guide's nav (`cbc56e5`); and the joined tone
+letters, found already true and kept by tests (`7d54d81`). The backend, the endpoints, the frame protocol and
+Classic's desktop and phone layouts are unchanged. Tests `test/joined-tone-letters.test.js`,
+`test/guide-progress.test.js`, `test/dialect-switcher.test.js`, `test/look-northsouth.test.js`,
+`test/look-calm.test.js`, `test/look-chunky.test.js`, and the look-morph cases in `test/look.test.js`. Sheets
+outside the repository (`/mnt/project-files/visual-review/ideas2-2026-12-20/zoopdog/sheets/`).

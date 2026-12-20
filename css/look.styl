@@ -42,6 +42,35 @@ html[data-app-look="lacquer"] {
   --accent: #8B1D1A; --on-accent: #FFF6E3; --tint: #F7E4D8; --line: #DCC9A8; --control-line: #8A7254; --focus: #8B1D1A;
   --lacquer: #3B1511; --on-lacquer: #F1D9A0; --gold: #9A7420; --gold-hair: #E2CF9F; --shade: rgba(59, 21, 17, 0.12);
 }
+html[data-app-look="specimen"] {
+  --bg: #F7F6F2; --surface: #FFFFFF; --surface2: #EFEDE6; --text: #141414; --muted: #57524A;
+  --accent: #1F4A7A; --on-accent: #FFFFFF; --tint: #E8EEF6; --line: #D9D6CE; --control-line: #7A766E; --focus: #1F4A7A;
+  --hue-ngang: #416C98; --hue-huyen: #10777C; --hue-sac: #94554B; --hue-hoi: #85612B; --hue-nga: #855680; --hue-nang: #4E7545;
+}
+html[data-app-look="exhibit"] {
+  --bg: #F2F2EE; --surface: #FFFFFF; --surface2: #E9E9E4; --text: #1A1A1A; --muted: #525252;
+  --accent: #6A3E12; --on-accent: #FFFFFF; --tint: #F4ECE1; --line: #D6D6D0; --control-line: #767670; --focus: #6A3E12;
+}
+html[data-app-look="dongho"] {
+  --bg: #F6EFDD; --surface: #FBF6EA; --surface2: #EFE4C8; --text: #2A2420; --muted: #5A4A3C;
+  --accent: #9E2F1F; --on-accent: #FFF8EA; --tint: #F6E1D6; --line: #D9C9A3; --control-line: #7D6A4F; --focus: #9E2F1F;
+  --ink: #2A2420; --ochre: #E3B04B; --leaf: #9DBB72; --rose: #E8A792;
+}
+html[data-app-look="northsouth"] {
+  --bg: #F3F4F1; --surface: #FFFFFF; --surface2: #E9ECE8; --text: #1A1D21; --muted: #4C535C;
+  --accent: #A82A20; --on-accent: #FFFFFF; --tint: #F7E7E4; --line: #D3D7DB; --control-line: #737B85; --focus: #1E4E8C;
+  --rail: #A82A20; --stop: #FFFFFF;
+}
+html[data-app-look="calm"] {
+  --bg: #FBF6E9; --surface: #FFFDF7; --surface2: #F3ECDA; --text: #1F1F1F; --muted: #4D4A44;
+  --accent: #1D4F91; --on-accent: #FFFFFF; --tint: #EAF0F8; --line: #DCD3BF; --control-line: #77705F; --focus: #0B0C0C;
+  --focus-fill: #FFDD00;
+}
+html[data-app-look="chunky"] {
+  --bg: #FFF7E8; --surface: #FFFFFF; --surface2: #F1F7EC; --text: #1F2A1F; --muted: #4A5648;
+  --accent: #2A7509; --on-accent: #FFFFFF; --tint: #E3F3D8; --line: #D6E0CE; --control-line: #6F7D6A; --focus: #1C5FD4;
+  --ledge: #1C5206; --ledge-soft: #C9D4C0; --sky: #DCEBFF; --sun: #FFEFC0; --coral: #FFDFD4;
+}
 html[data-app-look="press"] {
   --bg: #F6F3EA; --surface: #FFFDF7; --surface2: #EDE8DC; --text: #121212; --muted: #4A4640;
   --accent: #8C1D16; --on-accent: #FFFFFF; --tint: #F2E8DA; --line: #CFC8BA; --control-line: #7D766A; --focus: #8C1D16;
@@ -49,7 +78,7 @@ html[data-app-look="press"] {
 }
 
 // -- the Look picker in every look: the nav turns light, so the label and its menu take the look's text
-$pickerSite = 'html[data-app-look]:is([data-app-look="conversation"]\, [data-app-look="ledger-sheet"]\, [data-app-look="split"]\, [data-app-look="deck"]\, [data-app-look="glass"]\, [data-app-look="paper"]\, [data-app-look="lacquer"]\, [data-app-look="press"])'
+$pickerSite = 'html[data-app-look]:is([data-app-look="conversation"]\, [data-app-look="ledger-sheet"]\, [data-app-look="split"]\, [data-app-look="deck"]\, [data-app-look="glass"]\, [data-app-look="paper"]\, [data-app-look="lacquer"]\, [data-app-look="press"]\, [data-app-look="specimen"]\, [data-app-look="exhibit"]\, [data-app-look="dongho"]\, [data-app-look="northsouth"]\, [data-app-look="calm"]\, [data-app-look="chunky"])'
 {$pickerSite}[data-zd-site] .zd-site-look { color: var(--text); }
 {$pickerSite}[data-zd-site] .zd-site-look select { color: var(--text); background: var(--surface); border-color: var(--control-line); }
 {$pickerSite}[data-zd-site] nav select:focus-visible { outline-color: var(--focus); }
@@ -77,6 +106,18 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 @import 'look-lacquer'
 @import 'look-press'
 
+// -- type looks (docs/2026-12-20-style-ideas-research.md): Specimen (T1, with the tone hues of C2) and Exhibit
+// (T3). No motion.
+@import 'look-specimen'
+@import 'look-exhibit'
+// -- print looks (the same doc): Đông Hồ (C1). No motion.
+@import 'look-dongho'
+// -- the same doc's second batch: North to south (L2, a layout look; no motion), Calm reading (A1, reading
+// ease; no motion) and Chunky (P1, round shapes on a ledge; the press is its only motion).
+@import 'look-northsouth'
+@import 'look-calm'
+@import 'look-chunky'
+
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official
 // Shared motion of the effects looks: short, transform / opacity / background-position only, and each
@@ -86,10 +127,11 @@ vendors = official
 @keyframes zd-fx-reveal { from { opacity: 0.2; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes zd-fx-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes zd-fx-leaf { from { background-position: 0 100%; } to { background-position: 100% 100%; } }
-// A reader who asked for less motion gets every effects look still: no animation, no transition.
+// A reader who asked for less motion gets every effects look, and Chunky, still: no animation, no transition.
 @media (prefers-reduced-motion: reduce) {
   html[data-app-look="glass"] *, html[data-app-look="glass"] *::before, html[data-app-look="glass"] *::after,
   html[data-app-look="paper"] *, html[data-app-look="paper"] *::before, html[data-app-look="paper"] *::after,
   html[data-app-look="lacquer"] *, html[data-app-look="lacquer"] *::before, html[data-app-look="lacquer"] *::after,
-  html[data-app-look="press"] *, html[data-app-look="press"] *::before, html[data-app-look="press"] *::after { animation: none !important; transition: none !important; }
+  html[data-app-look="press"] *, html[data-app-look="press"] *::before, html[data-app-look="press"] *::after,
+  html[data-app-look="chunky"] *, html[data-app-look="chunky"] *::before, html[data-app-look="chunky"] *::after { animation: none !important; transition: none !important; }
 }

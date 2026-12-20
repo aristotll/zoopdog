@@ -730,6 +730,12 @@ input {
 .zd-ws-tile[data-widget="text"][data-h="1"] .zd-ws-text {
   min-height: 48px;
 }
+html[data-zd-page="workspace"] .zoopdog-word {
+  --zd-tone-staff: lines;
+  --zd-tone-staff-color: rgba(75,85,106,0.3);
+  --zd-tone-line: #9b2966;
+  --zd-tone-halo: #fff;
+}
 .zd-ws-reading .pron {
   padding-top: 18px;
   font-size: 18px;
@@ -929,6 +935,105 @@ input {
 .zd-ws-guide .zd-ws-sound:hover {
   background: #23379e;
 }
+.zd-ws-tones {
+  padding-top: 2px;
+}
+.zd-ws-tones-scroll {
+  overflow-x: auto;
+}
+.zd-ws-tones-table {
+  width: 100%;
+  min-width: 320px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  margin: -4px 0 0;
+}
+.zd-ws-tones-table th,
+.zd-ws-tones-table td {
+  padding: 0;
+  text-align: center;
+  vertical-align: top;
+}
+.zd-ws-tones-corner {
+  width: 84px;
+}
+.zd-ws-tones-tone {
+  padding: 0 2px 2px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: #141b2d;
+}
+.zd-ws-tones-tone .zd-ws-tones-example {
+  display: block;
+  font: 400 15px/1.3 "Charis SIL", "CharisSILW", Georgia, "Times New Roman", serif;
+  color: #4b556a;
+}
+.zd-ws-tones-name {
+  display: block;
+}
+.zd-ws-tones-table .zd-ws-tones-dialect {
+  padding-right: 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+.zd-ws-tones-dialect-name {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.zd-ws-tones tr[data-dialect="hanoi"] .zd-ws-tones-dialect-name {
+  color: #8c1d40;
+  background-color: #fbe7ec;
+}
+.zd-ws-tones tr[data-dialect="quangnam"] .zd-ws-tones-dialect-name {
+  color: #7a4500;
+  background-color: #fdf0d9;
+}
+.zd-ws-tones tr[data-dialect="saigon"] .zd-ws-tones-dialect-name {
+  color: #155e45;
+  background-color: #e1f3ec;
+}
+.zd-ws-tones-table .zd-ws-tones-cell {
+  padding: 0 4px 6px;
+  border-top: 1.5px solid transparent;
+  border-bottom: 1.5px solid transparent;
+}
+.zd-ws-tones-table .zd-ws-tones-cell .zoopdog-word {
+  display: block;
+  width: 100%;
+  max-width: 64px;
+  height: 18px;
+  margin: 10px auto;
+}
+.zd-ws-tones-table .zd-ws-tones-cell .zd-ws-tones-letters {
+  display: block;
+  font: 17px/1 "Charis SIL", "CharisSILW", Georgia, "Times New Roman", serif;
+  color: #4b556a;
+}
+.zd-ws-tones-cell[data-merge] {
+  background: #f7f8fc;
+  border-top-color: #4b556a;
+  border-bottom-color: #4b556a;
+}
+.zd-ws-tones-cell[data-merge="start"] {
+  border-left: 1.5px solid #4b556a;
+  border-radius: 10px 0 0 10px;
+}
+.zd-ws-tones-cell[data-merge="end"] {
+  border-right: 1.5px solid #4b556a;
+  border-radius: 0 10px 10px 0;
+}
+.zd-ws-tones-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #4b556a;
+}
 .zd-ws-about {
   font-size: 13px;
   line-height: 1.6;
@@ -1063,6 +1168,18 @@ input {
   }
   .zd-ws-tile[data-widget="dictionary"][data-h] .zd-ws-tile-body {
     max-height: none;
+  }
+  .zd-ws-tones-corner {
+    width: 82px;
+  }
+  .zd-ws-tones-tone {
+    font-size: 12px;
+  }
+  .zd-ws-tones-dialect-name {
+    padding: 2px 7px;
+  }
+  .zd-ws-tones-table .zd-ws-tones-cell {
+    padding: 0 3px 6px;
   }
 }
 @media (pointer: coarse) {

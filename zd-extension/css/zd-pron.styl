@@ -3,6 +3,15 @@
 @import colors
 @import '../../css/design'
 
+// The tone staff (docs/2026-12-20-style-ideas-research.md, D1): the drawing style zd-pron-drawtones.js
+// reads from the first word of each render. Classic's values come from css/design.styl ($tone-staff is
+// its switch); the Workspace sets its own in css/workspace.styl, so neither leans on the other.
+:where(html:not([data-zd-page="workspace"])) .zoopdog-word
+  --zd-tone-staff $tone-staff
+  --zd-tone-staff-color $tone-staff-color
+  --zd-tone-line $tone-line
+  --zd-tone-halo $tone-halo
+
 .zoopdog-word
   font-family "DejaVuSansMono-Regular", sans-serif
   position relative
@@ -58,6 +67,26 @@
     &.long-consonant
       background #9B2966
       color #9B2966
+
+// Pattern-coded phonemes (docs/2026-12-20-style-ideas-research.md, C3): the chip colours say short / long /
+// transition; this says it a second way, for readers who cannot tell the hues apart. A transition vowel has a
+// dotted line under its chip, a long vowel or a long ending a double line, all in one ink ($cue-ink). An
+// inline box's bottom border sits below its letters and adds no width or height to the line, so the letter
+// overlay (.blank-bg, a clone left without it) and the tone canvas, which measures the word, land exactly
+// where they did. Every chip gets the 4 px strip (clear on the others), and its fill stops above it
+// (padding-box; !important outranks the gradient drawGradients writes inline on a transition vowel), so the
+// line is drawn on the page under the chip, never on the chip's own colour, and all chips keep one height.
+// Everywhere the chips are: Classic, every look, the popup frame and the Workspace.
+if $phoneme-cues == lines
+  .zoopdog-word .phonemes:not(.blank-bg) .phonemic-unit
+    border-bottom 4px solid transparent
+    background-clip padding-box !important
+    &.glide
+      border-bottom 4px dotted $cue-ink
+    &.long-vowel
+      border-bottom 4px double $cue-ink
+    &.long-consonant
+      border-bottom 4px double $cue-ink
 
 .block .zoopdog-word
   &:hover
@@ -184,7 +213,7 @@
   font-family $font-ui
   color $ink
   h2
-    font-size $fs-h2
+    font-size $fs-h2-fluid
     letter-spacing 0.01em
     padding 12px
     background-color $accent

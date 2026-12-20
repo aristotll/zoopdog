@@ -82,6 +82,7 @@
     "js/workspace/ws-data.js",
     "js/workspace/ws-dictionary.js",
     "js/workspace/ws-dict-tile.js",
+    "js/workspace/ws-tones.js",
     "js/workspace/ws-widgets.js",
     "js/workspace/ws-tiles.js",
     "js/workspace/ws-board.js",

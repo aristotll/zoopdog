@@ -2,7 +2,7 @@
 
 // The Workspace's widget registry, its lazily loaded script groups and its widgets
 // (docs/2026-12-19-free-layout-shell-plan.md, "The widget contract"): Text, Reading, Homophones and
-// About (Phase 1); IPA, Dictionary (with pointer lookup) and Guide (Phase 2). A widget is
+// About (Phase 1); IPA, Dictionary (with pointer lookup) and Guide (Phase 2); Tones (2026-12-20, ws-tones.js). A widget is
 // `{id, title, group, params, size, classic, mount(element, context)}`; `mount` fills its tile's body
 // and answers `{update(change), unmount()}`. The widgets call the same engines Classic calls
 // (pronunciationGuide, getMultiWordHomophones, formatHomophonesLike, drawTonesAndGradients from
@@ -52,6 +52,8 @@ const ZD_WS_GROUPS = Object.freeze({
     'zd-extension/js/zd-pron-core.js',
     'zd-extension/js/zd-pron-functions.js',
     'zd-extension/js/zd-pron-drawtones.js',
+    // The Tones tile (docs/2026-12-20-style-ideas-research.md, D2): needs the engine's `tones` and drawTone.
+    'js/workspace/ws-tones.js',
   ]),
   // The demo page's dictionary parts (popupdict.pug's scripts, without its page glue), then the
   // Workspace's own service over them. The frame loads its own scripts inside its iframe.
@@ -192,7 +194,11 @@ function zdWsEngines() {
     guide: pronunciationGuide,
     homophones: getMultiWordHomophones,
     format: formatHomophonesLike,
-    draw: typeof drawTonesAndGradients === 'function' ? drawTonesAndGradients : () => {},
+    // Every contour on the board: the readings' (as Classic draws them), then the Tones tiles' (ws-tones.js).
+    draw: (/** @type {ParentNode} */ root) => {
+      if (typeof drawTonesAndGradients === 'function') drawTonesAndGradients();
+      if (zdWorkspace.tones) zdWorkspace.tones.draw(root);
+    },
   };
 }
 
@@ -669,6 +675,16 @@ function zdWsRegisterBuiltins() {
     params: { section: ZD_WS_SECTION_PARAM },
     size: { min: { w: 1, h: 1 }, default: { w: 2, h: 2 } },
     mount: zdWsMountGuide,
+  });
+  zdWsRegister({
+    id: 'tones',
+    title: 'Tones',
+    description: 'The six tones in each dialect, drawn on one staff; tones that sound alike outlined.',
+    group: 'pron',
+    classic: 'pronguide.html',
+    size: { min: { w: 2, h: 1 }, default: { w: 2, h: 2 } },
+    // Its tile lives in ws-tones.js, the last file of the `pron` group (loaded before a tile of the group mounts).
+    mount: (element, context) => zdWorkspace.tones.mount(element, context),
   });
   zdWsRegister({
     id: 'about',

@@ -28,6 +28,12 @@ $ws-quangnam-bg = #FDF0D9
 $ws-quangnam-ink = #7A4500
 $ws-saigon-bg = #E1F3EC
 $ws-saigon-ink = #155E45
+// The tone contours (zd-pron-drawtones.js reads them from the words): a deep plum on a white halo, 7.3:1;
+// the staff is $ws-muted, faint (decoration only).
+$ws-tone-staff = lines      // the Workspace's switch for the tone staff: `none` draws as before 2026-12-20
+$ws-tone-line = #9B2966
+$ws-tone-halo = #FFFFFF
+$ws-tone-staff-color = rgba(75, 85, 106, 0.3)
 
 $ws-font-ui = system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif
 $ws-font-vi = "Charis SIL", "CharisSILW", Georgia, "Times New Roman", serif
@@ -742,6 +748,14 @@ for $h in 1..3
 .zd-ws-tile[data-widget="text"][data-h="1"] .zd-ws-text
   min-height 48px
 
+// -- Tone contours on every tile (Reading, Guide, Tones): the style zd-pron-drawtones.js reads
+// (docs/2026-12-20-style-ideas-research.md, D1); Classic's own is in zd-pron.styl, scoped away from here.
+html[data-zd-page="workspace"] .zoopdog-word
+  --zd-tone-staff $ws-tone-staff
+  --zd-tone-staff-color $ws-tone-staff-color
+  --zd-tone-line $ws-tone-line
+  --zd-tone-halo $ws-tone-halo
+
 // -- Reading (the notation's own chips and canvases come from zd-extension/css/zd-pron.css)
 .zd-ws-reading .pron
   padding-top 18px
@@ -927,6 +941,90 @@ for $h in 1..3
   &:hover
     background #23379E
 
+// -- Tones (ws-tones.js; docs/2026-12-20-style-ideas-research.md, D2): six tones x three dialects as small
+// multiples on the same staff as the readings. A run of tones with one contour in a dialect sits in one
+// outline on a wash (the outline in $ws-muted, 7.5:1 on white). Narrow tiles scroll the table sideways.
+.zd-ws-tones
+  padding-top 2px
+.zd-ws-tones-scroll
+  overflow-x auto
+.zd-ws-tones-table
+  width 100%
+  min-width 320px
+  table-layout fixed
+  border-collapse separate
+  border-spacing 0 4px
+  margin -4px 0 0
+  th, td
+    padding 0
+    text-align center
+    vertical-align top
+.zd-ws-tones-corner
+  width 84px
+.zd-ws-tones-tone
+  padding 0 2px 2px
+  font-size 13px
+  font-weight 650
+  line-height 1.25
+  color $ws-ink
+  .zd-ws-tones-example
+    display block
+    font 400 15px/1.3 $ws-font-vi
+    color $ws-muted
+.zd-ws-tones-name
+  display block
+.zd-ws-tones-table .zd-ws-tones-dialect
+  padding-right 8px
+  text-align left
+  vertical-align middle
+.zd-ws-tones-dialect-name
+  display inline-block
+  padding 2px 9px
+  border-radius 999px
+  font-size 12px
+  font-weight 650
+  white-space nowrap
+// The dialect tints of the tile chips, so a dialect is the same colour everywhere.
+.zd-ws-tones tr[data-dialect="hanoi"] .zd-ws-tones-dialect-name
+  color $ws-hanoi-ink
+  background-color $ws-hanoi-bg
+.zd-ws-tones tr[data-dialect="quangnam"] .zd-ws-tones-dialect-name
+  color $ws-quangnam-ink
+  background-color $ws-quangnam-bg
+.zd-ws-tones tr[data-dialect="saigon"] .zd-ws-tones-dialect-name
+  color $ws-saigon-ink
+  background-color $ws-saigon-bg
+.zd-ws-tones-table .zd-ws-tones-cell
+  padding 0 4px 6px
+  border-top 1.5px solid transparent
+  border-bottom 1.5px solid transparent
+  .zoopdog-word
+    display block
+    width 100%
+    max-width 64px
+    height 18px
+    margin 10px auto
+  // The tone letters: Charis SIL joins them into one contour glyph, the same shape as the drawing above.
+  .zd-ws-tones-letters
+    display block
+    font 17px/1 $ws-font-vi
+    color $ws-muted
+.zd-ws-tones-cell[data-merge]
+  background $ws-wash
+  border-top-color $ws-muted
+  border-bottom-color $ws-muted
+.zd-ws-tones-cell[data-merge="start"]
+  border-left 1.5px solid $ws-muted
+  border-radius 10px 0 0 10px
+.zd-ws-tones-cell[data-merge="end"]
+  border-right 1.5px solid $ws-muted
+  border-radius 0 10px 10px 0
+.zd-ws-tones-note
+  margin 6px 0 0
+  font-size 12px
+  line-height 1.45
+  color $ws-muted
+
 // -- About
 .zd-ws-about
   font-size 13px
@@ -1028,6 +1126,15 @@ for $h in 1..3
   // The Dictionary tile holds the docked frame: as tall as its content, not capped by its step.
   .zd-ws-tile[data-widget="dictionary"][data-h] .zd-ws-tile-body
     max-height none
+  // Tones: a narrower name column and tone names, so the six contours keep a gap between them.
+  .zd-ws-tones-corner
+    width 82px
+  .zd-ws-tones-tone
+    font-size 12px
+  .zd-ws-tones-dialect-name
+    padding 2px 7px
+  .zd-ws-tones-table .zd-ws-tones-cell
+    padding 0 3px 6px
 
 // Touch screens: 44 px targets; fields at 16 px or more (iOS does not zoom).
 @media (pointer: coarse)

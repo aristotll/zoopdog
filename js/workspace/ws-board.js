@@ -161,7 +161,7 @@ function zdWsRequestDraw(board) {
     const engines = zdWorkspace.widgets.engines();
     if (!engines) return;
     try {
-      engines.draw();
+      engines.draw(board.el.board);
     } catch (error) {
       // The readings stay readable without their contours.
       console.warn('Workspace: tone contours were not drawn.', error);

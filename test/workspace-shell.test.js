@@ -82,7 +82,11 @@ test('a board of Text and About only loads no script at all (lazy groups)', asyn
     /Loading the pronunciation engine/
   );
   await settle(20);
-  assert.equal(w.requested.length, 7, 'loaded when the first tile that needs it arrives');
+  assert.equal(
+    w.requested.length,
+    require('../js/workspace/ws-widgets.js').GROUPS.pron.length,
+    'loaded when the first tile that needs it arrives'
+  );
   assert.match(w.document.querySelector('[data-widget="homophones"] .total').textContent, /homophone/);
 });
 
@@ -276,7 +280,7 @@ test('Add, remove, settings, collapse and Arrange mode', async () => {
   assert.equal(add.getAttribute('aria-expanded'), 'true');
   assert.deepEqual(
     Array.from(document.querySelectorAll('[data-zd-ws-add]')).map((b) => b.dataset.zdWsAdd),
-    ['text', 'reading', 'ipa', 'homophones', 'dictionary', 'guide', 'about']
+    ['text', 'reading', 'ipa', 'homophones', 'dictionary', 'guide', 'tones', 'about']
   );
   assert.equal(document.activeElement, document.querySelector('[data-zd-ws-add="text"]'));
   click(document.querySelector('[data-zd-ws-add="homophones"]'));
@@ -486,8 +490,9 @@ test('contract: the Workspace calls no endpoint: no network API outside ws-data.
     .readdirSync(path.join(root, 'js/workspace'))
     .filter((name) => name.endsWith('.js'))
     .map((name) => [name, read(`js/workspace/${name}`)]);
-  // Phase 3 added ws-edit, ws-names, ws-drag, ws-lookup, ws-palette and ws-dict-tile (the tile out of ws-dictionary.js).
-  assert.equal(sources.length, 13);
+  // Phase 3 added ws-edit, ws-names, ws-drag, ws-lookup, ws-palette and ws-dict-tile (the tile out of ws-dictionary.js);
+  // 2026-12-20 the Tones tile (ws-tones.js).
+  assert.equal(sources.length, 14);
   for (const [name, source] of sources) {
     // Phase 2: ws-data.js is the one reader of the site's files (an allowlist, test/workspace-dictionary.test.js).
     const network = name === 'ws-data.js' ? [] : [/\bfetch\s*\(/, /XMLHttpRequest/];

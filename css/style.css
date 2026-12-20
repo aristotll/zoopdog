@@ -515,7 +515,7 @@ html[data-app-look="classic"] {
   border-radius: 4px;
 }
 :where(html:not([data-app-look]), html[data-app-look="classic"]) h1.main-header {
-  font-size: 40px;
+  font-size: clamp(32px, 28.73px + 0.9091vw, 40px);
   letter-spacing: -0.01em;
   line-height: 1.15;
   padding: 8px 22px;
@@ -666,6 +666,7 @@ html[data-app-look="classic"] {
 }
 :where(html:not([data-app-look]), html[data-app-look="classic"]) #container #textfield {
   padding: 16px 20px;
+  font-size: clamp(16px, 14.91px + 0.303vw, 18.67px);
   line-height: 1.85;
 }
 :where(html:not([data-app-look]), html[data-app-look="classic"]) #container #textcredit {
@@ -701,5 +702,31 @@ html[data-app-look="classic"] {
   }
   :where(html:not([data-app-look]), html[data-app-look="classic"]) #container #dictionary-retry:active {
     transform: translateY(1px);
+  }
+}
+@supports (animation-timeline: scroll()) {
+@media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-app-look]), html[data-app-look="classic"])[data-zd-page="pronguide"] nav::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background-color: #f2ece1;
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      pointer-events: none;
+      animation: zd-guide-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+}
+}
+@keyframes zd-guide-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }

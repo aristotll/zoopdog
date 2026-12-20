@@ -359,8 +359,8 @@ end). Needs the owner (a device or a decision):
 - Phase 2: built on 2026-12-19 (owner: "always make decisions for me"); see the next block.
 - Later, make the Workspace the default with `index.html?classic` as the way back (Phase 4): yes / later /
   never?
-- The tone contours in the Workspace keep Classic's teal and plum (fixed in `zd-pron-drawtones.js`); reading
-  them from CSS is a shared-code change (Phase 4, optional).
+- **Done (2026-12-20, tone staff)**: the tone contours read their colours from CSS variables
+  (`zd-pron-drawtones.js`, `docs/2026-12-20-style-ideas-research.md`); the Workspace draws a deep plum on white.
 
 **Workspace, Phase 2 (2026-12-19).** Built: Dictionary tile, pointer lookup, IPA, Guide, Reading preset
 (`docs/2026-12-19-free-layout-shell-plan.md`, "Decided during build (Phase 2)"). Needs a device or the owner:
@@ -387,3 +387,48 @@ end). Needs the owner (a device or a decision):
 - Phase 4 (Workspace as the default with `index.html?classic`, shared dictionary glue, tone colours from CSS):
   yes / later / never?
 
+**Tone staff and Tone atlas (2026-12-20).** Built: `docs/2026-12-20-style-ideas-research.md` (section 4 and
+"Changed during build"). Needs a device or the owner:
+- Look at the staff on the iPhone and the Mac, on the Pronunciation page, the notation guide, the popup frame and
+  the Workspace: the renders replay the drawing into SVG, so a real canvas at the screen's pixel ratio (0.5 px
+  hairlines) is unchecked. If the staff reads as too busy or too faint, the switch is `$tone-staff` in
+  `css/design.styl` (`none` turns it off) and its colour `$tone-staff-color`.
+- The looks inherit Classic's staff and its beige halo (as they inherited the contour before); on the white
+  surfaces of some looks the halo shows as a faint beige band. A per-look halo is a one-line token per look, if
+  wanted.
+- Whether Charis SIL joins the tone letters into one contour glyph in Safari and Chrome (the Tones tile shows
+  them under each contour; the render did join them). If it does, idea D3 (joined tone letters on the IPA line)
+  is unblocked.
+
+**Style ideas, batch 1 (2026-12-20).** Built: Specimen (with tone hues), Exhibit, Đông Hồ, fluid type, phoneme cues,
+interlinear ruby (`docs/2026-12-20-style-ideas-research.md`, status table and "Changed during build (batch 1)").
+Needs a device or the owner:
+- Specimen on the iPhone and the Mac: does the browser apply Charis SIL's `cv75` (a tone mark beside the circumflex
+  in ấ ầ ẩ ẫ ậ, ế ề ể ễ ệ, ố ồ ổ ỗ ộ)? The font has the feature; the renderer cannot show browser shaping.
+- The tone bars (Specimen) sit between the contour's lowest staff lines; on a real canvas they may read as
+  crowded. If so, the bar can move further down (`bottom` in `css/look-specimen.styl`).
+- The phoneme cue lines at the screen's pixel ratio (a 4 px double border is 1 px / 2 px / 1 px at 1x): visible
+  enough, or too much? `$phoneme-cues = none` in `css/design.styl` turns them off.
+- Interlinear ruby on real host pages (a dark page, a picture behind text): the white halo is meant to vanish on
+  white and help elsewhere; `ruby-align: space-around` needs Chrome 128+ / Safari 18.2+ (older ones centre, as
+  before).
+- Fluid type on a mid-size tablet (768-1024 px): the headings now sit between the phone and desktop sizes.
+
+**Style ideas, batch 2 (2026-12-20).** Built: North to south, Calm reading, Chunky, the look morph, dialect columns
+that switch as one, guide progress; the joined tone letters were already true and are now tested
+(`docs/2026-12-20-style-ideas-research.md`, status table and "Changed during build (batch 2)"). Needs a device or
+the owner:
+- The look morph in Chrome / Edge 111+ and Safari 18+: a short cross-fade when a look is picked, none with
+  Reduce Motion on. Too slow or distracting? Removing the `zdMorphLook` call in the picker's change handler
+  (`zd-extension/js/zd-look.js`) puts back the instant switch.
+- Guide progress needs scroll timelines (Chrome 115+, Safari 26+; Firefox only behind a flag): check the line on
+  the notation guide's nav fills as the page scrolls, on desktop (fixed nav) and a phone (sticky nav).
+- Dialect columns that switch as one: on an iPad in portrait (768-834 px) the three dialects now stack instead of
+  two plus one. If two columns were preferred there, `$dialect-switcher = none` in `css/design.styl` puts back the
+  2 + 1 wrap.
+- Joined tone letters in a real browser: the font joins them (checked in its tables, and the WeasyPrint render
+  joined them); does Safari on the iPhone show ˧˩˦ on the homophones IPA line as one contour?
+- Calm reading on Windows and the Mac uses Verdana (the render had DejaVu Sans): is the yellow focus clear on
+  the blue chosen switches, and are the 66-character lines comfortable at 18 px?
+- Chunky's press on a touch screen: the 4 px drop shows only while the finger is down (`:active`); is it felt,
+  and does `ui-rounded` (Apple) or Fira Sans read well?
