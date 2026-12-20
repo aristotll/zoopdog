@@ -102,6 +102,7 @@ function buildUserscript(variant, loanwords) {
     '__ZOOPDOG_USERSCRIPT_COMMON__': readRuntime('zd-userscript-common.js'),
     '__ZOOPDOG_JA_LOANWORDS__': jsonStringLiteral(loanwords === undefined ? readJaLoanwords() : loanwords),
     '__ZOOPDOG_LOCAL_CONNECT__': variant.localMode ? '\n// @connect     127.0.0.1' : '',
+    '__ZOOPDOG_LOCAL_BUILD__': String(variant.localMode),
     '__ZOOPDOG_LOCAL_SITE_RULES__': JSON.stringify(readLocalSiteRules('cjk-ruby', variant.localMode)),
     '__ZOOPDOG_UPDATE_URL__': updateUrl,
     '__ZOOPDOG_DOWNLOAD_URL__': updateUrl,

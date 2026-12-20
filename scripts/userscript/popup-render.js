@@ -22,9 +22,14 @@
 
   /** @param {Element} el @param {string} html markup built from escapeHtml'd parts */
   function zooSetHTML(el, html) {
+    var host = window;
     if (typeof zooTrustedTypesPolicy === 'undefined') {
       zooTrustedTypesPolicy = null;
-      var trustedTypes = window.trustedTypes;
+      // Through a variable that holds window, never written as window-dot-trustedTypes: Stay (Safari) runs a script
+      // in the page world when its text has `window.<name>` for a name off its list of standard members, and
+      // trustedTypes is off it. A string index would not do: the minifier turns it back into the dotted form
+      // (docs/stay-safari.md; test/stay-compat.test.js checks the minified release builds).
+      var trustedTypes = host.trustedTypes;
       if (typeof trustedTypes !== 'undefined' && trustedTypes.createPolicy) {
         try {
           zooTrustedTypesPolicy = trustedTypes.createPolicy('zoopdog-userscript', {
@@ -43,7 +48,7 @@
       // Some sites forbid all named policies. Build the known, escaped templates with DOM
       // methods instead of assigning a string to a Trusted Types sink.
       // By name, not instanceof: the page's realm may throw it.
-      if (zooTrustedTypesPolicy || !window.trustedTypes || /** @type {Error} */ (error).name !== 'TypeError') throw error;
+      if (zooTrustedTypesPolicy || !host.trustedTypes || /** @type {Error} */ (error).name !== 'TypeError') throw error;
       var fragment = zooBuildSafeFragment(el.ownerDocument || document, html);
       while (el.firstChild) el.removeChild(el.firstChild);
       el.appendChild(fragment);
@@ -104,7 +109,7 @@
     definitions.forEach(function(item) {
       if (isCjkDefinition(item)) {
         pendingCjkTokens = pendingCjkTokens.concat(extractCjkTokens(item[0]));
-        pendingCjkTokens = [...new Set(pendingCjkTokens)];
+        pendingCjkTokens = zooUnique(pendingCjkTokens);
         return;
       }
 
@@ -121,9 +126,16 @@
     return !item[1] && ZOO_CJK_RE.test(item[0]) && !/[A-Za-z]/.test(item[0]);
   }
 
+  // First occurrences, in order. Neither spread syntax nor Array.from: some pages (Prototype.js) replace
+  // Array.from, and Stay (Safari) reads three dots before a name in a script as a reason to run it in the page (docs/stay-safari.md).
+  /** @param {string[]} values @returns {string[]} */
+  function zooUnique(values) {
+    return values.filter(function(value, index) { return values.indexOf(value) === index; });
+  }
+
   /** @param {unknown} value */
   function extractCjkTokens(value) {
-    return [...new Set(String(value || '').match(ZOO_CJK_SEQUENCE_RE) || [])];
+    return zooUnique(String(value || '').match(ZOO_CJK_SEQUENCE_RE) || []);
   }
 
   /** @param {string[]} tokens */
@@ -135,7 +147,7 @@
     var currentLength = 0;
 
     tokens.forEach(function(token) {
-      var tokenLength = [...token].length;
+      var tokenLength = (String(token).match(/[\s\S]/gu) || []).length;
       var extraLength = current.length ? tokenLength + 3 : tokenLength;
 
       if (current.length && currentLength + extraLength > ZOO_SETTINGS.cjkDefinitionLineLength) {

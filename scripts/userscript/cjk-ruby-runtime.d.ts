@@ -8,6 +8,7 @@ declare var KANA: RegExp;
 declare var SEPARATOR: string;
 declare var CHUNK_SIZES: Record<CjkLabelKind, number>;
 declare var REQUEST_TIMEOUT_MS: number;
+declare var BUILT_AS_LOCAL: boolean;
 declare var ENDPOINT_COOLDOWN_MS: number;
 declare var RETRY_DELAYS_MS: number[];
 declare var newNodes: Node[];

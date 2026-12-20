@@ -317,7 +317,7 @@
     }
     scanContinuation = function() {
       if (useIdle && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(handle);
-      else if (!useIdle) window.clearTimeout(handle);
+      else if (!useIdle) zdClearTimer(handle);
     };
     handle = useIdle
       ? window.requestIdleCallback(resume, {timeout: SETTINGS.scanIdleTimeoutMs})
@@ -340,5 +340,5 @@
     run: function() { return rescanNow(); },
     isActive: function() { return enabled; },
     setTimeout: function(callback, ms) { return window.setTimeout(callback, ms); },
-    clearTimeout: function(handle) { window.clearTimeout(handle); }
+    clearTimeout: function(handle) { zdClearTimer(handle); }
   });

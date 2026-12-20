@@ -75,7 +75,7 @@
     if (enabled) {
       observer.disconnect();
     }
-    window.clearTimeout(removalTimer);
+    zdClearTimer(removalTimer);
     removalTimer = null;
     removeAnnotations();
     showAnnotations();
@@ -148,7 +148,7 @@
     });
     button.addEventListener('dblclick', function(event) {
       event.stopPropagation();
-      window.clearTimeout(clickTimer);
+      zdClearTimer(clickTimer);
       clickTimer = null;
       disableAnnotations();
       sync();

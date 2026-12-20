@@ -6,7 +6,7 @@ const repoPaths = require('../scripts/lib/paths');
 const {buildUserscript, VARIANTS} = require('../scripts/build-cjk-ruby-userscript');
 const {readUserscriptVersion, PENDING_VERSION} = require('../scripts/lib/userscript');
 
-test('release and (Local) CJK Ruby builds differ only in name and update location', () => {
+test('release and (Local) CJK Ruby builds differ only in name, update location and their build flag', () => {
   const [release, local] = VARIANTS.map((variant) => buildUserscript(variant));
   const releaseUrl = repoPaths.releaseUrl('cjkRubyUserscript');
   const localUrl = repoPaths.localFileUrl('cjkRubyLocalUserscript');
@@ -23,7 +23,11 @@ test('release and (Local) CJK Ruby builds differ only in name and update locatio
     assert.doesNotThrow(() => new vm.Script(source));
   }
   const body = (source) => source.split('// ==/UserScript==')[1];
-  assert.equal(body(release), body(local));
+  // The one other difference: the build's own flag, which Stay needs (its GM_info.script.name is the @namespace).
+  assert.match(release, /var BUILT_AS_LOCAL = false;/);
+  assert.match(local, /var BUILT_AS_LOCAL = true;/);
+  const unflagged = (source) => body(source).replace(/var BUILT_AS_LOCAL = (true|false);/, 'var BUILT_AS_LOCAL = ?;');
+  assert.equal(unflagged(release), unflagged(local));
 });
 
 test('the CJK Ruby runtime is one fault-tolerant pass that never touches other rubies', () => {

@@ -24,8 +24,11 @@
         if (ttPolicy !== undefined) return ttPolicy;
         ttPolicy = null;
         try {
-            if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {
-                ttPolicy = window.trustedTypes.createPolicy('zoopdog-cjk-ruby', {
+            // Through a variable that holds window: see popup-render.js (Stay's page-world guess).
+            var host = window;
+            var trustedTypes = host.trustedTypes;
+            if (trustedTypes && typeof trustedTypes.createPolicy === 'function') {
+                ttPolicy = trustedTypes.createPolicy('zoopdog-cjk-ruby', {
                     createScript: function (value) { return value; },
                     createScriptURL: function (value) { return value; }
                 });

@@ -1,4 +1,4 @@
-    // A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames, no body changes; JSDoc added since).
+    // A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames; JSDoc and request's watchdog added since).
     // scripts/build-cjk-ruby-userscript.js inlines it where it used to sit, inside the one IIFE of
     // cjk-ruby.runtime.js, so it shares that scope; nothing is exported.
     // Holds: request (GM_xmlhttpRequest with a fetch fallback), the noteError beacon on <html>,
@@ -7,8 +7,12 @@
 
     // ----- transport -----------------------------------------------------------------------------
 
+    // How long past its own deadline a userscript-manager request may stay silent before request() gives up on it.
+    var GM_WATCHDOG_GRACE_MS = 1500;
+
     // GM_xmlhttpRequest first (it ignores the page's CSP); when it is missing or fails (a denied @connect, a
-    // manager that errors), fetch() is tried as well, so one broken transport does not silence the script.
+    // manager that errors, or one that never answers), fetch() is tried as well, so one broken transport does not
+    // silence the script.
     /**
      * @param {string} url
      * @param {number} [timeoutMs]
@@ -32,8 +36,24 @@
             var gm = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest
                 : (typeof GM === 'object' && GM && typeof GM.xmlHttpRequest === 'function' ? GM.xmlHttpRequest : null);
             if (!gm) { viaFetch().then(resolve, reject); return; }
+            // The manager's request ends in exactly one of: onload, onerror, ontimeout, this watchdog. Stay (iOS
+            // Safari) calls back only for a 200: an HTTP error, a cut connection or its own timeout reach no
+            // callback at all, so without the watchdog the promise never settled and the fetch fallback never ran.
+            var settled = false;
+            var watchdog = setTimeout(function () { failed(new Error('timeout (no answer from the userscript manager)')); },
+                deadline + GM_WATCHDOG_GRACE_MS);
+            /** @param {string} text */
+            var succeeded = function (text) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(watchdog);
+                resolve(text);
+            };
             /** @param {any} error */
             var failed = function (error) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(watchdog);
                 viaFetch().then(resolve, function (fetchError) {
                     reject(new Error(String(error && error.message) + '; fetch: ' + String(fetchError && fetchError.message)));
                 });
@@ -46,7 +66,7 @@
                     headers: post ? { 'Content-Type': 'application/json' } : undefined,
                     timeout: deadline,
                     onload: function (response) {
-                        if (response.status >= 200 && response.status < 300) resolve(response.responseText);
+                        if (response.status >= 200 && response.status < 300) succeeded(response.responseText);
                         else failed(new Error('HTTP ' + response.status));
                     },
                     onerror: function () { failed(new Error('network error')); },

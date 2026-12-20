@@ -75,6 +75,10 @@ Each of these owns its subject; this file does not repeat them.
   or configures (endpoints, payloads, hotkeys, `/control/userscripts`), edit this repo *and*
   `~/mine/book-translator` (routes, tests, `AGENTS-book-server.md`) together, and update both docs.
 - **Every new built-in web or AI search engine also needs result-link colouring, refresh, and blacklist support** in the local popup userscript, with tests and documentation in both repositories. Follow [`docs/local-mode.md`](docs/local-mode.md) and the reader runbook; record access or layout blockers rather than claiming unverified coverage.
+- **The owner runs the release userscripts in Stay on iPhone Safari**: keep every build in Stay's content
+  world (no `window.<name>` off Stay's list, no three-dot spread/rest, even in comments; no request that
+  waits only on the manager's callback). Rules, model and tests: [`docs/stay-safari.md`](docs/stay-safari.md),
+  `test/stay-compat.test.js`, `make stay-webkit`.
 - Diagnosing the popup / CJK ruby userscripts on translated pages (detached popup, rubies fighting each
   other, CDP techniques): [`docs/userscript-troubleshooting.md`](docs/userscript-troubleshooting.md)
 - The popup userscript's local mode (talking to the `book-translator` reader server to add
