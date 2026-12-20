@@ -7,7 +7,7 @@ const colors = {
 // The tone staff (docs/2026-12-20-style-ideas-research.md, D1): how the contours are drawn comes from CSS
 // custom properties on the words, read once per render (zdToneStyle), not once per word, so typing stays
 // as fast. A page that sets none draws exactly as before: no staff, the plum line on its beige halo.
-//   --zd-tone-staff        `lines`: five hairlines at the five Chao levels and the stave; anything else: none
+//   --zd-tone-staff        `lines`: five hairlines at the five Chao levels and a start tick; anything else: none
 //   --zd-tone-staff-color  the staff's colour (decoration only)
 //   --zd-tone-line         the contour; --zd-tone-dot its start / end dots (the line's colour when unset)
 //   --zd-tone-halo         the band under the contour that keeps it readable across the phoneme chips
@@ -135,9 +135,10 @@ const scaleToDevicePixels = (toneCanvas, w, h) => {
 }
 
 // The staff of the tone letters under a contour: a hairline at each of the five Chao levels (the
-// heights the contour itself uses), and the stave, the upright of a tone letter, at the left edge.
-/** @param {CanvasRenderingContext2D} ctx @param {number[]} yCoords @param {number} w @param {Readonly<ToneStyle>} style */
-const drawStaff = (ctx, yCoords, w, style) => {
+// heights the contour itself uses), and a short tick at the left edge, beside the start dot, at the
+// level the contour starts on.
+/** @param {CanvasRenderingContext2D} ctx @param {number[]} yCoords @param {number} w @param {number} startY @param {Readonly<ToneStyle>} style */
+const drawStaff = (ctx, yCoords, w, startY, style) => {
   ctx.beginPath()
   ctx.setLineDash([])
   ctx.lineWidth = 0.5
@@ -146,8 +147,8 @@ const drawStaff = (ctx, yCoords, w, style) => {
     ctx.moveTo(0, y)
     ctx.lineTo(w, y)
   })
-  ctx.moveTo(0.5, yCoords[4])
-  ctx.lineTo(0.5, yCoords[0])
+  ctx.moveTo(0.5, startY - 4)
+  ctx.lineTo(0.5, startY + 4)
   ctx.stroke()
 }
 
@@ -181,7 +182,9 @@ const drawTone = (word, tone, style = ZD_TONE_DEFAULT_STYLE) => {
 
   scaleToDevicePixels(toneCanvas, w, h)
 
-  if (style.staff === 'lines') drawStaff(ctx, yCoords, w, style)
+  // (The Hà Nội ngã midpoint added below never changes the first level, where the tick goes.)
+  if (style.staff === 'lines') drawStaff(ctx, yCoords, w, yCoords[levels[0]], style)
+
 
   // ========================================================
   // TONE LINE

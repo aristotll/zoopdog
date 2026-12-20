@@ -47,7 +47,7 @@ test('unset: the drawing is exactly the one before the staff (every call, every 
   assert.deepEqual(render(BEFORE.tones, '.zoopdog-word { --zd-tone-staff: none; }').log, BEFORE.words);
 });
 
-test('--zd-tone-staff: lines draws five level hairlines and the stave before each contour', () => {
+test('--zd-tone-staff: lines draws five level hairlines and a start tick before each contour', () => {
   const tones = ['˧˥', '˨˩˦', '˧ʔ˥', '˨˩\u0330ʔ_'];
   const {log} = render(tones, '.zoopdog-word { --zd-tone-staff: lines; --zd-tone-staff-color: rgba(1, 2, 3, 0.3); }');
   const canvases = perCanvas(log);
@@ -66,7 +66,10 @@ test('--zd-tone-staff: lines draws five level hairlines and the stave before eac
       levels.push(lines[at][2]);
     }
     assert.deepEqual(levels, LEVELS, 'at the five heights the contour uses');
-    assert.deepEqual(lines.slice(10), [['moveTo', 0.5, LEVELS[4]], ['lineTo', 0.5, LEVELS[0]]], 'the stave');
+    // The tick beside the start dot, at the level the contour starts on (the first moveTo of the contour).
+    const startY = calls.slice(end + 1).find((call) => call[0] === 'moveTo')[2];
+    assert.deepEqual(lines.slice(10), [['moveTo', 0.5, startY - 4], ['lineTo', 0.5, startY + 4]], 'the start tick');
+    assert.ok(LEVELS.includes(startY));
     // After the staff, the contour is drawn exactly as before.
     assert.deepEqual(calls.slice(end + 1), before.slice(1), tones[index]);
   });
