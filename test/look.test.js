@@ -56,7 +56,7 @@ test('the registry: Classic first and default, the four display styles, the four
     ['classic', 'Classic'], ['conversation', 'Conversation'], ['ledger', 'Ledger'], ['split', 'Split'], ['deck', 'Deck'],
     ['glass', 'Glass'], ['paper', 'Paper'], ['lacquer', 'Lacquer'], ['press', 'Press'],
     ['specimen', 'Specimen'], ['exhibit', 'Exhibit'], ['dongho', 'Đông Hồ'],
-    ['northsouth', 'North to south'], ['calm', 'Calm reading']]);
+    ['northsouth', 'North to south'], ['calm', 'Calm reading'], ['chunky', 'Chunky']]);
   assert.equal(zdLook.DEFAULT, 'classic');
   assert.equal(new Set(zdLook.LOOKS.map((look) => look.id)).size, zdLook.LOOKS.length);
   assert.ok(Object.isFrozen(zdLook.LOOKS) && zdLook.LOOKS.every((look) => Object.isFrozen(look)));

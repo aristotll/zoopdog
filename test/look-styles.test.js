@@ -241,6 +241,9 @@ test('phones: every look rearranges for a narrow screen at the site\'s own 700 p
 // -- the effects looks (docs/2026-12-17-visual-effects.md): materials, textures and motion
 
 const EFFECTS = ['glass', 'paper', 'lacquer', 'press'];
+// The looks that move: the effects looks, and Chunky (P1, docs/2026-12-20-style-ideas-research.md), whose
+// pressable things drop onto their ledge.
+const MOVING = [...EFFECTS, 'chunky'];
 
 /** A token colour with alpha: [r, g, b, a]; a hex colour is opaque. */
 function rgba(value) {
@@ -383,7 +386,7 @@ test('motion: named keyframes that end fully visible, short durations, and all o
     const transition = rule.style.getPropertyValue('transition');
     if (!animation && !transition) continue;
     const id = rule.selector.match(/data-zd-display="([a-z-]+)"/)[1];
-    assert.ok(EFFECTS.includes(id), `${rule.selector}: only the effects looks animate`);
+    assert.ok(MOVING.includes(id), `${rule.selector}: only the effects looks and Chunky move`);
     moving.add(id);
     if (animation) {
       const name = animation.split(/\s+/).find((word) => word.startsWith('zd-'));
@@ -400,7 +403,7 @@ test('motion: named keyframes that end fully visible, short durations, and all o
     const delay = rule.style.getPropertyValue('animation-delay');
     if (delay) assert.ok(seconds(delay)[0] <= 0.3, `${rule.selector}: ${delay}`);
   }
-  assert.deepEqual([...moving].sort(), [...EFFECTS].sort());
+  assert.deepEqual([...moving].sort(), [...MOVING].sort());
   // Under reduced motion every element and pseudo-element of each moving look gets neither.
   const reduce = lookRules().filter((rule) => rule.media === '(prefers-reduced-motion: reduce)');
   for (const id of moving) {

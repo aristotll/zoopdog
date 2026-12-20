@@ -66,6 +66,11 @@ html[data-zd-display="calm"] {
   --accent: #1D4F91; --on-accent: #FFFFFF; --tint: #EAF0F8; --line: #DCD3BF; --control-line: #77705F; --focus: #0B0C0C;
   --focus-fill: #FFDD00;
 }
+html[data-zd-display="chunky"] {
+  --bg: #FFF7E8; --surface: #FFFFFF; --surface2: #F1F7EC; --text: #1F2A1F; --muted: #4A5648;
+  --accent: #2A7509; --on-accent: #FFFFFF; --tint: #E3F3D8; --line: #D6E0CE; --control-line: #6F7D6A; --focus: #1C5FD4;
+  --ledge: #1C5206; --ledge-soft: #C9D4C0; --sky: #DCEBFF; --sun: #FFEFC0; --coral: #FFDFD4;
+}
 html[data-zd-display="press"] {
   --bg: #F6F3EA; --surface: #FFFDF7; --surface2: #EDE8DC; --text: #121212; --muted: #4A4640;
   --accent: #8C1D16; --on-accent: #FFFFFF; --tint: #F2E8DA; --line: #CFC8BA; --control-line: #7D766A; --focus: #8C1D16;
@@ -107,9 +112,10 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 // -- print looks (the same doc): Đông Hồ (C1). No motion.
 @import 'look-dongho'
 // -- the same doc's second batch: North to south (L2, a layout look; no motion), Calm reading (A1, reading
-// ease; no motion).
+// ease; no motion) and Chunky (P1, round shapes on a ledge; the press is its only motion).
 @import 'look-northsouth'
 @import 'look-calm'
+@import 'look-chunky'
 
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official
@@ -120,10 +126,11 @@ vendors = official
 @keyframes zd-fx-reveal { from { opacity: 0.2; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes zd-fx-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes zd-fx-leaf { from { background-position: 0 100%; } to { background-position: 100% 100%; } }
-// A reader who asked for less motion gets every effects look still: no animation, no transition.
+// A reader who asked for less motion gets every effects look, and Chunky, still: no animation, no transition.
 @media (prefers-reduced-motion: reduce) {
   html[data-zd-display="glass"] *, html[data-zd-display="glass"] *::before, html[data-zd-display="glass"] *::after,
   html[data-zd-display="paper"] *, html[data-zd-display="paper"] *::before, html[data-zd-display="paper"] *::after,
   html[data-zd-display="lacquer"] *, html[data-zd-display="lacquer"] *::before, html[data-zd-display="lacquer"] *::after,
-  html[data-zd-display="press"] *, html[data-zd-display="press"] *::before, html[data-zd-display="press"] *::after { animation: none !important; transition: none !important; }
+  html[data-zd-display="press"] *, html[data-zd-display="press"] *::before, html[data-zd-display="press"] *::after,
+  html[data-zd-display="chunky"] *, html[data-zd-display="chunky"] *::before, html[data-zd-display="chunky"] *::after { animation: none !important; transition: none !important; }
 }

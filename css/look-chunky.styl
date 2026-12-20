@@ -1,0 +1,100 @@
+// The chunky look (css/look.styl, docs/look.md, docs/2026-12-20-style-ideas-research.md P1). $site scopes the website
+// pages, $frame the popup frame.
+$site = 'html[data-zd-display="chunky"][data-zd-site]'
+$frame = 'html[data-zd-display="chunky"][data-zd-page="frame"]'
+
+// Chunky: a few round, thick shapes, after the shape language of playful learning apps (big radii, 2 px
+// outlines, solid colours). Pressable things stand on a 4 px ledge (a solid shadow under them) and drop onto it
+// when pressed: the dialect switches, the nav links, the home page's start links and the demo's Retry. Cards
+// (the dialect blocks, the guide's sections, the start links) sit on a static 6 px ledge. Bright but light:
+// a warm page, white cards, one green, a sky / sun / coral tint under each dialect's name (ink text on all).
+// Kept for adults: plain type, no mascots or bounces, the readings untouched. Nothing under #output-row moves
+// (it is rebuilt on every keystroke): "Show all" there has a static ledge and does not drop. The press is the
+// only motion (0.08 s), off under reduced motion (css/look.styl).
+$round = ui-rounded, "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+$press = transform 0.08s ease-out, box-shadow 0.08s ease-out
+// -- website shell
+{$site}, {$site} body { background: var(--bg); color: var(--text); }
+{$site} body { font-family: $round; font-weight: 400; }
+{$site} nav { background: var(--surface); border-bottom: 2px solid var(--line); box-shadow: none; gap: 6px; padding-bottom: 12px; }
+{$site} nav a { color: var(--text); margin: 0; padding: 4px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); font-family: $round; font-weight: 800; box-shadow: 0 4px 0 var(--ledge-soft); transition: $press; }
+{$site} nav a:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ledge-soft); }
+{$site} nav a.active { color: var(--on-accent); background: var(--accent); border-color: var(--ledge); box-shadow: 0 4px 0 var(--ledge); }
+{$site} nav .zd-look-picker { margin: 0 0 0 10px; font-family: $round; font-weight: 800; }
+{$site} nav .zd-look-picker select { border: 2px solid var(--control-line); border-radius: 14px; }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 2px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: none; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+{$site} :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+// -- pronunciation / homophones
+{$site} #main { max-width: 1060px; margin-top: 84px; }
+{$site} #input-wrapper #input { width: 100%; margin: 0; padding: 18px 24px; font-family: $round; font-size: 16pt; color: var(--text); background: var(--surface); border: 2px solid var(--control-line); border-radius: 22px; box-shadow: none; }
+// Dialect switches: round buttons on a ledge, the chosen ones green on a darker ledge.
+{$site} #toggle-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 18px 0 26px; }
+{$site} #toggle-row .button { margin: 0; padding: 6px 20px; border-radius: 16px; background: var(--surface); color: var(--text); border: 2px solid var(--line); font-family: $round; font-weight: 800; box-shadow: 0 4px 0 var(--ledge-soft); transition: $press; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--ledge); box-shadow: 0 4px 0 var(--ledge); }
+{$site} #toggle-row .button:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ledge-soft); }
+// Each dialect is a round white card on a static ledge, its name on a tinted pill.
+{$site} #output-row { background: transparent; gap: 20px; }
+{$site} #output-row .block.on { margin: 0 0 6px; padding: 10px; background: var(--surface); border: 2px solid var(--line); border-radius: 24px; box-shadow: 0 6px 0 var(--ledge-soft); }
+{$site} #output-row .block h1 { margin: 0; padding: 8px 14px; text-align: center; background: var(--sky); color: var(--text); font-family: $round; font-size: 20px; font-weight: 800; letter-spacing: 0; border-radius: 16px; }
+{$site} #output-row .block[dialect="quangnam"] h1 { background: var(--sun); }
+{$site} #output-row .block[dialect="saigon"] h1 { background: var(--coral); }
+{$site} #output-row .block .pron { margin: 0; padding: 30px 6px 4px; color: var(--text); background: transparent; border-radius: 0; box-shadow: none; }
+{$site} #output-row .block .pron > div { margin-bottom: 26px; }
+{$site} #output-row .block .pron p.empty-hint { color: var(--muted); }
+{$site} #output-row .block .pron.homophones { padding-top: 14px; }
+{$site} #output-row .block .pron .total { display: table; margin: 0 0 10px auto; padding: 2px 12px; background: var(--tint); color: var(--text); border-radius: 999px; font-size: 13px; font-weight: 800; }
+{$site} #output-row .block .pron .ipa { margin: 0 0 12px; padding: 10px 16px 6px; border-radius: 16px; background: var(--surface2); color: var(--text); border: 2px solid var(--line); box-shadow: none; }
+{$site} #output-row .block .pron p.homophone { margin: 0; padding: 7px 4px; border-bottom: 2px solid var(--surface2); border-radius: 0; font-size: 13pt; }
+{$site} #output-row .block .pron .warning { border-radius: 14px; max-width: none; text-align: left; }
+{$site} #output-row .block .pron .show-all { margin: 12px 0 16px; border-radius: 14px; border: 2px solid var(--ledge); background: var(--accent); color: var(--on-accent); font-family: $round; font-weight: 800; box-shadow: 0 4px 0 var(--ledge); }
+// -- index: a big round title; the start links are chunky cards that drop when pressed
+{$site}[data-zd-page="index"] #container { max-width: 720px; height: auto; margin-top: 90px; }
+{$site}[data-zd-page="index"] #container #logo { width: 112px; height: 112px; margin: 0 auto 10px; }
+{$site}[data-zd-page="index"] #container > p.subtitle { margin: 6px 0; color: var(--muted); font-style: normal; }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] .emph { background: var(--sun); color: var(--text); border-radius: 8px; }
+{$site}[data-zd-page="index"] #container > h1.main-header { display: inline-block; margin: 12px 0 10px; padding: 10px 30px 14px; background: var(--accent); color: var(--on-accent); font-family: $round; font-size: 52px; font-weight: 800; letter-spacing: 0; border: 2px solid var(--ledge); border-radius: 26px; box-shadow: 0 6px 0 var(--ledge); }
+{$site}[data-zd-page="index"] #get-started { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 30px 0 0; }
+{$site}[data-zd-page="index"] #get-started .cta-card { border: 2px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--text); padding: 16px 18px; box-shadow: 0 4px 0 var(--ledge-soft); transition: $press; }
+{$site}[data-zd-page="index"] #get-started .cta-card:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ledge-soft); }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { color: var(--text); font-family: $round; font-size: 18px; font-weight: 800; }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-text { color: var(--muted); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: var(--accent); color: var(--on-accent); border-color: var(--ledge); box-shadow: 0 4px 0 var(--ledge); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary:active { box-shadow: 0 0 0 var(--ledge); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-title, {$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-text { color: var(--on-accent); }
+// -- popupdict.html demo
+{$site}[data-zd-page="popupdict"] #container { max-width: 760px; }
+{$site} #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) { color: var(--muted); background: var(--surface); border: 2px solid var(--line); border-radius: 999px; box-shadow: none; }
+{$site} #container #dictionary-retry { background: var(--accent); color: var(--on-accent); border: 2px solid var(--ledge); border-radius: 14px; box-shadow: 0 4px 0 var(--ledge); transition: $press; }
+{$site} #container #dictionary-retry:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ledge); }
+{$site} #container #instructions { width: 100%; margin: 12px 0 0; padding: 12px 92px 12px 18px; color: var(--text); background-color: var(--surface); border: 2px solid var(--line); border-radius: 20px; box-shadow: 0 6px 0 var(--ledge-soft); background-position: right 12px center; }
+{$site} #container #textfield { margin: 18px 0 0; padding: 18px 24px; color: var(--text); background: var(--surface); border: 2px solid var(--control-line); border-radius: 22px; box-shadow: none; }
+{$site} #container #textcredit { color: var(--muted); }
+// -- pronguide: round sections on a ledge, the heading a green pill
+{$site} #legend { max-width: 920px; }
+{$site} #legend h2 { display: table; margin: 34px 5px 12px; padding: 6px 20px 8px; text-align: left; background: var(--accent); color: var(--on-accent); font-family: $round; font-size: 24px; font-weight: 800; border: 2px solid var(--ledge); border-radius: 16px; box-shadow: 0 4px 0 var(--ledge); }
+{$site} #legend dl { margin: 0 5px 6px; padding: 16px 22px 12px; background: var(--surface); border: 2px solid var(--line); border-radius: 24px; box-shadow: 0 6px 0 var(--ledge-soft); }
+{$site} #legend dl > p.note { color: var(--muted); font-style: normal; }
+{$site} #legend dl > label { color: var(--accent); font-weight: 800; }
+{$site} #legend dl > dt { margin-top: 10px; }
+{$site} #legend dl > dd { padding: 4px 0 10px; border-bottom: 2px solid var(--surface2); }
+// -- the popup frame: one round card
+{$frame}, {$frame} body { background: var(--surface); }
+{$frame} #zoopdog-popup-body h1 { margin: 2px 0 8px; padding: 4px 30px 6px 0; color: var(--text); font-family: $round; font-weight: 800; border-bottom: 2px solid var(--line); }
+{$frame} #zoopdog-popup-body ul li { margin: 0; padding: 4px 0; color: var(--text); border-bottom: 2px solid var(--surface2); }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+{$frame} .zd-definition:not(:last-child) ul { border-bottom: 2px solid var(--line); }
+// -- phones
+@media (max-width: 700px) {
+  {$site} nav { padding: 6px 6px 10px; gap: 6px; }
+  {$site} nav a { font-size: 13px; padding: 3px 10px; }
+  {$site} #main { margin-top: 16px; width: auto; margin-left: 10px; margin-right: 10px; }
+  {$site} #input-wrapper #input { padding: 14px 16px; font-size: 14pt; border-radius: 18px; }
+  {$site}[data-zd-page="index"] #container { margin: 16px 10px 0; width: auto; }
+  {$site}[data-zd-page="index"] #container > h1.main-header { font-size: 38px; padding: 8px 22px 10px; }
+  {$site}[data-zd-page="index"] #get-started { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site} #container #instructions { padding-right: 64px; }
+  {$site} #container #textfield { padding: 14px 16px; }
+  {$site} #legend dl { padding: 12px 14px 10px; }
+}
