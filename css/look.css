@@ -114,6 +114,25 @@ html[data-zd-display="lacquer"] {
   --gold-hair: #e2cf9f;
   --shade: rgba(59,21,17,0.12);
 }
+html[data-zd-display="specimen"] {
+  --bg: #f7f6f2;
+  --surface: #fff;
+  --surface2: #efede6;
+  --text: #141414;
+  --muted: #57524a;
+  --accent: #1f4a7a;
+  --on-accent: #fff;
+  --tint: #e8eef6;
+  --line: #d9d6ce;
+  --control-line: #7a766e;
+  --focus: #1f4a7a;
+  --hue-ngang: #416c98;
+  --hue-huyen: #10777c;
+  --hue-sac: #94554b;
+  --hue-hoi: #85612b;
+  --hue-nga: #855680;
+  --hue-nang: #4e7545;
+}
 html[data-zd-display="press"] {
   --bg: #f6f3ea;
   --surface: #fffdf7;
@@ -3736,6 +3755,503 @@ html[data-zd-display="press"][data-zd-page="frame"] .zd-definition:not(:last-chi
   html[data-zd-display="press"][data-zd-site] #legend dl > dd {
     border-top: 0;
     padding-top: 0;
+  }
+}
+html[data-zd-display="specimen"][data-zd-site],
+html[data-zd-display="specimen"][data-zd-site] body {
+  background: var(--bg);
+  color: var(--text);
+}
+html[data-zd-display="specimen"][data-zd-site] body {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-weight: 400;
+}
+html[data-zd-display="specimen"][data-zd-site] nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--text);
+  box-shadow: none;
+  gap: 0;
+}
+html[data-zd-display="specimen"][data-zd-site] nav a {
+  color: var(--text);
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 0;
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+html[data-zd-display="specimen"][data-zd-site] nav a.active,
+html[data-zd-display="specimen"][data-zd-site] nav a:active {
+  color: var(--accent);
+  background: var(--tint);
+}
+html[data-zd-display="specimen"][data-zd-site] nav .zd-look-picker {
+  margin: 0 0 0 12px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+html[data-zd-display="specimen"][data-zd-site] nav .zd-look-picker select {
+  border-radius: 0;
+}
+html[data-zd-display="specimen"][data-zd-site] footer > div {
+  background: var(--surface);
+  color: var(--muted);
+  border: 0;
+  border-top: 1px solid var(--text);
+  border-radius: 0;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+html[data-zd-display="specimen"][data-zd-site] footer a,
+html[data-zd-display="specimen"][data-zd-site] #main a,
+html[data-zd-display="specimen"][data-zd-site] #legend a,
+html[data-zd-display="specimen"][data-zd-site] #container a:not(.cta-card) {
+  color: var(--accent);
+}
+html[data-zd-display="specimen"][data-zd-site] :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+html[data-zd-display="specimen"][data-zd-site] #main {
+  max-width: 1040px;
+  margin-top: 66px;
+}
+html[data-zd-display="specimen"][data-zd-site] #input-wrapper #input {
+  width: 100%;
+  margin: 0;
+  min-height: 150px;
+  padding: 10px 2px 14px;
+  font-family: "Charis SIL", "CharisSILW", "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-feature-settings: "cv75" 1;
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--text);
+  border-radius: 0;
+}
+html[data-zd-display="specimen"][data-zd-site] #toggle-row {
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 14px 0 22px;
+}
+html[data-zd-display="specimen"][data-zd-site] #toggle-row .button {
+  margin: 0 8px 0 0;
+  padding: 3px 14px;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--control-line);
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+html[data-zd-display="specimen"][data-zd-site] #toggle-row .button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row {
+  background: transparent;
+  gap: 28px;
+  counter-reset: zd-specimen;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block.on {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-top: 1px solid var(--text);
+  counter-increment: zd-specimen;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block h1 {
+  margin: 0;
+  padding: 8px 0 6px;
+  text-align: left;
+  background: none;
+  color: var(--muted);
+  font-family: "Charis SIL", "CharisSILW", "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-feature-settings: "cv75" 1;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+  border-radius: 0;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block h1::before {
+  content: counter(zd-specimen);
+  display: inline-block;
+  min-width: 1.6em;
+  margin-right: 6px;
+  color: var(--accent);
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  vertical-align: 3px;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block .pron {
+  margin: 0;
+  padding: 22px 0 6px;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block .pron > div {
+  margin-bottom: 26px;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block .pron p.empty-hint {
+  color: var(--muted);
+  font-style: normal;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block .pron.homophones {
+  padding-top: 10px;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block .pron .total {
+  display: block;
+  margin: 0 0 10px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  text-align: left;
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block .pron .ipa {
+  margin: 0 0 12px;
+  padding: 4px 0 4px 14px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  border-left: 3px solid var(--accent);
+  box-shadow: none;
+  font-size: 22px;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block .pron p.homophone {
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  font-family: "Charis SIL", "CharisSILW", "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-feature-settings: "cv75" 1;
+  font-size: 20px;
+  line-height: 1.4;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block .pron .warning {
+  border-radius: 0;
+  max-width: none;
+  text-align: left;
+}
+html[data-zd-display="specimen"][data-zd-site] #output-row .block .pron .show-all {
+  margin: 14px 0 18px;
+  border-radius: 0;
+  border-width: 1px;
+  border-color: var(--control-line);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  box-shadow: none;
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #container {
+  max-width: 820px;
+  height: auto;
+  margin-top: 76px;
+  text-align: left;
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #container #logo {
+  width: 72px;
+  height: 72px;
+  margin: 0 0 10px;
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #container > p.subtitle {
+  margin: 4px 0;
+  color: var(--muted);
+  font-style: normal;
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #container > p.subtitle[lang] {
+  font-family: "Charis SIL", "CharisSILW", "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-feature-settings: "cv75" 1;
+  font-size: 22px;
+  color: var(--text);
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #container > p.subtitle[lang] .emph {
+  background: var(--tint);
+  color: var(--accent);
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #container > h1.main-header {
+  display: block;
+  margin: 8px 0 6px;
+  padding: 0 0 10px;
+  background: none;
+  color: var(--text);
+  font-family: "Charis SIL", "CharisSILW", "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 104px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  border-radius: 0;
+  border-bottom: 1px solid var(--text);
+  box-shadow: none;
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #container > p.subtitle:not([lang]) {
+  font-family: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #get-started {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin: 30px 0 0;
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #get-started .cta-card {
+  border: 0;
+  border-top: 1px solid var(--text);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 10px 0 4px;
+  box-shadow: none;
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #get-started .cta-card .cta-title {
+  font-family: "Charis SIL", "CharisSILW", "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--text);
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #get-started .cta-card .cta-text {
+  color: var(--muted);
+  font-size: 14px;
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #get-started .cta-card.primary {
+  border-top: 3px solid var(--accent);
+  background: transparent;
+  color: var(--text);
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #get-started .cta-card.primary .cta-title {
+  color: var(--accent);
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #get-started .cta-card.primary .cta-text {
+  color: var(--muted);
+}
+html[data-zd-display="specimen"][data-zd-site][data-zd-page="popupdict"] #container {
+  max-width: 780px;
+}
+html[data-zd-display="specimen"][data-zd-site] #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) {
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="specimen"][data-zd-site] #container #dictionary-retry {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="specimen"][data-zd-site] #container #instructions {
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 6px 92px 6px 14px;
+  color: var(--text);
+  background-color: transparent;
+  border: 0;
+  border-left: 2px solid var(--text);
+  border-radius: 0;
+  box-shadow: none;
+  background-position: right 12px center;
+  font-size: 14px;
+}
+html[data-zd-display="specimen"][data-zd-site] #container #textfield {
+  margin: 18px 0 0;
+  padding: 14px 4px;
+  font-family: "Charis SIL", "CharisSILW", "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-feature-settings: "cv75" 1;
+  font-size: 22px;
+  line-height: 1.7;
+  color: var(--text);
+  background: var(--surface);
+  border: 0;
+  border-top: 1px solid var(--text);
+  border-bottom: 1px solid var(--control-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="specimen"][data-zd-site] #container #textcredit {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+html[data-zd-display="specimen"][data-zd-site] #legend {
+  max-width: 980px;
+}
+html[data-zd-display="specimen"][data-zd-site] #legend h2 {
+  margin: 34px 5px 8px;
+  padding: 10px 0 6px;
+  text-align: left;
+  background: none;
+  color: var(--text);
+  font-family: "Charis SIL", "CharisSILW", "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 36px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  border: 0;
+  border-top: 1px solid var(--text);
+  border-radius: 0;
+}
+html[data-zd-display="specimen"][data-zd-site] #legend dl {
+  margin: 0 5px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-zd-display="specimen"][data-zd-site] #legend dl > p.note {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 14px;
+}
+html[data-zd-display="specimen"][data-zd-site] #legend dl > label {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+html[data-zd-display="specimen"][data-zd-site] #legend dl > dt {
+  margin: 0;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--line);
+}
+html[data-zd-display="specimen"][data-zd-site] #legend dl > dt .single-phoneme {
+  display: inline-block;
+  min-width: 2.4em;
+  margin: 0 4px 4px 0;
+  padding: 4px 0;
+  text-align: center;
+  border-radius: 0;
+}
+html[data-zd-display="specimen"][data-zd-site] #legend dl > dd {
+  margin: 0 0 6px;
+  padding: 0 0 8px;
+  max-width: 64ch;
+}
+html[data-zd-display="specimen"][data-zd-page="frame"],
+html[data-zd-display="specimen"][data-zd-page="frame"] body {
+  background: var(--bg);
+}
+html[data-zd-display="specimen"][data-zd-page="frame"] #zoopdog-popup-body h1 {
+  color: var(--text);
+  font-family: "Charis SIL", "CharisSILW", "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-feature-settings: "cv75" 1;
+  font-size: 26px;
+  font-weight: 400;
+  margin: 2px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--text);
+}
+html[data-zd-display="specimen"][data-zd-page="frame"] #zoopdog-popup-body ul li {
+  margin: 0;
+  padding: 4px 0;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+html[data-zd-display="specimen"][data-zd-page="frame"] #zoopdog-popup-body ul li .zoopdog-headword {
+  color: var(--accent);
+  font-family: "Charis SIL", "CharisSILW", "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-feature-settings: "cv75" 1;
+}
+html[data-zd-display="specimen"][data-zd-page="frame"] .zd-definition:not(:last-child) ul {
+  border-bottom: 1px solid var(--text);
+}
+html[data-zd-display="specimen"] .zoopdog-word[tone]:not([tone=""])::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -8px;
+  height: 3px;
+}
+html[data-zd-display="specimen"] .zoopdog-word[tone="˧"]::after {
+  height: 2px;
+  background: var(--hue-ngang);
+}
+html[data-zd-display="specimen"] .zoopdog-word[tone="˨˩̤"]::after,
+html[data-zd-display="specimen"] .zoopdog-word[tone="˧˨"]::after,
+html[data-zd-display="specimen"] .zoopdog-word[tone="˨˩"]::after {
+  background: repeating-linear-gradient(90deg, var(--hue-huyen) 0, var(--hue-huyen) 10px, transparent 10px, transparent 14px);
+}
+html[data-zd-display="specimen"] .zoopdog-word[tone="˧˥"]::after {
+  background: repeating-linear-gradient(90deg, var(--hue-sac) 0, var(--hue-sac) 3px, transparent 3px, transparent 6px);
+}
+html[data-zd-display="specimen"] .zoopdog-word[tone="˧˩̰_"]::after,
+html[data-zd-display="specimen"] .zoopdog-word[tone="˧˩˦"]::after,
+html[data-zd-display="specimen"] .zoopdog-word[tone="˨˩˦"]::after {
+  background: repeating-linear-gradient(90deg, var(--hue-hoi) 0, var(--hue-hoi) 8px, transparent 8px, transparent 11px, var(--hue-hoi) 11px, var(--hue-hoi) 14px, transparent 14px, transparent 17px);
+}
+html[data-zd-display="specimen"] .zoopdog-word[tone="˧ʔ˥"]::after {
+  height: 4px;
+  background: linear-gradient(180deg, var(--hue-nga) 0, var(--hue-nga) 1px, transparent 1px, transparent 3px, var(--hue-nga) 3px, var(--hue-nga) 4px);
+}
+html[data-zd-display="specimen"] .zoopdog-word[tone="˨˩̰ʔ_"]::after,
+html[data-zd-display="specimen"] .zoopdog-word[tone="˧˩˨̰"]::after,
+html[data-zd-display="specimen"] .zoopdog-word[tone="˨˩˨̰"]::after {
+  height: 5px;
+  background: var(--hue-nang);
+}
+@media (max-width: 700px) {
+  html[data-zd-display="specimen"][data-zd-site] nav {
+    padding: 6px;
+  }
+  html[data-zd-display="specimen"][data-zd-site] nav a {
+    font-size: 12px;
+    padding: 3px 8px;
+  }
+  html[data-zd-display="specimen"][data-zd-site] #main {
+    margin-top: 16px;
+    width: auto;
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+  html[data-zd-display="specimen"][data-zd-site] #input-wrapper #input {
+    min-height: 120px;
+    font-size: 28px;
+  }
+  html[data-zd-display="specimen"][data-zd-site] #output-row .block h1 {
+    font-size: 21px;
+  }
+  html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #container {
+    margin: 16px 12px 0;
+    width: auto;
+  }
+  html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #container > h1.main-header {
+    font-size: 60px;
+  }
+  html[data-zd-display="specimen"][data-zd-site][data-zd-page="index"] #get-started {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  html[data-zd-display="specimen"][data-zd-site][data-zd-page="popupdict"] #container {
+    height: auto;
+  }
+  html[data-zd-display="specimen"][data-zd-site] #container #instructions {
+    padding-right: 64px;
+  }
+  html[data-zd-display="specimen"][data-zd-site] #container #textfield {
+    font-size: 19px;
+  }
+  html[data-zd-display="specimen"][data-zd-site] #legend h2 {
+    font-size: 28px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

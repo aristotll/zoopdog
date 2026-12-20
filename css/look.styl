@@ -42,6 +42,11 @@ html[data-zd-display="lacquer"] {
   --accent: #8B1D1A; --on-accent: #FFF6E3; --tint: #F7E4D8; --line: #DCC9A8; --control-line: #8A7254; --focus: #8B1D1A;
   --lacquer: #3B1511; --on-lacquer: #F1D9A0; --gold: #9A7420; --gold-hair: #E2CF9F; --shade: rgba(59, 21, 17, 0.12);
 }
+html[data-zd-display="specimen"] {
+  --bg: #F7F6F2; --surface: #FFFFFF; --surface2: #EFEDE6; --text: #141414; --muted: #57524A;
+  --accent: #1F4A7A; --on-accent: #FFFFFF; --tint: #E8EEF6; --line: #D9D6CE; --control-line: #7A766E; --focus: #1F4A7A;
+  --hue-ngang: #416C98; --hue-huyen: #10777C; --hue-sac: #94554B; --hue-hoi: #85612B; --hue-nga: #855680; --hue-nang: #4E7545;
+}
 html[data-zd-display="press"] {
   --bg: #F6F3EA; --surface: #FFFDF7; --surface2: #EDE8DC; --text: #121212; --muted: #4A4640;
   --accent: #8C1D16; --on-accent: #FFFFFF; --tint: #F2E8DA; --line: #CFC8BA; --control-line: #7D766A; --focus: #8C1D16;
@@ -75,6 +80,9 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 @import 'look-paper'
 @import 'look-lacquer'
 @import 'look-press'
+
+// -- type looks (docs/2026-12-20-style-ideas-research.md): Specimen (T1, with the tone hues of C2). No motion.
+@import 'look-specimen'
 
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official
