@@ -5,7 +5,8 @@
 // on renderDefinition and zooSetHTML (popup-render.js) and the GM_getValue/GM_setValue grants.
 // Moved verbatim out of popupdict.runtime.js; see docs/runtime-boundaries.md.
 
-  function ResultPopup() {
+  /** @param {() => void} dismiss @param {() => void} releasePin */
+  function ResultPopup(dismiss, releasePin) {
     this.container = document.createElement('div');
     this.container.id = 'zoopdog-userscript-popup';
     this.container.addEventListener('mousedown', function(event) { event.stopPropagation(); });
@@ -23,6 +24,7 @@
     zooBindPopupLook(this.container, () => this.keepLookInView());
     document.body.appendChild(this.container);
     this.locked = false;
+    this.mobile = zooIsTouchLayout() ? zooCreateMobilePopup(this, dismiss, releasePin) : null;
     this.bindDrag();
   }
 
@@ -92,6 +94,7 @@
   ResultPopup.prototype.keepLookInView = function() {
     var style = this.container.style;
     if (!this.container.isConnected || style.visibility !== 'visible') return;
+    if (this.mobile?.place()) return;
     var box = this.container.getBoundingClientRect();
     var view = visibleViewport();
     var left = clampInto(box.left, view.left, view.left + view.width - box.width);
@@ -186,7 +189,7 @@
     var track = this.scrollTrack;
     var thumb = this.scrollThumb;
     if (!track || !thumb || c.style.visibility !== 'visible') return;
-    var overflow = c.scrollHeight - c.clientHeight > 2;
+    var overflow = !c.dataset.zdPlacement && c.scrollHeight - c.clientHeight > 2;
     track.style.display = overflow ? 'block' : 'none';
     if (!overflow) return;
     var box = c.getBoundingClientRect();
@@ -203,6 +206,7 @@
   ResultPopup.prototype.populate = function(results) {
     zooSetHTML(this.body, results.map(renderDefinition).join(''));
     this.container.scrollTop = 0;
+    this.mobile?.populate(results);
   };
 
   var OBSTACLE_MIN_SIZE = 20;
@@ -271,6 +275,8 @@
   /** @param {ZooBox} rect the word's on-screen box */
   ResultPopup.prototype.show = function(rect) {
     var style = this.container.style;
+    style.visibility = 'visible';
+    if (this.mobile?.place()) return;
     var margin = 8;
     var view = visibleViewport();
     var viewBottom = view.top + view.height;
@@ -282,7 +288,6 @@
     // Fit the popup to the visible area: cap its size, then clamp its position.
     style.maxWidth = Math.max(0, Math.min(400, view.width - 2 * margin)) + 'px';
     style.maxHeight = Math.min(Math.max(320, view.height * 0.65), room) + 'px';
-    style.visibility = 'visible';
 
     this.place(rect, placeAbove);
     this.syncScrollBar();
@@ -296,7 +301,7 @@
     (this.recheckTimers || []).forEach(window.clearTimeout);
     this.recheckTimers = OBSTACLE_RECHECK_MS.map(function(ms) {
       return window.setTimeout(function() {
-        if (popup.locked || popup.container.style.visibility !== 'visible') return;
+        if (popup.locked || popup.container.style.visibility !== 'visible' || popup.mobile?.place()) return;
         popup.place(rect, placeAbove);
       }, ms);
     });
@@ -388,6 +393,7 @@
       return true;
     }
     this.container.style.visibility = 'hidden';
+    this.mobile?.hide();
     if (this.scrollTrack) this.scrollTrack.style.display = 'none';
   };
 

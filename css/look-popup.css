@@ -246,10 +246,10 @@ html.zd-look-frame[data-app-look]:not([data-app-look="classic"]) body,
 }
 
 /* View changes only the owned dictionary card, not arbitrary host-page content. */
-:is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="peek"] .zd-definition ~ .zd-definition,
-:is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="peek"] .zd-definition > ul:has(> li:not(.zoopdog-cjk-def)) > li:not(:nth-child(1 of li:not(.zoopdog-cjk-def))),
-:is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="peek"] .zd-definition > ul:not(:has(> li:not(.zoopdog-cjk-def))) > li:not(:first-child),
-:is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="peek"] .zd-definition [data-zd-action] {
+:is(.zd-look-frame, #zoopdog-userscript-popup:not([data-zd-placement]))[data-zd-view="peek"] .zd-definition ~ .zd-definition,
+:is(.zd-look-frame, #zoopdog-userscript-popup:not([data-zd-placement]))[data-zd-view="peek"] .zd-definition > ul:has(> li:not(.zoopdog-cjk-def)) > li:not(:nth-child(1 of li:not(.zoopdog-cjk-def))),
+:is(.zd-look-frame, #zoopdog-userscript-popup:not([data-zd-placement]))[data-zd-view="peek"] .zd-definition > ul:not(:has(> li:not(.zoopdog-cjk-def))) > li:not(:first-child),
+:is(.zd-look-frame, #zoopdog-userscript-popup:not([data-zd-placement]))[data-zd-view="peek"] .zd-definition [data-zd-action] {
   display: none !important;
 }
 :is(.zd-look-frame, #zoopdog-userscript-popup)[data-zd-view="deep-dive"] .zd-definition ul {

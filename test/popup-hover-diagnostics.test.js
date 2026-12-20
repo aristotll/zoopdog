@@ -213,3 +213,20 @@ test('a Shift press before any hover does not build the popup UI', () => {
   harness.dispatch('keydown', {type: 'keydown', which: 16, key: 'Shift', repeat: false});
   assert.deepEqual(ids(), [], 'typing a capital letter must not create the canvas and popup');
 });
+
+test('a delayed synthetic mouseout does not dismiss a touch result', () => {
+  const harness = createPopupHarness();
+  let now = 10000;
+  harness.context.Date = {now: () => now};
+  harness.dispatch('pointerup', {
+    type: 'pointerup', pointerType: 'touch', clientX: 5, clientY: 5, target: harness.paragraph
+  });
+  assert.equal(harness.popupElement().style.visibility, 'visible');
+  now += 1000;
+  const outside = {type: 'mouseout', target: harness.paragraph, clientX: 30, clientY: 30};
+  harness.dispatch('mouseout', outside);
+  assert.equal(harness.popupElement().style.visibility, 'visible');
+  harness.pointerMove(5, 5);
+  harness.dispatch('mouseout', outside);
+  assert.equal(harness.popupElement().style.visibility, 'hidden');
+});

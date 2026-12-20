@@ -170,6 +170,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
     zdAddStyle("__ZOOPDOG_CSS__");
     zooStartPopupLook();
+    zooStartMobileReading();
     if (zooLocal) {
       zooLocal.probe();
       zooLocal.wireSelectionBar();
@@ -188,7 +189,12 @@ __ZOOPDOG_RUNTIME_SOURCES__
     function ensureUi() {
       if (popup) return;
       var canvas = new Highlighter();
-      var result = new ResultPopup();
+      var result = new ResultPopup(dismiss, function() {
+        if (!popup?.locked) return;
+        popup.locked = false;
+        popup.lockIcon.style.visibility = 'hidden';
+        highlighter.locked = false;
+      });
       highlighter = canvas;
       popup = result;
       /** @type {HTMLElement | null} */
@@ -198,13 +204,16 @@ __ZOOPDOG_RUNTIME_SOURCES__
           previousFocus = event.relatedTarget;
         }
       });
+      function dismiss() {
+        if (result.locked) zooPinPopup();
+        clearActiveResult();
+        if (previousFocus?.isConnected) previousFocus.focus({preventScroll: true});
+      }
       result.container.addEventListener('keydown', function(event) {
         if (event.key !== 'Escape') return;
         event.preventDefault();
         event.stopPropagation();
-        if (result.locked) zooPinPopup();
-        clearActiveResult();
-        if (previousFocus?.isConnected) previousFocus.focus({preventScroll: true});
+        dismiss();
       });
       result.body.addEventListener('click', function(event) {
         var button = event.target && event.target.closest ? event.target.closest('[data-zd-action]') : null;
@@ -357,6 +366,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
       highlighter.on(origin.node, origin.begin, lookup.wordCount);
       popup.populate(lookup.results);
+      popup.mobile?.setOrigin(origin.node);
       noteHover('shown');
       popup.show(highlighter.highlights[0] || {
         left: mouse.x,
@@ -370,7 +380,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
     window.addEventListener('resize', function() {
       if (highlighter) highlighter.resize();
-      clearActiveResult();
+      if (!popup?.mobile?.place()) clearActiveResult();
     });
 
     // Pinch-zoom and panning a zoomed page move the visual viewport without firing a window
@@ -379,6 +389,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
       var onViewportChange = function() {
         if (localLookupPending) { clearActiveResult(); return; }
         if (!popup || popup.container.style.visibility !== 'visible' || !popup.viewChanged()) return;
+        if (popup.mobile?.place()) return;
         if (popup.locked) {
           var box = popup.container.getBoundingClientRect();
           popup.moveTo(box.left, box.top);
@@ -397,6 +408,9 @@ __ZOOPDOG_RUNTIME_SOURCES__
     }
 
     var lastTouchTime = 0;
+    // A touch may produce a compatibility mouseout long after the tap. Ignore it
+    // until a genuine mouse/pen pointer takes over, not just for a fixed interval.
+    var touchOwnsResult = false;
     var touchMoved = false;
     var pointerTouchMoved = false;
 
@@ -463,7 +477,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
     // is the flicker. Leaving the word, or the window, still clears.
     window.addEventListener('mouseout', function(event) {
       // Moving from the word into an interactive control in its result is not a dismissal.
-      if (insidePopup(event.relatedTarget) || Date.now() - lastTouchTime <= 700) return;
+      if (insidePopup(event.relatedTarget) || touchOwnsResult || Date.now() - lastTouchTime <= 700) return;
       var point = getEventPoint(event);
       if (point && highlighter && highlighter.highlights.length && mouseInRects(point, highlighter.highlights)) {
         return;
@@ -474,6 +488,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
     function touchListener(event) {
       cancelPendingHover();
       lastTouchTime = Date.now();
+      touchOwnsResult = true;
       if (touchMoved) {
         touchMoved = false;
         return true;
@@ -512,6 +527,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
         }
 
         if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
+          touchOwnsResult = false;
           scheduleHover(event);
         }
       }, {passive: true});
@@ -519,7 +535,8 @@ __ZOOPDOG_RUNTIME_SOURCES__
       window.addEventListener('pointerup', function(event) {
         cancelPendingHover();
         if (insidePopup(event.target)) return;
-        if (event.pointerType === 'touch') {
+        touchOwnsResult = event.pointerType === 'touch';
+        if (touchOwnsResult) {
           lastTouchTime = Date.now();
         }
 
@@ -531,6 +548,8 @@ __ZOOPDOG_RUNTIME_SOURCES__
       }, {passive: true});
     } else {
       window.addEventListener('mousemove', function(event) {
+        if (touchOwnsResult && (Date.now() - lastTouchTime <= 700 || event.sourceCapabilities?.firesTouchEvents)) return;
+        touchOwnsResult = false;
         zooSchedulePrewarm();
         scheduleHover(event);
       });
@@ -554,6 +573,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
       // Shift is pressed constantly while typing and is relayed to every frame; with no popup
       // built yet there is nothing shown to pin, so the UI must not be created for it.
       if (!popup) return;
+      if (popup.mobile && popup.mobile.active() !== 'classic') return;
       highlighter.toggleLock();
       popup.toggleLock();
     };
