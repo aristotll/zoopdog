@@ -595,3 +595,30 @@ html:not([data-zd-display])
     transition $t-lift
     &:active
       transform translateY(1px)
+
+// Guide progress (docs/2026-12-20-style-ideas-research.md, M2): on the notation guide the nav is the section
+// bar, and a thin page-coloured line fills along its bottom edge as the page scrolls: a scroll-driven
+// animation of the nav's own ::after, so no element is added. Only where the browser has scroll timelines and
+// the reader has not asked for less motion; anywhere else nothing is drawn. Classic only (the looks restyle
+// the nav, and Split makes it a side rail). The line is $page on the plum nav (5.3:1 or more).
+@supports (animation-timeline: scroll())
+  @media (prefers-reduced-motion: no-preference)
+    {$classic}[data-zd-page="pronguide"] nav::after
+      content ""
+      position absolute
+      left 0
+      right 0
+      bottom 0
+      height 3px
+      background-color $page
+      transform-origin 0 50%
+      transform scaleX(0)
+      pointer-events none
+      animation zd-guide-progress linear both
+      animation-timeline scroll(root block)
+vendors = official
+@keyframes zd-guide-progress
+  from
+    transform scaleX(0)
+  to
+    transform scaleX(1)
