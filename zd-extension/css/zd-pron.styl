@@ -68,6 +68,21 @@
       background #9B2966
       color #9B2966
 
+// Pattern-coded phonemes (docs/2026-12-20-style-ideas-research.md, C3): the chip colours say short / long /
+// transition; this says it a second way, for readers who cannot tell the hues apart. A transition vowel has a
+// dotted line under its chip, a long vowel or a long ending a double line, all in one ink ($cue-ink). An
+// inline box's bottom border sits below its letters and adds no width or height to the line, so the letter
+// overlay (.blank-bg, a clone left without it) and the tone canvas, which measures the word, land exactly
+// where they did. Everywhere the chips are: Classic, every look, the popup frame and the Workspace.
+if $phoneme-cues == lines
+  .zoopdog-word .phonemes:not(.blank-bg) .phonemic-unit
+    &.glide
+      border-bottom 3px dotted $cue-ink
+    &.long-vowel
+      border-bottom 3px double $cue-ink
+    &.long-consonant
+      border-bottom 3px double $cue-ink
+
 .block .zoopdog-word
   &:hover
     .source-word

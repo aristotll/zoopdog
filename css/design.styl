@@ -37,6 +37,11 @@ $tone-line = #B6638F     // the contour and its dots: 3.45:1 on its halo, 3.1:1 
 $tone-halo = #F2ECE1     // the band under the contour, so it reads across the (dark) phoneme chips
 $tone-staff-color = rgba(95, 87, 79, 0.32)  // $muted, faint: decoration only
 
+// -- phoneme chips: a second cue beside the fill colour (zd-pron.styl; docs/2026-12-20-style-ideas-research.md,
+// C3), a line under the chip's bottom edge, outside the letters. $phoneme-cues is the switch: `none` draws none.
+$phoneme-cues = lines
+$cue-ink = #4a4440       // one ink for every cue, so the pattern alone carries it: 7.5:1 on $page-tool, 8.8:1 on $sunken
+
 // -- type: a 1.2 scale; the site's Fira Sans import stays, the system faces follow it
 $font-ui = "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
 $fs-meta = 13px

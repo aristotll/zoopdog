@@ -76,6 +76,15 @@
   background: #9b2966;
   color: #9b2966;
 }
+.zoopdog-word .phonemes:not(.blank-bg) .phonemic-unit.glide {
+  border-bottom: 3px dotted #4a4440;
+}
+.zoopdog-word .phonemes:not(.blank-bg) .phonemic-unit.long-vowel {
+  border-bottom: 3px double #4a4440;
+}
+.zoopdog-word .phonemes:not(.blank-bg) .phonemic-unit.long-consonant {
+  border-bottom: 3px double #4a4440;
+}
 .block .zoopdog-word:hover .source-word {
   display: block;
 }
