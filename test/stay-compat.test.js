@@ -127,6 +127,13 @@ for (const key of ['nomUserscript', 'nomLocalUserscript']) {
       assert.ok(await waitFor(() => w.document.querySelector('#a ruby.zoopdog-nom-ruby')), 'a ruby appears');
       assert.deepEqual(w.__stayErrors || [], []);
       assert.ok(w.__stayMenu.length > 0, 'its menu commands are registered with Stay');
+      const report = w.__stayMenu.find((item) => /report hidden readings/.test(item.caption));
+      assert.ok(report, 'the hidden-readings report is in Stay\'s menu');
+      report.command();
+      const text = w.document.querySelector('#zoopdog-nom-report textarea').value;
+      assert.match(text, /^Zoopdog Nom Ruby report\nhttps:\/\/example\.test\//);
+      assert.match(text, /rubies: [1-9]/);
+      assert.deepEqual(w.__stayErrors || [], []);
     } finally {
       w.close();
     }

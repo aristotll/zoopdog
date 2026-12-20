@@ -342,6 +342,7 @@ __ZOOPDOG_NOM_ANNOTATE__
     }
     try { doc.documentElement.dataset.zoopdogNomMode = mode; } catch (error) { /* beacon only */ }
     zdRegisterModeMenu(MODE_OPTIONS, mode);
+    nomRegisterReportMenu();
 
     newNodes.add(doc.body);
 

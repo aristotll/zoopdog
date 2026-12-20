@@ -1,7 +1,8 @@
   // A fragment of nom-ruby.runtime.js, moved out of it verbatim (no renames, no body changes).
   // scripts/build-nom-userscript.js inlines it where it used to sit, inside the one IIFE of
   // nom-ruby.runtime.js, so it shares that scope; nothing is exported.
-  // Holds: removing, hiding, showing, disabling and re-rendering the annotations, and the toggle button.
+  // Holds: removing, hiding, showing, disabling and re-rendering the annotations, the toggle button, and the
+  // "report hidden readings" menu command (added since the move).
   // Relies on shared-IIFE names declared elsewhere:
   // doc, newNodes, changedNodes, injections, enabled, observer, overlay, rescanNow, shadowRootList
   // (nom-ruby.runtime.js), cancelScan and poll (nom-ruby-scan.js).
@@ -157,4 +158,129 @@
     root.appendChild(style);
     root.appendChild(button);
     doc.documentElement.appendChild(host);
+  }
+
+  // ----- report: readings that are in the page but do not show ------------------------------------------------
+  // Seen on reddit.com in iPhone Safari (2026-12-20): the first line of a translated title had no Nôm while the
+  // next lines of the same sentence had theirs, and WebKit pages built like it here showed every reading. The menu
+  // command "Nom Ruby: report hidden readings" lists, for the readings that do not show, why (no box, a style
+  // that hides it, a box that clips it, an element painted over it) and the boxes around them, in a panel whose
+  // text can be copied and sent, so the cause can be read from the user's own phone. It changes nothing.
+
+  /** @param {Element} el */
+  function nomDescribe(el) {
+    var name = el.tagName.toLowerCase();
+    if (el.id) name += '#' + el.id;
+    var classes = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
+    if (classes.length) name += '.' + classes.join('.');
+    return name;
+  }
+
+  /** @param {Element} el */
+  function nomBoxLine(el) {
+    var s = window.getComputedStyle(el);
+    var r = el.getBoundingClientRect();
+    return nomDescribe(el) + ' top=' + Math.round(r.top) + ' h=' + Math.round(r.height) + ' display=' + s.display +
+      ' overflow=' + s.overflowX + '/' + s.overflowY + ' line-height=' + s.lineHeight + ' font-size=' + s.fontSize +
+      ' position=' + s.position + (s.webkitLineClamp && s.webkitLineClamp !== 'none' ? ' line-clamp=' + s.webkitLineClamp : '') +
+      (s.contain && s.contain !== 'none' ? ' contain=' + s.contain : '') + ' padding-top=' + s.paddingTop +
+      (s.transform && s.transform !== 'none' ? ' transform' : '') + (s.zIndex !== 'auto' ? ' z=' + s.zIndex : '');
+  }
+
+  // Why the reading of one ruby does not show, or null when it does.
+  /** @param {Element} ruby @param {Element} rt */
+  function nomHiddenReason(ruby, rt) {
+    var r = rt.getBoundingClientRect();
+    var style = window.getComputedStyle(rt);
+    if (style.display === 'none' || style.visibility !== 'visible' || Number(style.opacity) === 0) return 'hidden by its style';
+    if (style.display !== 'ruby-text' && style.display !== 'block') return 'flattened (display ' + style.display + ')';
+    if (!r.width || !r.height) return 'no box';
+    for (var a = ruby.parentElement; a && a !== doc.documentElement; a = a.parentElement) {
+      var s = window.getComputedStyle(a);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible' && (!s.contain || s.contain.indexOf('paint') === -1)) continue;
+      var box = a.getBoundingClientRect();
+      if (r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5) return 'clipped by ' + nomDescribe(a);
+    }
+    var x = r.left + r.width / 2;
+    var y = r.top + r.height / 2;
+    if (y > 0 && y < window.innerHeight && x > 0 && x < window.innerWidth) {
+      var hit = doc.elementFromPoint(x, y);
+      if (hit && hit !== rt && !rt.contains(hit) && !hit.contains(rt)) return 'painted over by ' + nomDescribe(hit);
+    }
+    return null;
+  }
+
+  function nomHiddenReadingsReport() {
+    var rubies = doc.querySelectorAll('ruby.zoopdog-nom-ruby');
+    var lines = ['Zoopdog Nom Ruby report', String(location.href), navigator.userAgent,
+      'rubies: ' + rubies.length + ', viewport ' + window.innerWidth + 'x' + window.innerHeight + ', scrollY ' + Math.round(window.scrollY)];
+    var hidden = 0;
+    var checked = 0;
+    for (var i = 0; i < rubies.length && checked < 600; i++) {
+      var ruby = rubies[i];
+      var rt = ruby.querySelector('rt.zoopdog-nom-rt');
+      if (!rt) continue;
+      var rr = ruby.getBoundingClientRect();
+      if (rr.bottom < -200 || rr.top > window.innerHeight + 200) continue; // only what is on or near the screen
+      checked++;
+      var reason = nomHiddenReason(ruby, rt);
+      if (!reason) continue;
+      hidden++;
+      if (hidden > 6) continue;
+      var r = rt.getBoundingClientRect();
+      lines.push('', '#' + hidden + ' "' + String(ruby.firstChild && ruby.firstChild.textContent).slice(0, 40) + '" -> "' +
+        rt.textContent + '": ' + reason, '  rt top=' + Math.round(r.top) + ' h=' + Math.round(r.height) + ' ruby top=' +
+        Math.round(rr.top) + ' h=' + Math.round(rr.height));
+      var depth = 0;
+      for (var a = ruby.parentElement; a && a !== doc.body && depth < 8; a = a.parentElement, depth++) lines.push('  ' + nomBoxLine(a));
+    }
+    lines.push('', 'on screen: ' + checked + ', hidden: ' + hidden);
+    nomShowReport(lines.join('\n'));
+  }
+
+  /** @param {string} text */
+  function nomShowReport(text) {
+    var old = doc.getElementById('zoopdog-nom-report');
+    if (old) old.remove();
+    var panel = doc.createElement('div');
+    panel.id = 'zoopdog-nom-report';
+    panel.setAttribute('style', 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#fff;color:#222;' +
+      'border:1px solid #8A3C66;border-radius:10px;padding:10px;font:13px/1.4 -apple-system,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.2)');
+    var title = doc.createElement('div');
+    title.textContent = 'Nom Ruby report: copy it and send it';
+    title.setAttribute('style', 'font-weight:600;margin-bottom:6px');
+    var area = doc.createElement('textarea');
+    area.value = text;
+    area.readOnly = true;
+    area.setAttribute('style', 'display:block;box-sizing:border-box;width:100%;height:40vh;font:12px/1.35 ui-monospace,monospace;color:#222;background:#fafafa;border:1px solid #ccc;border-radius:6px');
+    var row = doc.createElement('div');
+    row.setAttribute('style', 'display:flex;gap:8px;margin-top:8px;justify-content:flex-end');
+    var copy = doc.createElement('button');
+    copy.textContent = 'Copy';
+    var close = doc.createElement('button');
+    close.textContent = 'Close';
+    [copy, close].forEach(function(button) {
+      button.setAttribute('style', 'font:14px -apple-system,sans-serif;padding:6px 14px;border-radius:8px;border:1px solid #8A3C66;background:#fff;color:#8A3C66');
+    });
+    copy.addEventListener('click', function() {
+      area.focus();
+      area.select();
+      var done = function() { copy.textContent = 'Copied'; };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function() { if (doc.execCommand('copy')) done(); });
+        else if (doc.execCommand('copy')) done();
+      } catch (error) { /* the text stays selected for a manual copy */ }
+    });
+    close.addEventListener('click', function() { panel.remove(); });
+    row.appendChild(copy);
+    row.appendChild(close);
+    panel.appendChild(title);
+    panel.appendChild(area);
+    panel.appendChild(row);
+    doc.body.appendChild(panel);
+  }
+
+  function nomRegisterReportMenu() {
+    if (window.top !== window || typeof MODE_OPTIONS.registerMenuCommand !== 'function') return;
+    try { MODE_OPTIONS.registerMenuCommand('Nom Ruby: report hidden readings', nomHiddenReadingsReport); } catch (error) { /* no menu */ }
   }

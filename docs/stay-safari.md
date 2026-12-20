@@ -63,8 +63,18 @@ never tested there.
 - **Fonts**: the Nôm webfont loads (rare characters are not boxes) on sites with a strict `font-src`.
 - **Memory**: the popup embeds the whole dictionary (about 6 MB minified); iOS reloads a tab that uses too
   much memory.
-- **Long pages and Reddit**: annotations on the first line of a block are not clipped (see the Reddit note in
-  `docs/userscript-troubleshooting.md` once it is written).
+- **Reddit, the first line without Nôm** (seen 2026-12-20 on a translated ad title in iPhone Safari: the
+  next lines of the same sentence had their readings). Not reproduced in WebKit 2.52 (WebKitGTK) with plain,
+  clipped (`overflow: hidden`, fixed `line-height`), line-clamped and inline-block blocks: WebKit grows the first
+  line to hold its reading in all of them. **[UNCLEAR]** cause; candidates are a box that clips or an element
+  painted over the reading. The Stay menu now has **Nom Ruby: report hidden readings**: on the page, open Stay's
+  menu, tap it, tap Copy, and send the text. It names, for each reading on screen that does not show, the reason
+  (hidden by its style, flattened, no box, clipped by `<element>`, painted over by `<element>`) and the boxes
+  around it. Found on the way: WebKit's `-webkit-line-clamp` counts a ruby's reading as a line, so a clamped
+  block with readings shows fewer lines than it should.
+
+The release nom build was also run in WebKitGTK 2.52 (Ubuntu 24.04, `gir1.2-webkit2-4.1`) inside Stay's content
+wrapper: it annotates, and the report finds a reading that a positioned block paints over.
 
 Stay for Mac (same app, Mac App Store) with Safari's Web Inspector is the quickest way to look at a page in
 the real Stay; the iOS Simulator runs Safari but cannot install Stay from the App Store.
