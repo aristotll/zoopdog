@@ -3,6 +3,15 @@
 @import colors
 @import '../../css/design'
 
+// The tone staff (docs/2026-12-20-style-ideas-research.md, D1): the drawing style zd-pron-drawtones.js
+// reads from the first word of each render. Classic's values come from css/design.styl ($tone-staff is
+// its switch); the Workspace sets its own in css/workspace.styl, so neither leans on the other.
+:where(html:not([data-zd-page="workspace"])) .zoopdog-word
+  --zd-tone-staff $tone-staff
+  --zd-tone-staff-color $tone-staff-color
+  --zd-tone-line $tone-line
+  --zd-tone-halo $tone-halo
+
 .zoopdog-word
   font-family "DejaVuSansMono-Regular", sans-serif
   position relative

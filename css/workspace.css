@@ -727,6 +727,12 @@ input {
 .zd-ws-tile[data-widget="text"][data-h="1"] .zd-ws-text {
   min-height: 48px;
 }
+html[data-zd-page="workspace"] .zoopdog-word {
+  --zd-tone-staff: lines;
+  --zd-tone-staff-color: rgba(75,85,106,0.3);
+  --zd-tone-line: #9b2966;
+  --zd-tone-halo: #fff;
+}
 .zd-ws-reading .pron {
   padding-top: 18px;
   font-size: 18px;

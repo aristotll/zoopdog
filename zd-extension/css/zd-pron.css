@@ -1,3 +1,9 @@
+:where(html:not([data-zd-page="workspace"])) .zoopdog-word {
+  --zd-tone-staff: lines;
+  --zd-tone-staff-color: rgba(95,87,79,0.32);
+  --zd-tone-line: #b6638f;
+  --zd-tone-halo: #f2ece1;
+}
 .zoopdog-word {
   font-family: "DejaVuSansMono-Regular", sans-serif;
   position: relative;

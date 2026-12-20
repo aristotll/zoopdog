@@ -30,6 +30,13 @@ $focus = #05698a         // the keyboard focus ring ($bluetext): 4.8:1 on $page-
 $warn = #B07A12          // the stale-dictionary dot (decoration beside text that says it)
 $danger = #b3261e        // the unavailable-dictionary dot
 
+// -- tone contours: the style zd-extension/js/zd-pron-drawtones.js reads from the words (zd-pron.styl sets it;
+// docs/2026-12-20-style-ideas-research.md, D1). $tone-staff is Classic's switch: `none` draws as before.
+$tone-staff = lines
+$tone-line = #B6638F     // the contour and its dots: 3.45:1 on its halo, 3.1:1 or more on every look's surfaces
+$tone-halo = #F2ECE1     // the band under the contour, so it reads across the (dark) phoneme chips
+$tone-staff-color = rgba(95, 87, 79, 0.32)  // $muted, faint: decoration only
+
 // -- type: a 1.2 scale; the site's Fira Sans import stays, the system faces follow it
 $font-ui = "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
 $fs-meta = 13px
