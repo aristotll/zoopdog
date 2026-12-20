@@ -172,7 +172,8 @@ test('Classic uses the tokens: the new surfaces, fields, headers and shadows are
   assert.equal(cascaded(index, $(index, 'body'), 'color'), lower('ink'));
   assert.match(cascaded(index, $(index, 'nav'), 'background-image'), new RegExp(`${lower('plum-hi')}.*${lower('plum-lo')}`));
   assert.equal(cascaded(index, $(index, 'footer > div'), 'background-color'), lower('paper'));
-  assert.equal(cascaded(index, $(index, 'h1.main-header'), 'font-size'), t['fs-display']);
+  // Fluid since 2026-12-20 (T4, test/fluid-type.test.js): the display size is reached at 1240 px and wider.
+  assert.match(cascaded(index, $(index, 'h1.main-header'), 'font-size'), new RegExp(`^clamp\\(.*, ${t['fs-display']}\\)$`));
   assert.equal(cascaded(index, $(index, '#get-started .cta-card'), 'border-radius'), t['radius-card']);
 
   const demo = builtPage('popupdict.html');
@@ -186,7 +187,7 @@ test('Classic uses the tokens: the new surfaces, fields, headers and shadows are
   assert.equal(cascaded(pron, $(pron, 'body'), 'background-color'), lower('page-tool'));
   assert.equal(cascaded(pron, $(pron, '#output-row'), 'background'), 'transparent');
   assert.equal(cascaded(pron, $(pron, '#output-row .block .pron'), 'background-color'), lower('sunken'));
-  assert.equal(cascaded(pron, $(pron, '#output-row .block h1'), 'font-size'), t['fs-h2']);
+  assert.match(cascaded(pron, $(pron, '#output-row .block h1'), 'font-size'), new RegExp(`^clamp\\(.*, ${t['fs-h2']}\\)$`));
   const guide = builtPage('pronguide.html');
   assert.equal(cascaded(guide, $(guide, '#legend dl'), 'background-color'), lower('sunken'));
   assert.equal(cascaded(guide, $(guide, '#legend dd'), 'max-width'), '68ch');

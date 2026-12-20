@@ -482,7 +482,7 @@ html:not([data-zd-display]) {
   border-radius: 4px;
 }
 :where(html:not([data-zd-display])) h1.main-header {
-  font-size: 40px;
+  font-size: clamp(32px, 28.73px + 0.9091vw, 40px);
   letter-spacing: -0.01em;
   line-height: 1.15;
   padding: 8px 22px;
@@ -633,6 +633,7 @@ html:not([data-zd-display]) {
 }
 :where(html:not([data-zd-display])) #container #textfield {
   padding: 16px 20px;
+  font-size: clamp(16px, 14.91px + 0.303vw, 18.67px);
   line-height: 1.85;
 }
 :where(html:not([data-zd-display])) #container #textcredit {
