@@ -5,7 +5,28 @@ Owner, 2026-12-20: "brainstorm more styles, maybe search github/ gitlab/ online 
 
 **Status (2026-12-20, evening): the pick (D1 Tone staff + D2 Tone atlas) is built** as section 4 says, with the
 deviations in "Changed during build" at the end: `1db84cb` and `5687286` (tone staff), `1f8cfd7` (Tones tile).
-The other ideas stay ideas.
+Owner, after the picks were announced: "impl all of them carefully". The other 13 ideas are built in two batches;
+the table below is the status per idea, and "Changed during build (batch 1)" at the end says what differs from
+the idea as written.
+
+| Idea | Shipped as | Status |
+| --- | --- | --- |
+| T1 Specimen | Look `specimen` | Built `3d8e422` |
+| T2 Interlinear ruby | Classic change, nom-ruby and cjk-ruby userscripts (CSS only) | Built `5fc71b6` |
+| T3 Exhibit | Look `exhibit` | Built `0c3101b` |
+| T4 Fluid type | Classic change (`clamp()`; desktop sizes unchanged) | Built `9759452` |
+| C1 Đông Hồ | Look `dongho` (menu label "Đông Hồ") | Built `3696326` |
+| C2 Tone hues | Part of the Specimen look (tone bars under the words) | Built `3d8e422` (with T1) |
+| C3 Pattern-coded phonemes | Classic change, everywhere the chips are (switch `$phoneme-cues`) | Built `b0f5a95`, `4f04c36` |
+| L1 Intrinsic dialect columns | | Next batch |
+| L2 North to south | | Next batch |
+| M1 Look morph | | Next batch |
+| M2 Guide progress | | Next batch |
+| D1 Tone staff | Classic change (gated) | Built `1db84cb`, `5687286` |
+| D2 Tone atlas | Workspace tile | Built `1f8cfd7` |
+| D3 Joined tone letters | | Next batch |
+| A1 Calm reading | | Next batch |
+| P1 Chunky | | Next batch |
 
 This doc began as a plan; nothing in the code changed with the research itself. Every idea below is an idea taken
 from a source we read; no code or asset is copied. Where a source's licence matters (code, fonts, data), it is
@@ -293,3 +314,27 @@ registry. Render sheets (not in the repository): `/mnt/project-files/visual-revi
 The renderer (WeasyPrint) runs no script and has no canvas, so the sheets replay the real `drawTone` into SVG at
 the size WeasyPrint lays each word out; it cannot show hover, focus, scrolling or a real browser's font
 shaping.
+
+## Changed during build (batch 1: T1, T2, T3, T4, C1, C2, C3; 2026-12-20)
+
+Each choice under the owner's standing "make decisions for me". Render sheets (not in the repository):
+`/mnt/project-files/visual-review/ideas-2026-12-20/zoopdog/sheets/`.
+
+| Idea | As written | Built | Why |
+| --- | --- | --- | --- |
+| T1 | "Charis with Vietnamese-style diacritics", feature tag an [ASSUMPTION] | `font-feature-settings: "cv75" 1`: the shipped `CharisSIL-R.woff` maps ấ ầ ẩ ẫ (and the other circumflex + tone letters) to `.VN` glyphs under `cv75` (read with fontTools; the test reads the GSUB table from the WOFF) | Settles the assumption for the font file; how a browser shapes it is still a device check (TODO.md) |
+| T1 | All five pages in Charis | Pronunciation, homophones, the guide and the frame link `fonts.css` and get Charis; home and the popup demo do not link it, so their Vietnamese falls back to the book serif (Noto Serif / Palatino / Times) | Adding `fonts.css` to those two pages would change Classic's `<head>`; the fallback is a full-Vietnamese serif |
+| T1 | "dialect readings as specimen rows under their own headings" | The three dialect blocks stay side by side on desktop (one column on phones), each opened by a rule and a counter number (CSS counter, from the page's order) and the dialect name in Charis | The chips and canvases need the column width; a full-width row per dialect would triple the page |
+| C2 | "option inside a look", "the source word's underline" | Part of the Specimen look: a bar under each word (an absolutely positioned `::after`, so the canvas still measures the word), hue and pattern by the word's own `tone` value: ngang thin solid, huyền long dashes, sắc dots, hỏi dash-dot, ngã double, nặng heavy; six OKLCH hues at L 0.52, C 0.085 (C 0.12 left the gamut for teal) | The source word (`.source-word`) is shown only on hover; a picker for one option would add an element to every page; Specimen is the one look whose only colour is the chips, so the hues read there. Not in the Workspace (it has no looks) |
+| C3 | "a second cue at their bottom edge (dots for glide, a double rule for long)" | A 4 px inline bottom border in one ink (`#4a4440`): dotted for a transition vowel, double for a long vowel or long ending, clear on the others; the chip's fill is clipped to its padding box (`!important`, over the glide's inline gradient), so the line sits on the page under the chip | The first build (3 px, `b0f5a95`) drew the line over the chip's own dark fill, where it was lost (render); one ink keeps the pattern as the only cue, and the clear strip keeps all chips one height. The notation guide's Length section says what the lines mean |
+| T2 | `rt` at half size, line height only where ruby is, plum `rt` with a halo | `ruby-align: space-around` on Nôm ruby (multi-syllable readings such as 情感 over "tình cảm"); readings reset `font-style`, `font-variant`, `text-transform`, `letter-spacing` (the host line's emphasis); a 1-2 px white text halo. Size stays `max(0.65em, 10px)` | Half size would undo the earlier legibility floor (10 px); the browser already grows only the lines that carry ruby, so no line-height rule was added; cjk-ruby already had `space-around` and its line heights |
+| T4 | 1.2 at 360 px to 1.25 at 1240 px | 1.15 at 360 px to the fixed 1.2 at 1240 px: home title 32 to 40 px, dialect and guide headings 21 to 23 px, the generators' text box 18 px to 16 pt, the demo's sample 16 px to 14 pt; Classic only | A desktop page keeps its sizes exactly (a pure improvement, nothing pinned changes at 1240 px and wider); the typed text never drops under 16 px (iOS zoom) |
+| T3 | Museum labels, sans, airy | As written: white label panels with the title over a hairline, the home page as flush-left wall text, guide sections as labels with an introduction, the credits a 12 px tombstone line, one umber accent | |
+| C1 | Thick printed outlines, "1 px offset second outline on headings only" | 2 px charcoal outlines on panes, 3 px on the home print; the second outline is a `::after` frame in the red, 3 px down and right, on the dialect names, guide headings and the home title (not the frame's headword, which has a red rule); leaf / rose / ochre blocks for Hà Nội / Quảng Nam / Sài Gòn; the sparkle at 5 % | A shifted box-shadow fills the gap; a frame reads as misregistration. Fills only under charcoal ink (tested) |
+
+No look of this batch moves (no animation or transition), so none needs a reduced-motion block. What the renderer
+cannot show: canvases (the tone contours are replayed into SVG for the pronunciation and guide sheets only),
+hover and focus, a real browser's OpenType shaping (whether `cv75` and the joined tone letters render), the picker
+showing the chosen look (the 2026-12-18 snapshots keep "Classic" in the menu), and sticky / fixed positions (the
+fixed footer sits over the 800 px viewport's bottom in some sheets, as in Classic).
+

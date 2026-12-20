@@ -399,3 +399,17 @@ end). Needs the owner (a device or a decision):
 - Whether Charis SIL joins the tone letters into one contour glyph in Safari and Chrome (the Tones tile shows
   them under each contour; the render did join them). If it does, idea D3 (joined tone letters on the IPA line)
   is unblocked.
+
+**Style ideas, batch 1 (2026-12-20).** Built: Specimen (with tone hues), Exhibit, Đông Hồ, fluid type, phoneme cues,
+interlinear ruby (`docs/2026-12-20-style-ideas-research.md`, status table and "Changed during build (batch 1)").
+Needs a device or the owner:
+- Specimen on the iPhone and the Mac: does the browser apply Charis SIL's `cv75` (a tone mark beside the circumflex
+  in ấ ầ ẩ ẫ ậ, ế ề ể ễ ệ, ố ồ ổ ỗ ộ)? The font has the feature; the renderer cannot show browser shaping.
+- The tone bars (Specimen) sit between the contour's lowest staff lines; on a real canvas they may read as
+  crowded. If so, the bar can move further down (`bottom` in `css/look-specimen.styl`).
+- The phoneme cue lines at the screen's pixel ratio (a 4 px double border is 1 px / 2 px / 1 px at 1x): visible
+  enough, or too much? `$phoneme-cues = none` in `css/design.styl` turns them off.
+- Interlinear ruby on real host pages (a dark page, a picture behind text): the white halo is meant to vanish on
+  white and help elsewhere; `ruby-align: space-around` needs Chrome 128+ / Safari 18.2+ (older ones centre, as
+  before).
+- Fluid type on a mid-size tablet (768-1024 px): the headings now sit between the phone and desktop sizes.

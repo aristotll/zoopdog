@@ -919,3 +919,14 @@ draws the contours on the five Chao levels; unset, the drawing is call for call 
 Tones tile shows six tones x three dialects on the same staff, tones that sound alike outlined (`1f8cfd7`). Tests
 `test/tone-staff.test.js`, `test/workspace-tones.test.js`. Sheets outside the repository
 (`/mnt/project-files/visual-review/picks-2026-12-20/zoopdog/`).
+
+### Style ideas, batch 1 (2026-12-20)
+
+Owner: "impl all of them carefully". Built seven of the research doc's ideas (status table at its top, deviations
+in its "Changed during build (batch 1)"): fluid type in Classic (`9759452`), pattern-coded phonemes under the chips
+(`b0f5a95`, `4f04c36`), interlinear ruby in the two ruby userscripts (`5fc71b6`), and three new looks in the Look
+menu: Specimen with tone hues (`3d8e422`), Exhibit (`0c3101b`) and Đông Hồ (`3696326`). Classic's desktop sizes,
+the backend, the endpoints and the frame protocol are unchanged. Tests `test/fluid-type.test.js`,
+`test/phoneme-cues.test.js`, `test/interlinear-ruby.test.js`, `test/look-type-print.test.js`. Sheets outside the
+repository (`/mnt/project-files/visual-review/ideas-2026-12-20/zoopdog/sheets/`).
+
