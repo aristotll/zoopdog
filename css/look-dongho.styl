@@ -26,7 +26,7 @@ $print-head = 700 22px/1.25 $bookserif
 {$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
 {$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 // The print's second outline: a 1 px frame in the red block, 3 px off register, behind headings only.
-{$site} #output-row .block h1, {$site} #legend h2, {$site}[data-zd-page="index"] #container > h1.main-header, {$frame} #zoopdog-popup-body h1 { position: relative; }
+{$site} #output-row .block h1, {$site} #legend h2, {$site}[data-zd-page="index"] #container > h1.main-header { position: relative; }
 {$site} #output-row .block h1::after, {$site} #legend h2::after, {$site}[data-zd-page="index"] #container > h1.main-header::after { content: ""; position: absolute; top: 3px; left: 3px; right: -3px; bottom: -3px; border: 1px solid var(--accent); border-radius: 2px; }
 // -- pronunciation / homophones
 {$site} #main { max-width: 920px; margin-top: 68px; }

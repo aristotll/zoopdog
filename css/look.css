@@ -4786,8 +4786,7 @@ html[data-zd-display="dongho"][data-zd-site] :focus-visible {
 }
 html[data-zd-display="dongho"][data-zd-site] #output-row .block h1,
 html[data-zd-display="dongho"][data-zd-site] #legend h2,
-html[data-zd-display="dongho"][data-zd-site][data-zd-page="index"] #container > h1.main-header,
-html[data-zd-display="dongho"][data-zd-page="frame"] #zoopdog-popup-body h1 {
+html[data-zd-display="dongho"][data-zd-site][data-zd-page="index"] #container > h1.main-header {
   position: relative;
 }
 html[data-zd-display="dongho"][data-zd-site] #output-row .block h1::after,
