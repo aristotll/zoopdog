@@ -261,6 +261,9 @@ html:not([data-zd-display]) {
 :where(html:not([data-zd-display])) #toggle-row .button:active {
   box-shadow: none;
 }
+:where(html:not([data-zd-display])) #output-row:has(> .block.on ~ .block.on ~ .block.on) > .block.on {
+  flex-basis: calc((720px - 100%) * 999) !important;
+}
 :where(html:not([data-zd-display])) #output-row {
   background: transparent;
 }

@@ -243,6 +243,16 @@ html:not([data-zd-display])
         border-color $accent-lo
     &:active
       box-shadow none
+// Intrinsic dialect columns (docs/2026-12-20-style-ideas-research.md, L1; Every Layout's Switcher): with all three
+// dialects shown, the columns are all side by side or all stacked, decided by the width of the row itself, never
+// two beside each other and the third alone and wider under them (tablets, 600-900 px windows). The switch point
+// is the row's base rule: three 240 px columns, no column gap, 720 px. At or over it the basis is 0, as the
+// page script's inline `flex: 1` already makes it (so wide windows are unchanged); under it each block takes the
+// whole row. Fewer than three shown already go all or nothing; a browser without :has() keeps the 2 + 1 wrap.
+// !important outranks the inline `flex: 1`. $dialect-switcher = none (css/design.styl) turns it off.
+if $dialect-switcher == on
+  {$classic} #output-row:has(> .block.on ~ .block.on ~ .block.on) > .block.on
+    flex-basis calc((720px - 100%) * 999) !important
 // Each dialect is a sunken card under a teal gradient header.
 {$classic} #output-row
   background transparent
