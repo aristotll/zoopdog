@@ -46,7 +46,12 @@ Deck's card backs go under the fronts, Press's columns become one. Nothing overf
 | Soft shadows | Glass, Paper, Lacquer | one pair per large pane | none on rows, notes or senses |
 
 The generators rebuild their results on every keystroke, so nothing under `#output-row` animates.
-Nothing is turned or scaled that holds a tone canvas (the canvases measure their word). Under
+Nothing is turned or scaled that holds a tone canvas (the canvases measure their word). The tone
+contours are drawn on a faint five-level staff in Classic and in every look (2026-12-20): the style comes from
+CSS variables on `.zoopdog-word` (`--zd-tone-staff`, `--zd-tone-staff-color`, `--zd-tone-line`, `--zd-tone-dot`,
+`--zd-tone-halo`; `docs/2026-12-20-style-ideas-research.md`), set by Classic in `zd-pron.styl` from the tokens in
+`css/design.styl`. A look inherits them; one that wants its own contour colours sets these variables under its
+`html[data-zd-display]` scope, keeping the line at 3:1 or more against its halo (`test/tone-staff.test.js`). Under
 `prefers-reduced-motion: reduce` every animation and transition of the four looks is off.
 
 ## Where to switch

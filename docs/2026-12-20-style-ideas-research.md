@@ -1,9 +1,13 @@
-# Style ideas from research (2026-12-20, plan only)
+# Style ideas from research (2026-12-20; the pick is built)
 
 Owner, 2026-12-20: "brainstorm more styles, maybe search github/ gitlab/ online for more hints?" Standing rules:
 "Remember always make decisions for me no need ask again" (so this doc picks one), light mode only.
 
-This is a plan. Nothing in the code, CSS, tests or templates changed with it. Every idea below is an idea taken
+**Status (2026-12-20, evening): the pick (D1 Tone staff + D2 Tone atlas) is built** as section 4 says, with the
+deviations in "Changed during build" at the end: `1db84cb` and `5687286` (tone staff), `1f8cfd7` (Tones tile).
+The other ideas stay ideas.
+
+This doc began as a plan; nothing in the code changed with the research itself. Every idea below is an idea taken
 from a source we read; no code or asset is copied. Where a source's licence matters (code, fonts, data), it is
 named in the Sources list.
 
@@ -263,3 +267,29 @@ would matter.
 Not used: a tone-colour article whose host redirected to another host (not followed); a Wikimedia file page that
 returned not found; a bento-grid guide whose article body did not come through. Nothing was downloaded, cloned or
 run; queries named only generic design topics.
+
+## Changed during build (2026-12-20)
+
+What section 4 said and what was built differ in these places; each choice under the owner's standing "make
+decisions for me".
+
+| Section 4 said | Built | Why |
+| --- | --- | --- |
+| Read the style from the first `.block` / board | Read once per render from the **first word** (`zdToneStyle(words[0])` in `drawTonesAndGradients`; the Tones tile reads its first shown cell) | The word is the element that carries the variables on every page (site, frame, guide, Workspace), so one selector serves all; still one `getComputedStyle` per render (tested) |
+| `--zd-tone-staff`, `--zd-tone-line`, `--zd-tone-staff-color`, `--zd-tone-dot` | The same four and **`--zd-tone-halo`** (the band under the line) | The Workspace's white tiles want a white halo; Classic keeps its beige `#F2ECE1`. The glottal mark's fill stays `#ECE2D0` |
+| Classic "sets the variables in `css/design.styl`" | `design.styl` holds the tokens and the switch (`$tone-staff = lines`, `$tone-line`, `$tone-halo`, `$tone-staff-color`); **`zd-extension/css/zd-pron.styl` emits them** on `.zoopdog-word` under `:where(html:not([data-zd-page="workspace"]))` | `design.styl` emits no rules and is imported by four sheets (a rule there would be copied four times); `zd-pron.css` is the sheet of the tone canvases on every page that draws them. Scoping it away from the Workspace keeps the two rollbacks separate |
+| Rollback: delete the `--zd-tone-staff: lines` line | Set `$tone-staff = none` (Classic) or `$ws-tone-staff = none` (Workspace) and `make build-styles` | A deleted Stylus variable would be emitted as its literal name; `none` is explicit and the first test proves the drawing is then today's |
+| Five 0.5 px lines and "a start tick beside the start dot" | Five 0.5 px lines across the word's canvas at the contour's own five heights, and an 8 px tick at the left edge at the level the contour starts on | The first build drew a full-height stave; the render showed it, with the top and bottom levels, framing every word in a box (`5687286` replaced it by the tick) |
+| Workspace colours | Deep plum `#9B2966` on a white halo (7.3:1), staff `$ws-muted` at 30 % | The Workspace has no plum token and its accent (ultramarine) means focus and selection; a plum keeps the contour the same thing on both interfaces |
+| Atlas: cells drawn with `drawTone` | The board's draw (`engines.draw(root)`) draws the readings, then every Tones tile: shown cells only, once per size (`data-zd-ws-drawn`), and again after a window resize | A hidden tab has no size; a redraw on every keystroke of 18 unchanged cells would be waste |
+| Atlas: "tone and dialect names" | A table: tone names with a syllable that carries the mark (ma, mà, má, mả, mã, mạ), dialect names in the dialect tints of the tile chips, under each contour its tone letters as text (as the IPA line writes them, without the engine's `ʔ` and `_`), a note under the table from the data | The letters make the cell readable without the drawing (the drawing is `aria-hidden`); the render showed Charis SIL joining them into one contour glyph, which settles the D3 [ASSUMPTION] for this font build in WeasyPrint (a browser check is still owed) |
+| Atlas size | Default 2 x 2, minimum 2 columns; the table scrolls sideways in a narrower tile; on phones a narrower name column | Six columns need about 320 px |
+| Classic link of the tile | `pronguide.html` (the notation guide) | The closest Classic page: its "Tones and stops" section |
+
+Tests: `test/tone-staff.test.js` (canvas recorder `test/support/canvas-recorder.js`; the drawing before the
+change is kept as `test/fixtures/tone-contours-before-staff.json`, recorded from `ea8271b`) and
+`test/workspace-tones.test.js`; the existing Workspace tests now count 14 sources and list `tones` in the
+registry. Render sheets (not in the repository): `/mnt/project-files/visual-review/picks-2026-12-20/zoopdog/`.
+The renderer (WeasyPrint) runs no script and has no canvas, so the sheets replay the real `drawTone` into SVG at
+the size WeasyPrint lays each word out; it cannot show hover, focus, scrolling or a real browser's font
+shaping.

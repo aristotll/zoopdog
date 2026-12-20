@@ -909,3 +909,13 @@ Text B with a Compare preset, and keyboard lookup (Ctrl+Enter / ⌘+Enter, Look 
 look `f9e0535`). Classic popup headword bug verified and fixed in `frame.js` (`ec44090`, `test/frame-width.test.js`).
 Tests `test/workspace-phase3.test.js` (`6be93ee`, `a359c29`). Decisions in the plan's "Decided during build
 (Phase 3)". Sheets outside the repository (`/mnt/project-files/visual-review/shell-phase3-2026-12-19/zoopdog/`).
+
+### Tone staff and Tone atlas (2026-12-20)
+
+Built the research round's pick (`docs/2026-12-20-style-ideas-research.md`, section 4, deviations in its
+"Changed during build"): `zd-pron-drawtones.js` reads its drawing style from CSS variables once per render and
+draws the contours on the five Chao levels; unset, the drawing is call for call the one before (`1db84cb`,
+`5687286`). Classic opts in from `css/design.styl`, the Workspace from `css/workspace.styl`. The Workspace's new
+Tones tile shows six tones x three dialects on the same staff, tones that sound alike outlined (`1f8cfd7`). Tests
+`test/tone-staff.test.js`, `test/workspace-tones.test.js`. Sheets outside the repository
+(`/mnt/project-files/visual-review/picks-2026-12-20/zoopdog/`).

@@ -359,8 +359,8 @@ end). Needs the owner (a device or a decision):
 - Phase 2: built on 2026-12-19 (owner: "always make decisions for me"); see the next block.
 - Later, make the Workspace the default with `index.html?classic` as the way back (Phase 4): yes / later /
   never?
-- The tone contours in the Workspace keep Classic's teal and plum (fixed in `zd-pron-drawtones.js`); reading
-  them from CSS is a shared-code change (Phase 4, optional).
+- **Done (2026-12-20, tone staff)**: the tone contours read their colours from CSS variables
+  (`zd-pron-drawtones.js`, `docs/2026-12-20-style-ideas-research.md`); the Workspace draws a deep plum on white.
 
 **Workspace, Phase 2 (2026-12-19).** Built: Dictionary tile, pointer lookup, IPA, Guide, Reading preset
 (`docs/2026-12-19-free-layout-shell-plan.md`, "Decided during build (Phase 2)"). Needs a device or the owner:
@@ -387,3 +387,15 @@ end). Needs the owner (a device or a decision):
 - Phase 4 (Workspace as the default with `index.html?classic`, shared dictionary glue, tone colours from CSS):
   yes / later / never?
 
+**Tone staff and Tone atlas (2026-12-20).** Built: `docs/2026-12-20-style-ideas-research.md` (section 4 and
+"Changed during build"). Needs a device or the owner:
+- Look at the staff on the iPhone and the Mac, on the Pronunciation page, the notation guide, the popup frame and
+  the Workspace: the renders replay the drawing into SVG, so a real canvas at the screen's pixel ratio (0.5 px
+  hairlines) is unchecked. If the staff reads as too busy or too faint, the switch is `$tone-staff` in
+  `css/design.styl` (`none` turns it off) and its colour `$tone-staff-color`.
+- The looks inherit Classic's staff and its beige halo (as they inherited the contour before); on the white
+  surfaces of some looks the halo shows as a faint beige band. A per-look halo is a one-line token per look, if
+  wanted.
+- Whether Charis SIL joins the tone letters into one contour glyph in Safari and Chrome (the Tones tile shows
+  them under each contour; the render did join them). If it does, idea D3 (joined tone letters on the IPA line)
+  is unblocked.
