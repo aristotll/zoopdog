@@ -1,0 +1,107 @@
+// The calm reading look (css/look.styl, docs/look.md, docs/2026-12-20-style-ideas-research.md A1). $site scopes the
+// website pages, $frame the popup frame.
+$site = 'html[data-zd-display="calm"][data-zd-site]'
+$frame = 'html[data-zd-display="calm"][data-zd-page="frame"]'
+
+// Calm reading: the page set for reading ease, from dyslexia-friendly type guidance (cream page, 18 px text,
+// 1.5 leading, +0.035 em tracking, flush left, lines of about 66 characters or fewer, no italics) and GOV.UK's
+// focus style (a yellow fill with a thick ink bar under it, which shows on any surface). A plain local sans with
+// full Vietnamese (Verdana, else Noto Sans or DejaVu Sans): no web font. No boxes inside boxes, no gradients, no
+// motion. Two things keep their own spacing: the phoneme chips (their letters line up with the overlay drawn over
+// them) and the IPA line (tracking would pull Charis SIL's joined tone letters apart), so both are untracked.
+// The yellow fill is not what makes focus visible on the cream page (it is 1.25:1 there): the ink bar under it
+// is (18:1), and ink text on the yellow is 14.5:1. Text fields and menus take a yellow ring with an ink inner
+// edge instead, so what is typed keeps its own background.
+$calm = Verdana, "Noto Sans", "DejaVu Sans", "Segoe UI", system-ui, sans-serif
+// -- website shell
+{$site}, {$site} body { background: var(--bg); color: var(--text); }
+{$site} body { font-family: $calm; font-size: 18px; font-weight: 400; line-height: 1.5; letter-spacing: 0.035em; word-spacing: 0.08em; }
+// No italics anywhere: emphasis is weight and colour. !important, since the pages set italics with id selectors
+// (the guide's note, the empty hint, the popup's headword) that a universal rule cannot outrank otherwise.
+{$site} body *, {$frame} body * { font-style: normal !important; }
+{$site} p, {$site} dd, {$site} li, {$site} label { line-height: 1.5; }
+{$site} nav { background: var(--surface); border-bottom: 2px solid var(--line); box-shadow: none; gap: 4px; }
+{$site} nav a { color: var(--accent); margin: 0; padding: 4px 10px; border-radius: 0; font-family: $calm; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+{$site} nav a.active, {$site} nav a:active { color: var(--text); background: var(--surface2); text-decoration: none; }
+{$site} nav .zd-look-picker { margin: 0 0 0 12px; font-family: $calm; font-size: 16px; }
+{$site} nav .zd-look-picker select { border-radius: 0; font-family: $calm; }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 0; border-top: 2px solid var(--line); border-radius: 0; box-shadow: none; text-align: left; font-size: 14px; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); text-decoration: underline; text-underline-offset: 0.2em; }
+// Focus: links and buttons fill yellow with an ink bar under them; text fields and menus take a yellow ring with
+// an ink inner edge.
+{$site} :focus-visible, {$frame} :focus-visible { outline: 3px solid transparent; outline-offset: 0; color: var(--focus); background-color: var(--focus-fill); box-shadow: 0 -2px var(--focus-fill), 0 4px var(--focus); text-decoration: none; }
+{$site} nav a:focus-visible, {$site} footer a:focus-visible, {$site} #main a:focus-visible, {$site} #legend a:focus-visible, {$site} #container a:focus-visible { color: var(--focus); background-color: var(--focus-fill); outline: 3px solid transparent; }
+{$site} #toggle-row .button.on:focus-visible { box-shadow: inset 0 0 0 3px var(--accent), 0 4px var(--focus); }
+{$site}[data-zd-page="index"] #get-started .cta-card:focus-visible .cta-title, {$site}[data-zd-page="index"] #get-started .cta-card:focus-visible .cta-text { color: var(--focus); }
+{$site} textarea:focus-visible, {$site} select:focus-visible, {$site} #input-wrapper #input:focus-visible, {$site} nav select:focus-visible, {$site} #container #textfield:focus-visible { color: var(--text); background-color: var(--surface); outline: 3px solid var(--focus-fill); outline-offset: 0; box-shadow: inset 0 0 0 2px var(--focus); }
+// -- pronunciation / homophones
+{$site} #main { max-width: 1040px; margin-top: 76px; }
+{$site} #input-wrapper #input { width: 100%; margin: 0; padding: 16px 20px; font-family: $calm; font-size: 20px; line-height: 1.5; letter-spacing: 0.035em; color: var(--text); background: var(--surface); border: 2px solid var(--control-line); border-radius: 4px; box-shadow: none; }
+{$site} #toggle-row { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 10px; margin: 18px 0 22px; }
+{$site} #toggle-row .button { margin: 0; padding: 4px 16px; border-radius: 4px; background: var(--surface); color: var(--text); border: 2px solid var(--control-line); font-family: $calm; font-size: 16px; font-weight: 700; box-shadow: none; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+{$site} #output-row { background: transparent; gap: 24px; }
+{$site} #output-row .block.on { margin: 0; }
+{$site} #output-row .block h1 { margin: 0; padding: 0 0 8px; text-align: left; background: none; color: var(--text); font-family: $calm; font-size: 22px; font-weight: 700; letter-spacing: 0.02em; border-radius: 0; border-bottom: 2px solid var(--line); }
+{$site} #output-row .block .pron { margin: 0; padding: 30px 6px 6px; color: var(--text); background: transparent; border-radius: 0; box-shadow: none; }
+{$site} #output-row .block .pron > div { margin-bottom: 28px; }
+{$site} #output-row .block .pron p.empty-hint { color: var(--muted); font-size: 16px; }
+// The chips and the IPA line keep their own spacing (see the top of this file).
+{$site} .zoopdog-word, {$site} .single-phoneme, {$site} #output-row .block .pron .ipa, {$frame} .zoopdog-word { letter-spacing: 0; word-spacing: 0; }
+{$site} #output-row .block .pron.homophones { padding-top: 14px; }
+{$site} #output-row .block .pron .total { display: block; margin: 0 0 10px; padding: 0; background: none; color: var(--muted); text-align: left; font-size: 16px; }
+{$site} #output-row .block .pron .ipa { margin: 0 0 14px; padding: 10px 14px 6px; border-radius: 4px; background: var(--surface2); color: var(--text); border: 0; box-shadow: none; }
+{$site} #output-row .block .pron p.homophone { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 18px; line-height: 1.5; }
+{$site} #output-row .block .pron .warning { border-radius: 4px; max-width: none; text-align: left; font-size: 16px; }
+{$site} #output-row .block .pron .show-all { margin: 14px 0 18px; border-radius: 4px; border: 2px solid var(--control-line); background: var(--surface); color: var(--accent); font-family: $calm; font-size: 16px; font-weight: 700; box-shadow: none; }
+// -- index: flush left, one measure
+{$site}[data-zd-page="index"] #container { max-width: 760px; height: auto; margin-top: 84px; text-align: left; }
+{$site}[data-zd-page="index"] #container #logo { width: 80px; height: 80px; margin: 0 0 12px; }
+{$site}[data-zd-page="index"] #container > p.subtitle { max-width: 66ch; margin: 6px 0; color: var(--muted); font-size: 18px; }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] { color: var(--text); }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] .emph { background: var(--tint); color: var(--accent); font-weight: 700; }
+{$site}[data-zd-page="index"] #container > h1.main-header { display: block; margin: 8px 0 10px; padding: 0; background: none; color: var(--text); font-family: $calm; font-size: 40px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; border-radius: 0; box-shadow: none; }
+{$site}[data-zd-page="index"] #get-started { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 28px 0 0; }
+{$site}[data-zd-page="index"] #get-started .cta-card { border: 2px solid var(--control-line); border-radius: 4px; background: var(--surface); color: var(--text); padding: 14px 18px; box-shadow: none; }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { color: var(--accent); font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-text { color: var(--text); font-size: 16px; line-height: 1.5; }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-title, {$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-text { color: var(--on-accent); }
+// -- popupdict.html demo: the sample text is set as reading text, one measure wide
+{$site}[data-zd-page="popupdict"] #container { max-width: 760px; text-align: left; }
+{$site} #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) { color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; box-shadow: none; }
+{$site} #container #dictionary-retry { background: var(--accent); color: var(--on-accent); border-radius: 4px; box-shadow: none; }
+{$site} #container #instructions { width: 100%; max-width: 66ch; margin: 12px 0 0; padding: 10px 92px 10px 16px; color: var(--text); background-color: var(--surface); border: 2px solid var(--line); border-radius: 4px; box-shadow: none; background-position: right 12px center; font-size: 16px; line-height: 1.5; }
+{$site} #container #textfield { max-width: 66ch; margin: 14px 0 0; padding: 18px 22px; font-family: $calm; font-size: 18px; line-height: 1.5; letter-spacing: 0.035em; color: var(--text); background: var(--surface); border: 2px solid var(--line); border-radius: 4px; box-shadow: none; text-align: left; }
+{$site} #container #textcredit { color: var(--muted); font-size: 14px; }
+// -- pronguide: each section a heading and reading text one measure wide
+{$site} #legend { max-width: 900px; text-align: left; }
+{$site} #legend h2 { margin: 36px 5px 8px; padding: 0 0 8px; text-align: left; background: none; color: var(--text); font-family: $calm; font-size: 26px; font-weight: 700; letter-spacing: 0.02em; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; }
+{$site} #legend dl { margin: 0 5px; padding: 6px 0 12px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+{$site} #legend dl > p.note { max-width: 66ch; color: var(--muted); font-size: 16px; }
+{$site} #legend dl > label { color: var(--muted); font-size: 16px; font-weight: 700; }
+{$site} #legend dl > dt { margin: 0; padding: 12px 0 4px; }
+{$site} #legend dl > dd { max-width: 66ch; margin: 0; padding: 0 0 12px; font-size: 18px; border-bottom: 1px solid var(--line); }
+// -- the popup frame: cream, reading text, untracked chips
+{$frame}, {$frame} body { background: var(--bg); }
+{$frame} body { font-family: $calm; letter-spacing: 0.035em; }
+{$frame} #zoopdog-popup-body h1 { margin: 2px 0 8px; padding: 0 30px 6px 0; color: var(--text); font-family: $calm; font-weight: 700; border-bottom: 2px solid var(--line); }
+{$frame} #zoopdog-popup-body ul li { margin: 0; padding: 5px 0; color: var(--text); line-height: 1.5; border-bottom: 1px solid var(--line); }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+{$frame} .zd-definition:not(:last-child) ul { border-bottom: 2px solid var(--line); }
+// -- phones: one column, 17 px text
+@media (max-width: 700px) {
+  {$site} body { font-size: 17px; }
+  {$site} nav { padding: 6px; }
+  {$site} nav a { font-size: 14px; padding: 3px 8px; }
+  {$site} #main { margin-top: 16px; width: auto; margin-left: 12px; margin-right: 12px; }
+  {$site} #input-wrapper #input { padding: 12px 14px; font-size: 18px; }
+  {$site}[data-zd-page="index"] #container { margin: 16px 12px 0; width: auto; }
+  {$site}[data-zd-page="index"] #container > h1.main-header { font-size: 32px; }
+  {$site}[data-zd-page="index"] #get-started { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site} #container #instructions { padding-right: 64px; }
+  {$site} #container #textfield { padding: 14px 16px; font-size: 17px; }
+  {$site} #legend h2 { font-size: 22px; }
+  {$site} #legend dl > dd { font-size: 17px; }
+}

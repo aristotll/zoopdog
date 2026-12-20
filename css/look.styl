@@ -61,6 +61,11 @@ html[data-zd-display="northsouth"] {
   --accent: #A82A20; --on-accent: #FFFFFF; --tint: #F7E7E4; --line: #D3D7DB; --control-line: #737B85; --focus: #1E4E8C;
   --rail: #A82A20; --stop: #FFFFFF;
 }
+html[data-zd-display="calm"] {
+  --bg: #FBF6E9; --surface: #FFFDF7; --surface2: #F3ECDA; --text: #1F1F1F; --muted: #4D4A44;
+  --accent: #1D4F91; --on-accent: #FFFFFF; --tint: #EAF0F8; --line: #DCD3BF; --control-line: #77705F; --focus: #0B0C0C;
+  --focus-fill: #FFDD00;
+}
 html[data-zd-display="press"] {
   --bg: #F6F3EA; --surface: #FFFDF7; --surface2: #EDE8DC; --text: #121212; --muted: #4A4640;
   --accent: #8C1D16; --on-accent: #FFFFFF; --tint: #F2E8DA; --line: #CFC8BA; --control-line: #7D766A; --focus: #8C1D16;
@@ -101,8 +106,10 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 @import 'look-exhibit'
 // -- print looks (the same doc): Đông Hồ (C1). No motion.
 @import 'look-dongho'
-// -- the same doc's second batch: North to south (L2, a layout look; no motion).
+// -- the same doc's second batch: North to south (L2, a layout look; no motion), Calm reading (A1, reading
+// ease; no motion).
 @import 'look-northsouth'
+@import 'look-calm'
 
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official
