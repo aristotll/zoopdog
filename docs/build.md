@@ -174,7 +174,9 @@ release. See book-translator `docs/instructions/bulk-data.md`.
 `make minify-userscripts` writes the esbuild-minified copies to `dist/` (metadata block kept
 verbatim; the `-local` builds are not minified). `release-userscripts` needs the GitHub CLI
 (`gh`) and uploads them as assets of a new release; `@updateURL`/`@downloadURL` point at
-`releases/latest/download/<name>`, so a new release is what makes installed copies auto-update.
+`releases/latest/download/<name>`, so a new release is what makes installed copies auto-update. A real publish first fetches `origin` and, when the
+commit it tags is on no remote branch, pushes the current branch (GitHub answers `HTTP 422 Could not verify object` for a
+local-only commit); a detached HEAD that is not on the remote is refused.
 Development builds still use the previous local file for their stamp. Release preflight instead
 reads userscript versions from one latest GitHub Release, stamps the minified release
 assets with a version newer than all of them, and checks that the latest tag has not changed before

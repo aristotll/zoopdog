@@ -275,6 +275,20 @@ function assertCleanReleaseCheckout(root) {
   if (changes.trim()) throw new Error('Commit or remove working-tree changes before publishing a release');
 }
 
+// The release tag is created through the GitHub API, which answers "Could not verify object (HTTP 422)" for a commit that exists
+// only locally. So a publish first makes sure the commit it tags is on the remote, and pushes the current branch when it is not.
+/** @param {string} root @param {(args: string[]) => string} [git] */
+function ensureCommitPushed(root, git = args => execFileSync('git', args, {cwd: root, encoding: 'utf8'})) {
+  git(['fetch', '--quiet', 'origin']);
+  if (git(['branch', '-r', '--contains', 'HEAD']).trim()) return false;
+  if (!git(['branch', '--show-current']).trim()) {
+    throw new Error('HEAD is not on the remote and is detached: push it to a branch before publishing a release');
+  }
+  console.log('Release commit is not on origin yet: pushing it.');
+  git(['push', 'origin', 'HEAD']);
+  return true;
+}
+
 // The built userscripts in dist/, each with the @version it was built with.
 function collectUserscriptAssets() {
   return KEYS.map((key) => {
@@ -334,6 +348,7 @@ function main(argv = process.argv.slice(2)) {
   // Keep the tag lookup and release creation in the same repository.
   const repo = dryRun ? '' : githubOriginRepository(execFileSync('git',
     ['remote', 'get-url', 'origin'], {cwd: repoPaths.rootDir, encoding: 'utf8'}).trim());
+  if (repo && !argv.includes('--prune')) ensureCommitPushed(repoPaths.rootDir);
   const target = repo ? ['--repo', 'github.com/' + repo] : [];
   /** @type {ReleaseCli} */
   const gh = args => execFileSync('gh', ['release', ...args, ...target], {
@@ -412,7 +427,7 @@ function finishRelease({repo, assets, dictionaryAssets, gh, api, lock, inputSnap
   );
 }
 
-module.exports = {selectReleasesToPrune, parseKeep, pruneOldReleases, releaseTag, publishRelease, withStagedAssets, githubOriginRepository, chooseReleaseVersion, stampReleaseAssets, readPublishedRelease, validateDictionaryPair, validateUserscriptHeader, main};
+module.exports = {selectReleasesToPrune, parseKeep, pruneOldReleases, releaseTag, publishRelease, withStagedAssets, githubOriginRepository, ensureCommitPushed, chooseReleaseVersion, stampReleaseAssets, readPublishedRelease, validateDictionaryPair, validateUserscriptHeader, main};
 
 if (require.main === module) {
   try {

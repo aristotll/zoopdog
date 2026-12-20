@@ -298,3 +298,23 @@ test('release pruning parses --keep, defaults to 5, and deletes only with --appl
     }
   }
 });
+
+test('ensureCommitPushed pushes a commit that is not on the remote, once, and leaves a pushed one alone', () => {
+  const {ensureCommitPushed} = require('../scripts/release-userscripts');
+  const run = (remoteBranches, branch) => {
+    const calls = [];
+    const git = args => {
+      calls.push(args.join(' '));
+      if (args[0] === 'branch' && args[1] === '-r') return remoteBranches;
+      if (args[0] === 'branch') return branch;
+      return '';
+    };
+    const pushed = ensureCommitPushed('.', git);
+    return {pushed, calls};
+  };
+  assert.deepEqual(run('  origin/main\n', 'main\n'), {pushed: false, calls: ['fetch --quiet origin', 'branch -r --contains HEAD']});
+  const local = run('', 'main\n');
+  assert.equal(local.pushed, true);
+  assert.equal(local.calls.at(-1), 'push origin HEAD');
+  assert.throws(() => run('', ''), /detached/u);
+});

@@ -517,3 +517,9 @@ the file when it changes and answers `503` while the file is missing. A hover th
 the first such failure is written once to the console with the server's reason (`[Zoopdog] reader-server lookup: ...`,
 e.g. the `503` above). The `context` sent is at most the first 2000 characters, the part the server reads
 (`MAX_CONTEXT_CHARS`). The public (GitHub-hosted) build is unchanged and still embeds the whole dictionary. The route and its tests live in book-translator (`scripts/reader/popup_lookup.py`).
+
+**The `empty` Chrome profile is never launched for a popup (2026-12-20).** The Chữ Nôm "Add entry" popup (and every other local-mode
+feature whose server side drives a CDP tab) opens its tab in the `empty` profile only while one of that profile's windows is already
+open; otherwise the server opens it in the profile that is already running, so no extra Chrome window or processes appear. A tab
+that names its profile (a login in `Cheng`) is unchanged. Mirror: book-translator `scripts/cdp_tab.py` (`_open_in_profile`),
+`.claude/rules/online-auth-caching.md`.
