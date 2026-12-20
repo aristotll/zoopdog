@@ -18,7 +18,6 @@ function cssArray(source, name) {
   assert.ok(start >= 0, name);
   const end = source.indexOf("].join('\\n')", start);
   const literal = source.slice(start + `var ${name} = `.length, end + 1);
-  // eslint-disable-next-line no-new-func
   return new Function('siteFix', `return ${literal}.join('\\n');`)({css: ''});
 }
 
