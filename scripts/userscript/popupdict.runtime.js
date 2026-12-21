@@ -219,6 +219,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
         var button = event.target && event.target.closest ? event.target.closest('[data-zd-action]') : null;
         if (!button) return;
         event.preventDefault();
+        if (result.container.dataset.zdTrailOlder === 'true') return;
         var action = button.getAttribute('data-zd-action');
         var vi = button.getAttribute('data-zd-vi') || '';
         if (action === 'add-nom') {
@@ -365,8 +366,8 @@ __ZOOPDOG_RUNTIME_SOURCES__
       }
 
       highlighter.on(origin.node, origin.begin, lookup.wordCount);
+      popup.mobile?.setOrigin(origin.node, origin.begin, lookup.wordCount);
       popup.populate(lookup.results);
-      popup.mobile?.setOrigin(origin.node);
       noteHover('shown');
       popup.show(highlighter.highlights[0] || {
         left: mouse.x,

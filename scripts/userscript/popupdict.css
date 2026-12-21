@@ -153,9 +153,12 @@
 }
 
 /* Hán/Nôm forms: a Nôm-capable stack (X5) so Extension B characters are not tofu where a Nôm font is installed. */
-#zoopdog-userscript-popup-body ul li.zoopdog-cjk-def {
+#zoopdog-userscript-popup-body ul li.zoopdog-cjk-def,
+#zoopdog-userscript-mobile-preview .zd-mobile-script {
   font-family: "Zoopdog Nom Na Tong", "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB",
     serif;
+}
+#zoopdog-userscript-popup-body ul li.zoopdog-cjk-def {
   font-size: 11pt;
   line-height: 1.4;
   word-break: keep-all;
