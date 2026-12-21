@@ -68,6 +68,7 @@ var LOCAL_TIMEOUT_MS = 3000;
 var LOCAL_COOLDOWN_MS = 60000;
 var localDownUntil = 0;
 function isLocalBuild() {
+  if (BUILT_AS_LOCAL) return true;
   try {
     return typeof GM_info === 'object' && /\(Local\)/.test(GM_info.script.name);
   } catch (ignored) {

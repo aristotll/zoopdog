@@ -133,8 +133,11 @@ const zdLooks = (() => {
         if (menus.has(menu)) return;
         menus.add(menu);
         const doc = menu.ownerDocument;
-        menu.replaceChildren(
-          ...choices.map(({ id, label }) => {
+        // apply, not spread syntax: this file is inlined into the popup userscript, and Stay (iOS Safari) runs a
+        // script that has three dots before a name in the page world (docs/stay-safari.md).
+        menu.replaceChildren.apply(
+          menu,
+          choices.map(({ id, label }) => {
             const option = doc.createElement('option');
             option.value = id;
             option.textContent = label;

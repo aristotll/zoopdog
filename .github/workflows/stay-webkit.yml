@@ -1,0 +1,36 @@
+name: Stay / WebKit
+# The userscripts as Stay (Safari on iPhone, iPad and Mac) runs them, in WebKit on an emulated iPhone:
+# scripts/stay-webkit.js, docs/stay-safari.md. Runs here so no machine of ours needs WebKit installed.
+# Linux runs Playwright's WebKit build; macOS runs the build closest to Safari.
+on:
+  pull_request:
+  push:
+    branches: [main, master, 'claude/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stay-webkit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: make fetch-dictionary
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: npm install --no-save playwright@1.63.0
+      - name: Install WebKit (Linux, with its system libraries)
+        if: runner.os == 'Linux'
+        run: npx --yes playwright@1.63.0 install --with-deps webkit
+      - name: Install WebKit (macOS)
+        if: runner.os == 'macOS'
+        run: npx --yes playwright@1.63.0 install webkit
+      - run: make stay-webkit REQUIRE=1

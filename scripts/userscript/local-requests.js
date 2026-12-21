@@ -9,21 +9,29 @@
 
 // -- suggestion / debounce / edit-tracking plumbing (mirrors shared/suggest.js) --
 
+// Typed by the whole function and written with `arguments`: no rest parameter or spread, in the code or in
+// this JSDoc, because Stay (iOS Safari) reads three dots before a name anywhere in a script as a reason to run all of it in
+// the page instead of its content world (docs/stay-safari.md; test/stay-compat.test.js).
 /**
- * @template {any[]} A
- * @param {(...args: A) => void} fn @param {number} wait
- * @returns {((...args: A) => void) & {cancel: () => void}}
+ * @template {Function} F
+ * @param {F} fn @param {number} wait
+ * @returns {F & {cancel: () => void}}
  */
 function zooDebounce(fn, wait) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   var timer;
   var wrapped = Object.assign(
-    function (/** @type {A} */ ...args) {
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        fn.apply(null, args);
-      }, wait);
-    },
+    /** @type {F} */ (
+      /** @type {unknown} */ (
+        function () {
+          var args = arguments;
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            fn.apply(null, args);
+          }, wait);
+        }
+      )
+    ),
     {
       cancel: function () {
         clearTimeout(timer);
@@ -214,7 +222,17 @@ function zooNotesAllWaiting(rows) {
  * @param {ZooNotesControl} [control] @returns {Promise<boolean>}
  */
 function zooStreamNotesAll(kind, text, take, control) {
-  return new Promise(function (resolve) {
+  return new Promise(function (settle) {
+    // Stay (iOS/macOS Safari) calls back only for a 200: an HTTP error, a cut connection or its timeout reach no
+    // callback, so a watchdog past the request's own timeout resolves false (a cut connection) instead.
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    var watchdog = null;
+    /** @param {boolean} value */
+    function resolve(value) {
+      if (watchdog !== null) clearTimeout(watchdog);
+      watchdog = null;
+      settle(value);
+    }
     if (typeof GM_xmlhttpRequest !== 'function') {
       resolve(false);
       return;
@@ -278,6 +296,10 @@ function zooStreamNotesAll(kind, text, take, control) {
           resolve(Boolean(control && control.cancelled));
         },
       });
+      watchdog = setTimeout(function () {
+        watchdog = null;
+        resolve(false);
+      }, ZOO_NOTES_ALL_TIMEOUT + 5000);
       if (control) {
         control.abort = function () {
           if (request && typeof request.abort === 'function') request.abort();

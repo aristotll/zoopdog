@@ -132,7 +132,7 @@ function overlayAnnotate(textNode) {
 }
 
 function overlayRecord(text, match) {
-  var chars = [...rubyText(match.nom)];
+  var chars = codePoints(rubyText(match.nom));
   var spans = wordSpans(text, match.index, match.index + match.length);
   var pieces =
     chars.length === spans.length && chars.length > 1
@@ -230,6 +230,14 @@ function annotateTextNode(textNode) {
   } else injections.set(textNode, { nodes: inserted, text: textNode.nodeValue });
 }
 
+// One entry per code point (Nôm characters are mostly outside the BMP), without spread syntax or Array.from: some
+// pages (Prototype.js) replace Array.from with an array-like copy that splits surrogate pairs, and Stay (Safari)
+// reads three dots before a name, anywhere in a script, as a reason to run all of it in the page world (docs/stay-safari.md).
+/** @param {string} text @returns {string[]} */
+function codePoints(text) {
+  return String(text).match(/[\s\S]/gu) || [];
+}
+
 function rubyText(nom) {
   return SETTINGS.showAllVariants ? nom : nom.split(' / ')[0];
 }
@@ -263,7 +271,7 @@ function wrapMatches(textNode, ownText, matches, inserted) {
     var nextStart = i + 1 < matches.length ? matches[i + 1].index : ownText.length;
     // One character per word: each word gets its own <ruby>, so every character sits over its own
     // word instead of being spread evenly over a phrase whose words differ in width.
-    var chars = [...rubyText(current.nom)];
+    var chars = codePoints(rubyText(current.nom));
     var spans = wordSpans(ownText, current.index, end);
     if (siteFix.perWord && chars.length === spans.length && chars.length > 1) {
       var cursor = current.index;
@@ -336,7 +344,7 @@ function wordSpans(text, from, to) {
 function annotateAcrossNodes(match, ahead, node, offset, inserted, ownership) {
   var spans = wordSpans(ahead.text, match.index, match.index + match.length);
   var reading = match.nom.split(' / ')[0];
-  var chars = [...reading];
+  var chars = codePoints(reading);
   var perWord = chars.length === spans.length;
   var pieces = [];
 

@@ -136,6 +136,9 @@ __ZOOPDOG_CJK_DOM__
     // Rules injected at build time into the -local build only (scripts/lib/userscript.js, readLocalSiteRules);
     // the published build gets an empty list. They never appear in this source.
     var LOCAL_SITE_RULES = __ZOOPDOG_LOCAL_SITE_RULES__;
+    // Which build this is, written in by the builder. isLocalBuild() used to read it only from GM_info.script.name,
+    // but Stay (Safari) puts the @namespace there, so its (Local) build never asked the local server.
+    var BUILT_AS_LOCAL = __ZOOPDOG_LOCAL_BUILD__;
     LOCAL_SITE_RULES.forEach(function (rule) {
         SITE_FIXES.push({ host: new RegExp(rule.host), css: rule.css, exclude: rule.exclude, maxRun: rule.maxRun });
     });
