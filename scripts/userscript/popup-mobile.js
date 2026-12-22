@@ -9,6 +9,7 @@ const zooMobileLayouts = [
   { id: 'compare', label: 'Compare' },
   { id: 'context-lens', label: 'Context Lens' },
   { id: 'lookup-trail', label: 'Lookup Trail' },
+  { id: 'floating-lens', label: 'Floating Lens' },
 ];
 const zooMobileReadings = [
   { id: 'classic', label: 'All (existing)' },
@@ -133,12 +134,17 @@ function zooSourceExcerpt(origin, begin, wordCount) {
   const spans = zdWordSpans(origin, begin, wordCount);
   if (!spans.length || spans[0].node !== origin) return null;
   const last = spans[spans.length - 1];
-  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   let text = '';
   let start = -1;
   let end = -1;
   let count = 0;
-  for (let node = /** @type {Text | null} */ (walker.nextNode()); node; node = /** @type {Text | null} */ (walker.nextNode())) {
+  for (let item = walker.nextNode(); item; item = walker.nextNode()) {
+    if (item instanceof Element) {
+      if (item.tagName === 'BR' && !item.closest(skip) && item.checkVisibility?.({visibilityProperty: true}) !== false) text += '\n';
+      continue;
+    }
+    const node = /** @type {Text} */ (item);
     if (++count > 160 || text.length + node.length > 8000) break;
     const parent = node.parentElement;
     if (!parent || parent.closest(skip) || parent.closest('p,blockquote,li') !== block ||
@@ -201,6 +207,15 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
   });
   menu.setAttribute('aria-label', 'Appearance');
   menu.setAttribute('aria-expanded', 'false');
+  let lensPinned = false;
+  const lensPin = zooMobileButton(controls, 'lens-pin', 'Pin', () => {
+    lensPinned = !lensPinned;
+    lensPin.setAttribute('aria-pressed', String(lensPinned));
+    lensPin.textContent = lensPinned ? 'Unpin' : 'Pin';
+    popup.keepLookInView();
+  });
+  lensPin.setAttribute('aria-pressed', 'false');
+  lensPin.setAttribute('aria-label', 'Pin lens beside the paragraph');
   const close = zooMobileButton(controls, 'close', '×', dismiss);
   close.setAttribute('aria-label', 'Close dictionary');
   root.insertBefore(toolbar, popup.body);
@@ -401,7 +416,7 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
       return true;
     }
     const view = visibleViewport();
-    const block = mode === 'inline-gloss' ? zooInlineBlock(origin) : null;
+    const block = mode === 'inline-gloss' || (mode === 'floating-lens' && lensPinned) ? zooInlineBlock(origin) : null;
     const bounds = block?.getBoundingClientRect();
     const inlineRoom = bounds ? view.top + view.height - bounds.bottom - 20 : 0;
     root.dataset.zdCompare = view.width >= 600 ? 'wide' : 'narrow';
@@ -424,7 +439,28 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
       style.bottom = 'auto';
       style.top = '0px';
       const rect = root.getBoundingClientRect();
-      style.top = Math.max(view.top + gutter, view.top + view.height - rect.bottom - gutter) + 'px';
+      if (mode === 'floating-lens' && !lensPinned) {
+        const range = document.createRange();
+        const spans = zdWordSpans(origin, begin, wordCount);
+        const first = spans[0];
+        const last = spans[spans.length - 1];
+        if (first && last) {
+          range.setStart(first.node, first.start);
+          range.setEnd(last.node, last.end);
+        } else range.selectNodeContents(origin);
+        const anchor = range.getBoundingClientRect();
+        const below = view.top + view.height - anchor.bottom - 2 * gutter;
+        const above = anchor.top - view.top - 2 * gutter;
+        const room = Math.max(below, above);
+        root.dataset.zdPlacement = 'lens';
+        style.maxHeight = Math.max(80, Math.min(room, view.height - 2 * gutter)) + 'px';
+        const size = root.getBoundingClientRect();
+        const top = below >= above ? anchor.bottom + gutter : anchor.top - size.height - gutter;
+        style.top = Math.max(view.top + gutter, Math.min(top, view.top + view.height - size.height - gutter)) + 'px';
+        style.left = Math.max(view.left + gutter, Math.min(anchor.left, view.left + view.width - width - gutter)) + 'px';
+      } else {
+        style.top = Math.max(view.top + gutter, view.top + view.height - rect.bottom - gutter) + 'px';
+      }
     }
     popup.shownView = visibleViewport();
     popup.syncScrollBar();
@@ -471,6 +507,9 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
         root.removeAttribute('data-zd-placement');
         resetBox();
       }
+      lensPinned = false;
+      lensPin.textContent = 'Pin';
+      lensPin.setAttribute('aria-pressed', 'false');
       origin = null;
       current = null;
       quote.replaceChildren();

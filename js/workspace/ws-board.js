@@ -379,7 +379,7 @@ function zdWsRefreshAll(board) {
   zdWsRefreshSourceDock(board);
   board.el.board.classList.toggle(
     'has-dictionary',
-    tiles.some((tile) => zdWorkspace.layout.panes(tile).some((pane) => pane.widget === 'dictionary'))
+    tiles.some((tile) => zdWorkspace.layout.panes(tile).some((pane) => ['dictionary', 'glyph-galaxy'].includes(pane.widget)))
   );
 }
 

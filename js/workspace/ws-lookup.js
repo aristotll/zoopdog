@@ -59,15 +59,15 @@ function zdWsLookupSource(board, field) {
 function zdWsRevealDictionary(board) {
   const api = zdWorkspace.layout;
   const tiles = zdWsLayoutNow(board).tiles;
-  const holders = tiles.filter((tile) => api.panes(tile).some((pane) => pane.widget === 'dictionary'));
-  if (!holders.length || holders.some((tile) => !tile.collapsed && api.activePane(tile).widget === 'dictionary'))
+  const holders = tiles.filter((tile) => api.panes(tile).some((pane) => ['dictionary', 'glyph-galaxy'].includes(pane.widget)));
+  if (!holders.length || holders.some((tile) => !tile.collapsed && ['dictionary', 'glyph-galaxy'].includes(api.activePane(tile).widget)))
     return;
   const tile = holders[0];
   let layout = api.setCollapsed(zdWsLayoutNow(board), tile.id, false);
   layout = zdWorkspace.edit.setActiveTab(
     layout,
     tile.id,
-    api.panes(tile).findIndex((pane) => pane.widget === 'dictionary')
+    api.panes(tile).findIndex((pane) => ['dictionary', 'glyph-galaxy'].includes(pane.widget))
   );
   zdWsCommit(board, layout, '');
 }
@@ -110,7 +110,7 @@ async function zdWsKeyLookup(board, field) {
 /** True when a tile of the current layout holds a Dictionary pane. @param {ZdWsBoard} board */
 function zdWsHasDictionary(board) {
   return zdWsLayoutNow(board).tiles.some((tile) =>
-    zdWorkspace.layout.panes(tile).some((pane) => pane.widget === 'dictionary')
+    zdWorkspace.layout.panes(tile).some((pane) => ['dictionary', 'glyph-galaxy'].includes(pane.widget))
   );
 }
 

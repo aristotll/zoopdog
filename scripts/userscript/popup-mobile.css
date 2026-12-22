@@ -341,3 +341,10 @@
 #zoopdog-userscript-popup[data-zd-trail-older='true'] #zoopdog-userscript-popup-body [data-zd-action] {
   display: none;
 }
+
+#zoopdog-userscript-popup:not([data-zd-mobile="floating-lens"]) .zd-mobile-controls .zd-mobile-lens-pin { display: none; }
+#zoopdog-userscript-popup[data-zd-mobile="floating-lens"] .zd-mobile-lens-pin { display: inline-flex; }
+#zoopdog-userscript-popup[data-zd-mobile="floating-lens"] .zd-mobile-term { font-size: 1.9em; line-height: 1.15; }
+#zoopdog-userscript-popup[data-zd-mobile="floating-lens"] .zd-mobile-script { font-size: 1.55em; }
+#zoopdog-userscript-popup[data-zd-placement="lens"] { border: 2px solid var(--zd-look-accent, #26686c); border-radius: 16px; }
+#zoopdog-userscript-popup[data-zd-mobile="floating-lens"] .zd-mobile-toolbar { flex-wrap: wrap; }

@@ -588,6 +588,76 @@ function zdWsMountGuide(element, context) {
   };
 }
 
+/** Pronunciation DAW: three generated dialect tracks and explicitly selected authentic guide clips.
+ * @type {ZdWsWidget['mount']} */
+function zdWsMountDaw(element, context) {
+  const doc = context.document;
+  const tracks = zdWsElement(doc, 'div', 'zd-ws-daw-tracks');
+  const hint = zdWsElement(doc, 'p', 'zd-ws-hint', 'Tracks show generated pronunciation, not recordings. Guide samples below are individual phonemes.');
+  const samples = /** @type {HTMLSelectElement} */ (zdWsElement(doc, 'select', 'zd-ws-daw-samples'));
+  samples.setAttribute('aria-label', 'Recorded guide phoneme');
+  const audio = doc.createElement('audio');
+  audio.controls = true;
+  audio.preload = 'none';
+  audio.hidden = true;
+  const play = /** @type {HTMLButtonElement} */ (zdWsElement(doc, 'button', 'zd-ws-button', 'Load sample'));
+  play.type = 'button';
+  play.disabled = true;
+  const loop = doc.createElement('input');
+  loop.type = 'checkbox';
+  const label = zdWsElement(doc, 'label', '', 'Loop sample ');
+  label.append(loop);
+  loop.addEventListener('change', () => { audio.loop = loop.checked; });
+  const status = zdWsElement(doc, 'p', 'zd-ws-hint', 'No recorded phrase audio is available.');
+  status.setAttribute('role', 'status');
+  const render = () => {
+    tracks.replaceChildren();
+    const value = context.text().trim();
+    const guide = value ? context.pron(value) : null;
+    for (const dialect of ZD_WS_DIALECTS) {
+      const track = zdWsElement(doc, 'section', 'zd-ws-daw-track');
+      track.append(zdWsElement(doc, 'strong', '', dialect.label));
+      const rail = zdWsElement(doc, 'div', 'block on zd-ws-daw-rail');
+      rail.setAttribute('dialect', dialect.id);
+      const reading = zdWsElement(doc, 'div', 'pron');
+      if (guide) reading.innerHTML = guide[/** @type {ZdWsDialect} */ (dialect.id)].zd;
+      else reading.textContent = 'Type text in a Text tile';
+      rail.append(reading);
+      track.append(rail);
+      tracks.append(track);
+    }
+    context.requestDraw();
+  };
+  let alive = true;
+  context.guidePage().then((page) => {
+    if (!alive) return;
+    const parsed = new (/** @type {Window & typeof globalThis} */ (doc.defaultView)).DOMParser().parseFromString(page, 'text/html');
+    const seen = new Set();
+    for (const node of Array.from(parsed.querySelectorAll('#legend [audio]'))) {
+      const src = node.getAttribute('audio');
+      if (!src || seen.has(src) || !zdWsGuideAudioAllowed(src)) continue;
+      seen.add(src);
+      const choice = doc.createElement('option');
+      choice.value = src;
+      choice.textContent = (node.textContent || '').trim() + ' · ' + (src.split('/').pop() || '').replace(/\.ogg$/i, '').replaceAll('_', ' ');
+      samples.append(choice);
+    }
+    play.disabled = !samples.options.length;
+  }, () => { if (alive) status.textContent = 'Guide samples unavailable.'; });
+  play.addEventListener('click', () => {
+    if (!zdWsGuideAudioAllowed(samples.value)) return;
+    audio.pause();
+    audio.src = samples.value;
+    audio.hidden = false;
+    status.textContent = 'Recorded phoneme · waveform unavailable';
+    audio.play()?.catch(() => { if (alive) status.textContent = 'Sample could not be played.'; });
+  });
+  audio.addEventListener('error', () => { status.textContent = 'Sample could not be loaded.'; });
+  element.append(hint, tracks, samples, play, label, audio, status);
+  render();
+  return { update: render, unmount() { alive = false; audio.pause(); audio.removeAttribute('src'); audio.load(); } };
+}
+
 // Text A / Text B (Phase 3): which text a tile reads, or a Text tile edits. Left out of a layout at
 // Text A, so a layout with one text reads as before.
 const ZD_WS_SOURCE_PARAM = Object.freeze({
@@ -685,6 +755,26 @@ function zdWsRegisterBuiltins() {
     size: { min: { w: 2, h: 1 }, default: { w: 2, h: 2 } },
     // Its tile lives in ws-tones.js, the last file of the `pron` group (loaded before a tile of the group mounts).
     mount: (element, context) => zdWorkspace.tones.mount(element, context),
+  });
+  zdWsRegister({
+    id: 'pronunciation-daw',
+    title: 'Pronunciation DAW',
+    description: 'Compare dialect tracks and play authentic guide recordings.',
+    group: 'pron',
+    classic: 'pronunciation.html',
+    params: { source: ZD_WS_SOURCE_PARAM },
+    size: { min: { w: 2, h: 2 }, default: { w: 4, h: 3 } },
+    mount: zdWsMountDaw,
+  });
+  zdWsRegister({
+    id: 'glyph-galaxy',
+    title: 'Glyph Galaxy',
+    description: 'Explore the dictionary’s attested glyphs, readings and definitions.',
+    group: 'dictionary',
+    classic: 'popupdict.html',
+    params: { dialect: ZD_WS_DIALECT_PARAM, source: ZD_WS_SOURCE_PARAM },
+    size: { min: { w: 2, h: 2 }, default: { w: 4, h: 3 } },
+    mount: (element, context) => zdWorkspace.dictTile.mount(element, context, true),
   });
   zdWsRegister({
     id: 'about',

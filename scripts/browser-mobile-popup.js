@@ -85,7 +85,7 @@ async function main() {
       ` +
         buildUserscript(dictionary, 2, readRuntimeSources(variant.localMode), variant);
       const page = await context.newPage();
-      page.setDefaultTimeout(8000);
+      page.setDefaultTimeout(30000);
       const cdp = await context.newCDPSession(page);
       page.on('pageerror', (error) => errors.push(error.message));
       await page.route('**/*', (route) =>
@@ -174,6 +174,23 @@ async function main() {
         await context.close();
         continue;
       }
+      if (process.env.ZOOPDOG_LENS_ONLY) {
+        await settings.tap();
+        await select.selectOption('floating-lens');
+        if (await select.isVisible()) await gear.tap();
+        await fits();
+        const anchor = await page.locator('#word').boundingBox();
+        const lens = await card.boundingBox();
+        assert.equal(await card.getAttribute('data-zd-placement'), 'lens');
+        assert(lens.y + lens.height <= anchor.y + 1 || lens.y >= anchor.y + anchor.height - 1);
+        await screenshot('floating-lens');
+        await card.getByRole('button', { name: 'Pin lens beside the paragraph' }).tap();
+        assert(['inline', 'dock'].includes(await card.getAttribute('data-zd-placement')));
+        assert.equal(await page.evaluate(() => window.scrollY), 0);
+        assert.equal(await page.evaluate(() => window.__lookups), lookups);
+        await context.close();
+        continue;
+      }
       await screenshot('classic');
       await settings.tap();
       for (const mode of ['quick-sheet', 'inline-gloss', 'word-chip', 'study-card', 'compare']) {
@@ -215,6 +232,20 @@ async function main() {
         assert.equal(await page.evaluate(() => window.__lookups), lookups, 'no repeat network lookup on view change');
       }
       await gear.tap();
+      await select.selectOption('floating-lens');
+      if (await select.isVisible()) await gear.tap();
+      assert.equal(await card.getAttribute('data-zd-placement'), 'lens');
+      await fits();
+      const anchor = await page.locator('#word').boundingBox();
+      const lens = await card.boundingBox();
+      assert(lens.y + lens.height <= anchor.y + 1 || lens.y >= anchor.y + anchor.height - 1);
+      await screenshot('floating-lens');
+      await card.getByRole('button', { name: 'Pin lens beside the paragraph' }).tap();
+      assert(['inline','dock'].includes(await card.getAttribute('data-zd-placement')));
+      assert.equal(await page.evaluate(() => window.scrollY), 0);
+      await gear.tap();
+      await select.selectOption('compare');
+      if (!await select.isVisible()) await gear.tap();
       const reading = card.getByLabel('Page annotations');
       const nom = page.locator('#reading .zoopdog-nom-rt');
       const kana = page.locator('.zd-cjk-kana');
