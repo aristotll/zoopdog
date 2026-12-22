@@ -74,6 +74,7 @@ function zooWireNomForm() {
     if (!vi) return;
     var button = document.getElementById(ids.notesRefresh);
     button.disabled = true;
+    zooClearRequestError(ids.status);
     zooFetchNotesRefresh('nom-notes', vi, nextNotesEngine())
       .then(
         function (result) {
@@ -148,6 +149,7 @@ function zooWireNomForm() {
       resetPreview();
       return;
     }
+    zooClearRequestError(ids.status);
     // The candidates and the entry-exists check are both cheap and answered
     // from data the server already has loaded, so one `/v1/nom/form` request
     // carries them and fills the form in immediately below.

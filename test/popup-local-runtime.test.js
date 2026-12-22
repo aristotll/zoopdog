@@ -457,6 +457,26 @@ test('empty candidates stay empty while failures show recovery guidance and re-e
   assert.match(harness.elements.get(ids.status).textContent, /Reload the page/i);
 });
 
+test('a new request clears the error an earlier one left in the Nôm modal', async () => {
+  const { harness, ids, requests } = nomModalHarness();
+  const status = harness.elements.get(ids.status);
+  harness.context.zooOpenNomModal('a');
+  const stale = () => {
+    harness.context.zooSetModalStatus(ids.status, harness.context.zooLocalRequestRecoveryMessage(), true);
+    assert.equal(status.hidden, false);
+  };
+  for (const id of [ids.notesRefresh, ids.notesAll]) {
+    stale();
+    harness.elements.get(id).disabled = false; // Refresh all is disabled while the run started on open is pending
+    harness.elements.get(id).dispatch('click');
+    assert.equal(status.hidden, true, id);
+  }
+  stale();
+  harness.context.zooNomFormState.refresh('a');
+  assert.equal(status.hidden, true, 'a new term');
+  assert.ok(requests.length > 0);
+});
+
 test('the Chữ Nôm refresh button asks for the zoopdog order and refills the field', async () => {
   const requests = [];
   const harness = createHarness((options) => requests.push(options));
@@ -964,6 +984,41 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
   assert.equal(list.children.length, 1, 'the regrouped rows of the reply are drawn at once');
   assert.equal(list.children[0].children[1].textContent, 'work on / do it');
   assert.deepEqual(filled, ['work on / do it'], 'the joined wording fills the Notes field');
+});
+
+test('a redraw while rows stream in keeps the pick list open and the ticked rows ticked', async () => {
+  const join = (options) => ({label: 'Join with…', path: '/v1/suggest/notes-merge', params: {session: 's', op: 'join', texts: '["a"]'},
+    choose: {param: 'with', prompt: 'p', multi: {param: 'withs', label: 'Join selected', all_label: 'Select all'}, options}});
+  const opt = (name) => ({value: JSON.stringify([name]), label: name});
+  const harness = createHarness(() => {});
+  const list = harness.add('l');
+  const draw = (options) => harness.context.zooRenderNotesAllRows(list, [{engines: ['a'], label: 'a', text: 'a', actions: [join(options)]}]);
+  const parts = () => {
+    const wrap = list.children[0].children.find((child) => child.className === 'zd-notes-all-join');
+    const panel = wrap.children.find((child) => child.className === 'zd-notes-all-pick');
+    const confirm = wrap.children.find((child) => /zd-notes-all-confirm/.test(child.className));
+    return {wrap, panel, confirm, boxes: panel.children.slice(1).map((li) => li.children[0])};
+  };
+  // The harness's elements have no selector engine: answer the two queries a redraw makes from the tree itself.
+  list.querySelectorAll = (selector) => {
+    if (selector !== '.zd-notes-all-join' || !list.children[0]) return [];
+    const wrap = list.children[0].children.find((child) => child.className === 'zd-notes-all-join');
+    if (!wrap) return [];
+    wrap.querySelector = () => wrap.children.find((child) => child.className === 'zd-notes-all-pick');
+    return [wrap];
+  };
+  draw([opt('b'), opt('c')]);
+  let now = parts();
+  now.wrap.children[0].dispatch('click');
+  now.boxes[1].checked = true;
+  now.boxes[1].dispatch('change');
+  draw([opt('b'), opt('c'), opt('d')]); // a new answer arrives: the list is redrawn
+  now = parts();
+  assert.equal(now.panel.hidden, false, 'the pick list stays open');
+  assert.deepEqual(now.boxes.map((box) => !!box.checked), [false, true, false], 'the ticked row stays ticked');
+  assert.equal(now.confirm.textContent, 'Join selected (1)');
+  draw([opt('b'), opt('d')]); // the ticked row vanished from the options
+  assert.equal(parts().confirm.hidden, true, 'a row that vanished drops out of the selection');
 });
 
 test("a click on a pick-list row's text joins with it at once", async () => {

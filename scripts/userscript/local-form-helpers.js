@@ -47,6 +47,11 @@ function zooCopyText(text) {
 // (`variants`, each with its own label, Copy and buttons). Nothing is derived here. A button's reply that carries `rows`
 // (a join/split/undo) is drawn at once; a wordings list the user opened stays open across redraws.
 // Mirrors renderNotesRows in book-translator's shared/suggest.js.
+// The pick lists a redraw replaces: whether each was open and which rows were ticked, by the join button's key. The answers
+// keep streaming in while the user chooses, so every redraw rebuilds the list from the new rows and puts that choice back
+// (a row that has vanished from the options drops out of the selection).
+/** @type {Record<string, {open: boolean, ticked: string[]}>} */
+var zooJoinMemory = {};
 /** @param {HTMLElement} list @param {ZooNotesRow[]} rows @param {((text: string) => void) | undefined} [onJoined] */
 function zooRenderNotesAllRows(list, rows, onJoined) {
   /** @type {Record<string, boolean>} */
@@ -57,11 +62,24 @@ function zooRenderNotesAllRows(list, rows, onJoined) {
       if (d.open) open[d.dataset.key || ''] = true;
     }
   );
+  /** @type {Record<string, {open: boolean, ticked: string[]}>} */
+  var memory = {};
+  Array.prototype.forEach.call(list.querySelectorAll('.zd-notes-all-join'), function (/** @type {any} */ wrapper) {
+    memory[wrapper.dataset.joinKey] = {
+      open: !wrapper.querySelector('ul.zd-notes-all-pick').hidden,
+      ticked: wrapper.joinTicked ? wrapper.joinTicked.slice() : []
+    };
+  });
   if (!rows.length) rows = [{ engines: [], text: '' }];
   list.textContent = '';
-  rows.forEach(function (row) {
-    list.appendChild(zooNotesRowItem(list, row, open, onJoined));
-  });
+  zooJoinMemory = memory;
+  try {
+    rows.forEach(function (row) {
+      list.appendChild(zooNotesRowItem(list, row, open, onJoined));
+    });
+  } finally {
+    zooJoinMemory = {};
+  }
 }
 
 /** @param {HTMLElement} list @param {ZooNotesRow} row @param {Record<string, boolean>} open @param {((text: string) => void) | undefined} onJoined @returns {HTMLLIElement} */
@@ -220,6 +238,7 @@ function zooNotesActionNodes(list, action, onJoined) {
   var allBox = document.createElement('input');
   function syncConfirm() {
     confirm.hidden = ticked.length === 0;
+    /** @type {any} */ (wrap).joinTicked = ticked;
     confirm.textContent = ((multi && multi.label) || 'Join selected') + ' (' + ticked.length + ')';
     allBox.checked = boxes.length > 0 && ticked.length === boxes.length;
     allBox.indeterminate = ticked.length > 0 && ticked.length < boxes.length;
@@ -306,6 +325,19 @@ function zooNotesActionNodes(list, action, onJoined) {
     extra[multi.param] = JSON.stringify(values);
     send(extra, values, confirm);
   });
+  wrap.dataset.joinKey = action.label + '|' + ((action.params || {}).texts || '');
+  /** @type {any} */ (wrap).joinTicked = ticked;
+  var saved = zooJoinMemory[wrap.dataset.joinKey];
+  if (saved) {
+    picking.options.forEach(function (item, index) {
+      if (saved.ticked.indexOf(item.value) >= 0) {
+        boxes[index].checked = true;
+        ticked.push(item.value);
+      }
+    });
+    panel.hidden = !saved.open;
+    button.setAttribute('aria-expanded', String(saved.open));
+  }
   syncConfirm();
   wrap.appendChild(button);
   wrap.appendChild(document.createTextNode(' '));
@@ -356,6 +388,7 @@ function zooWireNotesAll(button, list, kind, getText, statusId, notesInput) {
     var text = getText();
     if (!text || button.disabled) return;
     button.disabled = true;
+    zooClearRequestError(statusId);
     /** @type {ZooNotesControl} */
     var mine = (control = { cancelled: false, abort: null, stop: null });
     list.hidden = false;
@@ -572,6 +605,14 @@ function zooNomFailedMessage() {
 
 function zooLocalRequestRecoveryMessage() {
   return 'Unable to contact the local reader server. Reload the page and try again.';
+}
+
+// A new request takes back the failure an earlier one reported; otherwise the line stays under answers that arrived
+// since and reads as if the new request had failed too. Other status lines (validation, engine names) are left alone.
+/** @param {string} statusId */
+function zooClearRequestError(statusId) {
+  var node = document.getElementById(statusId);
+  if (node && node.textContent === zooLocalRequestRecoveryMessage()) zooSetModalStatus(statusId, '', false);
 }
 
 // The default is blanked only for keyboard focus. A mouse press means the reader is
