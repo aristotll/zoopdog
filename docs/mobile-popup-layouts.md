@@ -12,6 +12,8 @@ báo ngón tay là con trỏ chính; không thay đổi demo trên website.
 | Word Chip | Một dòng có dấu lược khi thiếu chỗ; mở **More** để đọc đủ. |
 | Study Card | Mặt trước hiện từ và chữ Hán–Nôm; bấm **Reveal** để tự kiểm tra nghĩa. Không tự sinh ví dụ hoặc phát âm không có trong dữ liệu. |
 | Compare | Trên điện thoại đổi giữa **Meaning** và **Script**; vùng hiển thị rộng cho hai cột nếu cả hai có dữ liệu. Không ẩn kết quả chỉ có một loại dữ liệu. |
+| Context Lens | Xem trích đoạn từ trang, đánh dấu đúng từ đang tra, rồi xem tất cả các nghĩa. Không dự đoán nghĩa của từ trong câu. |
+| Lookup Trail | Quay lại tối đa tám lần tra trong phiên trang. Không gửi yêu cầu mới, không ghi lịch sử vào bộ nhớ lâu dài. Mục cũ chỉ để đọc; rời kiểu này sẽ xoá danh sách. |
 
 **⋯ → Page annotations** độc lập với bố cục popup. **All (existing)** giữ nguyên
 tất cả; có thể chọn Kana, Jyutping, Hán–Nôm, Reveal on tap hoặc Off. Các tuỳ chọn
