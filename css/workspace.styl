@@ -1448,3 +1448,29 @@ html[data-zd-ws-skin="cork"]
     box-shadow inset -2px -2px 0 rgba(20, 27, 45, 0.25), 0 1px 1px rgba(20, 27, 45, 0.4)
   .zd-ws-tile-head
     padding-top 18px
+
+// W4 Folder: each tile a manila folder. The head is the folder's tab (only as wide as its title, chips and tools,
+// on the top-left edge, a deeper manila); everything under it (tabs, body, arrange panel) is the folder's face, so
+// the space beside the tab stays the page's own (the tile itself is transparent).
+$ws-manila = #F6E3B8
+$ws-manila-tab = #EBCD8F
+$ws-manila-edge = #9A7533
+html[data-zd-ws-skin="folder"]
+  .zd-ws-tile
+    border 0
+    border-radius 0 12px 12px 12px
+    box-shadow none
+    background transparent
+  .zd-ws-tile-head ~ *
+    background $ws-manila
+  .zd-ws-tile-head
+    align-self flex-start
+    max-width 100%
+    min-height 50px
+    padding-right 12px
+    border 1px solid $ws-manila-edge
+    border-bottom 0
+    border-radius 12px 12px 0 0
+    background $ws-manila-tab
+  .zd-ws-tile-head + *
+    border-top 1px solid $ws-manila-edge

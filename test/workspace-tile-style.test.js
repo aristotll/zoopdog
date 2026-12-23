@@ -14,7 +14,7 @@ const { JSDOM } = require('jsdom');
 const { contrastRatio, parseColor } = require('./support/css-cascade');
 
 const KEY = 'zoopdogWorkspaceTileStyle';
-const STYLES = ['board', 'window', 'sticky', 'cork'];
+const STYLES = ['board', 'window', 'sticky', 'cork', 'folder'];
 const CSS = fs.readFileSync(path.join(root, 'css/workspace.css'), 'utf8');
 const STYL = fs.readFileSync(path.join(root, 'css/workspace.styl'), 'utf8');
 
@@ -160,4 +160,23 @@ test('cork board: only the board is cork (speckled gradients), tiles are white c
   assert.equal(find('.zd-ws-tile-head').style.getPropertyValue('padding-top'), '18px');
   // The page around the board, the bar and the hints keep the Workspace's own colours.
   assert.ok(!rules.some((rule) => /^html\[data-zd-ws-skin="cork"\]$/.test(rule.selectorText.trim())));
+});
+
+test('folder: the head is a manila tab on the top-left edge, the tile below it the folder face; ink reads on both', () => {
+  const rules = rulesOf('folder');
+  const find = (end) => rules.find((rule) => rule.selectorText.trim().endsWith(end));
+  const head = find('.zd-ws-tile-head');
+  assert.equal(head.style.getPropertyValue('align-self'), 'flex-start');
+  assert.equal(head.style.getPropertyValue('border-radius'), '12px 12px 0 0');
+  assert.equal(head.style.getPropertyValue('background'), '#ebcd8f');
+  // The face is everything under the head; the tile itself is transparent, so the page shows beside the tab.
+  assert.equal(find('.zd-ws-tile').style.getPropertyValue('background'), 'transparent');
+  assert.equal(find('.zd-ws-tile-head ~ *').style.getPropertyValue('background'), '#f6e3b8');
+  assert.equal(find('.zd-ws-tile').style.getPropertyValue('border-radius'), '0 12px 12px 12px');
+  const colour = (name) => parseColor(STYL.match(new RegExp(`^\\$${name} = (#[0-9A-Fa-f]{6})`, 'm'))[1]);
+  for (const fill of ['ws-manila', 'ws-manila-tab']) {
+    assert.ok(contrastRatio(colour('ws-ink'), colour(fill)) >= 4.5, `ink on ${fill}`);
+    assert.ok(contrastRatio(colour('ws-muted'), colour(fill)) >= 4.5, `muted on ${fill}`);
+  }
+  assert.ok(contrastRatio(colour('ws-manila-edge'), colour('ws-page')) >= 3, 'the folder edge on the page');
 });

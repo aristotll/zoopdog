@@ -1575,3 +1575,25 @@ html[data-zd-ws-skin="cork"] .zd-ws-tile::before {
 html[data-zd-ws-skin="cork"] .zd-ws-tile-head {
   padding-top: 18px;
 }
+html[data-zd-ws-skin="folder"] .zd-ws-tile {
+  border: 0;
+  border-radius: 0 12px 12px 12px;
+  box-shadow: none;
+  background: transparent;
+}
+html[data-zd-ws-skin="folder"] .zd-ws-tile-head ~ * {
+  background: #f6e3b8;
+}
+html[data-zd-ws-skin="folder"] .zd-ws-tile-head {
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: 50px;
+  padding-right: 12px;
+  border: 1px solid #9a7533;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: #ebcd8f;
+}
+html[data-zd-ws-skin="folder"] .zd-ws-tile-head + * {
+  border-top: 1px solid #9a7533;
+}
