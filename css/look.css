@@ -7192,9 +7192,7 @@ html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-sit
 html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body h1 {
   margin: 2px 0 8px;
   padding: 6px 12px;
-  color: var(--text);
   background: var(--tile1);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 19px;
   font-weight: 700;
   border-radius: 12px;
@@ -7207,7 +7205,11 @@ html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-sit
   line-height: 1.45;
   border-radius: 10px;
 }
-html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li .zoopdog-headword {
+html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site):not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 {
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site):not(#zoopdog-userscript-popup) #zoopdog-popup-body ul li .zoopdog-headword {
   color: var(--accent);
 }
 @media (min-width: 701px) and (max-width: 1023px) {
@@ -7714,9 +7716,7 @@ html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-s
   display: inline-block;
   margin: 6px 6px 8px;
   padding: 4px 10px;
-  color: var(--text);
   background: var(--stamp);
-  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
   font-size: 19px;
   font-weight: 700;
   border: 1px solid var(--line);
@@ -7730,7 +7730,11 @@ html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-s
   line-height: 1.5;
   border-bottom: 1px dashed var(--line);
 }
-html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li .zoopdog-headword {
+html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site):not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 {
+  color: var(--text);
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+}
+html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site):not(#zoopdog-userscript-popup) #zoopdog-popup-body ul li .zoopdog-headword {
   color: var(--accent);
 }
 @media (min-width: 701px) and (max-width: 1023px) {
@@ -8157,9 +8161,7 @@ html[data-app-look="gachbong"][data-zd-page="frame"].zd-look-frame:not(.zd-look-
 html[data-app-look="gachbong"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body h1 {
   margin: 0 0 8px;
   padding: 6px 12px;
-  color: var(--on-accent);
   background: var(--accent);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 18px;
   font-weight: 700;
   border-bottom: 3px solid var(--tile-c);
@@ -8171,7 +8173,11 @@ html[data-app-look="gachbong"][data-zd-page="frame"].zd-look-frame:not(.zd-look-
   line-height: 1.5;
   border-bottom: 1px solid var(--line);
 }
-html[data-app-look="gachbong"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li .zoopdog-headword {
+html[data-app-look="gachbong"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site):not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 {
+  color: var(--on-accent);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+html[data-app-look="gachbong"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site):not(#zoopdog-userscript-popup) #zoopdog-popup-body ul li .zoopdog-headword {
   color: var(--accent);
 }
 @media (min-width: 701px) and (max-width: 1023px) {
@@ -8616,8 +8622,6 @@ html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-lo
   display: inline;
   margin: 0;
   padding: 0 4px;
-  color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 20px;
   font-weight: 800;
   line-height: 1.6;
@@ -8632,7 +8636,11 @@ html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-lo
   line-height: 1.5;
   border-bottom: 1px solid var(--line);
 }
-html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li .zoopdog-headword {
+html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site):not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 {
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site):not(#zoopdog-userscript-popup) #zoopdog-popup-body ul li .zoopdog-headword {
   color: var(--accent);
 }
 @media (min-width: 701px) and (max-width: 1023px) {

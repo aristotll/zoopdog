@@ -80,9 +80,14 @@ $loop = unquote('255px 15px 225px 15px / 15px 225px 15px 255px')
 {$site} #legend dl > dd { margin: 0; padding: 0 0 12px; line-height: 1.65; border-bottom: 1px solid var(--line); }
 // -- the popup frame: the headword swiped yellow
 {$frame}, {$frame} body { background: var(--surface); }
-{$frame} #zoopdog-popup-body h1 { display: inline; margin: 0; padding: 0 4px; color: var(--text); font-family: $note; font-size: 20px; font-weight: 800; line-height: 1.6; swipe(var(--mark1)); }
+{$frame} #zoopdog-popup-body h1 { display: inline; margin: 0; padding: 0 4px; font-size: 20px; font-weight: 800; line-height: 1.6; swipe(var(--mark1)); }
 {$frame} #zoopdog-popup-body ul li { margin: 0; padding: 5px 0; color: var(--text); line-height: 1.5; border-bottom: 1px solid var(--line); }
-{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+// look-popup.css colours the frame's headword (and sets its family) and each sense's source headword with rules
+// whose :is() holds #zoopdog-userscript-popup beside #zoopdog-popup-body: two ids, which $frame (one) cannot
+// outrank. The always-true :not(#zoopdog-userscript-popup) on html lifts only these colours and the family;
+// sizes stay at $frame's strength, so Large Type (also two ids) still enlarges the headword.
+{$frame}:not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 { color: var(--text); font-family: $note; }
+{$frame}:not(#zoopdog-userscript-popup) #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
 // Tablets (701-1023 px): the nav is in the page flow there (style.styl), so the room left above the page for a
 // fixed nav goes, as in every look (docs/2026-12-18-responsive-polish.md R1).
 @media (min-width: 701px) and (max-width: 1023px) {
