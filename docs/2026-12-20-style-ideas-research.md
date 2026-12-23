@@ -398,7 +398,7 @@ new **Tile style** menu in the Workspace with four tile styles.
 | W4 | **Folder** (Workspace tile style) | Each tile is a manila folder: the tile head becomes a tab on the top-left edge, the body the folder's face | Workspace → Layout → Tile style | 20, 21 | **Built** |
 
 Picked 12 of 16 (R1-R4, P1-P4, W1-W4). Each is a separate option beside Classic / Standard / Board; status per
-style, with its commit, is in "Built in the 2026-12-23 round" below.
+style, with its commit, is in "Built in the 2026-12-23 round" below (all 12 built).
 
 ### Sources (2026-12-23)
 
@@ -429,3 +429,49 @@ Read as data; ideas only, nothing copied. Queries named only generic design topi
 | 21 | SAP blog, manila folder tabs in CSS | https://blogs.sap.com/2013/06/14/how-to-create-a-manila-folder-like-vertical-tabs-using-css/ | The manila palette |
 
 Not read: a cork-board stock-photo listing and a few shop listings that came up in the same search.
+
+### Built in the 2026-12-23 round
+
+All 12 picks are built, each one step back to its default (Classic look, Standard popup style, Board tile style).
+Sheets (not in the repository): `/mnt/project-files/visual-review/styles-2026-12-23/zoopdog/sheets/`.
+
+| # | Option | Where to switch it on | Status | Safari notes |
+| --- | --- | --- | --- | --- |
+| R1 | Look `bento` ("Bento") | Look menu, every site page; the popup frame and the userscript popups take its palette | Built `c94b93e`, `0c38253` | Flex-wrap with `gap` (Safari 14.1+); no grid spans, no `:has()` |
+| R2 | Look `airmail` ("Air mail") | Look menu | Built `ee420a7` | Stripe = `repeating-linear-gradient` with single-position stops (old WebKit drops two-position stops); `border-image` with a gradient on the nav (Safari 9+) |
+| R3 | Look `gachbong` ("Gạch bông") | Look menu | Built `d18e9c9` | Radial gradients with `circle at` and per-layer `/ size border-box`: all in Safari 9+ |
+| R4 | Look `highlighter` ("Highlighter") | Look menu | Built `16f2a57` | `box-decoration-break: clone` needs `-webkit-` in Safari (both are set); elliptical `border-radius` everywhere |
+| P1 | Popup style `hanging` ("Hanging") | Popup style menu: the demo page, both popup userscripts | Built `2023812` | Floats and `display: flow-root` (Safari 13+); no nesting |
+| P2 | Popup style `chips` ("Chips") | Popup style menu | Built `1178772` | Flex `gap` (Safari 14.1+) |
+| P3 | Popup style `sense-line` ("Sense line") | Popup style menu | Built `032b75b` | `calc()` in an absolute `left`; nothing newer |
+| P4 | Popup style `receipt` ("Receipt") | Popup style menu | Built `0ab5d55` | Two gradients in a `::after`, single-position stops |
+| W1 | Tile style `window` ("Window") | Workspace → Layout → Tile style | Built `280a499` (with the menu) | `repeating-linear-gradient` stripes; nothing newer |
+| W2 | Tile style `sticky` ("Sticky wall") | Workspace → Layout → Tile style | Built `75419c9` | `:nth-child(4n+k)`, box shadows |
+| W3 | Tile style `cork` ("Cork board") | Workspace → Layout → Tile style | Built `602b640` | Two radial-gradient speckles; the pin is a `::before` |
+| W4 | Tile style `folder` ("Folder") | Workspace → Layout → Tile style | Built `a233f44` | `align-self` and a general-sibling selector |
+
+None of the 12 moves, so none needs a reduced-motion rule. None uses `:has()`, container queries, `text-wrap`,
+view transitions, scroll timelines or CSS nesting. None rotates or scales anything (the tone canvases measure their
+words). No web font, CDN or `url()` fetch: the textures are gradients. The userscripts change only through the
+shared registry (`zd-extension/js/zd-looks.js`: the new looks and popup styles appear in their menus) and
+`css/look-popup.css` / `css/look-tokens.css`, which the builds already inline; `#zoopdog_search`, the endpoints,
+the settings keys and the frame protocol are unchanged.
+
+### Changed during build (2026-12-23)
+
+| Idea | As written | Built | Why |
+| --- | --- | --- | --- |
+| R1 | "packed into a grid of different sizes" | Wrapping flex items sized as shares of the row (the home tiles by width, the generators' tiles 2 : 1, dialects from 260 px, the guide's symbol tile 180 px) | The same picture without grid spans; the first commit used grid spans, `0c38253` replaced them |
+| R1-R4 | Scoped like the 2026-12-20 looks | The scope adds `.zd-look-site:not(.zd-look-frame)` (site) / `.zd-look-frame:not(.zd-look-site)` (frame) | `css/look-site.css` loads after `look.css` and paints every look's dialect headings and panes from one `--zd-look-panel` at the same specificity, which would have hidden the per-dialect colours (the Chunky look's tints meet the same rule; not changed here) |
+| R2 | A postmark with cancel lines | A double ring (`inset` shadows) | Simpler, and no layered gradient sizes in a pseudo-element |
+| R3 | The pattern "in the nav band" | The nav's 10 px bottom border shows the pattern (border-box gradient under a padding-box fill) | Text in the nav never sits on the pattern |
+| W1-W4 | "Tile style" menu | A labelled select in the Layout menu before Reset (`js/workspace/ws-skin.js`), kept in `localStorage["zoopdogWorkspaceTileStyle"]` apart from the layouts; `?reset` clears it | Same place and same rules as Reading Rail / Source Dock; an exported layout carries no style |
+| W3 | "A cork page" | Only the board is cork | The bar, the hints and the empty-board text keep 4.5:1 on the Workspace's own page |
+| W4 | "The tile head becomes a tab" (a tab sticking out above the tile) | The tab is inside the tile (the head, only as wide as its contents); the tile is transparent and everything under the head is the manila face | Tiles clip their overflow (`overflow: hidden`), so nothing can stick out |
+
+What the renderer cannot show (WeasyPrint 70, no script): the tone contours (no canvas); hover, focus and the
+picker showing the chosen option (the snapshots keep "Classic" in the menu); `position: sticky`. Two of its own
+limits needed work-arounds that change only the pictures, in `render.py`: Bento's home tiles are drawn with floats
+of the same widths (WeasyPrint wraps percentage flex items wrongly), and the short pronunciation text is used
+(WeasyPrint paints nothing past a very tall box whose border is a repeating gradient, Air mail on the long text).
+Not checked in a real browser or on a phone; see `docs/TODO.md`.

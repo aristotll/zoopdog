@@ -450,3 +450,20 @@ the owner:
   the blue chosen switches, and are the 66-character lines comfortable at 18 px?
 - Chunky's press on a touch screen: the 4 px drop shows only while the finger is down (`:active`); is it felt,
   and does `ui-rounded` (Apple) or Fira Sans read well?
+
+**More styles (2026-12-23).** Built: four looks (Bento, Air mail, Gạch bông, Highlighter), four popup styles
+(Hanging, Chips, Sense line, Receipt) and the Workspace's Tile style menu (Window, Sticky wall, Cork board,
+Folder) (`docs/2026-12-20-style-ideas-research.md`, "2026-12-23 round"). Needs a device or the owner:
+- None of the twelve was seen in a real browser (no browser here; `make browser-smoke` and `make stay-webkit` were
+  not run). Look at each on the Mac and the iPhone (Safari): Bento's tile rows on a 768-1024 px window, Air mail's
+  stripes and Gạch bông's pattern at small sizes (both are gradients, so they may shimmer on some screens), the
+  Highlighter's slanted band on wrapped headings, and the Workspace styles with Arrange mode and a pointer drag.
+- The popup styles in the userscripts on the iPhone (Stay): they are plain CSS inlined by the existing builds, so
+  nothing about Stay changed, but a fresh `make rebuild-userscripts` and a release are needed before an installed
+  userscript shows them (`make release-userscripts` is the owner's; cjk-ruby was not touched).
+- Chunky's per-dialect tints (2026-12-20) are painted over by `css/look-site.css`'s shared heading colour in a real
+  browser (same specificity, later sheet); the four new looks avoid it with a stronger scope. Lift Chunky's (and
+  the other 2026-12-20 looks') scope the same way? A small change, left for the owner to confirm since it changes
+  how those looks render today.
+- Keep all twelve, or trim the menus? Each is one registry line (`zd-extension/js/zd-looks.js`, or
+  `ZD_WS_TILE_STYLES` in `js/workspace/ws-skin.js`); a stored id that is no longer listed falls back to the default.
