@@ -1,0 +1,105 @@
+// The air mail look (css/look.styl, docs/look.md, docs/2026-12-20-style-ideas-research.md R2). $site scopes the
+// website pages, $frame the popup frame; the class tests lift these rules over look-site.css / look-popup.css,
+// which load later and paint every look's headings and panes from the shared --zd-look-* palette.
+$site = 'html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)'
+$frame = 'html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site)'
+
+// Air mail: a letter on envelope paper. Panels are framed by the diagonal air-mail stripe (stripe-1, paper,
+// stripe-2, paper), drawn as a border-box gradient under a padding-box fill, so text only ever sits on the plain
+// paper inside; dialect names are postage stamps (white, a dashed perforation ring just outside the edge); the
+// home title carries a round postmark ring beside it; the nav is a stamp row on a stripe. A plain sans and a
+// letter-writing serif for the Vietnamese lines. No motion.
+$mail = system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif
+$letter = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif
+// Single-position colour stops (each colour named at both ends of its band) for the widest engine support.
+$stripe = repeating-linear-gradient(-45deg, var(--stripe-1) 0, var(--stripe-1) 10px, var(--paper) 10px, var(--paper) 20px, var(--stripe-2) 20px, var(--stripe-2) 30px, var(--paper) 30px, var(--paper) 40px)
+// A pane with the stripe as its frame: `$w` wide, paper inside.
+framed($w)
+  border: $w solid transparent
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, $stripe border-box
+// -- website shell
+{$site}, {$site} body { background: var(--bg); color: var(--text); }
+{$site} body { font-family: $mail; }
+{$site} nav { background: var(--surface); border: 0; border-bottom: 6px solid transparent; border-image: $stripe 6; box-shadow: none; gap: 6px; }
+{$site} nav a { color: var(--text); margin: 0; padding: 4px 12px; border: 1px dashed var(--control-line); border-radius: 2px; background: var(--surface); font-family: $mail; font-size: 14px; font-weight: 600; }
+{$site} nav a.active, {$site} nav a:active { background: var(--tint); color: var(--accent); border-style: solid; border-color: var(--accent); box-shadow: none; }
+{$site} nav .zd-look-picker { margin: 0 0 0 10px; font-size: 14px; }
+{$site} nav .zd-look-picker select { border-radius: 2px; }
+{$site} footer > div { background: var(--surface); color: var(--muted); border: 0; border-top: 4px solid transparent; border-image: $stripe 4; border-radius: 0; box-shadow: none; font-size: 12px; }
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
+{$site} :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+// -- pronunciation / homophones: the text box is the letter, each dialect a framed sheet under its stamp
+{$site} #main { max-width: 1120px; margin-top: 80px; padding: 0 20px; }
+{$site} #input-wrapper #input { width: 100%; margin: 0; min-height: 140px; padding: 20px 24px; font-family: $letter; font-size: 20px; line-height: 1.6; color: var(--text); border-radius: 0; box-shadow: none; framed(8px); }
+{$site} #toggle-row { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 10px; margin: 18px 0 26px; }
+{$site} #toggle-row .button { margin: 0; padding: 5px 14px; border-radius: 2px; background: var(--surface); color: var(--text); border: 1px dashed var(--control-line); font-family: $mail; font-size: 14px; font-weight: 600; box-shadow: none; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--accent); }
+{$site} #output-row { background: transparent; gap: 24px; }
+{$site} #output-row .block.on { margin: 0; padding: 18px 20px 6px; border-radius: 0; box-shadow: none; framed(6px); }
+// The dialect name is a stamp: white, a perforation ring just outside the edge.
+{$site} #output-row .block h1 { display: inline-block; margin: 6px 6px 4px; padding: 8px 14px; text-align: left; background: var(--stamp); color: var(--text); font-family: $letter; font-size: 19px; font-weight: 700; letter-spacing: 0; border: 1px solid var(--line); border-radius: 0; outline: 2px dashed var(--control-line); outline-offset: 3px; }
+{$site} #output-row .block[dialect="hanoi"] h1 { box-shadow: inset 0 -4px 0 var(--stripe-1); }
+{$site} #output-row .block[dialect="quangnam"] h1 { box-shadow: inset 0 -4px 0 var(--stripe-3); }
+{$site} #output-row .block[dialect="saigon"] h1 { box-shadow: inset 0 -4px 0 var(--stripe-2); }
+{$site} #output-row .block .pron { margin: 0; padding: 18px 0 4px; background: transparent; border-radius: 0; box-shadow: none; }
+{$site} #output-row .block .pron > div { margin-bottom: 24px; }
+{$site} #output-row .block .pron p.empty-hint { color: var(--muted); }
+{$site} #output-row .block .pron.homophones { padding-top: 10px; }
+{$site} #output-row .block .pron .total { display: inline-block; margin: 0 0 10px; padding: 2px 8px; background: var(--surface2); color: var(--text); border-radius: 0; font-size: 13px; }
+{$site} #output-row .block .pron .ipa { margin: 0 0 12px; padding: 10px 14px 6px; border-radius: 0; background: var(--tint); color: var(--text); border: 0; box-shadow: none; }
+{$site} #output-row .block .pron p.homophone { margin: 0; padding: 7px 0; border-bottom: 1px dashed var(--line); border-radius: 0; font-family: $letter; font-size: 16px; line-height: 1.5; }
+{$site} #output-row .block .pron .warning { border-radius: 0; max-width: none; text-align: left; }
+{$site} #output-row .block .pron .show-all { margin: 12px 0 16px; border-radius: 2px; border: 1px dashed var(--control-line); background: var(--surface); color: var(--accent); font-family: $mail; box-shadow: none; }
+// -- index: an envelope: the title with a postmark ring, the start links two framed letters
+{$site}[data-zd-page="index"] #container { max-width: 860px; height: auto; margin-top: 96px; padding: 30px 34px; text-align: left; framed(12px); }
+{$site}[data-zd-page="index"] #container #logo { width: 96px; height: 96px; margin: 0 0 14px auto; background-color: var(--stamp); border: 1px solid var(--line); outline: 2px dashed var(--control-line); outline-offset: 4px; background-size: 80px; background-position: center; }
+{$site}[data-zd-page="index"] #container > p.subtitle { margin: 6px 0; color: var(--muted); font-style: normal; }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] { font-family: $letter; font-size: 21px; font-style: italic; color: var(--text); }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] .emph { background: var(--tint); color: var(--accent); }
+{$site}[data-zd-page="index"] #container > h1.main-header { position: relative; display: inline-block; margin: 8px 0 10px; padding: 0 84px 0 0; background: none; color: var(--accent); font-family: $letter; font-size: 58px; font-weight: 700; letter-spacing: 0; line-height: 1.1; border-radius: 0; box-shadow: none; }
+// The postmark: a double ring beside the title (decoration only).
+{$site}[data-zd-page="index"] #container > h1.main-header::after { content: ""; position: absolute; right: 0; top: 50%; width: 64px; height: 64px; margin-top: -32px; border: 2px solid var(--postmark); border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 6px var(--paper), inset 0 0 0 8px var(--postmark); }
+{$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { font-size: 19px; line-height: 1.5; }
+{$site}[data-zd-page="index"] #get-started { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 28px 0 0; }
+{$site}[data-zd-page="index"] #get-started .cta-card { margin: 0; padding: 16px 20px; border-radius: 0; color: var(--text); box-shadow: none; framed(6px); }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { font-family: $letter; font-size: 19px; font-weight: 700; color: var(--text); }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-text { color: var(--muted); font-size: 14px; line-height: 1.55; }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-title { color: var(--accent); }
+// -- popupdict.html demo: the sample text is the letter, the how-to a framed note
+{$site}[data-zd-page="popupdict"] #container { max-width: 800px; }
+{$site} #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) { color: var(--text); background: var(--surface); border: 1px dashed var(--control-line); border-radius: 2px; box-shadow: none; }
+{$site} #container #dictionary-retry { background: var(--accent); color: var(--on-accent); border-radius: 2px; box-shadow: none; }
+{$site} #container #instructions { width: 100%; margin: 14px 0 0; padding: 12px 92px 12px 18px; color: var(--text); background-color: var(--surface); border: 1px dashed var(--control-line); border-radius: 0; box-shadow: none; background-position: right 12px center; font-size: 14px; line-height: 1.6; }
+{$site} #container #textfield { margin: 16px 0 0; padding: 24px 28px; font-family: $letter; font-size: 18px; line-height: 1.8; color: var(--text); border-radius: 0; box-shadow: none; framed(8px); }
+{$site} #container #textcredit { color: var(--muted); font-size: 12px; }
+// -- pronguide: each section a framed letter under a stamp heading
+{$site} #legend { max-width: 960px; }
+{$site} #legend h2 { display: inline-block; margin: 40px 10px 14px; padding: 8px 16px; text-align: left; background: var(--stamp); color: var(--text); font-family: $letter; font-size: 24px; font-weight: 700; border: 1px solid var(--line); border-radius: 0; outline: 2px dashed var(--control-line); outline-offset: 3px; }
+{$site} #legend dl { margin: 0 5px; padding: 18px 24px 10px; border-radius: 0; box-shadow: none; framed(6px); }
+{$site} #legend dl > p.note { color: var(--muted); font-style: normal; font-size: 15px; line-height: 1.6; }
+{$site} #legend dl > label { color: var(--muted); font-size: 12px; font-weight: 700; }
+{$site} #legend dl > dt { margin: 0; padding: 12px 0 4px; }
+{$site} #legend dl > dd { margin: 0; padding: 0 0 12px; line-height: 1.65; border-bottom: 1px dashed var(--line); }
+// -- the popup frame: a small framed letter with a stamp headword
+{$frame}, {$frame} body { background: var(--surface); }
+{$frame} #zoopdog-popup-body { border: 5px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, $stripe border-box; }
+{$frame} #zoopdog-popup-body h1 { display: inline-block; margin: 6px 6px 8px; padding: 4px 10px; color: var(--text); background: var(--stamp); font-family: $letter; font-size: 19px; font-weight: 700; border: 1px solid var(--line); outline: 2px dashed var(--control-line); outline-offset: 3px; }
+{$frame} #zoopdog-popup-body ul li { margin: 0; padding: 5px 0; color: var(--text); line-height: 1.5; border-bottom: 1px dashed var(--line); }
+{$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+// -- phones: thinner frames, one column
+@media (max-width: 700px) {
+  {$site} nav { padding: 6px; }
+  {$site} nav a { font-size: 13px; padding: 3px 8px; }
+  {$site} #main { margin-top: 16px; width: auto; margin-left: 0; margin-right: 0; padding: 0 10px; }
+  {$site} #input-wrapper #input { padding: 14px 16px; font-size: 18px; border-width: 6px; }
+  {$site} #output-row { gap: 16px; }
+  {$site} #output-row .block.on { padding: 14px 14px 4px; border-width: 5px; }
+  {$site}[data-zd-page="index"] #container { margin: 16px 8px 0; width: auto; padding: 18px 16px; border-width: 8px; }
+  {$site}[data-zd-page="index"] #container > h1.main-header { font-size: 42px; padding-right: 64px; }
+  {$site}[data-zd-page="index"] #container > h1.main-header::after { width: 48px; height: 48px; margin-top: -24px; }
+  {$site}[data-zd-page="index"] #get-started { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site} #container #instructions { padding-right: 64px; }
+  {$site} #container #textfield { padding: 16px 18px; border-width: 6px; }
+  {$site} #legend dl { padding: 12px 14px 6px; border-width: 5px; }
+}

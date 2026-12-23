@@ -82,8 +82,13 @@ html[data-app-look="bento"] {
   --accent: #3D3B98; --on-accent: #FFFFFF; --tint: #ECEBFA; --line: #DAD8D1; --control-line: #7D7B85; --focus: #3D3B98;
   --tile1: #E8E5FB; --tile2: #DCF1E5; --tile3: #FCE5D5; --tile4: #E0EDFB;
 }
+html[data-app-look="airmail"] {
+  --bg: #F3EEE2; --surface: #FFFDF8; --surface2: #EFE8D8; --text: #1D2333; --muted: #4E5466;
+  --accent: #1F4E9C; --on-accent: #FFFFFF; --tint: #E5ECF8; --line: #DCD3C0; --control-line: #7A7466; --focus: #1F4E9C;
+  --stripe-1: #C3302B; --stripe-2: #1F4E9C; --paper: #FFFDF8; --stamp: #FFFFFF; --postmark: #5C6378; --stripe-3: #3E7A4E;
+}
 // -- the Look picker in every look: the nav turns light, so the label and its menu take the look's text
-$pickerSite = 'html[data-app-look]:is([data-app-look="conversation"]\, [data-app-look="ledger-sheet"]\, [data-app-look="split"]\, [data-app-look="deck"]\, [data-app-look="glass"]\, [data-app-look="paper"]\, [data-app-look="lacquer"]\, [data-app-look="press"]\, [data-app-look="specimen"]\, [data-app-look="exhibit"]\, [data-app-look="dongho"]\, [data-app-look="northsouth"]\, [data-app-look="calm"]\, [data-app-look="chunky"]\, [data-app-look="bento"])'
+$pickerSite = 'html[data-app-look]:is([data-app-look="conversation"]\, [data-app-look="ledger-sheet"]\, [data-app-look="split"]\, [data-app-look="deck"]\, [data-app-look="glass"]\, [data-app-look="paper"]\, [data-app-look="lacquer"]\, [data-app-look="press"]\, [data-app-look="specimen"]\, [data-app-look="exhibit"]\, [data-app-look="dongho"]\, [data-app-look="northsouth"]\, [data-app-look="calm"]\, [data-app-look="chunky"]\, [data-app-look="bento"]\, [data-app-look="airmail"])'
 {$pickerSite}[data-zd-site] .zd-site-look { color: var(--text); }
 {$pickerSite}[data-zd-site] .zd-site-look select { color: var(--text); background: var(--surface); border-color: var(--control-line); }
 {$pickerSite}[data-zd-site] nav select:focus-visible { outline-color: var(--focus); }
@@ -124,6 +129,8 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 @import 'look-chunky'
 // -- the 2026-12-23 round (the same doc, R1-R4): Bento (a layout look of tiles; no motion).
 @import 'look-bento'
+// Air mail (R2, a material look; no motion).
+@import 'look-airmail'
 
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official

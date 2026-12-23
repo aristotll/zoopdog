@@ -241,26 +241,45 @@ html[data-app-look="bento"] {
   --tile3: #fce5d5;
   --tile4: #e0edfb;
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"])[data-zd-site] .zd-site-look {
+html[data-app-look="airmail"] {
+  --bg: #f3eee2;
+  --surface: #fffdf8;
+  --surface2: #efe8d8;
+  --text: #1d2333;
+  --muted: #4e5466;
+  --accent: #1f4e9c;
+  --on-accent: #fff;
+  --tint: #e5ecf8;
+  --line: #dcd3c0;
+  --control-line: #7a7466;
+  --focus: #1f4e9c;
+  --stripe-1: #c3302b;
+  --stripe-2: #1f4e9c;
+  --paper: #fffdf8;
+  --stamp: #fff;
+  --postmark: #5c6378;
+  --stripe-3: #3e7a4e;
+}
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"])[data-zd-site] .zd-site-look {
   color: var(--text);
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"])[data-zd-site] .zd-site-look select {
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"])[data-zd-site] .zd-site-look select {
   color: var(--text);
   background: var(--surface);
   border-color: var(--control-line);
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"])[data-zd-site] nav select:focus-visible {
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"])[data-zd-site] nav select:focus-visible {
   outline-color: var(--focus);
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"])[data-zd-site] .zd-site-look::after {
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"])[data-zd-site] .zd-site-look::after {
   border-right-color: var(--text);
   border-bottom-color: var(--text);
 }
 @media (min-width: 701px) and (max-width: 1023px) {
-  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"]):not([data-app-look="split"])[data-zd-site] #main {
+  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"]):not([data-app-look="split"])[data-zd-site] #main {
     margin-top: 24px;
   }
-  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"]):not([data-app-look="split"])[data-zd-site][data-zd-page] #container {
+  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"]):not([data-app-look="split"])[data-zd-site][data-zd-page] #container {
     margin-top: 24px;
   }
 }
@@ -7253,6 +7272,486 @@ html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-sit
   }
   html[data-app-look="bento"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl > dd {
     margin-bottom: 6px;
+  }
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame),
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) body {
+  background: var(--bg);
+  color: var(--text);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) nav {
+  background: var(--surface);
+  border: 0;
+  border-bottom: 6px solid transparent;
+  border-image: repeating-linear-gradient(-45deg, var(--stripe-1) 0, var(--stripe-1) 10px, var(--paper) 10px, var(--paper) 20px, var(--stripe-2) 20px, var(--stripe-2) 30px, var(--paper) 30px, var(--paper) 40px) 6;
+  box-shadow: none;
+  gap: 6px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) nav a {
+  color: var(--text);
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px dashed var(--control-line);
+  border-radius: 2px;
+  background: var(--surface);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) nav a.active,
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) nav a:active {
+  background: var(--tint);
+  color: var(--accent);
+  border-style: solid;
+  border-color: var(--accent);
+  box-shadow: none;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) nav .zd-look-picker {
+  margin: 0 0 0 10px;
+  font-size: 14px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) nav .zd-look-picker select {
+  border-radius: 2px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) footer > div {
+  background: var(--surface);
+  color: var(--muted);
+  border: 0;
+  border-top: 4px solid transparent;
+  border-image: repeating-linear-gradient(-45deg, var(--stripe-1) 0, var(--stripe-1) 10px, var(--paper) 10px, var(--paper) 20px, var(--stripe-2) 20px, var(--stripe-2) 30px, var(--paper) 30px, var(--paper) 40px) 4;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 12px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) footer a,
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #main a,
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend a,
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #container a:not(.cta-card) {
+  color: var(--accent);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #main {
+  max-width: 1120px;
+  margin-top: 80px;
+  padding: 0 20px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #input-wrapper #input {
+  width: 100%;
+  margin: 0;
+  min-height: 140px;
+  padding: 20px 24px;
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 20px;
+  line-height: 1.6;
+  color: var(--text);
+  border-radius: 0;
+  box-shadow: none;
+  border: 8px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, repeating-linear-gradient(-45deg, var(--stripe-1) 0, var(--stripe-1) 10px, var(--paper) 10px, var(--paper) 20px, var(--stripe-2) 20px, var(--stripe-2) 30px, var(--paper) 30px, var(--paper) 40px) border-box;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row {
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 26px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button {
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 2px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px dashed var(--control-line);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--accent);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row {
+  background: transparent;
+  gap: 24px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block.on {
+  margin: 0;
+  padding: 18px 20px 6px;
+  border-radius: 0;
+  box-shadow: none;
+  border: 6px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, repeating-linear-gradient(-45deg, var(--stripe-1) 0, var(--stripe-1) 10px, var(--paper) 10px, var(--paper) 20px, var(--stripe-2) 20px, var(--stripe-2) 30px, var(--paper) 30px, var(--paper) 40px) border-box;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block h1 {
+  display: inline-block;
+  margin: 6px 6px 4px;
+  padding: 8px 14px;
+  text-align: left;
+  background: var(--stamp);
+  color: var(--text);
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  outline: 2px dashed var(--control-line);
+  outline-offset: 3px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block[dialect="hanoi"] h1 {
+  box-shadow: inset 0 -4px 0 var(--stripe-1);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block[dialect="quangnam"] h1 {
+  box-shadow: inset 0 -4px 0 var(--stripe-3);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block[dialect="saigon"] h1 {
+  box-shadow: inset 0 -4px 0 var(--stripe-2);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron {
+  margin: 0;
+  padding: 18px 0 4px;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron > div {
+  margin-bottom: 24px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron p.empty-hint {
+  color: var(--muted);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron.homophones {
+  padding-top: 10px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron .total {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 2px 8px;
+  background: var(--surface2);
+  color: var(--text);
+  border-radius: 0;
+  font-size: 13px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron .ipa {
+  margin: 0 0 12px;
+  padding: 10px 14px 6px;
+  border-radius: 0;
+  background: var(--tint);
+  color: var(--text);
+  border: 0;
+  box-shadow: none;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron p.homophone {
+  margin: 0;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--line);
+  border-radius: 0;
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron .warning {
+  border-radius: 0;
+  max-width: none;
+  text-align: left;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron .show-all {
+  margin: 12px 0 16px;
+  border-radius: 2px;
+  border: 1px dashed var(--control-line);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  box-shadow: none;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container {
+  max-width: 860px;
+  height: auto;
+  margin-top: 96px;
+  padding: 30px 34px;
+  text-align: left;
+  border: 12px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, repeating-linear-gradient(-45deg, var(--stripe-1) 0, var(--stripe-1) 10px, var(--paper) 10px, var(--paper) 20px, var(--stripe-2) 20px, var(--stripe-2) 30px, var(--paper) 30px, var(--paper) 40px) border-box;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container #logo {
+  width: 96px;
+  height: 96px;
+  margin: 0 0 14px auto;
+  background-color: var(--stamp);
+  border: 1px solid var(--line);
+  outline: 2px dashed var(--control-line);
+  outline-offset: 4px;
+  background-size: 80px;
+  background-position: center;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > p.subtitle {
+  margin: 6px 0;
+  color: var(--muted);
+  font-style: normal;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > p.subtitle[lang] {
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 21px;
+  font-style: italic;
+  color: var(--text);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > p.subtitle[lang] .emph {
+  background: var(--tint);
+  color: var(--accent);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > h1.main-header {
+  position: relative;
+  display: inline-block;
+  margin: 8px 0 10px;
+  padding: 0 84px 0 0;
+  background: none;
+  color: var(--accent);
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 58px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.1;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > h1.main-header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  margin-top: -32px;
+  border: 2px solid var(--postmark);
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 6px var(--paper), inset 0 0 0 8px var(--postmark);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > p.subtitle:not([lang]) {
+  font-size: 19px;
+  line-height: 1.5;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  margin: 28px 0 0;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started .cta-card {
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: 0;
+  color: var(--text);
+  box-shadow: none;
+  border: 6px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, repeating-linear-gradient(-45deg, var(--stripe-1) 0, var(--stripe-1) 10px, var(--paper) 10px, var(--paper) 20px, var(--stripe-2) 20px, var(--stripe-2) 30px, var(--paper) 30px, var(--paper) 40px) border-box;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started .cta-card .cta-title {
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started .cta-card .cta-text {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started .cta-card.primary .cta-title {
+  color: var(--accent);
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="popupdict"] #container {
+  max-width: 800px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px dashed var(--control-line);
+  border-radius: 2px;
+  box-shadow: none;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #dictionary-retry {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 2px;
+  box-shadow: none;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #instructions {
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 12px 92px 12px 18px;
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px dashed var(--control-line);
+  border-radius: 0;
+  box-shadow: none;
+  background-position: right 12px center;
+  font-size: 14px;
+  line-height: 1.6;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #textfield {
+  margin: 16px 0 0;
+  padding: 24px 28px;
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 18px;
+  line-height: 1.8;
+  color: var(--text);
+  border-radius: 0;
+  box-shadow: none;
+  border: 8px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, repeating-linear-gradient(-45deg, var(--stripe-1) 0, var(--stripe-1) 10px, var(--paper) 10px, var(--paper) 20px, var(--stripe-2) 20px, var(--stripe-2) 30px, var(--paper) 30px, var(--paper) 40px) border-box;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #textcredit {
+  color: var(--muted);
+  font-size: 12px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend {
+  max-width: 960px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend h2 {
+  display: inline-block;
+  margin: 40px 10px 14px;
+  padding: 8px 16px;
+  text-align: left;
+  background: var(--stamp);
+  color: var(--text);
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  outline: 2px dashed var(--control-line);
+  outline-offset: 3px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl {
+  margin: 0 5px;
+  padding: 18px 24px 10px;
+  border-radius: 0;
+  box-shadow: none;
+  border: 6px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, repeating-linear-gradient(-45deg, var(--stripe-1) 0, var(--stripe-1) 10px, var(--paper) 10px, var(--paper) 20px, var(--stripe-2) 20px, var(--stripe-2) 30px, var(--paper) 30px, var(--paper) 40px) border-box;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl > p.note {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1.6;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl > label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl > dt {
+  margin: 0;
+  padding: 12px 0 4px;
+}
+html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl > dd {
+  margin: 0;
+  padding: 0 0 12px;
+  line-height: 1.65;
+  border-bottom: 1px dashed var(--line);
+}
+html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site),
+html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) body {
+  background: var(--surface);
+}
+html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body {
+  border: 5px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, repeating-linear-gradient(-45deg, var(--stripe-1) 0, var(--stripe-1) 10px, var(--paper) 10px, var(--paper) 20px, var(--stripe-2) 20px, var(--stripe-2) 30px, var(--paper) 30px, var(--paper) 40px) border-box;
+}
+html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body h1 {
+  display: inline-block;
+  margin: 6px 6px 8px;
+  padding: 4px 10px;
+  color: var(--text);
+  background: var(--stamp);
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+  font-size: 19px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  outline: 2px dashed var(--control-line);
+  outline-offset: 3px;
+}
+html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li {
+  margin: 0;
+  padding: 5px 0;
+  color: var(--text);
+  line-height: 1.5;
+  border-bottom: 1px dashed var(--line);
+}
+html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li .zoopdog-headword {
+  color: var(--accent);
+}
+@media (max-width: 700px) {
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) nav {
+    padding: 6px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) nav a {
+    font-size: 13px;
+    padding: 3px 8px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #main {
+    margin-top: 16px;
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0 10px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #input-wrapper #input {
+    padding: 14px 16px;
+    font-size: 18px;
+    border-width: 6px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row {
+    gap: 16px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block.on {
+    padding: 14px 14px 4px;
+    border-width: 5px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container {
+    margin: 16px 8px 0;
+    width: auto;
+    padding: 18px 16px;
+    border-width: 8px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > h1.main-header {
+    font-size: 42px;
+    padding-right: 64px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > h1.main-header::after {
+    width: 48px;
+    height: 48px;
+    margin-top: -24px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="popupdict"] #container {
+    height: auto;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #instructions {
+    padding-right: 64px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #textfield {
+    padding: 16px 18px;
+    border-width: 6px;
+  }
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl {
+    padding: 12px 14px 6px;
+    border-width: 5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
