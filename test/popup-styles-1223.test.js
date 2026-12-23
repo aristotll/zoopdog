@@ -178,9 +178,35 @@ test('receipt: a framed slip with a centred headword over a double rule, dashed 
     );
     assert.match(edge, /linear-gradient\(225deg, /);
     // Room under each entry for its torn edge.
-    assert.equal(declared(entry, 'margin'), '0.3em 0 1.2em');
+    assert.equal(declared(entry, 'margin'), '0.3em var(--zd-receipt-pin-room, 0) 1.2em 0');
     assert.equal(css($('.zd-definition > h1'), 'text-align'), 'center');
     assert.equal(declared($('.zd-definition > h1'), 'border-bottom'), '3px double var(--zd-look-edge, #806d55)');
     assert.equal(declared($('.zd-definition > ul > li'), 'border-bottom'), '1px dashed var(--zd-look-edge, #806d55)');
   }
+});
+
+test("receipt: the slips stop short of the pinned popup's 📌, and the frame's pin is painted above them", () => {
+  // Frame: the pin is fixed 15 px from the right, 16pt wide; the html has 20 px side margins. 28 px keeps the slip's
+  // edge 6 px or more left of it. Userscript: the pin is 8 px in, 12pt; the popup has 14 px padding.
+  for (const [userscript, room] of [
+    [false, '28px'],
+    [true, '22px'],
+  ]) {
+    const { $, declared } = card('receipt', { userscript });
+    assert.equal(declared($('.zd-definition'), '--zd-receipt-pin-room'), room);
+  }
+  // The userscript's docked sheet (data-zd-placement) hides the pin and keeps the full width.
+  const docked = card('receipt', { userscript: true });
+  docked.$('#zoopdog-userscript-popup').setAttribute('data-zd-placement', 'bottom');
+  assert.equal(docked.declared(docked.$('.zd-definition'), '--zd-receipt-pin-room'), '');
+  // A slip is positioned (its torn edge is an absolute ::after) and comes after the pin in the frame, so without a
+  // z-index on the pin the slip is painted over it (CSS 2 painting order: positioned boxes in tree order).
+  const root = path.join(__dirname, '..', 'zd-extension');
+  const frame = fs.readFileSync(path.join(root, 'frame.html'), 'utf8');
+  assert.ok(frame.indexOf('zoopdog-popup-lock-icon') < frame.indexOf('id="zoopdog-popup-body"'));
+  const { window } = new JSDOM(`<style>${fs.readFileSync(path.join(root, 'css/zoopdog-frame.css'), 'utf8')}</style>
+    <div id="zoopdog-popup-lock-icon"></div>`);
+  const pin = window.getComputedStyle(window.document.getElementById('zoopdog-popup-lock-icon'));
+  assert.equal(pin.position, 'fixed');
+  assert.ok(Number(pin.zIndex) >= 1, `z-index ${pin.zIndex}`);
 });

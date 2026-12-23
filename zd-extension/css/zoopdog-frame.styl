@@ -17,6 +17,9 @@ html
   position fixed
   right 15px
   top 12px
+  // Above the card: it comes first in the page, so a positioned card or sense after it (the Receipt slips, the
+  // Sense line dots) would otherwise be painted over it, also while the frame scrolls under it.
+  z-index 1
   font-size 16pt
   visibility hidden
   cursor move

@@ -728,11 +728,20 @@ html.zd-look-frame[data-zd-popup-style="hanging"] .zd-definition:first-child > .
    torn zigzag edge in the edge colour along the bottom of each entry (its ::after, decoration only). */
 :is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition {
   position: relative;
-  margin: 0.3em 0 1.2em;
+  margin: 0.3em var(--zd-receipt-pin-room, 0) 1.2em 0;
   padding: 0.5em 0.8em 0.6em;
   border: 1px solid var(--zd-look-edge, #806d55);
   border-bottom: 0;
   background: var(--zd-look-card, #fff);
+}
+/* The slips stop short of the right edge, where a pinned popup shows its 📌 (fixed at the top right): a slip's
+   edge and fill would otherwise run under the pin, and the frame scrolls every slip past it. The userscript's
+   docked sheet (data-zd-placement) has no pin. */
+html.zd-look-frame[data-zd-popup-style="receipt"] .zd-definition {
+  --zd-receipt-pin-room: 28px;
+}
+#zoopdog-userscript-popup:not([data-zd-placement])[data-zd-popup-style="receipt"] .zd-definition {
+  --zd-receipt-pin-room: 22px;
 }
 :is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition::after {
   content: "";
