@@ -150,6 +150,11 @@ therefore split into a shared core and two renderers; a site picks one.
   labels follow scrolling.
 - On Zhihu the Nom overlay is anchored to document coordinates, so the browser scrolls labels with ordinary
   page text even before the next layout pass. Nested scrollers and fixed elements still need scroll relayout.
+- **The layer lives in `<body>`, beside the popup (2026-12-23).** It used to hang on `<html>`. When a page makes `<body>`
+  a stacking context (any `z-index`, `transform`, `isolation` ... on it; seen on zhihu.com on an iPhone), everything in
+  `<body>` is painted below everything on `<html>`, whatever the `z-index`: the Nôm labels of the page showed through
+  the popup. Label positions are relative to the layer's measured origin, so a positioned `<body>` does not shift them.
+  Keep the popup and any new overlay in the same parent.
 - **Reddit's "flat" ruby (some previews only).** `shreddit-post .feed-card-text-preview :not(ol,ul,li,h1) {
   all: revert; display: inline !important; ... }` flattens every descendant, `<ruby>`/`<rt>` included, so the reading
   is drawn inline after the word. Found by disabling the page's stylesheets one at a time until the ruby's computed

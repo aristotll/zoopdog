@@ -274,13 +274,13 @@
     :is(header, nav, button, [role="button"], [role="navigation"], [contenteditable], #zoopdog-userscript-popup)
     :is(ruby.zoopdog-nom-ruby > rt, ruby.zd-cjk-ruby rt),
   :root:has(> #zoopdog-userscript-mobile-reading[data-zd-reading]:not([data-zd-reading="classic"]))
-    > #zoopdog-cjk-overlay,
+    #zoopdog-cjk-overlay,
   :root:has(
       > #zoopdog-userscript-mobile-reading[data-zd-reading]:not(
           :is([data-zd-reading="classic"], [data-zd-reading="nom"])
         )
     )
-    > #zoopdog-nom-overlay {
+    #zoopdog-nom-overlay {
     display: none !important;
   }
   :root:root:has(> #zoopdog-userscript-mobile-reading[data-zd-reading]:not([data-zd-reading="classic"]))
