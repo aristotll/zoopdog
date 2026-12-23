@@ -20,7 +20,8 @@
  * @typedef {{color?: string, family?: string, weight?: string}} ZdOverlayStyle
  * @typedef {{text: string, size: number, style: ZdOverlayStyle, x: number, y: number}} ZdOverlayLabel
  * @typedef {{l: number, r: number, t: number, b: number}} ZdOverlayBox
- * @typedef {{vw: number, placed: ZdOverlayBox[], drawn: ZdOverlayLabel[], dropped: number}} ZdOverlayPass
+ * @typedef {{vw: number, originX: number, originY: number, placed: ZdOverlayBox[],
+ *   drawn: ZdOverlayLabel[], dropped: number}} ZdOverlayPass
  * @typedef {{visible: boolean, size?: number, color?: string}} ZdOverlayParentInfo
  * @typedef {{text?: string, display?: string, fontSize?: string, color?: string, family?: string,
  *   weight?: string, transform?: string}} ZdOverlayWritten
@@ -75,9 +76,22 @@ function zdCreateOverlay(doc, win, options) {
         'text-align:center;font-family:system-ui,sans-serif;font-weight:400;will-change:transform;}';
       layer.appendChild(style);
     }
+    // In <body>, beside the popup dictionary, the highlighter and the modals. On a page whose <body> is a
+    // stacking context (zhihu.com on a phone) their z-index only counts inside <body>, so a layer on <html>
+    // painted its labels over the popup however low its own z-index was (2026-12-23).
     // Translators and frameworks rebuild <body>; a layer that fell out of the document is put back.
-    doc.documentElement.appendChild(host);
+    (doc.body || doc.documentElement).appendChild(host);
     return host;
+  }
+
+  // Where the layer's own (0, 0) is in the viewport: label positions are relative to it. Measured, because a
+  // positioned or transformed <body> moves it. A layer that is not displayed has no box; its labels keep the
+  // place they have on a page with an ordinary <body>.
+  /** @param {HTMLElement} shown @returns {{left: number, top: number}} */
+  function originOf(shown) {
+    var box = shown.getClientRects()[0];
+    if (box) return box;
+    return opts.documentAnchored ? { left: -(win.scrollX || 0), top: -(win.scrollY || 0) } : { left: 0, top: 0 };
   }
 
   function schedule() {
@@ -156,9 +170,7 @@ function zdCreateOverlay(doc, win, options) {
       return;
     }
     pass.placed.push(box);
-    var x = cx + (opts.documentAnchored ? win.scrollX || 0 : 0);
-    var y = bottom + (opts.documentAnchored ? win.scrollY || 0 : 0);
-    pass.drawn.push({ text: text, size: size, style: style, x: x, y: y });
+    pass.drawn.push({ text: text, size: size, style: style, x: cx - pass.originX, y: bottom - pass.originY });
   }
 
   // A text node's parent as the pass needs it: whether it is on screen and shown, and then its font
@@ -248,11 +260,12 @@ function zdCreateOverlay(doc, win, options) {
       var vw = win.innerWidth;
       var vh = win.innerHeight;
       var parentCache = new Map();
+      var origin = originOf(shown);
       // Labels decided by this pass, in order. The pass reads (rects, computed styles) first and writes the
       // pooled labels afterwards: a read that follows a label write makes the browser bring style and layout up
       // to date again, which dominated scrolling on a long page (1.85 s of Range.getClientRects in 10 s).
       /** @type {ZdOverlayPass} */
-      var pass = { vw: vw, placed: [], drawn: [], dropped: 0 };
+      var pass = { vw: vw, originX: origin.left, originY: origin.top, placed: [], drawn: [], dropped: 0 };
       // One Range serves the whole pass; it is made only once a record actually needs measuring.
       /** @type {Range | null} */
       var range = null;

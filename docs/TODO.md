@@ -2,6 +2,15 @@
 
 Round 12 (2026-12-14) did the items marked **Done**; the rest stay open with the reason noted.
 
+**Newest review: [2026-12-23](2026-12-23-repository-review-and-improvement-plan.md).** Do these first:
+
+| P | Item | Step there |
+|---|---|---|
+| P1 | CI is red on every push because Z8's copy lacks `vnedict2.json` | 1 |
+| P1 | Release pruning misses `userscripts-v*` tags (item 4); the fix must never delete the pinned dictionary release | 2 |
+| P2 | Fetch the dictionary over HTTPS; pin `to-jyutping` by hash (item 9) | 3 |
+| P2 | Format once, check formatting in `make verify`, record a ceiling for Z1-Z5 | 4 |
+
 A forward-looking list from a scan of the whole repository after quality-pass round 11
 (`docs/2026-12-12-quality-pass-plan.md`). Every item says what and why, where, and a concrete first
 step. Each claim was checked in the code on branch `claude/quality-pass`; anything not checked is
@@ -72,6 +81,7 @@ Details follow, grouped by theme; the top 10 are numbered as above.
   of one `archive-YYYY` release, record the asset name and sha256 in `docs/dictionary-data.md`, then
   remove them from the tree (history keeps them; no rewrite).
 - Not done in round 12: it needs the owner's decision per file.
+- Update 2026-12-23: `vnedict2.json` is no longer tracked (`make fetch-dictionary` downloads it); the other three still are.
 
 **P3: show the on-disk cost of a build.** `make verify` prints nothing about the bytes it leaves in
 `zd-extension/js/` and `dist/`. First step: have `build-extension-vnedict-json` print the total size of
@@ -93,7 +103,8 @@ the payloads it keeps, so growth is visible in the log.
   stopped for that reason). Then keep `payload.revision` from the preview, send it on Confirm, clear
   it in `resetPreview`, and on 409 return to Preview with a message. Add a harness test where the
   server answers 409.
-- Not done in round 12: the owner said "not yet".
+- **Done (`06031a7`, 2026-12-08; found on 2026-12-23)**: `scripts/userscript/local-entry-diff.js` keeps the confirmed preview's
+  `revision` and sends it, and both forms handle 409 `stale_nom_revision`. This item was listed as open by mistake.
 
 **7. P2: release only the request's own in-flight entry.**
 - What and why: `zooOpenGoogleSearch` (`scripts/userscript/local-requests.js`) deletes
@@ -238,6 +249,7 @@ down, beacons, partial stream lines, best-effort runtime code), each with a comm
   network access, compute its sha256, append `#sha256=<base64>` (Tampermonkey and Violentmonkey
   check it) and assert it in the test. [ASSUMPTION: every manager the owner uses honours the hash.]
 - Not done in round 12: computing the hash needs network access.
+- Update 2026-12-23: the npm package's hash is in the 2026-12-23 plan, finding 6; compare it with the CDN's file before use.
 
 **P2: `#zoopdog_search` nonce.** The marker a page uses to talk to the search helper carries no
 per-session secret, so a page script can forge it. This has been open since round 8. It must not

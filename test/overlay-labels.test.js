@@ -18,6 +18,7 @@ test('scroll relayout retains unchanged label text and ignores stale fallback ti
         style: {},
         isConnected: false,
         setAttribute() {},
+        getClientRects: () => [],
         appendChild(child) {
           labels.push(child);
         },
@@ -97,6 +98,7 @@ test('document-anchored labels retain their document position during page scroll
         style: {},
         isConnected: false,
         setAttribute() {},
+        getClientRects: () => [],
         attachShadow() {
           return {
             appendChild(child) {
@@ -174,6 +176,7 @@ function layoutScenario() {
         style: countingStyle(),
         isConnected: false,
         setAttribute() {},
+        getClientRects: () => [],
         appendChild(child) {
           labels.push(child);
         },
@@ -326,6 +329,7 @@ test('a layout pass measures everything before it writes any label', () => {
       const el = {
         isConnected: false,
         setAttribute() {},
+        getClientRects: () => [],
         appendChild() {},
         attachShadow() {
           return { appendChild() {} };
@@ -405,6 +409,7 @@ test('a clashing label under its word is pushed down, never up into the text', (
         style: {},
         isConnected: false,
         setAttribute() {},
+        getClientRects: () => [],
         attachShadow() {
           return {
             appendChild(child) {
@@ -470,6 +475,7 @@ test('a text node taken out of the page and put back is annotated again', () => 
         style: {},
         isConnected: false,
         setAttribute() {},
+        getClientRects: () => [],
         attachShadow() {
           return { appendChild() {} };
         },
@@ -529,4 +535,68 @@ test('a text node taken out of the page and put back is annotated again', () => 
   assert.equal(removed, 1);
   node.isConnected = true;
   assert.equal(overlay.known(node), undefined, 'the next scan of the node must annotate it again');
+});
+
+// The layer beside the popup in <body>, at `origin` in the viewport; `rect` is the annotated word.
+function layerInBody({ origin, rect, options, scrollY = 0 }) {
+  const labels = [];
+  const frames = [];
+  const parents = { body: [], html: [] };
+  const attachTo = (list) => ({
+    appendChild(el) {
+      el.isConnected = true;
+      list.push(el);
+    },
+  });
+  const doc = {
+    body: attachTo(parents.body),
+    documentElement: attachTo(parents.html),
+    createElement: () => ({
+      style: {},
+      isConnected: false,
+      setAttribute() {},
+      getClientRects: () => (origin ? [origin] : []),
+      attachShadow: () => ({
+        appendChild(child) {
+          if (child.className === 'l') labels.push(child);
+        },
+      }),
+    }),
+    createRange: () => ({ setStart() {}, setEnd() {}, getClientRects: () => [rect] }),
+  };
+  const win = {
+    innerWidth: 500,
+    innerHeight: 500,
+    scrollX: 0,
+    scrollY,
+    requestAnimationFrame: (fn) => frames.push(fn),
+    setTimeout() {},
+    getComputedStyle: () => ({ fontSize: '16px', color: 'black' }),
+  };
+  const overlay = vm.runInNewContext(source + '\nzdCreateOverlay')(doc, win, options);
+  const parentElement = {
+    getBoundingClientRect: () => ({ width: 100, height: 30, top: rect.top, bottom: rect.bottom, left: 0, right: 100 }),
+  };
+  overlay.set({ isConnected: true, nodeValue: 'bạn', parentElement }, 'bạn', [
+    { start: 0, end: 3, layers: [{ pieces: [{ text: '伴' }] }] },
+  ]);
+  frames.shift()();
+  return { parents, transform: labels[0].style.transform };
+}
+
+test('the label layer lives in <body>, in the same stacking context as the popup it must stay under', () => {
+  const rect = { left: 10, width: 20, top: 130, bottom: 150 };
+  const { parents } = layerInBody({ origin: { left: 0, top: 0 }, rect, options: { documentAnchored: true } });
+  assert.equal(parents.body.length, 1);
+  assert.equal(parents.html.length, 0, 'a layer on <html> covers the popup when <body> is a stacking context');
+});
+
+test('labels are placed from where the layer really is, also in a positioned body and while it is hidden', () => {
+  const rect = { left: 10, width: 20, top: 130, bottom: 150 };
+  const at = (origin, options, scrollY) => layerInBody({ origin, rect, options, scrollY }).transform;
+  const anchored = { documentAnchored: true };
+  assert.match(at({ left: 0, top: -50 }, anchored, 50), /^translate\(20px,179px\)/); // an ordinary body, scrolled
+  assert.match(at({ left: 8, top: -30 }, anchored, 50), /^translate\(12px,159px\)/); // body moved the layer
+  assert.match(at({ left: 0, top: 0 }, {}, 50), /^translate\(20px,129px\)/); // fixed to the viewport
+  assert.match(at(null, anchored, 50), /^translate\(20px,179px\)/); // display: none has no box
 });
