@@ -358,3 +358,74 @@ interaction), the picker showing the chosen look (the snapshots keep "Classic" i
 machine has DejaVu Sans, the third face in Calm's list), `ui-rounded` (Apple only), and canvases except where
 `render.py` replays the real `drawTone` into SVG (pronunciation and guide sheets). `classic-l1-820.png` shows L1:
 Classic at an 820 px window before (2 + 1) and after (all three stacked).
+
+## 2026-12-23 round
+
+Owner, 2026-12-23: "brainstorming and add more styles. more then 10". Standing: "make decisions for me", light
+only, Classic stays the default, every style one step back to Classic. Read before choosing, so nothing below
+repeats what exists: the 20 site looks in `zd-extension/js/zd-looks.js` (Classic, Reading Room, Focus, Reading
+Desk, Compact, Gallery, Ledger, and the quality-pass looks above), the five popup card styles (Standard, Pocket,
+Flashcard, Glossary, Script & Meaning), the nine mobile popup layouts (`docs/mobile-popup-layouts.md`), the page
+Views (`docs/looks.md`), the Workspace's Board, Reading Rail and Source Dock, its Tones / DAW / Glyph Galaxy tiles
+(`docs/experiences-dec22.md`), and the "not built" lists of 2026-12-17 and section 2 here. The 2026-12-23 review
+(`docs/2026-12-23-repository-review-and-improvement-plan.md`) adopted no style rule; its formatting ratchet does
+apply (`format:check`).
+
+The gap this round fills: every style so far changes either the whole site page (a Look) or the popup card. The
+**Workspace tiles had no style of their own**, and the popup card styles were all "rows" (pocket, ruled,
+numbered, two rails). So the round spreads across three surfaces: four site looks, four popup card styles, and a
+new **Tile style** menu in the Workspace with four tile styles.
+
+### Candidates (16)
+
+| # | Name | What it looks like | Where it switches on | Hint from | Pick |
+| --- | --- | --- | --- | --- | --- |
+| R1 | **Bento** (Look) | Every part of a page is a rounded tile packed into a grid of different sizes: the home page's logo, title, intro and two start links as five tiles; the text box a wide tile; each dialect a tinted tile; the guide's symbol rows small tiles. No borders, soft tints, 22 px radii | Look menu, every site page and the popup frame | 1, 2, 3 | **Built** |
+| R2 | **Air mail** (Look) | Envelope paper; panels framed by the red-and-blue diagonal air-mail stripe; dialect names as postage stamps (white with a perforated edge drawn as a dotted ring); a round postmark ring beside the home title | Look menu, every site page and the frame | 4, 5 | **Built** |
+| R3 | **Gạch bông** (Look) | Vietnamese encaustic cement tiles: a repeating four-petal tile pattern (teal, terracotta, mustard on cream) in the nav band and as each panel's frame; headings on solid teal plaques; text never on the pattern | Look menu, every site page and the frame | 6, 7 | **Built** |
+| R4 | **Highlighter** (Look) | Study notes: a white page; headings swiped with a fluorescent marker band behind their lower half; the chosen dialect switch ringed by a hand-drawn loop; each dialect a different marker colour | Look menu, every site page and the frame | 8, 9 | **Built** |
+| R5 | Retro window (Look) | System-7-style windows with a pinstriped title bar | — | 10 | Moved to the Workspace (W1): a window per tile reads better than a window per page section |
+| R6 | Terminal (light) | Monospaced console text | — | — | Not built: the local mono stacks lack good Vietnamese diacritics (the 2026-12-17 Typewriter reason) |
+| R7 | Blueprint | Pale-blue grid | — | — | Not built: the 2026-12-17 reasons stand (Split's palette, grid noise under the phoneme chips) |
+| P1 | **Hanging** (popup style) | A printed dictionary's hanging indent: the headword in a left gutter column, the senses beside it under a thin rule; stacks when the card is narrow | Popup style menu (popup demo page, both popup userscripts) | 11, 12 | **Built** |
+| P2 | **Chips** (popup style) | Each sense is a rounded pill, wrapping in lines like tags; part of speech in a small inner badge | Popup style menu | 13 | **Built** |
+| P3 | **Sense line** (popup style) | The senses hang from one vertical line with a dot per sense, like a timeline; the headword sits on top of the line | Popup style menu | 14, 15 | **Built** |
+| P4 | **Receipt** (popup style) | A till receipt: the headword centred, senses separated by dashed rules, a zigzag torn edge along the bottom | Popup style menu | 16 | **Built** |
+| P5 | Speech bubble | Senses as chat bubbles | — | — | Not built: the Conversation look already does it |
+| W1 | **Window** (Workspace tile style) | Each tile is a retro desktop window: an ink outline, a pinstriped title bar around the tile name, a hard 3 px offset shadow | Workspace → Layout → Tile style | 10, 17 | **Built** |
+| W2 | **Sticky wall** (Workspace tile style) | Tiles are sticky notes in four soft colours by position on a whiteboard grey, with a curled-corner shadow; never turned (tone canvases) | Workspace → Layout → Tile style | 18 | **Built** |
+| W3 | **Cork board** (Workspace tile style) | A cork page (fine speckle) with white index cards pinned by a red push pin at the top centre | Workspace → Layout → Tile style | 19 | **Built** |
+| W4 | **Folder** (Workspace tile style) | Each tile is a manila folder: the tile head becomes a tab on the top-left edge, the body the folder's face | Workspace → Layout → Tile style | 20, 21 | **Built** |
+
+Picked 12 of 16 (R1-R4, P1-P4, W1-W4). Each is a separate option beside Classic / Standard / Board; status per
+style, with its commit, is in "Built in the 2026-12-23 round" below.
+
+### Sources (2026-12-23)
+
+Read as data; ideas only, nothing copied. Queries named only generic design topics.
+
+| # | Source | URL | What we took |
+| --- | --- | --- | --- |
+| 1 | Speckyboy, CSS bento grid layouts | https://speckyboy.com/css-bento-grid-layouts | Mixed tile spans in one grid; soft radii; no borders |
+| 2 | freeCodeCamp, Bento grids in web design | https://www.freecodecamp.org/news/bento-grids-in-web-design/ | One idea per tile; size says importance |
+| 3 | MDN, common layouts using grids | https://developer.mozilla.org/docs/Web/CSS/Guides/Grid_layout/Common_grid_layouts | Spans with auto placement, so DOM order stays reading order |
+| 4 | CSS Script, airmail strips with pure CSS | https://www.cssscript.com/creating-seamless-airmail-strips-with-pure-css/ | The stripe as a repeating diagonal gradient |
+| 5 | MDN, repeating-linear-gradient() | https://developer.mozilla.org/en-US/docs/Web/CSS/repeating-linear-gradient() | Hard colour stops for crisp stripes |
+| 6 | Clé Tile, cement tile: a colorful history | https://cletile.com/blogs/cle-notes/cement-tile-a-colorful-history | Encaustic cement tiles: pigment inlaid, geometric repeats, borders |
+| 7 | ArchDaily, Vietnam's architecture with traditional tiles | https://www.archdaily.com/1032189/whatsapp:/send | Gạch bông in Vietnamese buildings (listing; page not read in full) |
+| 8 | Max Hn, highlighter marker effect in CSS | https://max-hn.pages.dev/thoughts/how-to-create-a-highlighter-marker-effect-in-css | A marker band as a background behind the lower part of a line |
+| 9 | Go Make Things, highlighting effect with CSS | https://gomakethings.com/highlighting-effect-with-css/ | Gradient bands with hard stops, no images |
+| 10 | system.css (Apple System OS look) | https://fr.github.com/sakofchit/system.css | Pinstriped title bars, ink outlines, square windows (idea only; no code) |
+| 11 | Paul Luna, typography in lexicography (Euralex 2004) | https://www.euralex.org/elx_proceedings/Euralex2004/092_2004_V3_Paul%20LUNA_Not%20just%20a%20pretty%20face_the%20contribution%20of%20typography%20to%20lexicography.pdf | Headword prominence and the hanging indent in dictionaries |
+| 12 | c82.net, hanging indention | https://www.c82.net/typography/term/hanging-indention | The term and its use for entries |
+| 13 | Speckyboy / tag-pill pattern (same source family as 1) | https://speckyboy.com/css-bento-grid-layouts | Rounded pills that wrap (generic) |
+| 14 | CSS-Tricks, a vertical timeline from a plain list | https://css-tricks.com/?p=288037 | A list's own items on a line drawn by a pseudo-element |
+| 15 | DEV, joined bullet-point lists (BBC News style) | https://dev.to/peterc/how-to-create-joined-bulletpoint-lists-with-css-bbc-news-style-1eem | Dots joined by one line, no extra markup |
+| 16 | CSS Tip, a CSS-only zig-zag edge | https://css-tip.com/css-zig-zag-edge | The zigzag as gradients (we draw it as a background strip, not a mask) |
+| 17 | 98.css / 7.css family | https://github.com/xet7/7.css | Window chrome conventions (title bar, outline) |
+| 18 | shadcn blocks, sticky-note wall | https://www.shadcn.io/blocks/features-sticky-note-wall-grid | Notes in a grid, a few soft colours |
+| 19 | CodePen, cork board with pinned notes | https://codepen.io/glitchgirl/pen/KKKVKJZ | Push pin on a card (idea only) |
+| 20 | CSS-Tricks, folder tabs | https://css-tricks.com/?p=374376 | A tab that grows out of the card's top edge |
+| 21 | SAP blog, manila folder tabs in CSS | https://blogs.sap.com/2013/06/14/how-to-create-a-manila-folder-like-vertical-tabs-using-css/ | The manila palette |
+
+Not read: a cork-board stock-photo listing and a few shop listings that came up in the same search.
