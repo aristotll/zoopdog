@@ -670,3 +670,38 @@ html.zd-look-frame[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek
   border-radius: 999px;
   font-size: 0.8em;
 }
+
+/* Sense line: the senses hang from one vertical line with a ringed dot per sense, like a timeline; the headword
+   sits at its top. The line is the list's own left border, each dot its item's ::before (decoration, no text). */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-line"] .zd-definition > ul {
+  margin: 0.25em 0 0.5em 0.45em;
+  padding: 0 0 0 1.1em;
+  border-left: 2px solid var(--zd-look-edge, #806d55);
+  list-style: none;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-line"] .zd-definition > ul > li {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0.2em 0;
+  list-style: none;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-line"] .zd-definition > ul > li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: calc(-1.1em - 6px);
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--zd-look-accent, #46321f);
+  border-radius: 50%;
+  background: var(--zd-look-card, #fff);
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-line"]
+  .zd-definition
+  > ul
+  > li.zoopdog-cjk-def::before {
+  border-radius: 2px;
+  background: var(--zd-look-panel, #f5e8d2);
+}

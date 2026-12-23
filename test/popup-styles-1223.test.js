@@ -51,7 +51,7 @@ const ids = () => Array.from(registry.popupStyles, ({ id }) => id);
 test('the round adds its popup styles to the menu after Script & Meaning; Standard stays first', () => {
   assert.equal(ids()[0], 'standard');
   const at = ids().indexOf('script-meaning');
-  assert.deepEqual(ids().slice(at + 1, at + 3), ['hanging', 'chips']);
+  assert.deepEqual(ids().slice(at + 1, at + 4), ['hanging', 'chips', 'sense-line']);
   const { window } = new JSDOM('');
   const root = window.document.documentElement;
   registry.paintPopupStyle(root, 'hanging');
@@ -106,5 +106,21 @@ test('chips: the senses wrap as rounded pills, the Hán–Nôm forms as square c
       Array.from(list.children, (li) => li.textContent),
       ['幸福', 'nhappiness', 'blessing']
     );
+  }
+});
+
+test('sense line: the list is a vertical line and each sense a ringed dot on it (decoration only)', () => {
+  for (const userscript of [false, true]) {
+    const { $, css, declared } = card('sense-line', { userscript });
+    const list = $('.zd-definition > ul');
+    assert.equal(declared(list, 'border-left'), '2px solid var(--zd-look-edge, #806d55)');
+    assert.equal(css(list, 'list-style'), 'none');
+    const sense = $('.zd-definition > ul > li:not(.zoopdog-cjk-def)');
+    assert.equal(css(sense, 'position'), 'relative');
+    assert.equal(declared(sense, 'content', '::before'), '""');
+    assert.equal(declared(sense, 'border-radius', '::before'), '50%');
+    assert.equal(declared(sense, 'left', '::before'), 'calc(-1.1em - 6px)');
+    // The Hán–Nôm row's dot is a square on the panel colour.
+    assert.equal(declared($('li.zoopdog-cjk-def'), 'border-radius', '::before'), '2px');
   }
 });
