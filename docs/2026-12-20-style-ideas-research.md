@@ -468,6 +468,10 @@ the settings keys and the frame protocol are unchanged.
 | W1-W4 | "Tile style" menu | A labelled select in the Layout menu before Reset (`js/workspace/ws-skin.js`), kept in `localStorage["zoopdogWorkspaceTileStyle"]` apart from the layouts; `?reset` clears it | Same place and same rules as Reading Rail / Source Dock; an exported layout carries no style |
 | W3 | "A cork page" | Only the board is cork | The bar, the hints and the empty-board text keep 4.5:1 on the Workspace's own page |
 | W4 | "The tile head becomes a tab" (a tab sticking out above the tile) | The tab is inside the tile (the head, only as wide as its contents); the tile is transparent and everything under the head is the manila face | Tiles clip their overflow (`overflow: hidden`), so nothing can stick out |
+| P1 | A 6.5em gutter | One px gutter (`--zd-hang-gutter`: 120 px in the frame, 104 px in the userscript popup) for the headword's width and every other part's margin; a long headword wraps inside it; the first entry's pronunciation keeps 28 px (frame) / 22 px (userscript) for the pin | Overlap check after the render sheets (real in every browser): an em is each element's own size (frame headword 18pt, pronunciation 16px, senses 10pt), so the headword was 156 px wide and the rule stood at 104 px and 87 px, through "hai mươi" and "Ba Lê / ba lê" (`a5791ee`) |
+| P4 | Slips the full width | Slips stop 28 px (frame) / 22 px (userscript; none in the docked sheet) short on the right; the frame's pin has `z-index: 1` | Real: a slip is positioned and comes after the fixed pin, so it was painted over it (CSS 2 painting order); the first slip hid all of the pin but a dot (`be5e882`) |
+| R1-R4 | The frame's headword in each look's ink and family | A second `$frame:not(#zoopdog-userscript-popup)` rule per look carries the headword's colour and family and the source headword's colour | Real: `css/look-popup.css` colours the frame's h1 from an `:is()` that holds two ids; Gạch bông's headword was teal on its teal plaque (1:1, blank plaques in `looks-frame-390.png`), the others showed the accent; sizes stay at `$frame`'s strength so Large Type still wins (`d6f4ec9`) |
+| R1-R4 | Each look's own headword padding | 30 px clear on the right in the frame (Bento, Gạch bông: padding; Air mail: the stamp's margin; Highlighter, an inline headword: a 30 px float at the first entry's top right) | Real, not in the sheets (short headwords): with a long headword the text reached 348-372 px under the pin (from 348 px) in a 390 px frame, Classic keeps 28 px (`0bcb11e`) |
 
 What the renderer cannot show (WeasyPrint 70, no script): the tone contours (no canvas); hover, focus and the
 picker showing the chosen option (the snapshots keep "Classic" in the menu); `position: sticky`. Two of its own
@@ -475,3 +479,16 @@ limits needed work-arounds that change only the pictures, in `render.py`: Bento'
 of the same widths (WeasyPrint wraps percentage flex items wrongly), and the short pronunciation text is used
 (WeasyPrint paints nothing past a very tall box whose border is a repeating gradient, Air mail on the long text).
 Not checked in a real browser or on a phone; see `docs/TODO.md`.
+
+Overlaps in the 2026-12-23 sheets that are the renderer's own, not the CSS's (checked on WeasyPrint's box tree and
+with renders that step around the gap): Folder's tab title touching its buttons ("Text^", "About^") and the dialect
+chip over the collapse button. WeasyPrint lays the empty `.zd-ws-chips` wrapper out as a box (no `display:
+contents`), places the tools one gap to the left of where they belong next to `margin-left: auto`, and sizes the
+fit-content tab without the 32 px icon widths; with the gap written as margins the tab shows 8 px between title,
+chip, menu and tools (`visual-review/…/sheets/workspace-folder-1280-proof.png`). In a browser the tab's max-content
+width includes the gaps (flex gap counts in intrinsic sizes), so nothing touches. Also the renderer's: Bento's home
+tiles over the footer at 390 px (the render's float shim, which is applied at every width), Bento's text box wider
+than the page at 390 px (WeasyPrint sizes `flex: 0 0 100%` without `box-sizing: border-box`; with `width: 100%` it
+fits), Bento's empty homophones page at 1280 px (laid out, not painted), the short lines under the Sticky notes (a
+negative-spread shadow) and the select text in the nav menus. The after renders are in the same folder with an
+"-after" suffix (`popup-styles-390-after.png`, `looks-frame-390-after.png`, `popup-longhead-390-after.png`).
