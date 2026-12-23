@@ -10,6 +10,7 @@ const ZD_WS_TILE_STYLE_KEY = 'zoopdogWorkspaceTileStyle';
 const ZD_WS_TILE_STYLES = Object.freeze([
   Object.freeze({ id: 'board', label: 'Board' }),
   Object.freeze({ id: 'window', label: 'Window' }),
+  Object.freeze({ id: 'sticky', label: 'Sticky wall' }),
 ]);
 
 /** A known tile style id, else Board. @param {unknown} value @returns {string} */

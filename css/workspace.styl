@@ -1388,3 +1388,28 @@ $ws-window-ink = #141B2D
     border-radius 0
   .zd-ws-tile:focus-visible
     outline-offset 4px
+
+// W2 Sticky wall: the board is a whiteboard and the tiles sticky notes in four soft colours, taken in turn by
+// position; a lifted bottom-right corner (an asymmetric radius and a long soft shadow). Never turned.
+$ws-wall = #E6E9EE
+$ws-note-1 = #FFF2B3
+$ws-note-2 = #FFE1EC
+$ws-note-3 = #DDF4E1
+$ws-note-4 = #DDEBFF
+html[data-zd-ws-skin="sticky"]
+  background $ws-wall
+  body
+    background $ws-wall
+  .zd-ws-tile
+    border 0
+    border-radius 2px 2px 18px 2px
+    background $ws-note-1
+    box-shadow 0 1px 1px rgba(20, 27, 45, 0.12), 0 14px 14px -12px rgba(20, 27, 45, 0.45)
+  .zd-ws-tile:nth-child(4n+2)
+    background $ws-note-2
+  .zd-ws-tile:nth-child(4n+3)
+    background $ws-note-3
+  .zd-ws-tile:nth-child(4n+4)
+    background $ws-note-4
+  .zd-ws-tile-head
+    border-bottom 1px dashed rgba(20, 27, 45, 0.25)

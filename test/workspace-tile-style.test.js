@@ -14,7 +14,7 @@ const { JSDOM } = require('jsdom');
 const { contrastRatio, parseColor } = require('./support/css-cascade');
 
 const KEY = 'zoopdogWorkspaceTileStyle';
-const STYLES = ['board', 'window'];
+const STYLES = ['board', 'window', 'sticky'];
 const CSS = fs.readFileSync(path.join(root, 'css/workspace.css'), 'utf8');
 const STYL = fs.readFileSync(path.join(root, 'css/workspace.styl'), 'utf8');
 
@@ -126,4 +126,18 @@ test('window: an ink outline with a hard offset shadow, a pinstriped title bar, 
     assert.equal(find(part).style.getPropertyValue('background'), '#fff');
   const ink = parseColor(STYL.match(/^\$ws-window-ink = (#[0-9A-Fa-f]{6})/m)[1]);
   assert.ok(contrastRatio(ink, parseColor('#FFFFFF')) >= 4.5);
+});
+
+test('sticky wall: a whiteboard page, notes in four colours by position, a lifted corner; ink reads on every note', () => {
+  const rules = rulesOf('sticky');
+  const find = (end) => rules.find((rule) => rule.selectorText.trim().endsWith(end));
+  const colour = (name) => parseColor(STYL.match(new RegExp(`^\\$${name} = (#[0-9A-Fa-f]{6})`, 'm'))[1]);
+  assert.equal(find('.zd-ws-tile').style.getPropertyValue('border-radius'), '2px 2px 18px 2px');
+  assert.equal(find('.zd-ws-tile:nth-child(4n+2)').style.getPropertyValue('background'), '#ffe1ec');
+  assert.equal(find('.zd-ws-tile:nth-child(4n+4)').style.getPropertyValue('background'), '#ddebff');
+  for (const note of ['ws-note-1', 'ws-note-2', 'ws-note-3', 'ws-note-4']) {
+    assert.ok(contrastRatio(colour('ws-ink'), colour(note)) >= 4.5, `ink on ${note}`);
+    assert.ok(contrastRatio(colour('ws-muted'), colour(note)) >= 4.5, `muted on ${note}`);
+  }
+  assert.ok(contrastRatio(colour('ws-muted'), colour('ws-wall')) >= 4.5, 'the empty-board text on the wall');
 });
