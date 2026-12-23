@@ -59,6 +59,7 @@ test('one look registry synchronizes choices and falls back without resetting an
         'bento',
         'airmail',
         'gachbong',
+        'highlighter',
       ]
     );
     a.value = 'reading-room';
