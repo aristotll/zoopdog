@@ -13,7 +13,7 @@ TERM ?=
 	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts release-local-repos fetch-dictionary prune-releases minify-userscripts \
 	rebuild-local-userscripts rebuild-cycle-local-userscripts \
 	rebuild-extension-dict rebuild-extension-vnedict-json import-chunom-standard rebuild-realwords-lexicon nom-annotate nom-popup \
-	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast quality-metrics browser-smoke browser-perf stay-webkit
+	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast quality-metrics browser-smoke browser-perf stay-webkit quality-ratchet quality-ratchet-check format-check
 
 help:
 	@echo "make rebuild-nom-userscript"
@@ -38,9 +38,10 @@ help:
 	@echo "make check-generated  # check compiled pages and styles without writing"
 	@echo "make check-openspec ARCHIVE=1 [DRY_RUN=1]  # archive eligible changes, promote deltas"
 	@echo "make lint              # ESLint bug rules on sources and on the built userscripts (in memory)"
-	@echo "make verify            # tests + syntax-check + type check + lint"
+	@echo "make verify            # tests + syntax-check + type check + lint + formatting + quality ratchet"
 	@echo "make test-fast         # tests that need no build, straight in the checkout (~15 s; not a substitute for verify)"
 	@echo "make quality-metrics   # code-quality counts Z1-Z6 of docs/2026-12-12-quality-pass-plan.md"
+	@echo "make quality-ratchet   # record the counts that fell in quality-ratchet.json (verify fails on one that rose)"
 	@echo "make browser-smoke    # website and built userscripts in real Chromium via Playwright (FIXTURES=1 for offline cases)"
 	@echo "make browser-perf     # load time, long tasks and heap of the built userscripts in real Chromium (not part of verify; ARGS='--runs 5 --json')"
 	@echo "make stay-webkit      # the userscripts as Stay (Safari) runs them, in WebKit on an emulated iPhone (not part of verify; REQUIRE=1 fails when WebKit is missing)"
@@ -148,7 +149,7 @@ check-generated:
 # Enumerated rather than listed file-by-file so a new script joins verification without a
 # Makefile edit. The extracted userscript runtime is checked as code too, which a template
 # literal never was.
-verify: verify-scripts verify-browser check-types lint
+verify: verify-scripts verify-browser check-types lint format-check quality-ratchet-check
 
 # JSDoc type check of the modules listed in tsconfig.json (pure modules; DOM-heavy runtimes are not covered yet).
 check-types:
@@ -168,6 +169,18 @@ test-fast:
 # Code-quality counts tracked by docs/2026-12-12-quality-pass-plan.md; VERBOSE=1 lists each item.
 quality-metrics:
 	$(NODE) scripts/quality-metrics.js $(if $(VERBOSE),--verbose) $(if $(Z8),--z8)
+
+# A count that rose above its ceiling in quality-ratchet.json fails; writes nothing.
+quality-ratchet-check:
+	$(NODE) scripts/quality-metrics.js --check
+
+# Records the counts that fell. A ceiling is never raised.
+quality-ratchet:
+	$(NODE) scripts/quality-metrics.js --update
+
+# Prettier, pinned in package.json; `npm run format` rewrites.
+format-check:
+	npm run --silent format:check
 
 # Needs Playwright with Chromium (resolved from the environment, not a dependency of this repo);
 # prints "skipped" without it, REQUIRE=1 makes that a failure. Builds the gitignored runtime

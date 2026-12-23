@@ -21,6 +21,12 @@
       "response": "urls (finished id, name, url rows of the enabled engines) and opened (tabs the server opened through CDP in the profile of the tab at from; 0 = the client opens urls itself)"
     },
     {
+      "method": "POST",
+      "path": "/v1/web-search/claim",
+      "request": "query nonce (the zoopdog_nonce of the tab's fragment) and q (its zoopdog_search term)",
+      "response": "own: true once per tab, when this server opened that tab for that term within two minutes"
+    },
+    {
       "method": "GET",
       "path": "/v1/nom/form",
       "request": "vi and optional order",
@@ -65,14 +71,10 @@
   ],
   "examples": {
     "suggestLegacy": {
-      "candidates": [
-        "巴"
-      ]
+      "candidates": ["巴"]
     },
     "suggestCurrent": {
-      "candidates": [
-        "巴"
-      ],
+      "candidates": ["巴"],
       "engine": "fixture"
     },
     "confirmation": {

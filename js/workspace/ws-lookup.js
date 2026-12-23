@@ -59,8 +59,13 @@ function zdWsLookupSource(board, field) {
 function zdWsRevealDictionary(board) {
   const api = zdWorkspace.layout;
   const tiles = zdWsLayoutNow(board).tiles;
-  const holders = tiles.filter((tile) => api.panes(tile).some((pane) => ['dictionary', 'glyph-galaxy'].includes(pane.widget)));
-  if (!holders.length || holders.some((tile) => !tile.collapsed && ['dictionary', 'glyph-galaxy'].includes(api.activePane(tile).widget)))
+  const holders = tiles.filter((tile) =>
+    api.panes(tile).some((pane) => ['dictionary', 'glyph-galaxy'].includes(pane.widget))
+  );
+  if (
+    !holders.length ||
+    holders.some((tile) => !tile.collapsed && ['dictionary', 'glyph-galaxy'].includes(api.activePane(tile).widget))
+  )
     return;
   const tile = holders[0];
   let layout = api.setCollapsed(zdWsLayoutNow(board), tile.id, false);

@@ -280,7 +280,18 @@ test('Add, remove, settings, collapse and Arrange mode', async () => {
   assert.equal(add.getAttribute('aria-expanded'), 'true');
   assert.deepEqual(
     Array.from(document.querySelectorAll('[data-zd-ws-add]')).map((b) => b.dataset.zdWsAdd),
-    ['text', 'reading', 'ipa', 'homophones', 'dictionary', 'guide', 'tones', 'pronunciation-daw', 'glyph-galaxy', 'about']
+    [
+      'text',
+      'reading',
+      'ipa',
+      'homophones',
+      'dictionary',
+      'guide',
+      'tones',
+      'pronunciation-daw',
+      'glyph-galaxy',
+      'about',
+    ]
   );
   assert.equal(document.activeElement, document.querySelector('[data-zd-ws-add="text"]'));
   click(document.querySelector('[data-zd-ws-add="homophones"]'));

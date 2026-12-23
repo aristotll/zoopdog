@@ -4,8 +4,8 @@
   "description": "Build and static-check tooling only; no runtime dependencies.",
   "scripts": {
     "verify": "make verify",
-    "format": "npx --yes prettier@3.3.3 --write \"**/*.{js,css}\"",
-    "format:check": "npx --yes prettier@3.3.3 --check \"**/*.{js,css}\""
+    "format": "prettier --write \"**/*.{js,css}\"",
+    "format:check": "prettier --check \"**/*.{js,css}\""
   },
   "devDependencies": {
     "@types/node": "24.19.2",
@@ -13,6 +13,7 @@
     "eslint": "10.15.0",
     "globals": "17.14.0",
     "jsdom": "26.1.0",
+    "prettier": "3.3.3",
     "pug": "3.0.3",
     "stylus": "0.64.0",
     "typescript": "5.9.3"

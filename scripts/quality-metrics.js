@@ -11,8 +11,12 @@
 // hand: the plan's defect lists are prose with no marker a script could count. Z8 (test-fast
 // failures without a sibling book-translator checkout) is measured only with `--z8`, because it
 // runs the fast tests (about a minute): in a `git archive HEAD` copy of `root` (committed files
-// only), with node_modules linked in and BOOK_TRANSLATOR_DIR unset. With `--z8` the exit status is
-// 1 when that run failed, so CI can use it as a gate.
+// only), with node_modules linked in, the fetched dictionary (gitignored, `make fetch-dictionary`) copied
+// in, and BOOK_TRANSLATOR_DIR unset. With `--z8` the exit status is 1 when that run failed, so CI can use
+// it as a gate.
+//
+// `--check` compares Z1-Z6 with the ceilings recorded in quality-ratchet.json and exits 1 when one rose
+// (part of `make verify`); it writes nothing. `--update` records the counts that fell, never one that rose.
 //
 // "Source files" are the tracked (or new, not ignored) .js files outside test/, the vendored
 // js/lib/ and zd-extension/js/lib/, and the repository root (eslint.config.js). The scans are
@@ -22,9 +26,14 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
+const { atomicWrite } = require('./lib/fsutil');
 
 const LONG_FUNCTION_LINES = 80;
 const LARGE_FILE_LINES = 600;
+// The one file the build needs that is not in git (`make fetch-dictionary` puts it in place). Z8 exists to catch files that were
+// forgotten in git, so it copies this one by name and never "everything ignored".
+const FETCHED_DICTIONARY = 'zd-extension/db_src/vnedict2.json';
+const RATCHET_FILE = 'quality-ratchet.json';
 // Same-name helpers that are expected in many files, not duplication worth sharing.
 const GENERIC_HELPER_NAMES = new Set(['main', 'run', 'start', 'stop', 'fail']);
 
@@ -365,7 +374,7 @@ function testFailureCount(output) {
 
 /**
  * Z8: runs `scripts/test-fast.js` in a `git archive HEAD` copy of `root`, with `root`'s node_modules
- * linked in and BOOK_TRANSLATOR_DIR unset, at most two test files at a time. `ok` is false when
+ * linked in, the fetched dictionary copied in and BOOK_TRANSLATOR_DIR unset, at most two test files at a time. `ok` is false when
  * the run failed, also when it failed without a count (the count is then null).
  * @param {string} root
  * @returns {{label: string, value: number | null, ok: boolean, summary: string}}
@@ -380,6 +389,8 @@ function testFastWithoutSibling(root) {
     execFileSync('tar', ['-xf', archive, '-C', tree]);
     if (fs.existsSync(path.join(root, 'node_modules')))
       fs.symlinkSync(path.join(root, 'node_modules'), path.join(tree, 'node_modules'), 'dir');
+    const dictionary = path.join(root, FETCHED_DICTIONARY);
+    if (fs.existsSync(dictionary)) fs.copyFileSync(dictionary, path.join(tree, FETCHED_DICTIONARY));
     const env = { ...process.env };
     delete env.BOOK_TRANSLATOR_DIR;
     const run = spawnSync(process.execPath, ['scripts/test-fast.js', '--test-concurrency=2'], {
@@ -402,8 +413,43 @@ function testFastWithoutSibling(root) {
   }
 }
 
+/**
+ * Compares measured counts with the recorded ceilings.
+ * @param {Record<string, {value: number | null}>} metrics @param {Record<string, number>} ceilings
+ * @returns {{rose: string[], fell: string[], next: Record<string, number>}} `next`: the ceilings with the falls recorded
+ */
+function compareWithRatchet(metrics, ceilings) {
+  const rose = [];
+  const fell = [];
+  const next = { ...ceilings };
+  for (const [id, ceiling] of Object.entries(ceilings)) {
+    const value = metrics[id] && metrics[id].value;
+    if (typeof value !== 'number') rose.push(`${id}: not measured (recorded ${ceiling})`);
+    else if (value > ceiling) rose.push(`${id}: ${value}, recorded ceiling ${ceiling}`);
+    else if (value < ceiling) {
+      fell.push(`${id}: ${value}, recorded ceiling ${ceiling}`);
+      next[id] = value;
+    }
+  }
+  return { rose, fell, next };
+}
+
+/** @param {string} root @param {ReturnType<typeof measure>} metrics @param {boolean} update @returns {number} exit status */
+function runRatchet(root, metrics, update) {
+  const file = path.join(root, RATCHET_FILE);
+  const { rose, fell, next } = compareWithRatchet(metrics, JSON.parse(fs.readFileSync(file, 'utf8')));
+  if (update && fell.length) atomicWrite(file, `${JSON.stringify(next, null, 2)}\n`);
+  for (const line of fell) console.log(`fell  ${line}${update ? ' (recorded)' : ' (make quality-ratchet records it)'}`);
+  for (const line of rose) console.error(`ROSE  ${line}`);
+  if (rose.length)
+    console.error('Lower it again; `make quality-metrics VERBOSE=1` names the places. Ceilings are never raised.');
+  else console.log(`Quality ratchet: ${Object.keys(next).length} counts at or under their ceilings`);
+  return rose.length ? 1 : 0;
+}
+
 module.exports = {
   measure,
+  compareWithRatchet,
   blankLiterals,
   functionSpans,
   emptyCatchCount,
@@ -418,6 +464,9 @@ if (require.main === module) {
   const root = path.resolve(args.find((arg) => !arg.startsWith('--')) || path.join(__dirname, '..'));
   /** @type {Record<string, {label: string, value: number | null, of?: number, items?: string[]}>} */
   const metrics = measure(root);
+  if (args.includes('--check') || args.includes('--update')) {
+    process.exit(runRatchet(root, measure(root), args.includes('--update')));
+  }
   const z8 = args.includes('--z8') ? testFastWithoutSibling(root) : null;
   if (z8) metrics.Z8 = { label: z8.label, value: z8.value };
   if (args.includes('--json')) {

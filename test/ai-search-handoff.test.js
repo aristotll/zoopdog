@@ -5,11 +5,12 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const source = fs.readFileSync('scripts/userscript/local-ai-search.js', 'utf8');
 
-function harness(host, hash, existing = '', pending) {
+function harness(host, hash, existing = '', pending, claim = () => Promise.reject(new Error('reader down'))) {
   const editor = { value: existing, innerText: existing, focus() {} };
   let sent = 0,
     inserted = '',
     clean = '';
+  const claims = [];
   const button = {
     getAttribute() {
       return null;
@@ -40,6 +41,11 @@ function harness(host, hash, existing = '', pending) {
     String,
     Number,
     Boolean,
+    Promise,
+    zooPost(path, params) {
+      claims.push([path, { ...params }]);
+      return claim(params);
+    },
     GM_getValue: (key, fallback) => (store.has(key) ? store.get(key) : fallback),
     window: {
       location: { hostname: host, hash, pathname: '/chat', search: '' },
@@ -55,7 +61,13 @@ function harness(host, hash, existing = '', pending) {
   };
   vm.runInNewContext(source, context);
   return {
-    run: () => context.zooStartAiSearchHandoff(),
+    claims,
+    editor,
+    // The answer whether the search is ours arrives in a later microtask.
+    run: async () => {
+      context.zooStartAiSearchHandoff();
+      await new Promise((resolve) => setImmediate(resolve));
+    },
     get sent() {
       return sent;
     },
@@ -68,24 +80,24 @@ function harness(host, hash, existing = '', pending) {
   };
 }
 
-test('Qwen and Yuanbao accept a marked query, insert it once and send', () => {
+test('Qwen and Yuanbao accept a marked query, insert it once and send', async () => {
   for (const host of ['chat.qwen.ai', 'yuanbao.tencent.com']) {
     const h = harness(host, '#zoopdog_search=hello%20world', '', { text: 'hello world', at: Date.now() - 5000 });
-    h.run();
+    await h.run();
     assert.equal(h.inserted, 'hello world');
     assert.equal(h.sent, 1);
     assert.equal(h.clean, '/chat');
   }
 });
 
-test('ignores unrelated sites, ordinary tabs and nonempty user drafts', () => {
+test('ignores unrelated sites, ordinary tabs and nonempty user drafts', async () => {
   for (const [host, hash, draft] of [
     ['evil.test', '#zoopdog_search=x', ''],
     ['chat.qwen.ai', '#other=x', ''],
     ['chat.qwen.ai', '#zoopdog_search=x', 'draft'],
   ]) {
     const h = harness(host, hash, draft);
-    h.run();
+    await h.run();
     assert.equal(h.sent, 0);
     assert.equal(h.inserted, '');
   }
@@ -97,7 +109,7 @@ test('the local userscript builder includes the handoff, but the public build do
   assert.doesNotMatch(readRuntimeSources(false), /function zooStartAiSearchHandoff/);
 });
 
-test('a marked link this userscript did not ask for is typed in but not sent', () => {
+test('a marked link this userscript did not ask for is typed in but not sent', async () => {
   const now = Date.now();
   for (const pending of [
     undefined,
@@ -107,9 +119,35 @@ test('a marked link this userscript did not ask for is typed in but not sent', (
     'garbage',
   ]) {
     const h = harness('chat.qwen.ai', '#zoopdog_search=hello%20world', '', pending);
-    h.run();
+    await h.run();
     assert.equal(h.inserted, 'hello world', JSON.stringify(pending));
     assert.equal(h.clean, '/chat', 'the marker is still consumed');
     assert.equal(h.sent, 0, JSON.stringify(pending));
   }
+});
+
+test('a tab the reader opened proves it with its one-time nonce and is sent', async () => {
+  const hash = '#zoopdog_search=hello%20world&zoopdog_nonce=abc.qwen';
+  const own = harness('chat.qwen.ai', hash, '', undefined, () => Promise.resolve({ own: true }));
+  await own.run();
+  assert.equal(own.sent, 1);
+  assert.equal(own.clean, '/chat', 'the nonce leaves the address with the marker');
+  assert.deepEqual(own.claims, [['/v1/web-search/claim', { nonce: 'abc.qwen', q: 'hello world' }]]);
+
+  for (const claim of [() => Promise.resolve({ own: false }), () => Promise.resolve(null), undefined]) {
+    const forged = harness('chat.qwen.ai', hash, '', undefined, claim);
+    await forged.run();
+    assert.equal(forged.inserted, 'hello world');
+    assert.equal(forged.sent, 0);
+  }
+});
+
+test('a prompt edited while the reader is asked is left for the user to send', async () => {
+  const hash = '#zoopdog_search=hello&zoopdog_nonce=abc.qwen';
+  const h = harness('chat.qwen.ai', hash, '', undefined, () => {
+    h.editor.value = 'hello, but changed';
+    return Promise.resolve({ own: true });
+  });
+  await h.run();
+  assert.equal(h.sent, 0);
 });

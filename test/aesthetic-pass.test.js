@@ -234,13 +234,30 @@ test('nothing is fetched: no network url() in the restyled sheets, the tokens or
   ]) {
     const css = read(file);
     for (const [, url] of css.matchAll(/url\(\s*["']?([^"')]*)/g)) {
-      // The site's existing Fira Sans import is the one network address, and it predates this round.
-      if (/^https:\/\/fonts\.googleapis\.com\//.test(url) && file === 'css/style.css') continue;
+      // The site's Fira Sans, served from this repository (css/fonts.styl; the test below).
+      if (/^fonts\/FiraSans-[\w-]+\.woff2$/.test(url) && file === 'css/style.css') continue;
       assert.match(url, /^(?:data:|\.\.\/img\/)/, `${file}: ${url}`);
     }
   }
   assert.doesNotMatch(read('css/design.styl'), /url\(|@import|@font-face/);
   assert.doesNotMatch(read('zd-extension/css/zd-pron.css'), /@import|@font-face/);
+});
+
+test('Fira Sans is served from this repository: every face has its file, and no sheet or page asks Google', () => {
+  const css = read('css/style.css');
+  const files = [...css.matchAll(/url\("(fonts\/[^"]+)"\)/g)].map((match) => match[1]);
+  assert.equal(files.length, 9, 'three faces in three subsets');
+  for (const file of files)
+    assert.equal(
+      fs
+        .readFileSync(path.join(root, 'css', file))
+        .subarray(0, 4)
+        .toString(),
+      'wOF2',
+      file
+    );
+  for (const file of ['css/style.css', 'zd-extension/css/zoopdog.css', 'index.html'])
+    assert.doesNotMatch(read(file), /fonts\.(?:googleapis|gstatic)\.com/, file);
 });
 
 test('Classic uses the tokens: the new surfaces, fields, headers and shadows are on the pages', () => {

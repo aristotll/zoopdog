@@ -126,12 +126,20 @@ test('Z8 runs test-fast on the committed tree, with no BOOK_TRANSLATOR_DIR and t
         'let fail = 0;',
         'if (process.env.BOOK_TRANSLATOR_DIR) fail++;',
         "if (fs.existsSync('uncommitted.txt')) fail++;",
+        "if (fs.readFileSync('zd-extension/db_src/vnedict2.json', 'utf8') !== '[]') fail++;",
+        "if (fs.existsSync('zd-extension/db_src/forgotten.json')) fail++;",
         "if (!process.argv.includes('--test-concurrency=2')) fail++;",
         "console.log('# fail ' + fail);",
         "console.log('test-fast: ran 1 test files');",
         'process.exitCode = fail ? 1 : 0;',
       ].join('\n')
     );
+    // The fetched dictionary is ignored by git and copied by name; another ignored file is not.
+    fs.mkdirSync(path.join(root, 'zd-extension/db_src'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'zd-extension/db_src/.keep'), '');
+    fs.writeFileSync(path.join(root, 'zd-extension/db_src/vnedict2.json'), '[]');
+    fs.writeFileSync(path.join(root, 'zd-extension/db_src/forgotten.json'), '[]');
+    fs.writeFileSync(path.join(root, '.gitignore'), 'zd-extension/db_src/*.json\n');
     const git = (/** @type {string[]} */ ...args) => execFileSync('git', args, { cwd: root });
     git('init', '-q');
     git('add', '.');
@@ -182,4 +190,13 @@ test('archive inventory does not use the enclosing Git checkout', () => {
   } finally {
     fs.rmSync(outer, { recursive: true, force: true });
   }
+});
+
+test('the ratchet refuses a rise, reports a fall and never records a higher count', () => {
+  const { compareWithRatchet } = require('../scripts/quality-metrics');
+  const measured = { Z1: { value: 4 }, Z2: { value: 9 }, Z3: { value: 2 } };
+  const result = compareWithRatchet(measured, { Z1: 3, Z2: 10, Z3: 2, Z4: 1 });
+  assert.deepEqual(result.rose, ['Z1: 4, recorded ceiling 3', 'Z4: not measured (recorded 1)']);
+  assert.deepEqual(result.fell, ['Z2: 9, recorded ceiling 10']);
+  assert.deepEqual(result.next, { Z1: 3, Z2: 9, Z3: 2, Z4: 1 });
 });

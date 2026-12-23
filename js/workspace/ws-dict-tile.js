@@ -122,7 +122,12 @@ function zdWsRenderGalaxy(area, results) {
     const cluster = zdWsDictElement(doc, 'section', 'zd-ws-galaxy-cluster');
     const head = zdWsDictElement(doc, 'strong', 'zd-ws-galaxy-hub', entry.headwords.join(' / '));
     const branches = zdWsDictElement(doc, 'div', 'zd-ws-galaxy-branches');
-    const detail = zdWsDictElement(doc, 'div', 'zd-ws-galaxy-detail', 'Select a Chinese/Nôm form to inspect its saved entry.');
+    const detail = zdWsDictElement(
+      doc,
+      'div',
+      'zd-ws-galaxy-detail',
+      'Select a Chinese/Nôm form to inspect its saved entry.'
+    );
     detail.setAttribute('role', 'status');
     const forms = new Map();
     for (const sense of entry.en) {
@@ -130,14 +135,25 @@ function zdWsRenderGalaxy(area, results) {
       for (const form of sense.def.match(/\p{Script=Han}+/gu) || []) forms.set(form, sense);
     }
     for (const [form, sense] of forms) {
-      const button = /** @type {HTMLButtonElement} */ (zdWsDictElement(doc, 'button', 'zd-ws-galaxy-glyph', String(form)));
+      const button = /** @type {HTMLButtonElement} */ (
+        zdWsDictElement(doc, 'button', 'zd-ws-galaxy-glyph', String(form))
+      );
       button.type = 'button';
       button.lang = 'vi-Hani';
       button.setAttribute('aria-pressed', 'false');
       button.addEventListener('click', () => {
-        for (const other of Array.from(branches.querySelectorAll('button'))) other.setAttribute('aria-pressed', String(other === button));
-        detail.textContent = 'Saved form: ' + sense.def + ' · Reading: ' + (sense.headword || entry.headwords.join(' / ')) + ' · Entry meanings: ' +
-          entry.en.filter((row) => row.pos || /[A-Za-z]/.test(row.def)).map((row) => row.def).join('; ');
+        for (const other of Array.from(branches.querySelectorAll('button')))
+          other.setAttribute('aria-pressed', String(other === button));
+        detail.textContent =
+          'Saved form: ' +
+          sense.def +
+          ' · Reading: ' +
+          (sense.headword || entry.headwords.join(' / ')) +
+          ' · Entry meanings: ' +
+          entry.en
+            .filter((row) => row.pos || /[A-Za-z]/.test(row.def))
+            .map((row) => row.def)
+            .join('; ');
       });
       branches.append(button);
     }
@@ -145,7 +161,10 @@ function zdWsRenderGalaxy(area, results) {
     cluster.append(head, branches, detail);
     area.append(cluster);
   }
-  if (results.length > 20) area.append(zdWsDictElement(doc, 'p', 'zd-ws-hint', 'First 20 entries graphed; all entries remain in the dictionary below.'));
+  if (results.length > 20)
+    area.append(
+      zdWsDictElement(doc, 'p', 'zd-ws-hint', 'First 20 entries graphed; all entries remain in the dictionary below.')
+    );
 }
 
 const zdWsDictTile = { mount: zdWsMountDictionary, renderGalaxy: zdWsRenderGalaxy };

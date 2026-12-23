@@ -46,7 +46,18 @@ test('presets: Reading (Phase 2), Pronunciation (Text and the three dialect read
 test('the registry has the Phase 1 and 2 widgets and Tones, refuses malformed or duplicate ones and names the script groups', () => {
   assert.deepEqual(
     widgets.list().map((widget) => widget.id),
-    ['text', 'reading', 'ipa', 'homophones', 'dictionary', 'guide', 'tones', 'pronunciation-daw', 'glyph-galaxy', 'about']
+    [
+      'text',
+      'reading',
+      'ipa',
+      'homophones',
+      'dictionary',
+      'guide',
+      'tones',
+      'pronunciation-daw',
+      'glyph-galaxy',
+      'about',
+    ]
   );
   assert.deepEqual(
     widgets.list().map((widget) => widget.group),

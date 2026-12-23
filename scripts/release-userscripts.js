@@ -7,7 +7,8 @@
 //
 // Every publish leaves a release behind (~10 MB of dictionary each); installed copies only ever read
 // the latest, so older `userscripts-*` releases are storage. `--prune [--keep N]` lists the ones beyond
-// the newest N (default 5) and, only with `--apply`, deletes them with their tags.
+// the newest N (default 5) and, only with `--apply`, deletes them with their tags. The release that holds the
+// pinned dictionary is always kept, whatever its age.
 
 'use strict';
 
@@ -18,6 +19,7 @@ const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const repoPaths = require('./lib/paths');
 const { METADATA_SCHEMA_VERSION } = require('./build-extension-vnedict-json');
+const { DICTIONARY_SOURCE } = require('./fetch-dictionary');
 const {
   createReleaseManifest,
   verifyReleaseManifest,
@@ -45,20 +47,29 @@ const OPTIONAL_DATA_KEYS = ['chunomStandard'];
 // latest release, so every release must carry the current file.
 const REQUIRED_DATA_KEYS = ['dictionary'];
 
-const RELEASE_TAG = /^userscripts-\d{8}-\d{6}$/;
+// Both formats this script has published: `userscripts-YYYYMMDD-HHMMSS` until 2026-12-06, `userscripts-v<version>` since.
+const RELEASE_TAG = /^userscripts-(?:\d{8}-\d{6}|v\d+(?:\.\d+)*)$/;
 const DEFAULT_KEEP = 5;
 
-// The `userscripts-*` releases beyond the newest `keep`, newest first. The tag carries its timestamp
-// (`releaseTag`), so it orders them; the release GitHub marks latest is never chosen, and nor is any
-// other tag (a hand-made release is not this script's to delete).
-/** @param {{tagName: string, isLatest?: boolean}[]} releases @param {number} keep @returns {string[]} tags */
+// The `userscripts-*` releases beyond the newest `keep`, newest first. They are ordered by the date GitHub
+// published them, never by tag text (as text, v2026.12.9 sorts after v2026.12.20); one without a readable
+// date stops the run, because its place in the order is unknown. Never chosen: the release GitHub marks
+// latest, the release that holds the pinned dictionary (every fresh clone and CI run downloads it,
+// scripts/fetch-dictionary.js), a draft, and any other tag (a hand-made release is not this script's to delete).
+/** @typedef {{tagName: string, publishedAt?: string | null, isLatest?: boolean, isDraft?: boolean}} ListedRelease */
+/** @param {ListedRelease[]} releases @param {number} keep @returns {string[]} tags */
 function selectReleasesToPrune(releases, keep) {
   if (!Number.isInteger(keep) || keep < 1) throw new Error(`--keep must be a whole number of at least 1, not ${keep}`);
   return releases
-    .filter((release) => RELEASE_TAG.test(release.tagName))
-    .sort((a, b) => (a.tagName < b.tagName ? 1 : a.tagName > b.tagName ? -1 : 0))
+    .filter((release) => RELEASE_TAG.test(release.tagName) && !release.isDraft)
+    .map((release) => {
+      const at = Date.parse(String(release.publishedAt));
+      if (Number.isNaN(at)) throw new Error(`Release ${release.tagName} has no publication date; nothing was selected`);
+      return { ...release, at };
+    })
+    .sort((a, b) => b.at - a.at)
     .slice(keep)
-    .filter((release) => !release.isLatest)
+    .filter((release) => !release.isLatest && release.tagName !== DICTIONARY_SOURCE.tag)
     .map((release) => release.tagName);
 }
 
@@ -77,7 +88,7 @@ function parseKeep(argv) {
  * @returns {string[]} the tags chosen
  */
 function pruneOldReleases({ keep, apply, gh, log = console.log }) {
-  const releases = JSON.parse(gh(['list', '--limit', '1000', '--json', 'tagName,isLatest']));
+  const releases = JSON.parse(gh(['list', '--limit', '1000', '--json', 'tagName,isLatest,isDraft,publishedAt']));
   if (!Array.isArray(releases)) throw new Error('Unexpected answer from gh release list');
   const tags = selectReleasesToPrune(releases, keep);
   if (!tags.length) {

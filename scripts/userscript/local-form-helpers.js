@@ -67,7 +67,7 @@ function zooRenderNotesAllRows(list, rows, onJoined, onReply) {
   Array.prototype.forEach.call(list.querySelectorAll('.zd-notes-all-join'), function (/** @type {any} */ wrapper) {
     memory[wrapper.dataset.joinKey] = {
       open: !wrapper.querySelector('ul.zd-notes-all-pick').hidden,
-      ticked: wrapper.joinTicked ? wrapper.joinTicked.slice() : []
+      ticked: wrapper.joinTicked ? wrapper.joinTicked.slice() : [],
     };
   });
   if (!rows.length) rows = [{ engines: [], text: '' }];
@@ -458,7 +458,8 @@ function zooWireNotesAll(button, list, kind, getText, statusId, notesInput, note
     if (!text || button.disabled) return;
     button.disabled = true;
     // Another word, or the form was opened again: the join there was to undo is gone.
-    if (joinedNote && notesInput && (text !== askedFor || notesInput.value !== notesInput.dataset.whole)) joinedNote.forget();
+    if (joinedNote && notesInput && (text !== askedFor || notesInput.value !== notesInput.dataset.whole))
+      joinedNote.forget();
     askedFor = text;
     zooClearRequestError(statusId);
     /** @type {ZooNotesControl} */

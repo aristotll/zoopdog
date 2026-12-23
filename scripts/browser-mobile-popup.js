@@ -22,7 +22,15 @@ const dictionary = {
     ],
   ],
   bạn: [[['bạn'], [['friend', '']]]],
-  tháng: [[['tháng'], [['𣎃', ''], ['month', 'noun']]]],
+  tháng: [
+    [
+      ['tháng'],
+      [
+        ['𣎃', ''],
+        ['month', 'noun'],
+      ],
+    ],
+  ],
 };
 const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8">
 <style>
@@ -242,11 +250,11 @@ async function main() {
       assert(lens.y + lens.height <= anchor.y + 1 || lens.y >= anchor.y + anchor.height - 1);
       await screenshot('floating-lens');
       await card.getByRole('button', { name: 'Pin lens beside the paragraph' }).tap();
-      assert(['inline','dock'].includes(await card.getAttribute('data-zd-placement')));
+      assert(['inline', 'dock'].includes(await card.getAttribute('data-zd-placement')));
       assert.equal(await page.evaluate(() => window.scrollY), 0);
       await gear.tap();
       await select.selectOption('compare');
-      if (!await select.isVisible()) await gear.tap();
+      if (!(await select.isVisible())) await gear.tap();
       const reading = card.getByLabel('Page annotations');
       const nom = page.locator('#reading .zoopdog-nom-rt');
       const kana = page.locator('.zd-cjk-kana');
@@ -289,7 +297,7 @@ async function main() {
       await select.selectOption('classic');
       assert.equal(await card.getAttribute('data-zd-placement'), null);
       assert.equal(await card.evaluate((el) => el.parentNode === document.body), true);
-      if (!await select.isVisible()) await settings.tap();
+      if (!(await select.isVisible())) await settings.tap();
       await select.selectOption('context-lens');
       await gear.tap();
       const quote = card.locator('.zd-mobile-source');
@@ -302,21 +310,21 @@ async function main() {
       await gear.tap();
       await select.selectOption('lookup-trail');
       await gear.tap();
-      const close = card.getByRole('button', {name: 'Close dictionary'});
+      const close = card.getByRole('button', { name: 'Close dictionary' });
       await close.tap();
       await lookup('#plain');
-      const history = card.getByRole('combobox', {name: 'Lookup history'});
+      const history = card.getByRole('combobox', { name: 'Lookup history' });
       assert.equal(await history.locator('option').count(), 2);
       // The follow-up click from the page tap must not activate Previous.
       assert.equal(await history.inputValue(), '1');
-      await card.getByRole('button', {name: 'Previous lookup'}).tap();
+      await card.getByRole('button', { name: 'Previous lookup' }).tap();
       assert.match(await card.locator('.zd-definition h1').first().textContent(), /^sinh hoạt$/);
       assert(await card.getByText('Earlier lookup · read only').isVisible());
-      assert(!await card.locator('[data-zd-action]').first().isVisible());
+      assert(!(await card.locator('[data-zd-action]').first().isVisible()));
       assert.equal(await page.evaluate(() => window.__lookups), lookups);
       assert.equal(await page.evaluate(() => window.scrollY), 0);
       await screenshot('lookup-trail');
-      await card.getByRole('button', {name: 'Next lookup'}).tap();
+      await card.getByRole('button', { name: 'Next lookup' }).tap();
       assert.equal(await card.locator('.zd-definition h1').first().textContent(), 'bạn');
       assert(await card.locator('[data-zd-action]').first().isVisible());
       await history.selectOption('0');
@@ -328,7 +336,7 @@ async function main() {
       await lookup('#annotation');
       const nomPreview = card.locator('.zd-mobile-script');
       assert.equal(await nomPreview.textContent(), '𣎃');
-      assert.match(await nomPreview.evaluate(el => getComputedStyle(el).fontFamily), /Nom Na Tong/);
+      assert.match(await nomPreview.evaluate((el) => getComputedStyle(el).fontFamily), /Nom Na Tong/);
       await screenshot('nom-fallback');
       assert.deepEqual(errors, []);
       console.log(`Mobile popup smoke: ${width}px, ${variant.localMode ? 'Local' : 'public'} passed`);

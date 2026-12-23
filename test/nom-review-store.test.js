@@ -263,10 +263,7 @@ test('the popup keeps an unreadable queue under its own GM key, says so once, an
       '\n' +
       read('nom-review-store.js') +
       '\n' +
-      popup.slice(
-        popup.indexOf('var ZOO_NOM_REVIEW_QUEUE_KEY'),
-        popup.indexOf('function zooRenderNomReviewAction')
-      ),
+      popup.slice(popup.indexOf('var ZOO_NOM_REVIEW_QUEUE_KEY'), popup.indexOf('function zooRenderNomReviewAction')),
     context
   );
   const button = { textContent: '', disabled: false };

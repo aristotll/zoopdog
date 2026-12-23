@@ -308,9 +308,6 @@ function wrapForStayContent(source, store = {}) {
 }
 
 module.exports = {
-  SUPPORTED_GRANTS,
-  KNOWN_META_KEYS,
-  STANDARD_WINDOW_NAMES,
   CONTENT_GM_FACTORY,
   stripColumnZeroComments,
   parseMeta,

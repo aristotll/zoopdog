@@ -7,7 +7,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { fetchDictionary } = require('../scripts/fetch-dictionary');
+const { fetchDictionary: fetchReal } = require('../scripts/fetch-dictionary');
+
+// No test touches the network: HTTPS "fails" unless the test gives its own, so the gh fallback is what runs.
+const offline = () => {
+  throw new Error('offline');
+};
+const fetchDictionary = (options) => fetchReal({ https: offline, ...options });
 
 const fixture = (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-fetch-dict-'));
@@ -68,6 +74,34 @@ test('missing, changed, or malformed release assets cannot replace unpublished l
     /not a dictionary/
   );
   assert.equal(fs.readFileSync(target, 'utf8'), local);
+});
+
+test('HTTPS is asked first and gh only when it fails; the pinned hash decides either way', (t) => {
+  const target = fixture(t);
+  const body = rows('a');
+  const source = sourceFor(body);
+  const https = (from, file) => {
+    assert.deepEqual([from.repository, from.tag], [source.repository, source.tag]);
+    fs.writeFileSync(file, body);
+  };
+  assert.equal(fetchReal({ target, source, https, gh: () => assert.fail('gh is not needed') }), 'downloaded');
+  assert.equal(fs.readFileSync(target, 'utf8'), body);
+  fs.rmSync(target);
+
+  const warnings = [];
+  t.mock.method(console, 'warn', (line) => warnings.push(line));
+  const partial = (_from, file) => {
+    fs.writeFileSync(file, 'half');
+    throw Object.assign(new Error('Command failed'), { stderr: 'curl: (22) 403\n' });
+  };
+  assert.equal(fetchReal({ target, source, https: partial, gh: publish(body, source) }), 'downloaded');
+  assert.match(warnings[0], /curl: \(22\) 403.*trying gh/, 'the reason is said');
+  fs.rmSync(target);
+
+  // A wrong file is refused, not replaced by a second opinion from gh.
+  const other = (_from, file) => fs.writeFileSync(file, rows('other'));
+  assert.throws(() => fetchReal({ target, source, https: other, gh: () => assert.fail('no gh') }), /pinned SHA-256/);
+  assert.equal(fs.existsSync(target), false);
 });
 
 test('make fetch-dictionary only passes --force for FORCE=1', () => {

@@ -4,7 +4,9 @@
 // `zd-extension/db_src/vnedict2.json` (the base dictionary, ~16 MB) is not committed: every edit would add megabytes to the
 // history. It is gitignored and published as an asset of each GitHub Release (scripts/release-userscripts.js). This puts the
 // pinned published copy in place when the file is missing (`make fetch-dictionary`; FORCE=1 replaces a local one, which loses
-// unpublished edits). A fresh clone and CI run it before building or testing. Needs the GitHub CLI (`gh`).
+// unpublished edits). A fresh clone and CI run it before building or testing. The repository is public, so the asset is read
+// over plain HTTPS (`curl`); the GitHub CLI (`gh`) is only the fallback: `gh release download` asks GraphQL, which a Claude
+// cloud session is refused (403). Whatever the way, the bytes must match the pinned SHA-256.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -39,6 +41,26 @@ function ghRelease(args) {
   }
 }
 
+/** @param {{repository: string, tag: string}} source @param {string} file where to write the asset */
+function httpsRelease({ repository, tag }, file) {
+  const url = `https://github.com/${repository}/releases/download/${tag}/${ASSET}`;
+  execFileSync('curl', ['-fsSL', '--proto', '=https', '--retry', '2', '--max-time', '300', '-o', file, url], {
+    stdio: ['ignore', 'ignore', 'pipe'],
+    encoding: 'utf8',
+  });
+}
+
+/** The reason of a failed command: its own last line, else the error. @param {unknown} caught */
+function commandReason(caught) {
+  const error = /** @type {{stderr?: unknown, message?: string}} */ (caught);
+  return (
+    String(error.stderr || '')
+      .trim()
+      .split('\n')
+      .pop() || String(error.message)
+  );
+}
+
 // Another process or an editor can create the destination during the download.
 // Stage on the destination filesystem, then create it atomically without overwriting.
 /** @param {string} target @param {Buffer} bytes */
@@ -62,7 +84,7 @@ function createDictionary(target, bytes) {
 }
 
 /**
- * @param {{target?: string, force?: boolean, source?: {repository: string, tag: string, sha256: string}, gh?: (args: string[]) => string}} [options]
+ * @param {{target?: string, force?: boolean, source?: {repository: string, tag: string, sha256: string}, gh?: (args: string[]) => string, https?: typeof httpsRelease}} [options]
  * @returns {'present' | 'downloaded'}
  */
 function fetchDictionary({
@@ -70,6 +92,7 @@ function fetchDictionary({
   force = false,
   source = DICTIONARY_SOURCE,
   gh = ghRelease,
+  https = httpsRelease,
 } = {}) {
   if (fs.existsSync(target) && !force) {
     return 'present';
@@ -83,8 +106,14 @@ function fetchDictionary({
   function download() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-dictionary-'));
     try {
-      gh(['download', source.tag, '--repo', source.repository, '--pattern', ASSET, '--dir', dir, '--clobber']);
       const file = path.join(dir, ASSET);
+      try {
+        https(source, file);
+      } catch (error) {
+        console.warn(`${ASSET}: the HTTPS download failed (${commandReason(error)}); trying gh`);
+        fs.rmSync(file, { force: true });
+        gh(['download', source.tag, '--repo', source.repository, '--pattern', ASSET, '--dir', dir, '--clobber']);
+      }
       if (!fs.existsSync(file)) {
         throw new Error(`Release ${source.tag} has no ${ASSET} asset`);
       }

@@ -593,7 +593,12 @@ function zdWsMountGuide(element, context) {
 function zdWsMountDaw(element, context) {
   const doc = context.document;
   const tracks = zdWsElement(doc, 'div', 'zd-ws-daw-tracks');
-  const hint = zdWsElement(doc, 'p', 'zd-ws-hint', 'Tracks show generated pronunciation, not recordings. Guide samples below are individual phonemes.');
+  const hint = zdWsElement(
+    doc,
+    'p',
+    'zd-ws-hint',
+    'Tracks show generated pronunciation, not recordings. Guide samples below are individual phonemes.'
+  );
   const samples = /** @type {HTMLSelectElement} */ (zdWsElement(doc, 'select', 'zd-ws-daw-samples'));
   samples.setAttribute('aria-label', 'Recorded guide phoneme');
   const audio = doc.createElement('audio');
@@ -607,7 +612,9 @@ function zdWsMountDaw(element, context) {
   loop.type = 'checkbox';
   const label = zdWsElement(doc, 'label', '', 'Loop sample ');
   label.append(loop);
-  loop.addEventListener('change', () => { audio.loop = loop.checked; });
+  loop.addEventListener('change', () => {
+    audio.loop = loop.checked;
+  });
   const status = zdWsElement(doc, 'p', 'zd-ws-hint', 'No recorded phrase audio is available.');
   status.setAttribute('role', 'status');
   const render = () => {
@@ -629,33 +636,56 @@ function zdWsMountDaw(element, context) {
     context.requestDraw();
   };
   let alive = true;
-  context.guidePage().then((page) => {
-    if (!alive) return;
-    const parsed = new (/** @type {Window & typeof globalThis} */ (doc.defaultView)).DOMParser().parseFromString(page, 'text/html');
-    const seen = new Set();
-    for (const node of Array.from(parsed.querySelectorAll('#legend [audio]'))) {
-      const src = node.getAttribute('audio');
-      if (!src || seen.has(src) || !zdWsGuideAudioAllowed(src)) continue;
-      seen.add(src);
-      const choice = doc.createElement('option');
-      choice.value = src;
-      choice.textContent = (node.textContent || '').trim() + ' · ' + (src.split('/').pop() || '').replace(/\.ogg$/i, '').replaceAll('_', ' ');
-      samples.append(choice);
+  context.guidePage().then(
+    (page) => {
+      if (!alive) return;
+      const parsed = new /** @type {Window & typeof globalThis} */ (doc.defaultView).DOMParser().parseFromString(
+        page,
+        'text/html'
+      );
+      const seen = new Set();
+      for (const node of Array.from(parsed.querySelectorAll('#legend [audio]'))) {
+        const src = node.getAttribute('audio');
+        if (!src || seen.has(src) || !zdWsGuideAudioAllowed(src)) continue;
+        seen.add(src);
+        const choice = doc.createElement('option');
+        choice.value = src;
+        choice.textContent =
+          (node.textContent || '').trim() +
+          ' · ' +
+          (src.split('/').pop() || '').replace(/\.ogg$/i, '').replaceAll('_', ' ');
+        samples.append(choice);
+      }
+      play.disabled = !samples.options.length;
+    },
+    () => {
+      if (alive) status.textContent = 'Guide samples unavailable.';
     }
-    play.disabled = !samples.options.length;
-  }, () => { if (alive) status.textContent = 'Guide samples unavailable.'; });
+  );
   play.addEventListener('click', () => {
     if (!zdWsGuideAudioAllowed(samples.value)) return;
     audio.pause();
     audio.src = samples.value;
     audio.hidden = false;
     status.textContent = 'Recorded phoneme · waveform unavailable';
-    audio.play()?.catch(() => { if (alive) status.textContent = 'Sample could not be played.'; });
+    audio.play()?.catch(() => {
+      if (alive) status.textContent = 'Sample could not be played.';
+    });
   });
-  audio.addEventListener('error', () => { status.textContent = 'Sample could not be loaded.'; });
+  audio.addEventListener('error', () => {
+    status.textContent = 'Sample could not be loaded.';
+  });
   element.append(hint, tracks, samples, play, label, audio, status);
   render();
-  return { update: render, unmount() { alive = false; audio.pause(); audio.removeAttribute('src'); audio.load(); } };
+  return {
+    update: render,
+    unmount() {
+      alive = false;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    },
+  };
 }
 
 // Text A / Text B (Phase 3): which text a tile reads, or a Text tile edits. Left out of a layout at

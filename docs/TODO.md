@@ -2,14 +2,16 @@
 
 Round 12 (2026-12-14) did the items marked **Done**; the rest stay open with the reason noted.
 
-**Newest review: [2026-12-23](2026-12-23-repository-review-and-improvement-plan.md).** Do these first:
+**Newest review: [2026-12-23](2026-12-23-repository-review-and-improvement-plan.md).** Its steps 1-6 were done the same day
+(the plan's Status column says how). This file is the only list of open work: dated plans are records, and the commit that
+finishes an item marks it here.
 
-| P | Item | Step there |
+Open, and only the owner can do or decide it:
+
+| P | Item | Why it waits |
 |---|---|---|
-| P1 | CI is red on every push because Z8's copy lacks `vnedict2.json` | 1 |
-| P1 | Release pruning misses `userscripts-v*` tags (item 4); the fix must never delete the pinned dictionary release | 2 |
-| P2 | Fetch the dictionary over HTTPS; pin `to-jyutping` by hash (item 9) | 3 |
-| P2 | Format once, check formatting in `make verify`, record a ceiling for Z1-Z5 | 4 |
+| P1 | Delete the old userscript releases: read the list of `node scripts/release-userscripts.js --prune --keep 5`, then add `--apply` | Deleting a release cannot be undone |
+| P3 | Move `vnedict.json`, `vnedict.txt`, `evdict.txt` and `shareurlimg.psd` out of git (item 6) | 19 MB; a decision about where the archive lives |
 
 A forward-looking list from a scan of the whole repository after quality-pass round 11
 (`docs/2026-12-12-quality-pass-plan.md`). Every item says what and why, where, and a concrete first
@@ -249,13 +251,15 @@ down, beacons, partial stream lines, best-effort runtime code), each with a comm
   network access, compute its sha256, append `#sha256=<base64>` (Tampermonkey and Violentmonkey
   check it) and assert it in the test. [ASSUMPTION: every manager the owner uses honours the hash.]
 - Not done in round 12: computing the hash needs network access.
-- Update 2026-12-23: the npm package's hash is in the 2026-12-23 plan, finding 6; compare it with the CDN's file before use.
+- **Done (2026-12-23)**: the `@require` carries `#sha256=`, and the run-time fallback downloads the file, compares its SHA-256
+  and only then runs it (`cjk-ruby-jyutping.js`). The three CDNs' files and the npm package have the same hash. Violentmonkey
+  ignores the `@require` fragment, so there the run-time check protects only the fallback.
 
 **P2: `#zoopdog_search` nonce.** The marker a page uses to talk to the search helper carries no
 per-session secret, so a page script can forge it. This has been open since round 8. It must not
 change without a matching change in book-translator. First step: write the cross-repo contract in
 `docs/local-mode.md` before any code.
-Not done in round 12: a cross-repo contract, frozen here.
+**Done (2026-12-23)** in both repositories: `docs/local-mode.md` (`zoopdog_nonce`, `POST /v1/web-search/claim`).
 
 **P3: phase-4 items.** `docs/plans/performance-and-maintainability-review-2026-11.md` still has P1
 step 3 (`@resource` for the dictionary), P7 and M5 open, awaiting decisions. First step: owner review
@@ -267,6 +271,8 @@ to https in `meta.pug` if the host serves it, and regenerate the pages.
 Not done in round 12: nothing in the repository shows `tabidots.io` serving https (every
 reference is `http://`, and there is no CNAME), and this machine cannot check the host, so the URL is
 unchanged.
+
+**Done (2026-12-23)**: the image is served from this repository over https, and Fira Sans from `css/fonts/`.
 
 ## Visual (light mode only)
 

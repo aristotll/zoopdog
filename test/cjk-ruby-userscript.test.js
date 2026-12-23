@@ -158,6 +158,62 @@ test('a to-jyutping @require that did not load is reported once at start, and a 
   }
 });
 
+test('the to-jyutping @require and the run-time fallbacks name one file and one pinned hash', () => {
+  const source = buildUserscript(VARIANTS[0]);
+  const required = /@require\s+(\S+)#sha256=([0-9a-f]{64})$/m.exec(source);
+  assert.ok(required, 'the @require carries its hash');
+  assert.equal(/var LIB_SHA256 = '([0-9a-f]{64})';/.exec(source)[1], required[2]);
+  const urls = [...source.matchAll(/'(https:\/\/[^']*to-jyutping[^']*)'/g)].map((match) => match[1]);
+  assert.equal(urls.length, 3);
+  assert.equal(urls[0], required[1]);
+  for (const url of urls)
+    assert.match(url, /to-jyutping@3\.1\.1\/dist\/index\.js$/, 'the published file, not a CDN re-minified copy');
+  assert.doesNotMatch(source, /importScripts\(/, 'no code runs before it was checked');
+});
+
+test('a downloaded library runs only when it is exactly the published file; the next host is asked otherwise', async () => {
+  const { JSDOM } = require('jsdom');
+  const { createHash, webcrypto } = require('node:crypto');
+  const good =
+    'var ToJyutping = {getJyutpingList: function (t) { return Array.from(t).map(function (c) { return [c, "hoeng1"]; }); }};';
+  const evil = 'window.pwned = true; ' + good;
+  const hash = createHash('sha256').update(good).digest('hex');
+  const source = buildUserscript(VARIANTS[0])
+    .split('// ==/UserScript==')[1]
+    .replace(/var LIB_SHA256 = '[0-9a-f]{64}'/, `var LIB_SHA256 = '${hash}'`);
+  for (const [name, answers, subtle, annotated] of [
+    ['a changed first host', [evil, good, good], true, true],
+    ['every host changed', [evil, evil, evil], true, false],
+    ['no way to check (an http: page)', [good, good, good], false, false],
+  ]) {
+    const dom = new JSDOM('<body><p id="p">香港</p></body>', {
+      runScripts: 'outside-only',
+      url: 'https://example.test/',
+    });
+    const w = dom.window;
+    const asked = [];
+    w.console.warn = () => {};
+    w.TextEncoder = TextEncoder;
+    Object.defineProperty(w, 'crypto', { value: subtle ? webcrypto : {}, configurable: true });
+    w.fetch = () => Promise.reject(new Error('offline'));
+    w.GM_xmlhttpRequest = (options) => {
+      if (!/to-jyutping/.test(options.url)) return options.onerror();
+      asked.push(options.url);
+      options.onload({ status: 200, responseText: answers[asked.length - 1] });
+    };
+    try {
+      w.eval(source);
+      for (let i = 0; i < 60 && !/hoeng/.test(w.document.querySelector('#p').innerHTML); i++) await sleep(25);
+      const html = w.document.querySelector('#p').innerHTML;
+      assert.equal(/hoeng/.test(html), annotated, `${name}: ${asked.join(' ')} ${html}`);
+      assert.equal(w.pwned, undefined, name);
+      assert.equal(asked.length, annotated ? 2 : 3, name);
+    } finally {
+      w.close();
+    }
+  }
+});
+
 test('rewriting a framework-owned text node keeps one ruby (jsdom behaviour)', async (t) => {
   await withCjkPage(t, '<body><span id="fw"></span></body>', 'https://www.youtube.com/', async (w, start) => {
     const holder = w.document.createTextNode('直播');

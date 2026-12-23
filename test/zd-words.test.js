@@ -584,9 +584,8 @@ test('the context walk and the highlight stop where the following text starts a 
   const styleFor = (el) => (el.tagName === 'RUBY' ? 'ruby' : el.tagName === 'SPAN' ? 'inline' : 'block');
 
   withComputedStyle(styleFor, () => {
-    const result = withDocument(
-      { caretRangeFromPoint: () => ({ startContainer: ma.wordText, startOffset: 0 }) },
-      () => words.getWordAndContext({ x: 1, y: 1 })
+    const result = withDocument({ caretRangeFromPoint: () => ({ startContainer: ma.wordText, startOffset: 0 }) }, () =>
+      words.getWordAndContext({ x: 1, y: 1 })
     );
     assert.equal(result.context, 'Ma Kết');
     assert.deepEqual(

@@ -16,7 +16,7 @@
 // @grant       GM_getValue
 // @grant       GM_info
 // @grant       GM_setValue
-// @require     https://cdn.jsdelivr.net/npm/to-jyutping@3.1.1/dist/index.js
+// @require     https://cdn.jsdelivr.net/npm/to-jyutping@3.1.1/dist/index.js#sha256=c79b54f417e696dcf155fb1d60bc599731e9fbcafaa8574650cd861ddf14ad09
 // @connect     translate.google.cn
 // @connect     translate.google.com
 // @connect     translate.googleapis.com

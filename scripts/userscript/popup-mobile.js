@@ -129,7 +129,8 @@ function zooInlineBlock(origin) {
 /** @param {Text} origin @param {number} begin @param {number} wordCount */
 function zooSourceExcerpt(origin, begin, wordCount) {
   const block = origin.parentElement?.closest('p,blockquote,li');
-  const skip = 'rt,rp,script,style,button,input,textarea,label,form,[hidden],[aria-hidden="true"],[contenteditable],#zoopdog-userscript-popup';
+  const skip =
+    'rt,rp,script,style,button,input,textarea,label,form,[hidden],[aria-hidden="true"],[contenteditable],#zoopdog-userscript-popup';
   if (!block || block.closest(skip)) return null;
   const spans = zdWordSpans(origin, begin, wordCount);
   if (!spans.length || spans[0].node !== origin) return null;
@@ -141,14 +142,24 @@ function zooSourceExcerpt(origin, begin, wordCount) {
   let count = 0;
   for (let item = walker.nextNode(); item; item = walker.nextNode()) {
     if (item instanceof Element) {
-      if (item.tagName === 'BR' && !item.closest(skip) && item.checkVisibility?.({visibilityProperty: true}) !== false) text += '\n';
+      if (
+        item.tagName === 'BR' &&
+        !item.closest(skip) &&
+        item.checkVisibility?.({ visibilityProperty: true }) !== false
+      )
+        text += '\n';
       continue;
     }
     const node = /** @type {Text} */ (item);
     if (++count > 160 || text.length + node.length > 8000) break;
     const parent = node.parentElement;
-    if (!parent || parent.closest(skip) || parent.closest('p,blockquote,li') !== block ||
-        parent.checkVisibility?.({visibilityProperty: true}) === false) continue;
+    if (
+      !parent ||
+      parent.closest(skip) ||
+      parent.closest('p,blockquote,li') !== block ||
+      parent.checkVisibility?.({ visibilityProperty: true }) === false
+    )
+      continue;
     if (node === origin) start = text.length + spans[0].start;
     if (node === last.node) end = text.length + last.end;
     text += node.data;
@@ -286,16 +297,20 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
   function refreshHistory() {
     // apply, not spread syntax: Stay (iOS Safari) runs a script that has three dots before a name in the page
     // world (docs/stay-safari.md).
-    list.replaceChildren.apply(list, trail.map((results, i) => {
-      const option = document.createElement('option');
-      option.value = String(i);
-      option.textContent = (i + 1) + ' · ' + (results[0]?.[0]?.[0] || 'Lookup');
-      return option;
-    }));
+    list.replaceChildren.apply(
+      list,
+      trail.map((results, i) => {
+        const option = document.createElement('option');
+        option.value = String(i);
+        option.textContent = i + 1 + ' · ' + (results[0]?.[0]?.[0] || 'Lookup');
+        return option;
+      })
+    );
     list.value = String(cursor);
     back.disabled = cursor <= 0;
     next.disabled = cursor < 0 || cursor >= trail.length - 1;
-    status.textContent = cursor >= 0 && cursor < trail.length - 1 ? 'Earlier lookup · read only' : 'Current lookup · this page session';
+    status.textContent =
+      cursor >= 0 && cursor < trail.length - 1 ? 'Earlier lookup · read only' : 'Current lookup · this page session';
     root.dataset.zdTrailOlder = String(cursor >= 0 && cursor < trail.length - 1);
   }
 
@@ -435,8 +450,14 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
       const style = root.style;
       style.width = width + 'px';
       style.maxWidth = width + 'px';
-      style.maxHeight = Math.max(0, Math.min(view.height - 2 * gutter,
-        mode === 'context-lens' || mode === 'lookup-trail' ? Math.max(210, view.height * 0.62) : view.height)) + 'px';
+      style.maxHeight =
+        Math.max(
+          0,
+          Math.min(
+            view.height - 2 * gutter,
+            mode === 'context-lens' || mode === 'lookup-trail' ? Math.max(210, view.height * 0.62) : view.height
+          )
+        ) + 'px';
       style.left = view.left + (view.width - width) / 2 + 'px';
       style.bottom = 'auto';
       style.top = '0px';
@@ -459,7 +480,8 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
         const size = root.getBoundingClientRect();
         const top = below >= above ? anchor.bottom + gutter : anchor.top - size.height - gutter;
         style.top = Math.max(view.top + gutter, Math.min(top, view.top + view.height - size.height - gutter)) + 'px';
-        style.left = Math.max(view.left + gutter, Math.min(anchor.left, view.left + view.width - width - gutter)) + 'px';
+        style.left =
+          Math.max(view.left + gutter, Math.min(anchor.left, view.left + view.width - width - gutter)) + 'px';
       } else {
         style.top = Math.max(view.top + gutter, view.top + view.height - rect.bottom - gutter) + 'px';
       }

@@ -321,29 +321,36 @@ test('release uploads immutable staging bytes and refuses a changed or different
 
 test('release pruning picks the userscripts-* releases beyond the newest N, never the latest or another tag', () => {
   const { selectReleasesToPrune } = require('../scripts/release-userscripts');
+  const { DICTIONARY_SOURCE } = require('../scripts/fetch-dictionary');
+  const at = (day) => `2026-${day}T00:00:00Z`;
   const releases = [
-    { tagName: 'userscripts-20261201-090000' },
-    { tagName: 'userscripts-20261214-101500', isLatest: true },
-    { tagName: 'archive-2026' },
-    { tagName: 'userscripts-20261102-235959' },
-    { tagName: 'userscripts-20261210-000000' },
-    { tagName: 'userscripts-20261205-120000' },
-    { tagName: 'userscripts-2026-bad' },
+    { tagName: 'userscripts-20261201-090000', publishedAt: at('12-01') },
+    // Text order would put v2026.12.9 after v2026.12.20: only the date orders them.
+    { tagName: 'userscripts-v2026.12.9', publishedAt: at('12-09') },
+    { tagName: 'userscripts-v2026.12.20.1', publishedAt: at('12-21'), isLatest: true },
+    { tagName: 'userscripts-v2026.12.20', publishedAt: at('12-20') },
+    { tagName: 'archive-2026', publishedAt: at('01-01') },
+    { tagName: 'userscripts-20261102-235959', publishedAt: at('11-02') },
+    { tagName: DICTIONARY_SOURCE.tag, publishedAt: at('12-06') },
+    { tagName: 'userscripts-2026-bad', publishedAt: at('01-01') },
+    { tagName: 'userscripts-v2026.1.1', publishedAt: at('01-01'), isDraft: true },
   ];
   assert.deepEqual(selectReleasesToPrune(releases, 2), [
-    'userscripts-20261205-120000',
+    'userscripts-v2026.12.9',
     'userscripts-20261201-090000',
     'userscripts-20261102-235959',
   ]);
-  assert.deepEqual(selectReleasesToPrune(releases, 5), []);
+  assert.deepEqual(selectReleasesToPrune(releases, 5), ['userscripts-20261102-235959']);
+  assert.deepEqual(selectReleasesToPrune(releases, 6), []);
+  for (let keep = 1; keep <= releases.length; keep++) {
+    const chosen = selectReleasesToPrune(releases, keep);
+    for (const kept of [DICTIONARY_SOURCE.tag, 'userscripts-v2026.12.20.1', 'archive-2026', 'userscripts-2026-bad'])
+      assert.ok(!chosen.includes(kept), `${kept} survives --keep ${keep}`);
+  }
   // an older release marked latest (a re-pointed latest) is kept even beyond N
-  assert.deepEqual(
-    selectReleasesToPrune(
-      [...releases.slice(0, 1).map((r) => ({ ...r, isLatest: true })), { tagName: 'userscripts-20261214-101500' }],
-      1
-    ),
-    []
-  );
+  const repointed = releases.map((release) => ({ ...release, isLatest: release.tagName.endsWith('235959') }));
+  assert.ok(!selectReleasesToPrune(repointed, 1).includes('userscripts-20261102-235959'));
+  assert.throws(() => selectReleasesToPrune([{ tagName: 'userscripts-v2026.12.1' }], 1), /no publication date/);
   assert.throws(() => selectReleasesToPrune(releases, 0), /at least 1/);
 });
 
@@ -358,6 +365,7 @@ test('release pruning parses --keep, defaults to 5, and deletes only with --appl
   const list = JSON.stringify(
     ['20261214-101500', '20261213-000000', '20261212-000000', '20261211-000000'].map((stamp, i) => ({
       tagName: `userscripts-${stamp}`,
+      publishedAt: `2026-12-${14 - i}T00:00:00Z`,
       isLatest: i === 0,
     }))
   );
@@ -370,7 +378,7 @@ test('release pruning parses --keep, defaults to 5, and deletes only with --appl
     };
     const tags = pruneOldReleases({ keep: 2, apply, gh, log: (line) => lines.push(line) });
     assert.deepEqual(tags, ['userscripts-20261212-000000', 'userscripts-20261211-000000']);
-    assert.deepEqual(calls[0], ['list', '--limit', '1000', '--json', 'tagName,isLatest']);
+    assert.deepEqual(calls[0], ['list', '--limit', '1000', '--json', 'tagName,isLatest,isDraft,publishedAt']);
     if (apply) {
       assert.deepEqual(
         calls.slice(1),

@@ -41,10 +41,15 @@ code-quality counts Z1-Z6 of the quality-pass plan
 ([2026-12-12-quality-pass-plan.md](2026-12-12-quality-pass-plan.md)); pass it the root of an
 exported older revision to measure that one. `make quality-metrics Z8=1` (`--z8`) adds Z8: it runs
 `scripts/test-fast.js` (two test files at a time) in a `git archive HEAD` copy, so only committed
-files count, with `node_modules` linked in and `BOOK_TRANSLATOR_DIR` unset, prints the failure
+files count (plus the fetched dictionary `vnedict2.json`, copied by name because it is ignored on
+purpose), with `node_modules` linked in and `BOOK_TRANSLATOR_DIR` unset, prints the failure
 count, and exits 1 when that run failed. It takes about a minute. CI runs it in the `metrics` job of
 `.github/workflows/verify.yml`, with an informational `scripts/bench-nom.js` step after it. Z7 (known
 defects open) stays a hand count: the plan's defect lists are prose with no marker to count.
+
+**Two checks of `make verify` stop drift.** `make format-check` runs the pinned Prettier (`npm run format` rewrites the
+files). `make quality-ratchet-check` compares Z1-Z6 with the ceilings in `quality-ratchet.json`: a rise fails, and
+`make quality-ratchet` records a fall. A ceiling is never raised to make a check pass; change the code instead.
 
 ## Fast tests and browser smoke
 
@@ -107,7 +112,7 @@ make lint
 
 ESLint (`eslint.config.js`) runs only bug-catching rules from `scripts/lib/lint-config.js`
 (`no-undef`, `no-redeclare`, `no-dupe-keys`, `no-unreachable`, `no-fallthrough`, ... and
-`no-unused-vars`, all errors); there are no formatting rules. It covers `scripts/`, `test/` and
+`no-unused-vars`, all errors); formatting is Prettier's (`make format-check`). It covers `scripts/`, `test/` and
 the standalone browser files in `js/` and `zd-extension/js/`. Those classic scripts share one global
 scope, so each file's cross-file globals (`zdPopupProtocol`, `getWordAndContext`, ...) are declared
 explicitly in `eslint.config.js`; add a name there when a file starts using another file's global.
@@ -245,10 +250,11 @@ lock. A failed deletion response is never retried, because another publisher may
 
 Each publish leaves a release behind, and installed copies only read the latest, so older
 `userscripts-*` releases are only storage (about 10 MB of dictionary each). After publishing,
-`release-userscripts.js` prints the `userscripts-<timestamp>` releases beyond the newest five that
-could go; `make prune-releases [KEEP=N]` prints the same list at any time, and `APPLY=1` deletes
+`release-userscripts.js` prints the releases beyond the newest five that could go (both tag forms,
+`userscripts-<timestamp>` and `userscripts-v<version>`, ordered by publication date); `make prune-releases [KEEP=N]` prints the same list at any time, and `APPLY=1` deletes
 them with their tags (`gh release delete --cleanup-tag`). Without `APPLY=1` nothing is deleted.
-The release GitHub marks latest and releases with other tags are never chosen.
+The release GitHub marks latest, drafts, releases with other tags and the release that
+`make fetch-dictionary` is pinned to (`DICTIONARY_SOURCE.tag`) are never chosen.
 
 Each builder writes two gitignored files: the release `zoopdog-*.user.js` (updates from GitHub, as
 above) and a `zoopdog-*-local.user.js` that updates from its own `file://` path on
@@ -392,7 +398,9 @@ Userscript changes:
 `zoopdog-cjk-ruby.user.js` (release, minified into `dist/`) and the gitignored
 `zoopdog-cjk-ruby-local.user.js` (`… (Local)`, `file://` update URL). It replaces the separate Inject
 Jyutping and Katakana Terminator scripts, which fought over the same text: one DOM pass, one `<ruby>`
-per word. Han words get Jyutping (to-jyutping); on Japanese text (`lang="ja"` or a text node with kana)
+per word. Han words get Jyutping (to-jyutping 3.1.1, pinned by SHA-256: `#sha256=` on the `@require`, and a copy
+the script has to download itself is hashed with `crypto.subtle` before it runs; a mismatch, or a plain-http page
+where `crypto.subtle` does not exist, means no Jyutping, with the reason in the console); on Japanese text (`lang="ja"` or a text node with kana)
 a kanji word also gets a katakana reading above it (Google Translate's public key-less `rm`
 transliteration, converted from romaji) with the Jyutping under it (nested ruby); katakana words get
 their English original. Text inside any other `<ruby>`/`<rt>` (e.g. zoopdog-nom-ruby's Nom reading) is

@@ -133,7 +133,8 @@ async function checkWebsiteLayouts({ browser, base, check }) {
               /^Dictionary (ready|refreshed)/u.test(document.querySelector('#dictionary-status')?.textContent || '') &&
               Number(getComputedStyle(document.querySelector('#textfield')).opacity) > 0.99,
             null,
-            { timeout: 60000 }
+            // The page's own text is the signal; writing 188,774 rows took over a minute on a busy Mac (2026-12-23).
+            { timeout: 180000 }
           );
         }
         const editor = page.locator('#input');

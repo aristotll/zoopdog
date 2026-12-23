@@ -924,7 +924,13 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
           pick: { value: '["do it"]', label: 'do it' },
           actions: [{ label: 'Join with…', path: '/x', disabled: 'No other row to join with' }],
         },
-        { engines: ['m'], label: 'unusual: m', text: 'A long sentence.', outlier: true, pick: { value: '["go on"]', label: 'go on' } },
+        {
+          engines: ['m'],
+          label: 'unusual: m',
+          text: 'A long sentence.',
+          outlier: true,
+          pick: { value: '["go on"]', label: 'go on' },
+        },
       ],
     });
   });
@@ -946,7 +952,9 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
   assert.equal(lone.title, 'No other row to join with');
   assert.equal(third.className, 'zd-notes-all-outlier');
   const wrap = first.children.find((child) => child.className === 'zd-notes-all-join');
-  const [opener, useInNote, confirm, panel] = wrap.children.filter((child) => child.nodeType !== 3 && child.textContent !== ' ');
+  const [opener, useInNote, confirm, panel] = wrap.children.filter(
+    (child) => child.nodeType !== 3 && child.textContent !== ' '
+  );
   assert.equal(panel.hidden, true);
   assert.equal(confirm.hidden, true, 'no confirm button until a check box is ticked');
   opener.dispatch('click');
@@ -986,18 +994,29 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
 });
 
 test('a redraw while rows stream in keeps the pick list open and the ticked rows ticked', async () => {
-  const join = {label: 'Join with…', path: '/v1/suggest/notes-merge', params: {session: 's', op: 'note', texts: '["a"]'},
-    choose: {param: 'with', prompt: 'p', multi: {param: 'withs', all_label: 'Select all', buttons: [{label: 'Use in note'}]}}};
-  const opt = (name) => ({value: JSON.stringify([name]), label: name});
+  const join = {
+    label: 'Join with…',
+    path: '/v1/suggest/notes-merge',
+    params: { session: 's', op: 'note', texts: '["a"]' },
+    choose: {
+      param: 'with',
+      prompt: 'p',
+      multi: { param: 'withs', all_label: 'Select all', buttons: [{ label: 'Use in note' }] },
+    },
+  };
+  const opt = (name) => ({ value: JSON.stringify([name]), label: name });
   const harness = createHarness(() => {});
   const list = harness.add('l');
-  const draw = (options) => harness.context.zooRenderNotesAllRows(list, [{engines: ['a'], label: 'a', text: 'a', actions: [join]},
-    ...options.map((pick) => ({engines: ['x'], label: 'x', text: pick.label, pick}))]);
+  const draw = (options) =>
+    harness.context.zooRenderNotesAllRows(list, [
+      { engines: ['a'], label: 'a', text: 'a', actions: [join] },
+      ...options.map((pick) => ({ engines: ['x'], label: 'x', text: pick.label, pick })),
+    ]);
   const parts = () => {
     const wrap = list.children[0].children.find((child) => child.className === 'zd-notes-all-join');
     const panel = wrap.children.find((child) => child.className === 'zd-notes-all-pick');
     const confirm = wrap.children.find((child) => /zd-notes-all-confirm/.test(child.className));
-    return {wrap, panel, confirm, boxes: panel.children.slice(1).map((li) => li.children[0])};
+    return { wrap, panel, confirm, boxes: panel.children.slice(1).map((li) => li.children[0]) };
   };
   // The harness's elements have no selector engine: answer the two queries a redraw makes from the tree itself.
   list.querySelectorAll = (selector) => {
@@ -1015,7 +1034,11 @@ test('a redraw while rows stream in keeps the pick list open and the ticked rows
   draw([opt('b'), opt('c'), opt('d')]); // a new answer arrives: the list is redrawn
   now = parts();
   assert.equal(now.panel.hidden, false, 'the pick list stays open');
-  assert.deepEqual(now.boxes.map((box) => !!box.checked), [false, true, false], 'the ticked row stays ticked');
+  assert.deepEqual(
+    now.boxes.map((box) => !!box.checked),
+    [false, true, false],
+    'the ticked row stays ticked'
+  );
   assert.equal(now.confirm.textContent, 'Use in note (1)');
   draw([opt('b'), opt('d')]); // the ticked row vanished from the options
   assert.equal(parts().confirm.hidden, true, 'a row that vanished drops out of the selection');
@@ -1112,7 +1135,9 @@ test('a join reply is not undone by the rows that were waiting to be drawn', asy
   });
   const redraws = [];
   harness.context.setTimeout = (fn, ms) => (ms > 100 ? redraws.push(fn) : setTimeout(fn, ms));
-  harness.context.clearTimeout = (id) => { redraws[id - 1] = null; };
+  harness.context.clearTimeout = (id) => {
+    redraws[id - 1] = null;
+  };
   const list = harness.add('l');
   harness.context.zooWireNotesAll(harness.add('b'), list, 'nom-notes', () => 'a', 's').run();
   assert.match(stream.url, /[?&]picks=1/);
@@ -1141,7 +1166,14 @@ for (const first of ['form', 'draft']) {
     Object.keys(ids).forEach((key) => (nodes[key] = h.add(ids[key])));
     h.context.zooWireNomForm();
     const answers = {
-      form: { candidates: ['杜'], next_order: '', is_update: true, title: 'Update', existing_info: '', notes_text: 'a (b, c), d' },
+      form: {
+        candidates: ['杜'],
+        next_order: '',
+        is_update: true,
+        title: 'Update',
+        existing_info: '',
+        notes_text: 'a (b, c), d',
+      },
       draft: { candidates: ['machine draft'] },
     };
     nodes.vi.value = 'Đỗ';
@@ -1157,7 +1189,7 @@ for (const first of ['form', 'draft']) {
     assert.equal(writes[0].get('replace_notes'), '1');
     assert.equal(writes[0].get('explain'), 'a (b, c), d');
     h.context.zooNomFormState.reset();
-    assert.equal(nodes.explain.value, '', "the next term does not inherit them");
+    assert.equal(nodes.explain.value, '', 'the next term does not inherit them');
   });
 }
 

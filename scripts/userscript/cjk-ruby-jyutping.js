@@ -1,16 +1,20 @@
-// A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames, no body changes; JSDoc added since).
+// A fragment of cjk-ruby.runtime.js, moved out of it verbatim (no renames; JSDoc and the library's hash check added since).
 // scripts/build-cjk-ruby-userscript.js inlines it where it used to sit, inside the one IIFE of
 // cjk-ruby.runtime.js, so it shares that scope; nothing is exported.
-// Holds: the to-jyutping converter (the @require'd library, else a Worker, else the library on the
-// main thread, retried with back-off), its Trusted Types policy, and convertText.
+// Holds: the to-jyutping converter (the @require'd library, else a checked download run in a Worker, else
+// the same download on the main thread, retried with back-off), its Trusted Types policy, and convertText.
 // Relies on shared-IIFE names declared elsewhere: REQUEST_TIMEOUT_MS (cjk-ruby.runtime.js) and
 // request, noteError (cjk-ruby-transport.js).
 
+// The same published file from three hosts. Without a path jsDelivr serves its own re-minified copy, whose bytes
+// (and hash) are not the package's, so the path is always written out.
 var LIB_URLS = [
-  'https://cdn.jsdelivr.net/npm/to-jyutping@3.1.1',
+  'https://cdn.jsdelivr.net/npm/to-jyutping@3.1.1/dist/index.js',
   'https://unpkg.com/to-jyutping@3.1.1/dist/index.js',
-  'https://fastly.jsdelivr.net/npm/to-jyutping@3.1.1',
+  'https://fastly.jsdelivr.net/npm/to-jyutping@3.1.1/dist/index.js',
 ];
+// SHA-256 of that file; the @require in cjk-ruby.runtime.js carries the same one (a test compares them).
+var LIB_SHA256 = 'c79b54f417e696dcf155fb1d60bc599731e9fbcafaa8574650cd861ddf14ad09';
 var WORKER_READY_TIMEOUT_MS = 20000;
 var CONVERTER_RETRY_DELAYS_MS = [2000, 5000, 15000, 30000, 60000];
 
@@ -60,21 +64,59 @@ function runLibrary(code, exported, holder) {
   return fn(exported, holder);
 }
 
-function workerSource() {
+/** @param {string} text @returns {Promise<string>} lower-case hex */
+function sha256Hex(text) {
+  // http: pages have no crypto.subtle: nothing can be checked there, so nothing downloaded is run.
+  if (typeof crypto === 'undefined' || !crypto.subtle)
+    return Promise.reject(new Error('no crypto.subtle to check it with'));
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (digest) {
+    return Array.prototype.map
+      .call(new Uint8Array(digest), function (/** @type {number} */ byte) {
+        return ('0' + byte.toString(16)).slice(-2);
+      })
+      .join('');
+  });
+}
+
+/** @type {Promise<string> | null} the checked library source; a failed download is not kept */
+var libraryCode = null;
+// The library's source from the first host that serves exactly the published file. It is downloaded here and not
+// by the Worker's importScripts, which runs whatever the address answers with no way to look at it first.
+/** @returns {Promise<string>} */
+function downloadLibrary() {
+  if (libraryCode) return libraryCode;
+  var index = 0;
+  /** @returns {Promise<string>} */
+  function next() {
+    if (index >= LIB_URLS.length) return Promise.reject(new Error('library unavailable'));
+    var url = LIB_URLS[index++];
+    return request(url)
+      .then(function (code) {
+        return sha256Hex(code).then(function (hash) {
+          if (hash !== LIB_SHA256) throw new Error('not the published file (sha256 ' + hash.slice(0, 12) + ')');
+          return code;
+        });
+      })
+      .catch(function (error) {
+        noteError('library ' + url.split('/')[2], error);
+        return next();
+      });
+  }
+  var started = next();
+  libraryCode = started;
+  started.catch(function () {
+    libraryCode = null;
+  });
+  return started;
+}
+
+/** @param {string} code the checked library source */
+function workerSource(code) {
   return (
-    '(' +
-    function (/** @type {string[]} */ urls) {
-      var ready = false;
-      var lastError = '';
-      for (var i = 0; i < urls.length && !ready; i++) {
-        try {
-          importScripts(urls[i]);
-          ready = typeof ToJyutping !== 'undefined';
-        } catch (error) {
-          lastError = String(error);
-        }
-      }
-      postMessage({ ready: ready, error: lastError });
+    code +
+    '\n;(' +
+    function () {
+      postMessage({ ready: typeof ToJyutping !== 'undefined', error: 'the library defined no ToJyutping' });
       onmessage = function (event) {
         var data = event.data;
         try {
@@ -84,9 +126,7 @@ function workerSource() {
         }
       };
     } +
-    ')(' +
-    JSON.stringify(LIB_URLS) +
-    ')'
+    ')()'
   );
 }
 
@@ -114,14 +154,14 @@ function withDeadline(promise, ms, what) {
 }
 
 // Resolves to a function (text) => Promise<[char, jyutping|null][]>, or rejects.
-/** @returns {Promise<CjkConvert>} */
-function startWorkerConverter() {
+/** @param {string} code @returns {Promise<CjkConvert>} */
+function startWorkerConverter(code) {
   return new Promise(function (resolve, reject) {
     /** @type {Worker} */
     var worker;
     try {
       worker = new Worker(
-        trustedScriptUrl(URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' })))
+        trustedScriptUrl(URL.createObjectURL(new Blob([workerSource(code)], { type: 'text/javascript' })))
       );
     } catch (error) {
       reject(error);
@@ -196,33 +236,20 @@ function startWorkerConverter() {
   });
 }
 
-/** @returns {Promise<CjkConvert>} */
-function startMainThreadConverter() {
-  var index = 0;
-  /** @returns {Promise<CjkConvert>} */
-  function attempt() {
-    if (index >= LIB_URLS.length) return Promise.reject(new Error('library unavailable'));
-    return request(LIB_URLS[index++])
-      .then(function (code) {
-        var exported = {};
-        var holder = { exports: exported };
-        var global = runLibrary(code, exported, holder);
-        var lib = /** @type {CjkJyutpingLibrary | undefined} */ (
-          [holder.exports, exported, global].filter(function (/** @type {any} */ candidate) {
-            return candidate && typeof candidate.getJyutpingList === 'function';
-          })[0]
-        );
-        if (!lib) throw new Error('unexpected library shape');
-        return function (/** @type {string} */ text) {
-          return Promise.resolve(/** @type {CjkJyutpingLibrary} */ (lib).getJyutpingList(text));
-        };
-      })
-      .catch(function (error) {
-        noteError('library ' + LIB_URLS[index - 1].split('/')[2], error);
-        return attempt();
-      });
-  }
-  return attempt();
+/** @param {string} code @returns {CjkConvert} */
+function startMainThreadConverter(code) {
+  var exported = {};
+  var holder = { exports: exported };
+  var global = runLibrary(code, exported, holder);
+  var lib = /** @type {CjkJyutpingLibrary | undefined} */ (
+    [holder.exports, exported, global].filter(function (/** @type {any} */ candidate) {
+      return candidate && typeof candidate.getJyutpingList === 'function';
+    })[0]
+  );
+  if (!lib) throw new Error('unexpected library shape');
+  return function (/** @type {string} */ text) {
+    return Promise.resolve(/** @type {CjkJyutpingLibrary} */ (lib).getJyutpingList(text));
+  };
 }
 
 var converterStage = 'idle'; // idle | worker | library | ready | failed (beacon only)
@@ -256,10 +283,12 @@ function getConverter() {
   }
   if (Date.now() < retryNotBefore) return null;
   converterStage = 'worker';
-  var started = startWorkerConverter().catch(function (workerError) {
-    noteError('worker', workerError);
-    converterStage = 'library';
-    return startMainThreadConverter();
+  var started = downloadLibrary().then(function (code) {
+    return startWorkerConverter(code).catch(function (workerError) {
+      noteError('worker', workerError);
+      converterStage = 'library';
+      return startMainThreadConverter(code);
+    });
   });
   converter = started.then(
     function (convert) {

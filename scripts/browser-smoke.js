@@ -241,7 +241,7 @@ async function main() {
               (document.getElementById('dictionary-status') || {}).textContent || ''
             ),
           null,
-          { timeout: 60000 }
+          { timeout: 180000 }
         );
       } catch (error) {
         /* reported below with the last status text */

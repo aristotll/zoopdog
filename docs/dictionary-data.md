@@ -29,7 +29,7 @@ other inputs in this repository, so do not regenerate them casually. What to do 
 ## Where `vnedict2.json` lives (not in git)
 
 The file is gitignored and each release (`make release-userscripts`) uploads the current copy as the asset `vnedict2.json`.
-A fresh clone and CI run `make fetch-dictionary` (needs `gh`; CI passes `GH_TOKEN`) before building or testing; an existing local file is
+A fresh clone and CI run `make fetch-dictionary` (plain HTTPS with `curl`; `gh` only when that fails) before building or testing; an existing local file is
 never replaced unless `FORCE=1`, which discards unpublished edits. Fetch pins the upstream GitHub release tag and SHA-256 in
 `scripts/fetch-dictionary.js`; it rejects missing or changed asset bytes before writing. To adopt a new release as the baseline,
 update both pin fields in that script intentionally. The offline browser fixtures do not need the source file. **Before a machine is wiped, publish a release or the edits

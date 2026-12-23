@@ -25,7 +25,9 @@ async function checkPageViews({ browser, base, check }) {
         (await page.locator('[data-zd-ws-preset="homophones"]').getAttribute('aria-pressed')) === 'true'
       );
       await page.locator('[data-zd-ws-preset="reading"]').click();
-      await page.locator('.zd-ws-dict-status[data-state^="ready-"]').waitFor({ timeout: 30000 });
+      // The state is the completion signal. The limit only ends a run that hangs: writing 188,774 rows and their
+      // index took 52 s on a busy Mac (measured 2026-12-23), and a few seconds on the Linux runner.
+      await page.locator('.zd-ws-dict-status[data-state^="ready-"]').waitFor({ timeout: 180000 });
       const workspaceCache = await page.evaluate(
         async () => (await indexedDB.databases()).find((db) => db.name === 'zoopdog-website-dictionary')?.version
       );
