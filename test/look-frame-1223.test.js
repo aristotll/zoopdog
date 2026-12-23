@@ -12,7 +12,7 @@ const test = require('node:test');
 const { JSDOM } = require('jsdom');
 const zdLook = require('./support/zd-look.js');
 const { cascaded } = require('./support/css-cascade');
-const { tokens, ratio } = require('./support/look-rules');
+const { lookValue, tokens, ratio } = require('./support/look-rules');
 
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -91,4 +91,32 @@ test('the round looks keep their own headword colour and family in the frame ove
   const { window, $, value } = frame('gachbong');
   window.document.documentElement.setAttribute('data-large-type', '');
   assert.equal(value($('#zoopdog-popup-body h1'), 'font-size'), '1.55em');
+});
+
+/** The right side of a margin or padding shorthand (jsdom keeps the shorthand as written). */
+const right = (shorthand) => {
+  const sides = String(shorthand).trim().split(/\s+/);
+  return sides[sides.length === 1 ? 0 : 1];
+};
+
+test("the round looks keep the frame headword's first line off a pinned popup's 📌, as Classic's 28 px does", () => {
+  // The pin is fixed 15 px from the frame's right edge and 16pt wide; Classic's headword keeps 28 px on its right.
+  // These looks replaced that padding with their own, so a long headword ran under the pin (WeasyPrint measure of
+  // a 390 px frame: text to 351-372 px, the pin from 348 px).
+  for (const look of ['bento', 'gachbong']) {
+    const { $, value } = frame(look);
+    assert.equal(right(value($('#zoopdog-popup-body h1'), 'padding')), '30px', look);
+  }
+  // Air mail's headword is an inline-block stamp with a dashed outline 5 px out: the stamp itself stops short.
+  const airmail = frame('airmail');
+  assert.equal(right(airmail.value(airmail.$('#zoopdog-popup-body h1'), 'margin')), '30px');
+  // Highlighter's headword is inline (the marker follows its lines): a float at the first entry's top right keeps
+  // its first line short; later entries need none.
+  const highlighter = frame('highlighter');
+  const first = highlighter.$('.zd-definition');
+  assert.equal(lookValue(first, 'float', { pseudo: '::before' }), 'right');
+  assert.equal(lookValue(first, 'width', { pseudo: '::before' }), '30px');
+  assert.equal(lookValue(first, 'content', { pseudo: '::before' }), '""');
+  first.insertAdjacentHTML('afterend', '<div class="zd-definition"><h1>ba</h1></div>');
+  assert.equal(lookValue(first.nextElementSibling, 'float', { pseudo: '::before' }), null);
 });

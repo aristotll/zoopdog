@@ -87,7 +87,8 @@ $r = 22px
 {$site} #legend dl > dd { flex: 1 1 60%; min-width: 0; box-sizing: border-box; margin: 0; padding: 12px 16px; background: var(--surface); border-radius: 16px; line-height: 1.6; }
 // -- the popup frame: the headword a tinted tile, each sense a small tile
 {$frame}, {$frame} body { background: var(--bg); }
-{$frame} #zoopdog-popup-body h1 { margin: 2px 0 8px; padding: 6px 12px; background: var(--tile1); font-size: 19px; font-weight: 700; border-radius: 12px; }
+// The headword keeps 30 px clear on its right for a pinned popup's 📌 (fixed at the frame's top right), as Classic does.
+{$frame} #zoopdog-popup-body h1 { margin: 2px 0 8px; padding: 6px 30px 6px 12px; background: var(--tile1); font-size: 19px; font-weight: 700; border-radius: 12px; }
 {$frame} #zoopdog-popup-body ul li { margin: 0 0 5px; padding: 6px 10px; color: var(--text); background: var(--surface); line-height: 1.45; border-radius: 10px; }
 // look-popup.css colours the frame's headword (and sets its family) and each sense's source headword with rules
 // whose :is() holds #zoopdog-userscript-popup beside #zoopdog-popup-body: two ids, which $frame (one) cannot

@@ -80,7 +80,8 @@ tiled($w)
 // -- the popup frame: a tiled border, the headword a plaque
 {$frame}, {$frame} body { background: var(--surface); }
 {$frame} #zoopdog-popup-body { border: 6px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, $tile; }
-{$frame} #zoopdog-popup-body h1 { margin: 0 0 8px; padding: 6px 12px; background: var(--accent); font-size: 18px; font-weight: 700; border-bottom: 3px solid var(--tile-c); }
+// The headword keeps 30 px clear on its right for a pinned popup's 📌 (fixed at the frame's top right), as Classic does.
+{$frame} #zoopdog-popup-body h1 { margin: 0 0 8px; padding: 6px 30px 6px 12px; background: var(--accent); font-size: 18px; font-weight: 700; border-bottom: 3px solid var(--tile-c); }
 {$frame} #zoopdog-popup-body ul li { margin: 0; padding: 5px 0; color: var(--text); line-height: 1.5; border-bottom: 1px solid var(--line); }
 // look-popup.css colours the frame's headword (and sets its family) and each sense's source headword with rules
 // whose :is() holds #zoopdog-userscript-popup beside #zoopdog-popup-body: two ids, which $frame (one) cannot

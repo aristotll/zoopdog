@@ -81,6 +81,10 @@ $loop = unquote('255px 15px 225px 15px / 15px 225px 15px 255px')
 // -- the popup frame: the headword swiped yellow
 {$frame}, {$frame} body { background: var(--surface); }
 {$frame} #zoopdog-popup-body h1 { display: inline; margin: 0; padding: 0 4px; font-size: 20px; font-weight: 800; line-height: 1.6; swipe(var(--mark1)); }
+// The headword is inline (its marker swipe follows the lines), so padding cannot keep its first line off a pinned
+// popup's 📌 (fixed at the frame's top right): a 30 px float at the first entry's top right does, as Classic's
+// 28 px headword padding does.
+{$frame} #zoopdog-popup-body .zd-definition:first-child::before { content: ""; float: right; width: 30px; height: 2em; }
 {$frame} #zoopdog-popup-body ul li { margin: 0; padding: 5px 0; color: var(--text); line-height: 1.5; border-bottom: 1px solid var(--line); }
 // look-popup.css colours the frame's headword (and sets its family) and each sense's source headword with rules
 // whose :is() holds #zoopdog-userscript-popup beside #zoopdog-popup-body: two ids, which $frame (one) cannot

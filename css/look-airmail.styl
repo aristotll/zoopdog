@@ -83,7 +83,9 @@ framed($w)
 // -- the popup frame: a small framed letter with a stamp headword
 {$frame}, {$frame} body { background: var(--surface); }
 {$frame} #zoopdog-popup-body { border: 5px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, $stripe border-box; }
-{$frame} #zoopdog-popup-body h1 { display: inline-block; margin: 6px 6px 8px; padding: 4px 10px; background: var(--stamp); font-size: 19px; font-weight: 700; border: 1px solid var(--line); outline: 2px dashed var(--control-line); outline-offset: 3px; }
+// The stamp stops 30 px short of the right edge, outline included, for a pinned popup's 📌 (fixed at the frame's top
+// right), as Classic's headword does.
+{$frame} #zoopdog-popup-body h1 { display: inline-block; margin: 6px 30px 8px 6px; padding: 4px 10px; background: var(--stamp); font-size: 19px; font-weight: 700; border: 1px solid var(--line); outline: 2px dashed var(--control-line); outline-offset: 3px; }
 {$frame} #zoopdog-popup-body ul li { margin: 0; padding: 5px 0; color: var(--text); line-height: 1.5; border-bottom: 1px dashed var(--line); }
 // look-popup.css colours the frame's headword (and sets its family) and each sense's source headword with rules
 // whose :is() holds #zoopdog-userscript-popup beside #zoopdog-popup-body: two ids, which $frame (one) cannot

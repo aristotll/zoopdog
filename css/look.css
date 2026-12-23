@@ -7191,7 +7191,7 @@ html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-sit
 }
 html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body h1 {
   margin: 2px 0 8px;
-  padding: 6px 12px;
+  padding: 6px 30px 6px 12px;
   background: var(--tile1);
   font-size: 19px;
   font-weight: 700;
@@ -7714,7 +7714,7 @@ html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-s
 }
 html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body h1 {
   display: inline-block;
-  margin: 6px 6px 8px;
+  margin: 6px 30px 8px 6px;
   padding: 4px 10px;
   background: var(--stamp);
   font-size: 19px;
@@ -8160,7 +8160,7 @@ html[data-app-look="gachbong"][data-zd-page="frame"].zd-look-frame:not(.zd-look-
 }
 html[data-app-look="gachbong"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body h1 {
   margin: 0 0 8px;
-  padding: 6px 12px;
+  padding: 6px 30px 6px 12px;
   background: var(--accent);
   font-size: 18px;
   font-weight: 700;
@@ -8628,6 +8628,12 @@ html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-lo
   background: linear-gradient(178deg, transparent 0, transparent 52%, var(--mark1) 52%, var(--mark1) 90%, transparent 90%);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body .zd-definition:first-child::before {
+  content: "";
+  float: right;
+  width: 30px;
+  height: 2em;
 }
 html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li {
   margin: 0;
