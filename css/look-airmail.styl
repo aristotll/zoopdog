@@ -86,6 +86,11 @@ framed($w)
 {$frame} #zoopdog-popup-body h1 { display: inline-block; margin: 6px 6px 8px; padding: 4px 10px; color: var(--text); background: var(--stamp); font-family: $letter; font-size: 19px; font-weight: 700; border: 1px solid var(--line); outline: 2px dashed var(--control-line); outline-offset: 3px; }
 {$frame} #zoopdog-popup-body ul li { margin: 0; padding: 5px 0; color: var(--text); line-height: 1.5; border-bottom: 1px dashed var(--line); }
 {$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+// Tablets (701-1023 px): the nav is in the page flow there (style.styl), so the room left above the page for a
+// fixed nav goes, as in every look (docs/2026-12-18-responsive-polish.md R1).
+@media (min-width: 701px) and (max-width: 1023px) {
+  {$site} #main, {$site}[data-zd-page="index"] #container { margin-top: 24px; }
+}
 // -- phones: thinner frames, one column
 @media (max-width: 700px) {
   {$site} nav { padding: 6px; }

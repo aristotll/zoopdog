@@ -90,6 +90,11 @@ $r = 22px
 {$frame} #zoopdog-popup-body h1 { margin: 2px 0 8px; padding: 6px 12px; color: var(--text); background: var(--tile1); font-family: $bento; font-size: 19px; font-weight: 700; border-radius: 12px; }
 {$frame} #zoopdog-popup-body ul li { margin: 0 0 5px; padding: 6px 10px; color: var(--text); background: var(--surface); line-height: 1.45; border-radius: 10px; }
 {$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+// Tablets (701-1023 px): the nav is in the page flow there (style.styl), so the room left above the page for a
+// fixed nav goes, as in every look (docs/2026-12-18-responsive-polish.md R1).
+@media (min-width: 701px) and (max-width: 1023px) {
+  {$site} #main, {$site}[data-zd-page="index"] #container { margin-top: 24px; }
+}
 // -- phones: one column of tiles; the switches go back to a row
 @media (max-width: 700px) {
   {$site} nav { margin: 6px auto 0; width: calc(100% - 12px); padding: 6px; }

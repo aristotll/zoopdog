@@ -83,6 +83,11 @@ tiled($w)
 {$frame} #zoopdog-popup-body h1 { margin: 0 0 8px; padding: 6px 12px; color: var(--on-accent); background: var(--accent); font-family: $gach; font-size: 18px; font-weight: 700; border-bottom: 3px solid var(--tile-c); }
 {$frame} #zoopdog-popup-body ul li { margin: 0; padding: 5px 0; color: var(--text); line-height: 1.5; border-bottom: 1px solid var(--line); }
 {$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+// Tablets (701-1023 px): the nav is in the page flow there (style.styl), so the room left above the page for a
+// fixed nav goes, as in every look (docs/2026-12-18-responsive-polish.md R1).
+@media (min-width: 701px) and (max-width: 1023px) {
+  {$site} #main, {$site}[data-zd-page="index"] #container { margin-top: 24px; }
+}
 // -- phones: thinner tile borders, one column
 @media (max-width: 700px) {
   {$site} nav { padding: 6px; }

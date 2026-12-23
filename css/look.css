@@ -7210,6 +7210,12 @@ html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-sit
 html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li .zoopdog-headword {
   color: var(--accent);
 }
+@media (min-width: 701px) and (max-width: 1023px) {
+  html[data-app-look="bento"][data-zd-site].zd-look-site:not(.zd-look-frame) #main,
+  html[data-app-look="bento"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container {
+    margin-top: 24px;
+  }
+}
 @media (max-width: 700px) {
   html[data-app-look="bento"][data-zd-site].zd-look-site:not(.zd-look-frame) nav {
     margin: 6px auto 0;
@@ -7727,6 +7733,12 @@ html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-s
 html[data-app-look="airmail"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li .zoopdog-headword {
   color: var(--accent);
 }
+@media (min-width: 701px) and (max-width: 1023px) {
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #main,
+  html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container {
+    margin-top: 24px;
+  }
+}
 @media (max-width: 700px) {
   html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) nav {
     padding: 6px;
@@ -8161,6 +8173,12 @@ html[data-app-look="gachbong"][data-zd-page="frame"].zd-look-frame:not(.zd-look-
 }
 html[data-app-look="gachbong"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li .zoopdog-headword {
   color: var(--accent);
+}
+@media (min-width: 701px) and (max-width: 1023px) {
+  html[data-app-look="gachbong"][data-zd-site].zd-look-site:not(.zd-look-frame) #main,
+  html[data-app-look="gachbong"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container {
+    margin-top: 24px;
+  }
 }
 @media (max-width: 700px) {
   html[data-app-look="gachbong"][data-zd-site].zd-look-site:not(.zd-look-frame) nav {
@@ -8616,6 +8634,12 @@ html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-lo
 }
 html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li .zoopdog-headword {
   color: var(--accent);
+}
+@media (min-width: 701px) and (max-width: 1023px) {
+  html[data-app-look="highlighter"][data-zd-site].zd-look-site:not(.zd-look-frame) #main,
+  html[data-app-look="highlighter"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container {
+    margin-top: 24px;
+  }
 }
 @media (max-width: 700px) {
   html[data-app-look="highlighter"][data-zd-site].zd-look-site:not(.zd-look-frame) nav {
