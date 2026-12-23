@@ -36,6 +36,7 @@ const zdLooks = (() => {
     Object.freeze({ id: 'flashcard', label: 'Flashcard' }),
     Object.freeze({ id: 'glossary', label: 'Glossary' }),
     Object.freeze({ id: 'script-meaning', label: 'Script & Meaning' }),
+    Object.freeze({ id: 'hanging', label: 'Hanging' }),
   ]);
   const popupStyleKey = 'zd.popup-style';
   /** @param {HTMLElement} root @param {unknown} value */

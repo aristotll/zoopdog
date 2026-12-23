@@ -1,0 +1,79 @@
+'use strict';
+
+// The popup card styles of the 2026-12-23 round (docs/2026-12-20-style-ideas-research.md, P1-P4; docs/looks.md
+// "Popup style"): each is a choice of the Popup style menu (the demo page and both popup userscripts), drawn by
+// plain rules in css/look-popup.css for the frame (html.zd-look-frame) and the userscript popup alike. Data, order
+// and actions are unchanged: these tests read the computed style of a card built like the frame's template.
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const { JSDOM } = require('jsdom');
+const { registry } = require('./support/zd-look.js');
+
+const CSS = fs.readFileSync(path.join(__dirname, '..', 'css/look-popup.css'), 'utf8');
+const SECTION = CSS.slice(CSS.indexOf('/* -- Popup styles of the 2026-12-23 round'));
+
+/** A card as frame.html's template and popup-render.js build it, under `style`, in the frame or the userscript. */
+function card(style, { userscript = false } = {}) {
+  const definition = `<div class="zd-definition"><h1 lang="vi">hạnh phúc</h1><div class="zd-pronunciation">hạnh phúc</div>
+    <ul><li class="zoopdog-cjk-def" lang="vi-Hani">幸福</li><li><span class="zoopdog-pos">n</span>happiness</li><li>blessing</li></ul></div>`;
+  const html = userscript
+    ? `<html><body><div id="zoopdog-userscript-popup" data-zd-popup-style="${style}"><div id="zoopdog-userscript-popup-body">${definition}</div></div></body></html>`
+    : `<html class="zd-look-frame" data-zd-page="frame" data-zd-popup-style="${style}"><body><div id="zoopdog-popup-body">${definition}</div></body></html>`;
+  const { window } = new JSDOM(html);
+  const sheet = window.document.createElement('style');
+  sheet.textContent = SECTION;
+  window.document.head.appendChild(sheet);
+  const $ = (selector) => window.document.querySelector(selector);
+  return {
+    window,
+    $,
+    css: (element, property, pseudo) => window.getComputedStyle(element, pseudo).getPropertyValue(property),
+  };
+}
+
+/** The ids of the menu, in order. */
+const ids = () => Array.from(registry.popupStyles, ({ id }) => id);
+
+test('the round adds its popup styles to the menu after Script & Meaning; Standard stays first', () => {
+  assert.equal(ids()[0], 'standard');
+  const at = ids().indexOf('script-meaning');
+  assert.deepEqual(ids().slice(at + 1, at + 2), ['hanging']);
+  const { window } = new JSDOM('');
+  const root = window.document.documentElement;
+  registry.paintPopupStyle(root, 'hanging');
+  assert.equal(root.dataset.zdPopupStyle, 'hanging');
+  registry.paintPopupStyle(root, 'not-a-style');
+  assert.equal(root.dataset.zdPopupStyle, 'standard');
+});
+
+test("the section is plain CSS: no nesting, every rule scoped to one of the round's styles", () => {
+  const { window } = new JSDOM(`<style>${SECTION}</style>`);
+  const rules = Array.from(window.document.styleSheets[0].cssRules);
+  assert.ok(rules.length >= 4);
+  for (const rule of rules) {
+    assert.ok(rule.selectorText, rule.cssText.slice(0, 60));
+    assert.match(rule.selectorText, /\[data-zd-popup-style="(?:hanging|chips|sense-line|receipt)"\]/);
+    assert.doesNotMatch(rule.cssText, /\{[^}]*\{/, 'nested rule');
+  }
+});
+
+test('hanging: the headword floats in a 6.5em gutter, everything else hangs beside it behind a rule', () => {
+  for (const userscript of [false, true]) {
+    const { $, css } = card('hanging', { userscript });
+    const h1 = $('.zd-definition > h1');
+    assert.equal(css(h1, 'float'), 'left');
+    assert.equal(css(h1, 'width'), '6.5em');
+    assert.equal(css(h1, 'text-align'), 'right');
+    assert.equal(css($('.zd-definition'), 'display'), 'flow-root');
+    for (const part of [$('.zd-pronunciation'), $('.zd-definition > ul')]) {
+      assert.equal(css(part, 'margin-left'), '6.5em');
+      assert.match(css(part, 'border-left'), /^2px solid var\(--zd-look-edge, #806d55\)$/);
+    }
+    // Standard is untouched.
+    const standard = card('standard', { userscript });
+    assert.equal(standard.css(standard.$('.zd-definition > h1'), 'float'), '');
+  }
+});
