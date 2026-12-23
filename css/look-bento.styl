@@ -1,15 +1,17 @@
 // The bento look (css/look.styl, docs/look.md, docs/2026-12-20-style-ideas-research.md R1). $site scopes the
 // website pages, $frame the popup frame.
-$site = 'html[data-app-look="bento"][data-zd-site]'
-$frame = 'html[data-app-look="bento"][data-zd-page="frame"]'
+// The class tests lift these rules over look-site.css / look-popup.css, which load later and set every look's
+// headings and panes from the shared --zd-look-* palette.
+$site = 'html[data-app-look="bento"][data-zd-site].zd-look-site:not(.zd-look-frame)'
+$frame = 'html[data-app-look="bento"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site)'
 
 // Bento: every part of a page is a rounded tile in a grid of mixed sizes, like a bento box. The home page is five
 // tiles (logo, the Vietnamese line, the title, the English line, the two start links as a wide and a narrow
 // tile); the generators put the text box in a wide tile beside a narrow tile of dialect switches, and each dialect
 // in a tile of its own tint; the guide's rows are a small tinted symbol tile beside a white description tile.
-// Tiles have no borders, only a soft tint or white on a warm grey page, and 22 px corners. Placement is
-// auto-flow with spans only (never `order` or explicit rows), so the reading and keyboard order is the page's
-// own. No motion, no shadows.
+// Tiles have no borders, only a soft tint or white on a warm grey page, and 22 px corners. The tiles are flex
+// items that wrap, sized as fractions of a four-column row (a quarter, half, three quarters or the whole row), so
+// the reading and keyboard order is the page's own (never `order`). No motion, no shadows.
 $bento = system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif
 $r = 22px
 // -- website shell
@@ -25,17 +27,18 @@ $r = 22px
 {$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); }
 {$site} :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 // -- pronunciation / homophones: a wide text tile beside a narrow tile of switches; the results below
-{$site} #main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; max-width: 1180px; margin-top: 76px; padding: 0 12px; }
-{$site} #main > * { grid-column: 1 / -1; min-width: 0; }
-{$site} #main > #input-wrapper, {$site} #main > #toggle-row { grid-column: auto; }
+{$site} #main { display: flex; flex-wrap: wrap; align-items: stretch; gap: 14px; max-width: 1180px; margin-top: 76px; padding: 0 12px; }
+{$site} #main > * { flex: 0 0 100%; min-width: 0; }
+{$site} #main > #input-wrapper { flex: 2 1 0%; }
+{$site} #main > #toggle-row { flex: 1 1 0%; }
 {$site} #input-wrapper { margin: 0; padding: 18px; background: var(--surface); border-radius: $r; }
 {$site} #input-wrapper #input { width: 100%; margin: 0; min-height: 132px; padding: 16px 18px; font-family: $bento; font-size: 20px; line-height: 1.5; color: var(--text); background: var(--surface2); border: 1px solid var(--control-line); border-radius: 14px; box-shadow: none; }
 {$site} #toggle-row { display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 8px; margin: 0; padding: 18px; background: var(--tint); border-radius: $r; }
 {$site} #toggle-row .button { margin: 0; padding: 8px 14px; border-radius: 14px; background: var(--surface); color: var(--text); border: 1px solid var(--control-line); font-family: $bento; font-size: 15px; font-weight: 600; text-align: left; box-shadow: none; }
 {$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 // Each dialect is a tile of its own tint; the results grid packs them side by side.
-{$site} #output-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; background: transparent; }
-{$site} #output-row .block.on { margin: 0; padding: 18px 20px 6px; background: var(--surface); border: 0; border-radius: $r; box-shadow: none; }
+{$site} #output-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; background: transparent; }
+{$site} #output-row .block.on { flex: 1 1 260px; min-width: 0; margin: 0; padding: 18px 20px 6px; background: var(--surface); border: 0; border-radius: $r; box-shadow: none; }
 {$site} #output-row .block h1 { display: inline-block; margin: 0 0 6px; padding: 4px 14px; text-align: left; color: var(--text); font-family: $bento; font-size: 18px; font-weight: 700; letter-spacing: 0; border-radius: 12px; }
 {$site} #output-row .block[dialect="hanoi"] h1 { background: var(--tile1); }
 {$site} #output-row .block[dialect="quangnam"] h1 { background: var(--tile2); }
@@ -50,18 +53,20 @@ $r = 22px
 {$site} #output-row .block .pron .warning { border-radius: 14px; max-width: none; text-align: left; }
 {$site} #output-row .block .pron .show-all { margin: 12px 0 16px; border-radius: 14px; border: 1px solid var(--control-line); background: var(--surface); color: var(--accent); font-family: $bento; box-shadow: none; }
 // -- index: five tiles of different sizes in a four-column grid; the start links a wide and a narrow tile
-{$site}[data-zd-page="index"] #container { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; max-width: 1040px; height: auto; margin-top: 84px; padding: 0 12px; text-align: left; }
-{$site}[data-zd-page="index"] #container > * { grid-column: 1 / -1; margin: 0; min-width: 0; }
-{$site}[data-zd-page="index"] #container #logo { grid-column: span 1; width: auto; height: auto; min-height: 150px; background-color: var(--tile1); background-position: center; background-size: 96px; border-radius: $r; }
-{$site}[data-zd-page="index"] #container > p.subtitle[lang] { grid-column: span 3; display: flex; align-items: center; padding: 22px 26px; background: var(--surface); border-radius: $r; color: var(--text); font-size: 22px; font-style: normal; }
+{$site}[data-zd-page="index"] #container { display: flex; flex-wrap: wrap; align-items: stretch; gap: 14px; max-width: 1040px; height: auto; margin-top: 84px; padding: 0 12px; text-align: left; }
+// Widths are shares of a four-column row with 14 px gaps (a quarter 25% - 10.5px, a half 50% - 7px), each half a
+// pixel under, so rounding never pushes a tile onto the next row; border-box, so padding is inside.
+{$site}[data-zd-page="index"] #container > * { flex: 0 0 100%; margin: 0; min-width: 0; }
+{$site}[data-zd-page="index"] #container #logo { flex: 0 0 auto; width: calc(25% - 11px); margin: 0; height: auto; min-height: 150px; background-color: var(--tile1); background-position: center; background-size: 96px; border-radius: $r; }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] { flex: 0 0 auto; width: calc(75% - 4px); display: flex; align-items: center; padding: 22px 26px; background: var(--surface); border-radius: $r; color: var(--text); font-size: 22px; font-style: normal; }
 {$site}[data-zd-page="index"] #container > p.subtitle[lang] .emph { background: var(--tile2); color: var(--text); border-radius: 8px; padding: 0 6px; }
-{$site}[data-zd-page="index"] #container > h1.main-header { grid-column: span 2; display: flex; align-items: flex-end; min-height: 150px; padding: 22px 26px; background: var(--accent); color: var(--on-accent); font-family: $bento; font-size: 56px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; border-radius: $r; box-shadow: none; }
-{$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { grid-column: span 2; display: flex; align-items: flex-end; padding: 22px 26px; background: var(--tile3); border-radius: $r; color: var(--text); font-size: 20px; font-style: normal; line-height: 1.4; }
-{$site}[data-zd-page="index"] #get-started { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; }
-{$site}[data-zd-page="index"] #get-started .cta-card { margin: 0; padding: 22px 24px; border: 0; border-radius: $r; background: var(--surface); color: var(--text); box-shadow: none; }
+{$site}[data-zd-page="index"] #container > h1.main-header { flex: 0 0 auto; width: calc(50% - 8px); display: flex; align-items: flex-end; min-height: 150px; padding: 22px 26px; background: var(--accent); color: var(--on-accent); font-family: $bento; font-size: 56px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; border-radius: $r; box-shadow: none; }
+{$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { flex: 0 0 auto; width: calc(50% - 8px); display: flex; align-items: flex-end; padding: 22px 26px; background: var(--tile3); border-radius: $r; color: var(--text); font-size: 20px; font-style: normal; line-height: 1.4; }
+{$site}[data-zd-page="index"] #get-started { display: flex; flex-wrap: wrap; gap: 14px; }
+{$site}[data-zd-page="index"] #get-started .cta-card { flex: 1 1 0%; min-width: 0; margin: 0; padding: 22px 24px; border: 0; border-radius: $r; background: var(--surface); color: var(--text); box-shadow: none; }
 {$site}[data-zd-page="index"] #get-started .cta-card .cta-title { font-size: 19px; font-weight: 700; color: var(--text); }
 {$site}[data-zd-page="index"] #get-started .cta-card .cta-text { color: var(--muted); font-size: 14px; line-height: 1.55; }
-{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: var(--tile4); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { flex: 2 1 0%; background: var(--tile4); }
 {$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-title { color: var(--accent); }
 {$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-text { color: var(--text); }
 // -- popupdict.html demo: the status and how-to as small tiles over the sample-text tile
@@ -74,12 +79,12 @@ $r = 22px
 // -- pronguide: each section a heading over a grid of small tinted symbol tiles beside white description tiles
 {$site} #legend { max-width: 1040px; }
 {$site} #legend h2 { margin: 34px 5px 12px; padding: 0 6px; text-align: left; background: none; color: var(--text); font-family: $bento; font-size: 28px; font-weight: 800; border: 0; border-radius: 0; }
-{$site} #legend dl { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 8px; margin: 0 5px; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-{$site} #legend dl > p.note, {$site} #legend dl > label { grid-column: 1 / -1; margin: 0; padding: 14px 18px; background: var(--surface); border-radius: 16px; }
+{$site} #legend dl { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 0 5px; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+{$site} #legend dl > p.note, {$site} #legend dl > label { flex: 0 0 100%; box-sizing: border-box; margin: 0; padding: 14px 18px; background: var(--surface); border-radius: 16px; }
 {$site} #legend dl > p.note { color: var(--muted); font-style: normal; font-size: 15px; line-height: 1.6; }
 {$site} #legend dl > label { color: var(--text); font-size: 13px; font-weight: 700; }
-{$site} #legend dl > dt { margin: 0; padding: 12px 14px; background: var(--tint); border-radius: 16px; }
-{$site} #legend dl > dd { margin: 0; padding: 12px 16px; background: var(--surface); border-radius: 16px; line-height: 1.6; }
+{$site} #legend dl > dt { flex: 0 0 180px; box-sizing: border-box; margin: 0; padding: 12px 14px; background: var(--tint); border-radius: 16px; }
+{$site} #legend dl > dd { flex: 1 1 60%; min-width: 0; box-sizing: border-box; margin: 0; padding: 12px 16px; background: var(--surface); border-radius: 16px; line-height: 1.6; }
 // -- the popup frame: the headword a tinted tile, each sense a small tile
 {$frame}, {$frame} body { background: var(--bg); }
 {$frame} #zoopdog-popup-body h1 { margin: 2px 0 8px; padding: 6px 12px; color: var(--text); background: var(--tile1); font-family: $bento; font-size: 19px; font-weight: 700; border-radius: 12px; }
@@ -89,22 +94,25 @@ $r = 22px
 @media (max-width: 700px) {
   {$site} nav { margin: 6px auto 0; width: calc(100% - 12px); padding: 6px; }
   {$site} nav a { font-size: 13px; padding: 4px 8px; }
-  {$site} #main { grid-template-columns: minmax(0, 1fr); margin-top: 14px; width: auto; margin-left: 0; margin-right: 0; padding: 0 8px; gap: 10px; }
-  {$site} #main > #input-wrapper, {$site} #main > #toggle-row { grid-column: 1 / -1; }
+  {$site} #main { margin-top: 14px; width: auto; margin-left: 0; margin-right: 0; padding: 0 8px; gap: 10px; }
+  {$site} #main > #input-wrapper, {$site} #main > #toggle-row { flex: 0 0 100%; }
   {$site} #input-wrapper { padding: 10px; }
   {$site} #input-wrapper #input { min-height: 96px; padding: 12px 14px; font-size: 18px; }
   {$site} #toggle-row { flex-direction: row; flex-wrap: wrap; padding: 10px; }
-  {$site} #output-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  {$site} #output-row { gap: 10px; }
+  {$site} #output-row .block.on { flex: 0 0 100%; }
   {$site} #output-row .block.on { padding: 14px 14px 4px; }
-  {$site}[data-zd-page="index"] #container { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0; width: auto; padding: 0 8px; }
-  {$site}[data-zd-page="index"] #container #logo { min-height: 110px; background-size: 72px; }
-  {$site}[data-zd-page="index"] #container > p.subtitle[lang] { grid-column: span 1; padding: 14px 16px; font-size: 17px; }
-  {$site}[data-zd-page="index"] #container > h1.main-header { grid-column: 1 / -1; min-height: 0; padding: 16px 18px; font-size: 42px; }
-  {$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { grid-column: 1 / -1; padding: 14px 16px; font-size: 17px; }
-  {$site}[data-zd-page="index"] #get-started { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  {$site}[data-zd-page="index"] #container { gap: 10px; margin: 14px 0 0; width: auto; padding: 0 8px; }
+  {$site}[data-zd-page="index"] #container #logo { width: calc(50% - 6px); min-height: 110px; background-size: 72px; }
+  {$site}[data-zd-page="index"] #container > p.subtitle[lang] { width: calc(50% - 6px); padding: 14px 16px; font-size: 17px; }
+  {$site}[data-zd-page="index"] #container > h1.main-header { width: 100%; min-height: 0; padding: 16px 18px; font-size: 42px; }
+  {$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { width: 100%; padding: 14px 16px; font-size: 17px; }
+  {$site}[data-zd-page="index"] #get-started { gap: 10px; }
+  {$site}[data-zd-page="index"] #get-started .cta-card, {$site}[data-zd-page="index"] #get-started .cta-card.primary { flex: 0 0 100%; }
   {$site}[data-zd-page="popupdict"] #container { height: auto; }
   {$site} #container #instructions { padding-right: 64px; }
   {$site} #container #textfield { padding: 16px 18px; }
-  {$site} #legend dl { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  {$site} #legend dl { gap: 6px; }
+  {$site} #legend dl > dt, {$site} #legend dl > dd { flex: 0 0 100%; }
   {$site} #legend dl > dd { margin-bottom: 6px; }
 }
