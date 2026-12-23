@@ -19,6 +19,8 @@ declare var zdWorkspace: {
   dictionary: typeof import('./ws-dictionary');
   // ws-tones.js is the last file of the `pron` script group: present once a pronunciation tile loaded it.
   tones: typeof import('./ws-tones');
+  // ws-skin.js: the Tile style menu's ids (2026-12-23).
+  tileStyle?: {KEY: string, STYLES: ReadonlyArray<{id: string, label: string}>, normalize: (value: unknown) => string};
   start?: (win: Window, options?: {loadScript?: (src: string) => Promise<void>, storage?: Storage | null,
     loadText?: (url: string) => Promise<string>, dictionary?: Record<string, unknown>}) => unknown;
   current?: unknown;

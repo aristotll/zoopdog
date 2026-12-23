@@ -1,0 +1,129 @@
+'use strict';
+
+// The Workspace's Tile style menu (js/workspace/ws-skin.js; docs/2026-12-20-style-ideas-research.md, "2026-12-23
+// round", W1-W4): a select in the Layout menu, Board first and the default; a style only sets data-zd-ws-skin on
+// <html> and css/workspace.styl draws the same tiles under it. Kept in this browser apart from the layouts;
+// ?reset clears it; nothing is fetched, moved, hidden or rebuilt.
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const { bootWorkspace, memoryStorage, settle, tileOrder, withoutDrawing, root } = require('./support/workspace-dom');
+const { JSDOM } = require('jsdom');
+const { contrastRatio, parseColor } = require('./support/css-cascade');
+
+const KEY = 'zoopdogWorkspaceTileStyle';
+const STYLES = ['board', 'window'];
+const CSS = fs.readFileSync(path.join(root, 'css/workspace.css'), 'utf8');
+const STYL = fs.readFileSync(path.join(root, 'css/workspace.styl'), 'utf8');
+
+/** Every rule of workspace.css whose selector names `style`. */
+function rulesOf(style) {
+  const { document } = new JSDOM(`<style>${CSS}</style>`).window;
+  const rules = [];
+  const visit = (list) => {
+    for (const rule of Array.from(list)) {
+      if (rule.selectorText) rules.push(rule);
+      else if (rule.cssRules) visit(rule.cssRules);
+    }
+  };
+  visit(document.styleSheets[0].cssRules);
+  return rules.filter((rule) => rule.selectorText.includes(`[data-zd-ws-skin="${style}"]`));
+}
+
+const menu = (document) => document.getElementById('zd-ws-tile-style');
+const choose = (document, id) => {
+  const select = menu(document);
+  select.value = id;
+  select.dispatchEvent(new document.defaultView.Event('change', { bubbles: true }));
+};
+
+test('tile style: a labelled select in the Layout menu before Reset, Board first and chosen by default', () => {
+  const { document } = bootWorkspace({ storage: memoryStorage() });
+  const select = menu(document);
+  assert.ok(select);
+  assert.equal(select.closest('label').textContent.trim().startsWith('Tile style'), true);
+  assert.equal(select.closest('#zd-ws-layout-menu').id, 'zd-ws-layout-menu');
+  assert.equal(select.closest('label').nextElementSibling.dataset.zdWsCommand, 'reset');
+  assert.deepEqual(
+    Array.from(select.options, (option) => option.value),
+    STYLES
+  );
+  assert.equal(select.value, 'board');
+  assert.equal(document.documentElement.hasAttribute('data-zd-ws-skin'), false);
+});
+
+test('tile style: a pick paints <html>, is kept apart from the layouts, and Board is one step back', async () => {
+  const storage = memoryStorage();
+  const w = bootWorkspace({ storage });
+  await settle(20);
+  const { document } = w;
+  const order = tileOrder(document);
+  const board = document.getElementById('zd-ws-board');
+  const before = withoutDrawing(board);
+  const layouts = JSON.stringify([...storage.map].filter(([key]) => key !== KEY));
+  for (const id of STYLES.slice(1)) {
+    choose(document, id);
+    assert.equal(document.documentElement.getAttribute('data-zd-ws-skin'), id);
+    assert.equal(storage.getItem(KEY), id);
+    await settle(40);
+    assert.match(document.getElementById('zd-ws-live').textContent, /tile style\./);
+    // The same tiles, in the same order, with the same content: only the drawing changes.
+    assert.deepEqual(tileOrder(document), order);
+    assert.equal(withoutDrawing(board), before);
+  }
+  assert.equal(JSON.stringify([...storage.map].filter(([key]) => key !== KEY)), layouts, 'layouts untouched');
+  choose(document, 'board');
+  assert.equal(document.documentElement.hasAttribute('data-zd-ws-skin'), false);
+  assert.equal(storage.getItem(KEY), null);
+  assert.deepEqual(w.network, []);
+});
+
+test('tile style: the stored style returns on the next visit; unknown values, blocked storage and ?reset give Board', () => {
+  const kept = memoryStorage({ [KEY]: 'window' });
+  const again = bootWorkspace({ storage: kept });
+  assert.equal(again.document.documentElement.getAttribute('data-zd-ws-skin'), 'window');
+  assert.equal(menu(again.document).value, 'window');
+  const odd = bootWorkspace({ storage: memoryStorage({ [KEY]: 'neon' }) });
+  assert.equal(odd.document.documentElement.hasAttribute('data-zd-ws-skin'), false);
+  assert.equal(menu(odd.document).value, 'board');
+  const blocked = bootWorkspace({ storage: memoryStorage({}, { throws: true }) });
+  assert.equal(menu(blocked.document).value, 'board');
+  choose(blocked.document, 'window');
+  assert.equal(blocked.document.documentElement.getAttribute('data-zd-ws-skin'), 'window', 'works for the visit');
+  const reset = bootWorkspace({ storage: kept, url: 'https://zoopdog.test/workspace.html?reset' });
+  assert.equal(reset.document.documentElement.hasAttribute('data-zd-ws-skin'), false);
+  assert.equal(kept.getItem(KEY), null);
+});
+
+test('tile styles never turn, scale, reorder or hide a tile, and add no motion', () => {
+  for (const id of STYLES.slice(1)) {
+    const rules = rulesOf(id);
+    assert.ok(rules.length >= 4, `${id} draws the tiles`);
+    for (const rule of rules) {
+      const text = rule.style.cssText;
+      assert.doesNotMatch(
+        text,
+        /rotate|scale|skew|(?:^|[;\s])order\s*:|display:\s*none|visibility|transition|animation/,
+        rule.selectorText
+      );
+      assert.doesNotMatch(rule.selectorText, /:hover/);
+    }
+  }
+});
+
+test('window: an ink outline with a hard offset shadow, a pinstriped title bar, the title and tools on white', () => {
+  const rules = rulesOf('window');
+  const find = (end) => rules.find((rule) => rule.selectorText.split(',').some((part) => part.trim().endsWith(end)));
+  assert.equal(find('.zd-ws-tile').style.getPropertyValue('border'), '2px solid #141b2d');
+  assert.equal(find('.zd-ws-tile').style.getPropertyValue('box-shadow'), '3px 3px 0 #141b2d');
+  assert.match(
+    find('.zd-ws-tile-head').style.getPropertyValue('background-image'),
+    /^repeating-linear-gradient\(180deg/
+  );
+  for (const part of ['.zd-ws-tile-title', '.zd-ws-tile-tools'])
+    assert.equal(find(part).style.getPropertyValue('background'), '#fff');
+  const ink = parseColor(STYL.match(/^\$ws-window-ink = (#[0-9A-Fa-f]{6})/m)[1]);
+  assert.ok(contrastRatio(ink, parseColor('#FFFFFF')) >= 4.5);
+});

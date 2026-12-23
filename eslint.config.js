@@ -150,6 +150,7 @@ module.exports = [
       'zdWsKeyLookup',
       'zdWsHasDictionary',
     ],
+    'js/workspace/ws-skin.js': ['zdWorkspace', 'zdWsAnnounce'], // ws-board.js
     'js/workspace/ws-shell.js': [
       'zdWorkspace',
       'zdBrowserRuntime',
@@ -170,6 +171,8 @@ module.exports = [
       'zdWsShownPane',
       'zdWsInitBoardPresentations',
       'zdWsRequestDraw',
+      // ws-skin.js
+      'zdWsInitTileStyle',
       // ws-names.js, ws-drag.js, ws-palette.js
       'zdWsRefreshLayoutMenu',
       'zdWsOpenNameForm',

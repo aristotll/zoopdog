@@ -579,6 +579,7 @@ function zdWsStart(win, options = {}) {
     ),
   };
   zdWsInitBoardPresentations(board, reset);
+  zdWsInitTileStyle(board, reset);
   zdWsBuildBar(board);
   zdWsWire(board);
   zdWsNotice(board, zdWsStartNotice(read.status, reset));
