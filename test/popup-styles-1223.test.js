@@ -71,21 +71,60 @@ test("the section is plain CSS: no nesting, every rule scoped to one of the roun
   }
 });
 
-test('hanging: the headword floats in a 6.5em gutter, everything else hangs beside it behind a rule', () => {
+test('hanging: the headword floats in a left gutter, everything else hangs beside it behind a rule', () => {
   for (const userscript of [false, true]) {
     const { $, css } = card('hanging', { userscript });
     const h1 = $('.zd-definition > h1');
     assert.equal(css(h1, 'float'), 'left');
-    assert.equal(css(h1, 'width'), '6.5em');
     assert.equal(css(h1, 'text-align'), 'right');
     assert.equal(css($('.zd-definition'), 'display'), 'flow-root');
-    for (const part of [$('.zd-pronunciation'), $('.zd-definition > ul')]) {
-      assert.equal(css(part, 'margin-left'), '6.5em');
+    for (const part of [$('.zd-pronunciation'), $('.zd-definition > ul')])
       assert.match(css(part, 'border-left'), /^2px solid var\(--zd-look-edge, #806d55\)$/);
-    }
     // Standard is untouched.
     const standard = card('standard', { userscript });
     assert.equal(standard.css(standard.$('.zd-definition > h1'), 'float'), '');
+  }
+});
+
+test('hanging: one gutter in px for the headword and every part beside it, so the rule is one straight line', () => {
+  // The frame's headword is 18pt, its pronunciation 16px and its senses 10pt (zoopdog-frame.styl); the userscript's
+  // 14pt, 14px and 10pt (popupdict.css). A gutter in em would be a different width on each, and the rule (each
+  // part's left border) would cross the headword and step in at the senses (the 2026-12-23 render sheet).
+  for (const [userscript, gutter] of [
+    [false, '120px'],
+    [true, '104px'],
+  ]) {
+    const { $, css, declared } = card('hanging', { userscript });
+    const entry = $('.zd-definition');
+    const h1 = $('.zd-definition > h1');
+    assert.equal(declared(entry, '--zd-hang-gutter'), gutter);
+    assert.equal(css(h1, 'width'), 'var(--zd-hang-gutter)');
+    for (const part of [$('.zd-pronunciation'), $('.zd-definition > ul')])
+      assert.equal(css(part, 'margin-left'), 'var(--zd-hang-gutter)', part.outerHTML.slice(0, 30));
+    // Nothing in the section sizes the gutter with a font-relative unit.
+    for (const rule of SECTION.match(/hanging"\][^{]*\{[^}]*\}/g))
+      assert.doesNotMatch(rule, /(?:width|margin-left|--zd-hang-gutter):[^;]*\d(?:em|rem|ch|ex)\b/, rule.slice(0, 80));
+    // A long headword wraps inside the gutter instead of crossing the rule.
+    assert.equal(css(h1, 'overflow-wrap'), 'anywhere');
+    assert.equal(css(h1, 'box-sizing'), 'border-box');
+  }
+});
+
+test("hanging: the first entry's pronunciation keeps the pinned popup's 📌 corner clear", () => {
+  for (const [userscript, room] of [
+    [false, '28px'],
+    [true, '22px'],
+  ]) {
+    const { window, css } = card('hanging', { userscript });
+    const [first] = window.document.querySelectorAll('.zd-pronunciation');
+    assert.equal(css(first, 'padding-right'), room);
+    // A second entry (lower down) needs no room.
+    const body = first.closest('.zd-definition').parentElement;
+    body.insertAdjacentHTML(
+      'beforeend',
+      '<div class="zd-definition"><h1>ba</h1><div class="zd-pronunciation">ba</div></div>'
+    );
+    assert.equal(css(body.lastElementChild.querySelector('.zd-pronunciation'), 'padding-right'), '');
   }
 });
 
