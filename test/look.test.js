@@ -45,6 +45,7 @@ test('each added Look is available to the shared controller and paints its regis
     'northsouth',
     'calm',
     'chunky',
+    'bento',
   ]) {
     assert.equal(looks.isKnown(id), true);
     select.value = id;

@@ -224,26 +224,43 @@ html[data-app-look="press"] {
   --focus: #8c1d16;
   --rule: #1f1c18;
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"])[data-zd-site] .zd-site-look {
+html[data-app-look="bento"] {
+  --bg: #efeeea;
+  --surface: #fff;
+  --surface2: #f4f3ef;
+  --text: #1b1b1f;
+  --muted: #55545c;
+  --accent: #3d3b98;
+  --on-accent: #fff;
+  --tint: #ecebfa;
+  --line: #dad8d1;
+  --control-line: #7d7b85;
+  --focus: #3d3b98;
+  --tile1: #e8e5fb;
+  --tile2: #dcf1e5;
+  --tile3: #fce5d5;
+  --tile4: #e0edfb;
+}
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"])[data-zd-site] .zd-site-look {
   color: var(--text);
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"])[data-zd-site] .zd-site-look select {
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"])[data-zd-site] .zd-site-look select {
   color: var(--text);
   background: var(--surface);
   border-color: var(--control-line);
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"])[data-zd-site] nav select:focus-visible {
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"])[data-zd-site] nav select:focus-visible {
   outline-color: var(--focus);
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"])[data-zd-site] .zd-site-look::after {
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"])[data-zd-site] .zd-site-look::after {
   border-right-color: var(--text);
   border-bottom-color: var(--text);
 }
 @media (min-width: 701px) and (max-width: 1023px) {
-  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"]):not([data-app-look="split"])[data-zd-site] #main {
+  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"]):not([data-app-look="split"])[data-zd-site] #main {
     margin-top: 24px;
   }
-  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"]):not([data-app-look="split"])[data-zd-site][data-zd-page] #container {
+  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"]):not([data-app-look="split"])[data-zd-site][data-zd-page] #container {
     margin-top: 24px;
   }
 }
@@ -6672,6 +6689,542 @@ html[data-app-look="chunky"][data-zd-page="frame"] .zd-definition:not(:last-chil
   }
   html[data-app-look="chunky"][data-zd-site] #legend dl {
     padding: 12px 14px 10px;
+  }
+}
+html[data-app-look="bento"][data-zd-site],
+html[data-app-look="bento"][data-zd-site] body {
+  background: var(--bg);
+  color: var(--text);
+}
+html[data-app-look="bento"][data-zd-site] body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+html[data-app-look="bento"][data-zd-site] nav {
+  background: var(--surface);
+  border: 0;
+  border-radius: 18px;
+  box-shadow: none;
+  gap: 4px;
+  margin: 10px auto 0;
+  width: calc(100% - 24px);
+  max-width: 1180px;
+}
+html[data-app-look="bento"][data-zd-site] nav a {
+  color: var(--text);
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+html[data-app-look="bento"][data-zd-site] nav a.active,
+html[data-app-look="bento"][data-zd-site] nav a:active {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site] nav .zd-look-picker {
+  margin: 0 0 0 10px;
+  font-size: 14px;
+}
+html[data-app-look="bento"][data-zd-site] nav .zd-look-picker select {
+  border-radius: 10px;
+}
+html[data-app-look="bento"][data-zd-site] footer > div {
+  background: var(--surface);
+  color: var(--muted);
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  box-shadow: none;
+  font-size: 12px;
+}
+html[data-app-look="bento"][data-zd-site] footer a,
+html[data-app-look="bento"][data-zd-site] #main a,
+html[data-app-look="bento"][data-zd-site] #legend a,
+html[data-app-look="bento"][data-zd-site] #container a:not(.cta-card) {
+  color: var(--accent);
+}
+html[data-app-look="bento"][data-zd-site] :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+html[data-app-look="bento"][data-zd-site] #main {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 14px;
+  max-width: 1180px;
+  margin-top: 76px;
+  padding: 0 12px;
+}
+html[data-app-look="bento"][data-zd-site] #main > * {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+html[data-app-look="bento"][data-zd-site] #main > #input-wrapper,
+html[data-app-look="bento"][data-zd-site] #main > #toggle-row {
+  grid-column: auto;
+}
+html[data-app-look="bento"][data-zd-site] #input-wrapper {
+  margin: 0;
+  padding: 18px;
+  background: var(--surface);
+  border-radius: 22px;
+}
+html[data-app-look="bento"][data-zd-site] #input-wrapper #input {
+  width: 100%;
+  margin: 0;
+  min-height: 132px;
+  padding: 16px 18px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface2);
+  border: 1px solid var(--control-line);
+  border-radius: 14px;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site] #toggle-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0;
+  padding: 18px;
+  background: var(--tint);
+  border-radius: 22px;
+}
+html[data-app-look="bento"][data-zd-site] #toggle-row .button {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--control-line);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site] #toggle-row .button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+html[data-app-look="bento"][data-zd-site] #output-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  background: transparent;
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block.on {
+  margin: 0;
+  padding: 18px 20px 6px;
+  background: var(--surface);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block h1 {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 4px 14px;
+  text-align: left;
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+  border-radius: 12px;
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block[dialect="hanoi"] h1 {
+  background: var(--tile1);
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block[dialect="quangnam"] h1 {
+  background: var(--tile2);
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block[dialect="saigon"] h1 {
+  background: var(--tile3);
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block .pron {
+  margin: 0;
+  padding: 18px 0 4px;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block .pron > div {
+  margin-bottom: 22px;
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block .pron p.empty-hint {
+  color: var(--muted);
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block .pron.homophones {
+  padding-top: 10px;
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block .pron .total {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 3px 10px;
+  background: var(--surface2);
+  color: var(--text);
+  border-radius: 10px;
+  font-size: 13px;
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block .pron .ipa {
+  margin: 0 0 12px;
+  padding: 10px 14px 6px;
+  border-radius: 14px;
+  background: var(--tile4);
+  color: var(--text);
+  border: 0;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block .pron p.homophone {
+  margin: 0 0 6px;
+  padding: 7px 12px;
+  background: var(--surface2);
+  border-radius: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block .pron .warning {
+  border-radius: 14px;
+  max-width: none;
+  text-align: left;
+}
+html[data-app-look="bento"][data-zd-site] #output-row .block .pron .show-all {
+  margin: 12px 0 16px;
+  border-radius: 14px;
+  border: 1px solid var(--control-line);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 1040px;
+  height: auto;
+  margin-top: 84px;
+  padding: 0 12px;
+  text-align: left;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container > * {
+  grid-column: 1/-1;
+  margin: 0;
+  min-width: 0;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container #logo {
+  grid-column: span 1;
+  width: auto;
+  height: auto;
+  min-height: 150px;
+  background-color: var(--tile1);
+  background-position: center;
+  background-size: 96px;
+  border-radius: 22px;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container > p.subtitle[lang] {
+  grid-column: span 3;
+  display: flex;
+  align-items: center;
+  padding: 22px 26px;
+  background: var(--surface);
+  border-radius: 22px;
+  color: var(--text);
+  font-size: 22px;
+  font-style: normal;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container > p.subtitle[lang] .emph {
+  background: var(--tile2);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 0 6px;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container > h1.main-header {
+  grid-column: span 2;
+  display: flex;
+  align-items: flex-end;
+  min-height: 150px;
+  padding: 22px 26px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  border-radius: 22px;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container > p.subtitle:not([lang]) {
+  grid-column: span 2;
+  display: flex;
+  align-items: flex-end;
+  padding: 22px 26px;
+  background: var(--tile3);
+  border-radius: 22px;
+  color: var(--text);
+  font-size: 20px;
+  font-style: normal;
+  line-height: 1.4;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #get-started {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 14px;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #get-started .cta-card {
+  margin: 0;
+  padding: 22px 24px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #get-started .cta-card .cta-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text);
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #get-started .cta-card .cta-text {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #get-started .cta-card.primary {
+  background: var(--tile4);
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #get-started .cta-card.primary .cta-title {
+  color: var(--accent);
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #get-started .cta-card.primary .cta-text {
+  color: var(--text);
+}
+html[data-app-look="bento"][data-zd-site][data-zd-page="popupdict"] #container {
+  max-width: 820px;
+}
+html[data-app-look="bento"][data-zd-site] #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) {
+  color: var(--text);
+  background: var(--tint);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site] #container #dictionary-retry {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 12px;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site] #container #instructions {
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 14px 92px 14px 20px;
+  color: var(--text);
+  background-color: var(--tile1);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: none;
+  background-position: right 14px center;
+  font-size: 14px;
+  line-height: 1.6;
+}
+html[data-app-look="bento"][data-zd-site] #container #textfield {
+  margin: 14px 0 0;
+  padding: 24px 28px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.8;
+  color: var(--text);
+  background: var(--surface);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site] #container #textcredit {
+  color: var(--muted);
+  font-size: 12px;
+}
+html[data-app-look="bento"][data-zd-site] #legend {
+  max-width: 1040px;
+}
+html[data-app-look="bento"][data-zd-site] #legend h2 {
+  margin: 34px 5px 12px;
+  padding: 0 6px;
+  text-align: left;
+  background: none;
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  border: 0;
+  border-radius: 0;
+}
+html[data-app-look="bento"][data-zd-site] #legend dl {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: 8px;
+  margin: 0 5px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="bento"][data-zd-site] #legend dl > p.note,
+html[data-app-look="bento"][data-zd-site] #legend dl > label {
+  grid-column: 1/-1;
+  margin: 0;
+  padding: 14px 18px;
+  background: var(--surface);
+  border-radius: 16px;
+}
+html[data-app-look="bento"][data-zd-site] #legend dl > p.note {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1.6;
+}
+html[data-app-look="bento"][data-zd-site] #legend dl > label {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+html[data-app-look="bento"][data-zd-site] #legend dl > dt {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--tint);
+  border-radius: 16px;
+}
+html[data-app-look="bento"][data-zd-site] #legend dl > dd {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-radius: 16px;
+  line-height: 1.6;
+}
+html[data-app-look="bento"][data-zd-page="frame"],
+html[data-app-look="bento"][data-zd-page="frame"] body {
+  background: var(--bg);
+}
+html[data-app-look="bento"][data-zd-page="frame"] #zoopdog-popup-body h1 {
+  margin: 2px 0 8px;
+  padding: 6px 12px;
+  color: var(--text);
+  background: var(--tile1);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+html[data-app-look="bento"][data-zd-page="frame"] #zoopdog-popup-body ul li {
+  margin: 0 0 5px;
+  padding: 6px 10px;
+  color: var(--text);
+  background: var(--surface);
+  line-height: 1.45;
+  border-radius: 10px;
+}
+html[data-app-look="bento"][data-zd-page="frame"] #zoopdog-popup-body ul li .zoopdog-headword {
+  color: var(--accent);
+}
+@media (max-width: 700px) {
+  html[data-app-look="bento"][data-zd-site] nav {
+    margin: 6px auto 0;
+    width: calc(100% - 12px);
+    padding: 6px;
+  }
+  html[data-app-look="bento"][data-zd-site] nav a {
+    font-size: 13px;
+    padding: 4px 8px;
+  }
+  html[data-app-look="bento"][data-zd-site] #main {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 14px;
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0 8px;
+    gap: 10px;
+  }
+  html[data-app-look="bento"][data-zd-site] #main > #input-wrapper,
+  html[data-app-look="bento"][data-zd-site] #main > #toggle-row {
+    grid-column: 1/-1;
+  }
+  html[data-app-look="bento"][data-zd-site] #input-wrapper {
+    padding: 10px;
+  }
+  html[data-app-look="bento"][data-zd-site] #input-wrapper #input {
+    min-height: 96px;
+    padding: 12px 14px;
+    font-size: 18px;
+  }
+  html[data-app-look="bento"][data-zd-site] #toggle-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+  html[data-app-look="bento"][data-zd-site] #output-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  html[data-app-look="bento"][data-zd-site] #output-row .block.on {
+    padding: 14px 14px 4px;
+  }
+  html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0 0;
+    width: auto;
+    padding: 0 8px;
+  }
+  html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container #logo {
+    min-height: 110px;
+    background-size: 72px;
+  }
+  html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container > p.subtitle[lang] {
+    grid-column: span 1;
+    padding: 14px 16px;
+    font-size: 17px;
+  }
+  html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container > h1.main-header {
+    grid-column: 1/-1;
+    min-height: 0;
+    padding: 16px 18px;
+    font-size: 42px;
+  }
+  html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #container > p.subtitle:not([lang]) {
+    grid-column: 1/-1;
+    padding: 14px 16px;
+    font-size: 17px;
+  }
+  html[data-app-look="bento"][data-zd-site][data-zd-page="index"] #get-started {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  html[data-app-look="bento"][data-zd-site][data-zd-page="popupdict"] #container {
+    height: auto;
+  }
+  html[data-app-look="bento"][data-zd-site] #container #instructions {
+    padding-right: 64px;
+  }
+  html[data-app-look="bento"][data-zd-site] #container #textfield {
+    padding: 16px 18px;
+  }
+  html[data-app-look="bento"][data-zd-site] #legend dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  html[data-app-look="bento"][data-zd-site] #legend dl > dd {
+    margin-bottom: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

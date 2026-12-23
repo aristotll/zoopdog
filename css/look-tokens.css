@@ -453,3 +453,25 @@
   --zd-look-heading: system-ui, sans-serif;
   --zd-look-shadow: none;
 }
+:is(
+    html.zd-look-site,
+    html.zd-look-frame,
+    #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals,
+    #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar,
+    #zoopdog-nom-review-export
+  )[data-app-look="bento"] {
+  --zd-look-paper: #efeeea;
+  --zd-look-card: #ffffff;
+  --zd-look-edge: #7d7b85;
+  --zd-look-ink: #1b1b1f;
+  --zd-look-accent: #3d3b98;
+  --zd-look-focus: #3d3b98;
+  --zd-look-muted: #55545c;
+  --zd-look-panel: #e8e5fb;
+  --zd-look-nav: #ffffff;
+  --zd-look-nav-ink: #1b1b1f;
+  --zd-look-heading: system-ui, sans-serif;
+  --zd-look-shadow: none;
+}

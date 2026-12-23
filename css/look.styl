@@ -77,8 +77,13 @@ html[data-app-look="press"] {
   --rule: #1F1C18;
 }
 
+html[data-app-look="bento"] {
+  --bg: #EFEEEA; --surface: #FFFFFF; --surface2: #F4F3EF; --text: #1B1B1F; --muted: #55545C;
+  --accent: #3D3B98; --on-accent: #FFFFFF; --tint: #ECEBFA; --line: #DAD8D1; --control-line: #7D7B85; --focus: #3D3B98;
+  --tile1: #E8E5FB; --tile2: #DCF1E5; --tile3: #FCE5D5; --tile4: #E0EDFB;
+}
 // -- the Look picker in every look: the nav turns light, so the label and its menu take the look's text
-$pickerSite = 'html[data-app-look]:is([data-app-look="conversation"]\, [data-app-look="ledger-sheet"]\, [data-app-look="split"]\, [data-app-look="deck"]\, [data-app-look="glass"]\, [data-app-look="paper"]\, [data-app-look="lacquer"]\, [data-app-look="press"]\, [data-app-look="specimen"]\, [data-app-look="exhibit"]\, [data-app-look="dongho"]\, [data-app-look="northsouth"]\, [data-app-look="calm"]\, [data-app-look="chunky"])'
+$pickerSite = 'html[data-app-look]:is([data-app-look="conversation"]\, [data-app-look="ledger-sheet"]\, [data-app-look="split"]\, [data-app-look="deck"]\, [data-app-look="glass"]\, [data-app-look="paper"]\, [data-app-look="lacquer"]\, [data-app-look="press"]\, [data-app-look="specimen"]\, [data-app-look="exhibit"]\, [data-app-look="dongho"]\, [data-app-look="northsouth"]\, [data-app-look="calm"]\, [data-app-look="chunky"]\, [data-app-look="bento"])'
 {$pickerSite}[data-zd-site] .zd-site-look { color: var(--text); }
 {$pickerSite}[data-zd-site] .zd-site-look select { color: var(--text); background: var(--surface); border-color: var(--control-line); }
 {$pickerSite}[data-zd-site] nav select:focus-visible { outline-color: var(--focus); }
@@ -117,6 +122,8 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 @import 'look-northsouth'
 @import 'look-calm'
 @import 'look-chunky'
+// -- the 2026-12-23 round (the same doc, R1-R4): Bento (a layout look of tiles; no motion).
+@import 'look-bento'
 
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official
