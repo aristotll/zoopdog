@@ -60,6 +60,23 @@
   var doc = document;
   var newNodes = new Set();
   var changedNodes = new Set();
+  // window's own clearTimeout (the runtime tests replace window's timers), reached through a variable: Stay
+  // (Safari) runs a script in the page world when its text has `window.<name>` for a name off its list of
+  // standard members, and clearTimeout is off it (setTimeout is on it). Neither the dotted form nor a string
+  // index (the minifier writes that back as the dotted form) may appear (docs/stay-safari.md).
+  /** @param {any} handle */
+  function zdClearTimer(handle) {
+    var host = window;
+    host.clearTimeout(handle);
+  }
+
+  // A Set's members as an array, without spread syntax or Array.from (see codePoints in nom-ruby-annotate.js).
+  /** @param {Set<Node>} set @returns {Node[]} */
+  function setToArray(set) {
+    var items = [];
+    set.forEach(function(item) { items.push(item); });
+    return items;
+  }
   // A page that streams text rewrites its own text nodes in place. The nodes this script
   // inserted next to such a node still hold the previous text, so they are remembered here
   // and dropped before the rewritten node is annotated again.
@@ -325,6 +342,7 @@ __ZOOPDOG_NOM_ANNOTATE__
     }
     try { doc.documentElement.dataset.zoopdogNomMode = mode; } catch (error) { /* beacon only */ }
     zdRegisterModeMenu(MODE_OPTIONS, mode);
+    nomRegisterReportMenu();
 
     newNodes.add(doc.body);
 
@@ -383,7 +401,7 @@ __ZOOPDOG_NOM_ANNOTATE__
       if (mode === 'ruby' && hoistForeignFromRubies()) worked = true;
 
       if (changedNodes.size) {
-        var changed = [...changedNodes];
+        var changed = setToArray(changedNodes);
         changedNodes.clear();
         changed.forEach(refreshChangedNode);
       }
@@ -398,7 +416,7 @@ __ZOOPDOG_NOM_ANNOTATE__
       var paused = false;
       while (scanJob || (newNodes.size && scanPasses < MAX_RESCAN_PASSES)) {
         if (!scanJob) {
-          scanJob = createScanJob(outermostNodes([...newNodes]));
+          scanJob = createScanJob(outermostNodes(setToArray(newNodes)));
           newNodes.clear();
           scanPasses++;
         }

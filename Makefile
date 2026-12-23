@@ -13,7 +13,7 @@ TERM ?=
 	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts release-local-repos fetch-dictionary prune-releases minify-userscripts \
 	rebuild-local-userscripts rebuild-cycle-local-userscripts \
 	rebuild-extension-dict rebuild-extension-vnedict-json import-chunom-standard rebuild-realwords-lexicon nom-annotate nom-popup \
-	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast quality-metrics browser-smoke browser-perf
+	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast quality-metrics browser-smoke browser-perf stay-webkit
 
 help:
 	@echo "make rebuild-nom-userscript"
@@ -43,6 +43,7 @@ help:
 	@echo "make quality-metrics   # code-quality counts Z1-Z6 of docs/2026-12-12-quality-pass-plan.md"
 	@echo "make browser-smoke    # website and built userscripts in real Chromium via Playwright (FIXTURES=1 for offline cases)"
 	@echo "make browser-perf     # load time, long tasks and heap of the built userscripts in real Chromium (not part of verify; ARGS='--runs 5 --json')"
+	@echo "make stay-webkit      # the userscripts as Stay (Safari) runs them, in WebKit on an emulated iPhone (not part of verify; REQUIRE=1 fails when WebKit is missing)"
 
 rebuild-nom-userscript:
 	$(NODE) scripts/build-nom-userscript.js
@@ -179,6 +180,11 @@ browser-smoke:
 # make browser-perf ARGS='/path/popup.user.js /path/nom-ruby.user.js --runs 5'. Not part of `make verify`.
 browser-perf:
 	$(NODE) scripts/browser-perf.js $(ARGS)
+
+# Needs Playwright with its WebKit build (npx playwright install webkit). The release userscripts, minified, in
+# Stay's content world as scripts/lib/stay-model.js models it, on an emulated iPhone. docs/stay-safari.md.
+stay-webkit:
+	$(NODE) scripts/stay-webkit.js $(if $(REQUIRE),--require)
 
 # Report the first failure directly; rebuilding and retrying can hide a regression or flake.
 verify-scripts:

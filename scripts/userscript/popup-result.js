@@ -318,7 +318,10 @@ ResultPopup.prototype.show = function (rect) {
 /** @param {ZooBox} rect @param {boolean} placeAbove */
 ResultPopup.prototype.scheduleObstacleRecheck = function (rect, placeAbove) {
   var popup = this;
-  (this.recheckTimers || []).forEach(window.clearTimeout);
+  (this.recheckTimers || []).forEach(function (timer) {
+    var host = window;
+    host.clearTimeout(timer);
+  }); // see popup-render.js, zooSetHTML
   this.recheckTimers = OBSTACLE_RECHECK_MS.map(function (ms) {
     return window.setTimeout(function () {
       if (popup.locked || popup.container.style.visibility !== 'visible' || popup.mobile?.place()) return;

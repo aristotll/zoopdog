@@ -42,7 +42,12 @@ function renderRuntime(source, replacements) {
 // it back with the JSON primitives it already has.
 /** @param {unknown} value */
 function jsonStringLiteral(value) {
-  return JSON.stringify(JSON.stringify(value));
+  // Stay (Safari) runs a whole userscript in the page world when its text has three dots before a word or
+  // `window.` before a letter anywhere, embedded data included (docs/stay-safari.md); the dictionaries have
+  // glosses like "...now". The dot is written as the JSON escape \u002e inside the JSON text, which JSON.parse
+  // reads back as the same dot, and which a minifier cannot fold back because it is part of the string's value.
+  const json = JSON.stringify(value).replace(/(\.\.|window)\.(?=[A-Za-z0-9_])/g, '$1\\u002e');
+  return JSON.stringify(json);
 }
 
 // Generic JS-source-value-span scanning, used by `extractAssignedJson` to find where a

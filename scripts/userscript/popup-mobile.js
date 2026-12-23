@@ -284,7 +284,9 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
   }
 
   function refreshHistory() {
-    list.replaceChildren(...trail.map((results, i) => {
+    // apply, not spread syntax: Stay (iOS Safari) runs a script that has three dots before a name in the page
+    // world (docs/stay-safari.md).
+    list.replaceChildren.apply(list, trail.map((results, i) => {
       const option = document.createElement('option');
       option.value = String(i);
       option.textContent = (i + 1) + ' · ' + (results[0]?.[0]?.[0] || 'Lookup');

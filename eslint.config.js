@@ -25,13 +25,14 @@ module.exports = [
     languageOptions: { sourceType: 'commonjs', ecmaVersion: 2024, globals: globals.node },
     rules: bugRules,
   },
-  // browser-smoke.js and browser-perf.js pass functions to page.evaluate/waitForFunction that run in the page.
+  // browser-smoke.js, browser-perf.js and stay-webkit.js pass functions to page.evaluate/waitForFunction that run in the page.
   {
     files: [
       'scripts/browser-smoke.js',
       'scripts/browser-perf.js',
       'scripts/browser-look.js',
       'scripts/browser-views.js',
+      'scripts/stay-webkit.js',
     ],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },

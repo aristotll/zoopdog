@@ -357,7 +357,7 @@ function scheduleScanContinuation() {
   }
   scanContinuation = function () {
     if (useIdle && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(handle);
-    else if (!useIdle) window.clearTimeout(handle);
+    else if (!useIdle) zdClearTimer(handle);
   };
   handle = useIdle
     ? window.requestIdleCallback(resume, { timeout: SETTINGS.scanIdleTimeoutMs })
@@ -387,6 +387,6 @@ var poll = zdCreateBackoffPoll({
     return window.setTimeout(callback, ms);
   },
   clearTimeout: function (handle) {
-    window.clearTimeout(handle);
+    zdClearTimer(handle);
   },
 });
