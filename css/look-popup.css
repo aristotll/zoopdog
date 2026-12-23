@@ -635,3 +635,38 @@ html.zd-look-frame[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek
 :is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="hanging"] .zd-definition > ul {
   padding-left: 1.7em;
 }
+
+/* Chips: every sense is a rounded pill, wrapping in lines like tags; the part of speech a small badge inside it,
+   the Hán–Nôm forms square chips on the panel colour. */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="chips"] .zd-definition > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  margin: 0.3em 0 0.5em;
+  padding: 0;
+  list-style: none;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="chips"] .zd-definition > ul > li {
+  display: block;
+  margin: 0;
+  padding: 0.15em 0.75em;
+  border: 1px solid var(--zd-look-edge, #806d55);
+  border-radius: 999px;
+  background: var(--zd-look-card, #fff);
+  color: var(--zd-look-ink, #291e17);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="chips"]
+  .zd-definition
+  > ul
+  > li.zoopdog-cjk-def {
+  border-radius: 0.3em;
+  background: var(--zd-look-panel, #f5e8d2);
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="chips"] .zd-definition > ul > li .zoopdog-pos {
+  margin-right: 0.35em;
+  padding: 0 0.45em;
+  border-radius: 999px;
+  font-size: 0.8em;
+}
