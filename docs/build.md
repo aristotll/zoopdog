@@ -425,4 +425,6 @@ reader endpoints or its separate entry/order forms.
 
 `make verify` supplies a small Japanese loanword fixture to its isolated test snapshot. Set `BOOK_TRANSLATOR_DIR` to a book-translator checkout to verify against its actual loanword data. Release builds continue to read that checkout's data.
 
+`popup_local_dictionary.json` lies in an input folder but is written by the build, so it is not an input (`GENERATED_INPUTS` in `scripts/lib/release-manifest.js`): a copy left by an earlier build cannot stop a release. A refusal names the files that did change.
+
 Release input manifests include the byte hash of that checkout's Japanese loanword CSV. A change to the CSV during a release build requires a fresh build.

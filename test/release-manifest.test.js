@@ -130,3 +130,36 @@ test('release refuses inputs changed between build preparation and preflight', (
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a file the build writes into an input folder is not a changed input, and a refusal names the changed file', () => {
+  const { assertReleaseInputsUnchanged } = require('../scripts/lib/release-manifest');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zd-release-generated-'));
+  try {
+    const source = path.join(root, 'zd-extension/db_src');
+    fs.mkdirSync(source, { recursive: true });
+    fs.writeFileSync(path.join(source, 'vnedict.json'), '[]');
+    const take = () =>
+      createReleaseManifest({
+        root,
+        inputs: ['zd-extension/db_src'],
+        optional: [],
+        assets: [],
+        commit: 'abc',
+        nodeVersion: 'v24',
+        toolVersions: {},
+      });
+    const before = take();
+    for (const text of ['left by an earlier build', 'written by this build']) {
+      fs.writeFileSync(path.join(source, 'popup_local_dictionary.json'), text);
+      fs.writeFileSync(path.join(source, '.DS_Store'), text);
+      assert.doesNotThrow(() => assertReleaseInputsUnchanged(before, take()));
+    }
+    fs.writeFileSync(path.join(source, 'vnedict.json'), '[1]');
+    assert.throws(
+      () => assertReleaseInputsUnchanged(before, take()),
+      /\(inputs: zd-extension\/db_src\/vnedict\.json\)/
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

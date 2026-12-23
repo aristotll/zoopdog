@@ -4,6 +4,13 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { readUserscriptVersion } = require('./userscript');
+const { relative: repoPaths } = require('./paths');
+
+// Files that are not release inputs although they lie in an input folder: what the build writes there itself (a
+// copy left by an earlier build differs from the new one without any source having changed) and Finder's files.
+const GENERATED_INPUTS = new Set([repoPaths.popupLocalDictionary]);
+/** @param {string} relative */
+const isReleaseInput = (relative) => !GENERATED_INPUTS.has(relative) && path.posix.basename(relative) !== '.DS_Store';
 
 /**
  * One inventoried file: content hash and size; `version` is only set on built `*.user.js` assets.
@@ -50,6 +57,7 @@ function createReleaseManifest({ root, inputs, optional, assets, commit, nodeVer
   const inputFiles = {};
   /** @param {string} relative */
   function collect(relative) {
+    if (!isReleaseInput(relative)) return;
     const full = path.join(root, relative);
     const stat = fs.statSync(full);
     if (stat.isDirectory()) {
@@ -139,6 +147,17 @@ function releaseManifestOptions(root, assets = [], commit) {
   };
 }
 
+// The entries that differ between two inventories, so that a refusal says which file to look at.
+/** @param {unknown} before @param {unknown} after */
+function changedEntries(before, after) {
+  if (!before || !after || typeof before !== 'object' || typeof after !== 'object') return '';
+  const [old, now] = [new Map(Object.entries(before)), new Map(Object.entries(after))];
+  const names = [...new Set([...old.keys(), ...now.keys()])].filter(
+    (name) => JSON.stringify(old.get(name)) !== JSON.stringify(now.get(name))
+  );
+  return `: ${names.slice(0, 5).join(', ')}${names.length > 5 ? `, and ${names.length - 5} more` : ''}`;
+}
+
 /** @param {ReleaseManifest} before @param {ReleaseManifest} after */
 function assertReleaseInputsUnchanged(before, after) {
   for (const field of /** @type {const} */ ([
@@ -152,7 +171,9 @@ function assertReleaseInputsUnchanged(before, after) {
     'external',
   ])) {
     if (JSON.stringify(before[field]) !== JSON.stringify(after[field])) {
-      throw new Error(`Release inputs changed during build (${field}); rebuild before publishing`);
+      throw new Error(
+        `Release inputs changed during build (${field}${changedEntries(before[field], after[field])}); rebuild before publishing`
+      );
     }
   }
 }
