@@ -51,7 +51,7 @@ const ids = () => Array.from(registry.popupStyles, ({ id }) => id);
 test('the round adds its popup styles to the menu after Script & Meaning; Standard stays first', () => {
   assert.equal(ids()[0], 'standard');
   const at = ids().indexOf('script-meaning');
-  assert.deepEqual(ids().slice(at + 1, at + 4), ['hanging', 'chips', 'sense-line']);
+  assert.deepEqual(ids().slice(at + 1), ['hanging', 'chips', 'sense-line', 'receipt']);
   const { window } = new JSDOM('');
   const root = window.document.documentElement;
   registry.paintPopupStyle(root, 'hanging');
@@ -122,5 +122,26 @@ test('sense line: the list is a vertical line and each sense a ringed dot on it 
     assert.equal(declared(sense, 'left', '::before'), 'calc(-1.1em - 6px)');
     // The Hán–Nôm row's dot is a square on the panel colour.
     assert.equal(declared($('li.zoopdog-cjk-def'), 'border-radius', '::before'), '2px');
+  }
+});
+
+test('receipt: a framed slip with a centred headword over a double rule, dashed rows and a torn zigzag edge', () => {
+  for (const userscript of [false, true]) {
+    const { $, css, declared } = card('receipt', { userscript });
+    const entry = $('.zd-definition');
+    assert.equal(css(entry, 'position'), 'relative');
+    assert.equal(declared(entry, 'content', '::after'), '""');
+    assert.equal(declared(entry, 'bottom', '::after'), '-8px');
+    const edge = declared(entry, 'background', '::after');
+    assert.match(
+      edge,
+      /^linear-gradient\(135deg, var\(--zd-look-edge, #806d55\) 50%, transparent 50%\) 0 0 \/ 12px 8px repeat-x,/
+    );
+    assert.match(edge, /linear-gradient\(225deg, /);
+    // Room under each entry for its torn edge.
+    assert.equal(declared(entry, 'margin'), '0.3em 0 1.2em');
+    assert.equal(css($('.zd-definition > h1'), 'text-align'), 'center');
+    assert.equal(declared($('.zd-definition > h1'), 'border-bottom'), '3px double var(--zd-look-edge, #806d55)');
+    assert.equal(declared($('.zd-definition > ul > li'), 'border-bottom'), '1px dashed var(--zd-look-edge, #806d55)');
   }
 });

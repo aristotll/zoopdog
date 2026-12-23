@@ -705,3 +705,46 @@ html.zd-look-frame[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek
   border-radius: 2px;
   background: var(--zd-look-panel, #f5e8d2);
 }
+
+/* Receipt: a till receipt. The headword centred over a double rule, the senses separated by dashed rules, and a
+   torn zigzag edge in the edge colour along the bottom of each entry (its ::after, decoration only). */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition {
+  position: relative;
+  margin: 0.3em 0 1.2em;
+  padding: 0.5em 0.8em 0.6em;
+  border: 1px solid var(--zd-look-edge, #806d55);
+  border-bottom: 0;
+  background: var(--zd-look-card, #fff);
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -8px;
+  height: 8px;
+  background:
+    linear-gradient(135deg, var(--zd-look-edge, #806d55) 50%, transparent 50%) 0 0 / 12px 8px repeat-x,
+    linear-gradient(225deg, var(--zd-look-edge, #806d55) 50%, transparent 50%) 0 0 / 12px 8px repeat-x;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition > h1 {
+  margin: 0 0 0.35em;
+  padding: 0 0 0.3em;
+  border-bottom: 3px double var(--zd-look-edge, #806d55);
+  text-align: center;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition > .zd-pronunciation {
+  text-align: center;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition > ul > li {
+  display: block;
+  margin: 0;
+  padding: 0.3em 0;
+  border-bottom: 1px dashed var(--zd-look-edge, #806d55);
+  list-style: none;
+}
