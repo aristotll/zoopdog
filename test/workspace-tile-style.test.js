@@ -14,7 +14,7 @@ const { JSDOM } = require('jsdom');
 const { contrastRatio, parseColor } = require('./support/css-cascade');
 
 const KEY = 'zoopdogWorkspaceTileStyle';
-const STYLES = ['board', 'window', 'sticky'];
+const STYLES = ['board', 'window', 'sticky', 'cork'];
 const CSS = fs.readFileSync(path.join(root, 'css/workspace.css'), 'utf8');
 const STYL = fs.readFileSync(path.join(root, 'css/workspace.styl'), 'utf8');
 
@@ -140,4 +140,24 @@ test('sticky wall: a whiteboard page, notes in four colours by position, a lifte
     assert.ok(contrastRatio(colour('ws-muted'), colour(note)) >= 4.5, `muted on ${note}`);
   }
   assert.ok(contrastRatio(colour('ws-muted'), colour('ws-wall')) >= 4.5, 'the empty-board text on the wall');
+});
+
+test('cork board: only the board is cork (speckled gradients), tiles are white cards with a push pin above the head', () => {
+  const rules = rulesOf('cork');
+  const find = (end) => rules.find((rule) => rule.selectorText.trim().endsWith(end));
+  const board = find('.zd-ws-board:not(.is-arranging)');
+  assert.equal(board.style.getPropertyValue('background-color'), '#c39661');
+  assert.match(
+    board.style.getPropertyValue('background-image'),
+    /^radial-gradient\(circle, #a57a45 1px, transparent 1.5px\), radial-gradient/
+  );
+  const pin = find('.zd-ws-tile::before');
+  assert.equal(pin.style.getPropertyValue('content'), '""');
+  assert.equal(pin.style.getPropertyValue('position'), 'absolute');
+  assert.equal(pin.style.getPropertyValue('border-radius'), '50%');
+  assert.equal(find('.zd-ws-tile').style.getPropertyValue('position'), 'relative');
+  // The pin sits in the head's extra top padding (4 px + 12 px < 18 px), above the title and tools.
+  assert.equal(find('.zd-ws-tile-head').style.getPropertyValue('padding-top'), '18px');
+  // The page around the board, the bar and the hints keep the Workspace's own colours.
+  assert.ok(!rules.some((rule) => /^html\[data-zd-ws-skin="cork"\]$/.test(rule.selectorText.trim())));
 });
