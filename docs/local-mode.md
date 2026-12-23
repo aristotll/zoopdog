@@ -245,8 +245,9 @@ there is nothing to hand-sync in this file except the rendering of a new field.
   (`zooRenderNotesAllRows` / `zooNotesRowItem` / `zooNotesActionNodes` in `local-form-helpers.js`, mirroring
   book-translator's `renderNotesRows`): a folded `<details>` "N wordings" (`variants_label`) lists each wording with
   its own `label`, Copy and buttons, and stays open across redraws. A server-made action may carry `disabled` (the
-  button is off, the reason in its title) or `choose` (`{param, prompt, options}`: a pick list, the button off until a
-  row is chosen, the value sent as `param`); a reply with `rows` (join/split/undo,
+  button is off, the reason in its title) or `choose` (`{param, prompt, item_title, multi}`: a pick list of the other rows'
+  `pick` `{value, label}`, sent once per row since 2026-12-23 because the client asks with `picks=1`; without it the
+  server still sends the old `options` list in every button); a reply with `rows` (join/split/undo,
   `GET /v1/suggest/notes-merge`) is drawn at once. Outlier rows get `zd-notes-all-outlier` (dimmed). Rows are ranked
   by `votes` by the server once no channel is pending. The runtime derives nothing from these fields.
   `translations` (the raw per-engine list) stays for old clients.
@@ -524,7 +525,16 @@ open; otherwise the server opens it in the profile that is already running, so n
 that names its profile (a login in `Cheng`) is unchanged. Mirror: book-translator `scripts/cdp_tab.py` (`_open_in_profile`),
 `.claude/rules/online-auth-caching.md`.
 
-**Notes "Join with…" (2026-12-20).** The join button opens a pick list with a check box before each row: a click on the row's
-text joins at once; ticked boxes show a "Join selected (n)" confirm (server `choose.multi`) that sends `withs`. A finished join is
-copied and fills the Notes field of the Chữ Nôm form (`zooWireNotesAll(..., notesInput)`). Mirror: book-translator
-`shared/suggest.js`, `docs/server_driven_entry_modals.md`.
+**Notes "Join with…" (2026-12-20, reworked 2026-12-23).** The join button opens a pick list with a check box before each row. A click
+on a row's text puts both wordings in the note; ticked boxes show two buttons (server `choose.multi.buttons`):
+**Use in note (n)** (`op=note`: fills the field, saves no rule) and **Always group these (n)** (`op=join`: also saves a rule, for this
+term only). The text is the server's `joined.text` (every picked wording, in the order they were ticked); the client derives nothing.
+It is copied and handed to the Notes field (`zooWireJoinedNote`): it goes behind what the user typed or the stored note
+(`zooKeepNote`), replaces a machine draft or the join before, and the Undo button (`notesUndo`) puts the former text back. ↻ uses the
+same path. The rows of a join/split/undo reply replace those still waiting for the 2 s redraw.
+Mirror: book-translator `shared/suggest.js`, `docs/server_driven_entry_modals.md`.
+
+**An update starts from the stored notes (2026-12-23).** `GET /v1/nom/form` answers `notes_text` for a term on file. The Notes field starts
+with it, whichever of the form and the machine draft answers first; the save then sends `replace_notes=1`, meaning "the field is every note
+of this entry", so a note can be corrected or removed, and the preview shows the difference. An answer kept from before
+(`stale`) and a field the user already edited are never taken as the stored notes: the save then only adds, as before.

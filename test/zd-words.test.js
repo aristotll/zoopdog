@@ -573,6 +573,30 @@ test('the cross-node walk does not cross into a different paragraph', () => {
   );
 });
 
+// book-translator's HelloTalk profile facts: an inline term followed by a block <small> translation,
+// with no whitespace between them. The walk read "Ma KếtCapricorn", so "Ma Kết" never matched.
+test('the context walk and the highlight stop where the following text starts a new block', () => {
+  const ma = rubyWord('Ma', '摩');
+  const ket = rubyWord('Kết', '羯');
+  const term = linkChildren(elementNode('SPAN'), [ma.ruby, textNode(' '), ket.ruby]);
+  const translation = linkChildren(elementNode('SMALL'), [textNode('Capricorn')]);
+  linkChildren(elementNode('DIV'), [term, translation]);
+  const styleFor = (el) => (el.tagName === 'RUBY' ? 'ruby' : el.tagName === 'SPAN' ? 'inline' : 'block');
+
+  withComputedStyle(styleFor, () => {
+    const result = withDocument(
+      { caretRangeFromPoint: () => ({ startContainer: ma.wordText, startOffset: 0 }) },
+      () => words.getWordAndContext({ x: 1, y: 1 })
+    );
+    assert.equal(result.context, 'Ma Kết');
+    assert.deepEqual(
+      words.zdWordSpans(ket.wordText, 0, 2).map((span) => span.node.data),
+      ['Kết'],
+      'the highlight does not spill into the translation line either'
+    );
+  });
+});
+
 // Regression coverage for video-caption overlays (Eudict's <app-video-captions>): the line is a
 // flex row whose every item is a `display: block` span holding one word, so the word's nearest
 // non-inline ancestor is that one-word wrapper. Treating it as a paragraph boundary stopped the

@@ -287,6 +287,7 @@ var ZOO_MODAL_IDS = {
     notesRefresh: 'zoopdog-nom-notes-refresh',
     notesClear: 'zoopdog-nom-notes-clear',
     notesStrip: 'zoopdog-nom-notes-strip',
+    notesUndo: 'zoopdog-nom-notes-undo',
     notesAll: 'zoopdog-nom-notes-all',
     notesAllList: 'zoopdog-nom-notes-all-list',
     diffPreview: 'zoopdog-nom-diff-preview',

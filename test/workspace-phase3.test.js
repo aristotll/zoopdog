@@ -663,8 +663,11 @@ test('keyboard lookup: the word at the caret, its Look up button and Ctrl+Enter 
   assert.equal(live(document), 'Put the caret on a Vietnamese word to look it up.');
   field.setSelectionRange(1, 1);
   key(field, { key: 'Enter', ctrlKey: true });
-  await settle(60);
-  assert.equal(live(document), 'No entries for “xyz”.');
+  // The lookup finishes asynchronously, then zdWsAnnounce starts its own timer.
+  const expected = 'No entries for “xyz”.';
+  const deadline = Date.now() + 2000;
+  while (live(document) !== expected && Date.now() < deadline) await settle(20);
+  assert.equal(live(document), expected);
 });
 
 test('keyboard lookup: from the palette, and a word the caret is in (pure); without a Dictionary tile it says how', async () => {

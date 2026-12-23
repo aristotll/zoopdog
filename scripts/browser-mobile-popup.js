@@ -109,7 +109,8 @@ async function main() {
       }
       async function lookup(selector) {
         const target = page.locator(selector);
-        const rect = await target.boundingBox();
+        // A wrapped phrase's bounding box can put the tap between lines.
+        const rect = await target.evaluate((el) => el.getClientRects()[0].toJSON());
         const point = { x: rect.x + Math.min(8, rect.width / 2), y: rect.y + rect.height / 2 };
         if (desktop) await page.mouse.move(point.x, point.y);
         else await page.touchscreen.tap(point.x, point.y);
@@ -306,6 +307,8 @@ async function main() {
       await lookup('#plain');
       const history = card.getByRole('combobox', {name: 'Lookup history'});
       assert.equal(await history.locator('option').count(), 2);
+      // The follow-up click from the page tap must not activate Previous.
+      assert.equal(await history.inputValue(), '1');
       await card.getByRole('button', {name: 'Previous lookup'}).tap();
       assert.match(await card.locator('.zd-definition h1').first().textContent(), /^sinh hoạt$/);
       assert(await card.getByText('Earlier lookup · read only').isVisible());

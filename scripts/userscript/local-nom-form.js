@@ -18,7 +18,14 @@ function zooWireNomForm() {
   var explainInput = document.getElementById(ids.explain);
   var nomEdits = zooTrackEdits(nomInput);
   var explainEdits = zooTrackEdits(explainInput);
-  var stateFlags = { isUpdate: false, nextOrder: '' };
+  // `notesStored`: the Notes field started as the entry's stored notes, so what it holds is all of them.
+  var stateFlags = { isUpdate: false, nextOrder: '', notesStored: false };
+
+  // The stored notes of one term are never the notes of the next.
+  function dropStoredNotes() {
+    if (stateFlags.notesStored) zooKeepNote(explainInput, '');
+    stateFlags.notesStored = false;
+  }
 
   zooWireDatalistAutoClear(nomInput, function () {
     return nomEdits.edited;
@@ -79,7 +86,8 @@ function zooWireNomForm() {
       .then(
         function (result) {
           if (result.candidates.length) {
-            explainInput.value = result.candidates[0];
+            // Behind what the user wrote or the stored notes, never over them.
+            notesAll.join(result.candidates[0]);
             explainEdits.mark();
             resetPreview();
             zooSetModalStatus(ids.status, zooNotesEngineMessage(result.engine, true), false);
@@ -97,7 +105,7 @@ function zooWireNomForm() {
   });
 
   document.getElementById(ids.notesStrip).addEventListener('click', function () {
-    explainInput.value = zooStripPunctuation(explainInput.value);
+    zooRewriteNote(explainInput, zooStripPunctuation(explainInput.value));
     explainEdits.mark();
     resetPreview();
     explainInput.focus();
@@ -111,7 +119,8 @@ function zooWireNomForm() {
       return document.getElementById(ids.vi).value.trim();
     },
     ids.status,
-    explainInput
+    explainInput,
+    document.getElementById(ids.notesUndo)
   );
 
   document.getElementById(ids.notesClear).addEventListener('click', function () {
@@ -132,6 +141,12 @@ function zooWireNomForm() {
     }
     stateFlags.nextOrder = form.next_order;
     stateFlags.isUpdate = Boolean(form.is_update);
+    // An update starts from what is on file; the translated draft stays one click away (\u21BB, Refresh all). An answer
+    // kept from before (`stale`) may miss notes saved since, so it is not taken as all of them.
+    if (form.notes_text && !form.stale && !explainEdits.edited) {
+      zooKeepNote(explainInput, form.notes_text);
+      stateFlags.notesStored = true;
+    }
     document.getElementById(ids.title).textContent = form.title;
     document.getElementById(ids.existingInfo).textContent = form.existing_info;
     document.getElementById(ids.existingInfo).hidden = !form.existing_info;
@@ -144,6 +159,7 @@ function zooWireNomForm() {
     document.getElementById(ids.title).textContent = 'Add Ch\u1EEF N\u00F4m entry';
     document.getElementById(ids.existingInfo).hidden = true;
     stateFlags.isUpdate = false;
+    dropStoredNotes();
     if (!vi) {
       zooFillDatalist(ids.suggestions, []);
       resetPreview();
@@ -178,7 +194,7 @@ function zooWireNomForm() {
     zooFetchSuggestions('nom-notes', vi).then(
       function (notesCandidates) {
         if (!isCurrentNotes()) return;
-        if (!explainEdits.edited && notesCandidates.length) {
+        if (!explainEdits.edited && !stateFlags.notesStored && notesCandidates.length) {
           explainInput.value = notesCandidates[0];
         }
       },
@@ -198,6 +214,7 @@ function zooWireNomForm() {
     nomEdits.reset();
     explainEdits.reset();
     stateFlags.isUpdate = false;
+    dropStoredNotes();
     zooClearNomGeneratedState(ids);
     refreshDebounced(document.getElementById(ids.vi).value.trim());
   });
@@ -209,6 +226,8 @@ function zooWireNomForm() {
     var explain = explainInput.value.trim();
     if (explain) query.explain = explain;
     if (stateFlags.isUpdate && document.getElementById(ids.replace).checked) query.replace = '1';
+    // The field holds every note of the entry (changed and removed ones included).
+    if (stateFlags.isUpdate && stateFlags.notesStored) query.replace_notes = '1';
     return { vi: vi, nom: nom, query: query };
   }
 
@@ -302,6 +321,7 @@ function zooWireNomForm() {
     reset: function () {
       // A term typed into the modal before it was reopened must not refresh over the new one.
       refreshDebounced.cancel();
+      dropStoredNotes();
       nomEdits.reset();
       explainEdits.reset();
       previewState.reset();

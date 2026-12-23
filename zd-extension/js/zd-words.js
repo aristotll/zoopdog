@@ -392,6 +392,22 @@ function zdContainerBoundaryUncached(start, cache) {
   return el || (typeof document !== 'undefined' ? document.body : null);
 }
 
+// The next Text node of the same line of text: null where reaching it means entering a box that
+// breaks the inline flow (a translation on its own line under a term), which zdContainerBoundary
+// alone does not see, as that box sits inside the boundary. A flex-row item is still the same line.
+/** @param {Text} node @param {Node | null} boundary @returns {Text | null} */
+function zdNextRunTextNode(node, boundary) {
+  const next = zdNextTextNode(node, boundary);
+  for (let el = next && next.parentElement; el && el !== boundary; el = el.parentElement) {
+    const style = zdBoundaryStyle(el);
+    const display = style && style.display;
+    if (display && display !== 'none' && !ZD_INLINE_DISPLAY_VALUES.has(display) && !zdFlexRowContainer(el, undefined)) {
+      return null;
+    }
+  }
+  return next;
+}
+
 // A connecting text node between two <ruby>/<span> word wrappers is often just whitespace, and
 // on server-rendered markup that whitespace is whatever indentation the template happened to
 // leave between tags -- a newline, a run of spaces -- not always the single literal " " a
@@ -406,7 +422,7 @@ const ZD_INTER_WORD_SPACE_RE = /\s/;
 function zdGatherFollowingContext(fromNode) {
   const boundary = zdContainerBoundary(fromNode);
   let text = '';
-  let node = zdNextTextNode(fromNode, boundary);
+  let node = zdNextRunTextNode(fromNode, boundary);
   let guardNodes = 0;
 
   while (node && text.length < ZD_CONTEXT_MAX_CHARS && guardNodes < ZD_CONTEXT_MAX_NODES) {
@@ -423,7 +439,7 @@ function zdGatherFollowingContext(fromNode) {
     if (i < data.length) {
       break;
     }
-    node = zdNextTextNode(node, boundary);
+    node = zdNextRunTextNode(node, boundary);
   }
 
   return text;
@@ -471,7 +487,7 @@ function zdWordSpans(node, begin, howManyWords) {
     if (words >= howManyWords || i < data.length) {
       break;
     }
-    const nextNode = zdNextTextNode(curNode, boundary);
+    const nextNode = zdNextRunTextNode(curNode, boundary);
     if (!nextNode) {
       break;
     }

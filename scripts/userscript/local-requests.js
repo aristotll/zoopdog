@@ -240,7 +240,12 @@ function zooStreamNotesAll(kind, text, take, control) {
       var request = GM_xmlhttpRequest({
         method: 'GET',
         url:
-          ZOO_LOCAL_BASE + '/v1/suggest/stream?kind=' + encodeURIComponent(kind) + '&text=' + encodeURIComponent(text),
+          ZOO_LOCAL_BASE +
+          '/v1/suggest/stream?kind=' +
+          encodeURIComponent(kind) +
+          '&text=' +
+          encodeURIComponent(text) +
+          '&picks=1',
         timeout: ZOO_NOTES_ALL_TIMEOUT,
         onprogress: function (response) {
           try {
@@ -335,7 +340,7 @@ function zooFetchNotesAllPerChannel(kind, text, onRows, control) {
   }
   /** @returns {Record<string, string>} */
   function base() {
-    return { kind: kind, text: text, refresh: 'all' };
+    return { kind: kind, text: text, refresh: 'all', picks: '1' };
   }
   var listParams = base();
   listParams.engines = '1';

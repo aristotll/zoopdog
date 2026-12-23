@@ -52,8 +52,8 @@ function zooCopyText(text) {
 // (a row that has vanished from the options drops out of the selection).
 /** @type {Record<string, {open: boolean, ticked: string[]}>} */
 var zooJoinMemory = {};
-/** @param {HTMLElement} list @param {ZooNotesRow[]} rows @param {((text: string) => void) | undefined} [onJoined] */
-function zooRenderNotesAllRows(list, rows, onJoined) {
+/** @param {HTMLElement} list @param {ZooNotesRow[]} rows @param {ZooNotesJoin | undefined} [onJoined] @param {(rows: ZooNotesRow[]) => void} [onReply] */
+function zooRenderNotesAllRows(list, rows, onJoined, onReply) {
   /** @type {Record<string, boolean>} */
   var open = {};
   Array.prototype.forEach.call(
@@ -71,19 +71,39 @@ function zooRenderNotesAllRows(list, rows, onJoined) {
     };
   });
   if (!rows.length) rows = [{ engines: [], text: '' }];
+  /** @type {ZooNotesHooks} */
+  var hooks = {
+    joined: onJoined,
+    redraw: function (next) {
+      if (onReply) onReply(next);
+      zooRenderNotesAllRows(list, next, onJoined, onReply);
+    },
+  };
   list.textContent = '';
+  /** @param {ZooNotesRow} row @returns {ZooNotesPick[]} */
+  function otherPicks(row) {
+    return /** @type {ZooNotesPick[]} */ (
+      rows
+        .filter(function (other) {
+          return other !== row && other.pick;
+        })
+        .map(function (other) {
+          return other.pick;
+        })
+    );
+  }
   zooJoinMemory = memory;
   try {
     rows.forEach(function (row) {
-      list.appendChild(zooNotesRowItem(list, row, open, onJoined));
+      list.appendChild(zooNotesRowItem(row, open, hooks, otherPicks(row)));
     });
   } finally {
     zooJoinMemory = {};
   }
 }
 
-/** @param {HTMLElement} list @param {ZooNotesRow} row @param {Record<string, boolean>} open @param {((text: string) => void) | undefined} onJoined @returns {HTMLLIElement} */
-function zooNotesRowItem(list, row, open, onJoined) {
+/** @param {ZooNotesRow} row @param {Record<string, boolean>} open @param {ZooNotesHooks} hooks @param {ZooNotesPick[]} picks @returns {HTMLLIElement} */
+function zooNotesRowItem(row, open, hooks, picks) {
   var li = document.createElement('li');
   if (row.outlier) li.className = 'zd-notes-all-outlier';
   var label = document.createElement('strong');
@@ -126,7 +146,7 @@ function zooNotesRowItem(list, row, open, onJoined) {
   }
   (row.actions || []).forEach(function (action) {
     li.appendChild(document.createTextNode(' '));
-    zooNotesActionNodes(list, action, onJoined).forEach(function (node) {
+    zooNotesActionNodes(action, hooks, picks).forEach(function (node) {
       li.appendChild(node);
     });
   });
@@ -139,7 +159,7 @@ function zooNotesRowItem(list, row, open, onJoined) {
     summary.textContent = row.variants_label || '';
     var inner = document.createElement('ul');
     row.variants.forEach(function (variant) {
-      inner.appendChild(zooNotesRowItem(list, variant, open, onJoined));
+      inner.appendChild(zooNotesRowItem(variant, open, hooks, []));
     });
     details.appendChild(summary);
     details.appendChild(inner);
@@ -149,61 +169,49 @@ function zooNotesRowItem(list, row, open, onJoined) {
 }
 
 // One server-made button: a failing channel's toggles and the join/split/undo of a row alike; we only send the GET.
-// A button with `choose` opens a pick list (the server's `options`): a click on a row's text decides at once; a row's check
-// box only selects it, and the server's `choose.multi` confirm button (shown once a box is ticked) sends every ticked row in
-// `multi.param` (a JSON list of the options' values). A finished join is copied and handed to `onJoined` (fills Notes).
+// A button with `choose` opens a pick list (the other rows): a click on a row's text decides at once; a row's check
+// box only selects it, and the server's `choose.multi.buttons` (shown once a box is ticked) each send every ticked row in
+// `multi.param` (a JSON list of the options' values, in the order they were ticked) with the button's own `params`.
+// The options are the other rows' own `pick`. A reply's `joined.text` (made by the server) is copied and handed to
+// `hooks.joined` (fills Notes).
 // Mirrors notesActionNodes in book-translator's shared/suggest.js.
-/** @param {HTMLElement} list @param {ZooNotesAction} action @param {((text: string) => void) | undefined} onJoined @returns {HTMLElement[]} */
-function zooNotesActionNodes(list, action, onJoined) {
+/** @param {ZooNotesAction} action @param {ZooNotesHooks} hooks @param {ZooNotesPick[]} options @returns {HTMLElement[]} */
+function zooNotesActionNodes(action, hooks, options) {
   var button = document.createElement('button');
   button.type = 'button';
   button.className = 'zd-notes-all-copy';
   button.textContent = action.label;
+  if (action.title) button.title = action.title;
   if (action.disabled) {
     button.disabled = true;
     button.title = action.disabled;
     return [button];
   }
-  /** @type {Record<string, string>} */
-  var base = {};
-  Object.keys(action.params || {}).forEach(function (key) {
-    base[key] = String((action.params || {})[key]);
-  });
-  var choose = action.choose;
-  /** @param {Record<string, string>} extra @param {string[] | null} picked @param {HTMLElement} trigger */
-  function send(extra, picked, trigger) {
+  /** @param {Record<string, string | number>} extra @param {HTMLElement} trigger */
+  function send(extra, trigger) {
     /** @type {Record<string, string>} */
-    var params = Object.assign({}, base, extra);
+    var params = {};
+    var own = action.choose && hooks.joined && hooks.joined.own ? { own: hooks.joined.own() } : {};
+    var given = Object.assign({}, action.params, own, extra);
+    Object.keys(given).forEach(function (key) {
+      params[key] = String(given[key]);
+    });
+    var label = trigger.textContent;
     /** @type {any} */ (trigger).disabled = true;
     zooGetJSON(action.path, params).then(
       function (/** @type {ZooNotesReply} */ reply) {
-        if (reply && reply.rows && reply.rows.length) {
-          zooRenderNotesAllRows(list, reply.rows, onJoined);
-          if (picked) {
-            var wanted = JSON.parse(base.texts || '[]');
-            picked.forEach(function (value) {
-              wanted = wanted.concat(JSON.parse(value || '[]'));
-            });
-            // The row holding every joined wording; else the one holding most of them (a regrouped reply may fold a wording).
-            var score = function (/** @type {any} */ r) {
-              var have = (r.variants || [])
-                .map(function (/** @type {any} */ v) {
-                  return v.text;
-                })
-                .concat(r.text);
-              return wanted.filter(function (/** @type {string} */ t) {
-                return have.indexOf(t) >= 0;
-              }).length;
-            };
-            var best = reply.rows.reduce(function (/** @type {any} */ top, /** @type {any} */ r) {
-              return score(r) > score(top) ? r : top;
-            }, reply.rows[0]);
-            var joined = score(best) === wanted.length || score(best) >= 2 ? best : null;
-            if (joined) {
-              zooCopyText(String(joined.text)).catch(function () {});
-              if (onJoined) onJoined(String(joined.text));
-            }
-          }
+        var joined = reply && reply.joined;
+        if (joined) {
+          if (hooks.joined) hooks.joined(joined.text, joined.note);
+          zooCopyText(joined.text).catch(function () {});
+        }
+        if (reply && reply.rows && reply.rows.length) hooks.redraw(reply.rows);
+        else if (joined) {
+          trigger.textContent = 'Added to note';
+          setTimeout(function () {
+            trigger.textContent = label;
+            /** @type {any} */ (trigger).disabled = false;
+          }, 1200);
         } else trigger.textContent = 'Done';
       },
       function (/** @type {Error} */ error) {
@@ -213,38 +221,50 @@ function zooNotesActionNodes(list, action, onJoined) {
       }
     );
   }
-  if (!choose) {
+  if (!action.choose) {
     button.addEventListener('click', function () {
-      send({}, null, button);
+      send({}, button);
     });
     return [button];
   }
-  var picking = choose;
+  var picking = action.choose;
   var wrap = document.createElement('span');
   wrap.className = 'zd-notes-all-join';
   var panel = document.createElement('ul');
   panel.className = 'zd-notes-all-pick';
   panel.hidden = true;
   panel.setAttribute('aria-label', picking.prompt);
-  var confirm = document.createElement('button');
-  confirm.type = 'button';
-  confirm.className = 'zd-notes-all-copy zd-notes-all-confirm';
-  confirm.hidden = true;
   var multi = picking.multi;
   /** @type {string[]} */
   var ticked = [];
   /** @type {HTMLInputElement[]} */
   var boxes = [];
   var allBox = document.createElement('input');
+  var confirms = ((multi && multi.buttons) || []).map(function (choice) {
+    var node = document.createElement('button');
+    node.type = 'button';
+    node.className = 'zd-notes-all-copy zd-notes-all-confirm';
+    node.hidden = true;
+    node.title = choice.title || '';
+    node.addEventListener('click', function () {
+      /** @type {Record<string, string>} */
+      var extra = Object.assign({}, choice.params);
+      extra[/** @type {any} */ (multi).param] = JSON.stringify(ticked);
+      send(extra, node);
+    });
+    return { node: node, label: choice.label };
+  });
   function syncConfirm() {
-    confirm.hidden = ticked.length === 0;
     /** @type {any} */ (wrap).joinTicked = ticked;
-    confirm.textContent = ((multi && multi.label) || 'Join selected') + ' (' + ticked.length + ')';
+    confirms.forEach(function (confirm) {
+      confirm.node.hidden = ticked.length === 0;
+      confirm.node.textContent = confirm.label + ' (' + ticked.length + ')';
+    });
     allBox.checked = boxes.length > 0 && ticked.length === boxes.length;
     allBox.indeterminate = ticked.length > 0 && ticked.length < boxes.length;
   }
   // Select / unselect all rows at once (the label is the server's `multi.all_label`).
-  if (multi && picking.options.length > 1) {
+  if (multi && options.length > 1) {
     var head = document.createElement('li');
     head.className = 'zd-notes-all-pick-all';
     allBox.type = 'checkbox';
@@ -256,7 +276,7 @@ function zooNotesActionNodes(list, action, onJoined) {
         box.checked = allBox.checked;
       });
       ticked = allBox.checked
-        ? picking.options.map(function (o) {
+        ? options.map(function (o) {
             return o.value;
           })
         : [];
@@ -269,7 +289,7 @@ function zooNotesActionNodes(list, action, onJoined) {
     head.appendChild(caption);
     panel.appendChild(head);
   }
-  picking.options.forEach(function (item) {
+  options.forEach(function (item) {
     var li = document.createElement('li');
     var box = document.createElement('input');
     box.type = 'checkbox';
@@ -287,12 +307,12 @@ function zooNotesActionNodes(list, action, onJoined) {
     var text = document.createElement('span');
     text.className = 'zd-notes-all-pick-text';
     text.textContent = item.label;
-    text.title = 'Join with this row now';
+    text.title = picking.item_title || '';
     text.addEventListener('click', function () {
       /** @type {Record<string, string>} */
       var extra = {};
       extra[picking.param] = item.value;
-      send(extra, [item.value], text);
+      send(extra, text);
     });
     li.appendChild(box);
     li.appendChild(document.createTextNode(' '));
@@ -311,29 +331,16 @@ function zooNotesActionNodes(list, action, onJoined) {
       button.focus();
     }
   });
-  confirm.addEventListener('click', function () {
-    if (!multi) return;
-    var values = picking.options
-      .map(function (o) {
-        return o.value;
-      })
-      .filter(function (v) {
-        return ticked.indexOf(v) >= 0;
-      });
-    /** @type {Record<string, string>} */
-    var extra = {};
-    extra[multi.param] = JSON.stringify(values);
-    send(extra, values, confirm);
-  });
   wrap.dataset.joinKey = action.label + '|' + ((action.params || {}).texts || '');
-  /** @type {any} */ (wrap).joinTicked = ticked;
   var saved = zooJoinMemory[wrap.dataset.joinKey];
   if (saved) {
-    picking.options.forEach(function (item, index) {
-      if (saved.ticked.indexOf(item.value) >= 0) {
+    // In the order they were ticked: that is the order of the wordings in the note.
+    saved.ticked.forEach(function (value) {
+      options.forEach(function (item, index) {
+        if (item.value !== value) return;
         boxes[index].checked = true;
-        ticked.push(item.value);
-      }
+        ticked.push(value);
+      });
     });
     panel.hidden = !saved.open;
     button.setAttribute('aria-expanded', String(saved.open));
@@ -341,9 +348,74 @@ function zooNotesActionNodes(list, action, onJoined) {
   syncConfirm();
   wrap.appendChild(button);
   wrap.appendChild(document.createTextNode(' '));
-  if (multi) wrap.appendChild(confirm);
+  confirms.forEach(function (confirm) {
+    wrap.appendChild(confirm.node);
+    wrap.appendChild(document.createTextNode(' '));
+  });
   wrap.appendChild(panel);
   return [wrap];
+}
+
+// The Notes field as the target of a join. What the user wrote (or the stored note an update starts from, see
+// zooKeepNote) is never overwritten: the joined text goes behind it as one more note. A translated draft or the text of the
+// join before is replaced. The undo button next to the field puts the former text back. `dataset.own` is the user's part of
+// the field, `dataset.whole` the whole text that was said of (another text: a draft). Mirrors wireJoinedNote in book-translator's suggest.js.
+/** @param {HTMLInputElement | HTMLTextAreaElement} notes @param {string} text */
+function zooKeepNote(notes, text) {
+  notes.value = notes.dataset.own = notes.dataset.whole = text;
+}
+
+// A button that rewrites the field (strip punctuation, clear) leaves it whose it was.
+/** @param {HTMLInputElement | HTMLTextAreaElement} notes @param {string} text */
+function zooRewriteNote(notes, text) {
+  if (notes.dataset.whole === notes.value) zooKeepNote(notes, text);
+  else notes.value = text;
+}
+
+/**
+ * @param {HTMLInputElement | HTMLTextAreaElement} notes @param {HTMLButtonElement} undo
+ * @returns {{join: ZooNotesJoin, forget: () => void}}
+ */
+function zooWireJoinedNote(notes, undo) {
+  var writing = false;
+  var former = { text: '', own: '' };
+  /** @param {string} text @param {string} own */
+  function write(text, own) {
+    writing = true;
+    notes.value = notes.dataset.whole = text;
+    notes.dataset.own = own;
+    // The same `input` event a keystroke fires, so the form's own edit tracking and preview reset see the change.
+    if (typeof Event === 'function') notes.dispatchEvent(new Event('input', { bubbles: true }));
+    writing = false;
+  }
+  notes.addEventListener('input', function () {
+    if (writing) return;
+    notes.dataset.own = notes.dataset.whole = notes.value;
+    undo.hidden = true;
+  });
+  undo.addEventListener('click', function () {
+    write(former.text, former.own);
+    undo.hidden = true;
+    notes.focus();
+  });
+  function ownPart() {
+    return notes.dataset.whole === notes.value ? (notes.dataset.own || '').trim() : '';
+  }
+  /** @type {ZooNotesJoin} */
+  var join = function (text, note) {
+    var own = ownPart();
+    former = { text: notes.value, own: own };
+    write(note || (own ? own + ', ' + text : text), own);
+    undo.title = former.text ? 'Undo: put back "' + former.text + '"' : 'Undo: empty Notes again';
+    undo.hidden = false;
+  };
+  join.own = ownPart; // sent with a join: the server leaves out what the joined text would repeat
+  return {
+    join: join,
+    forget: function () {
+      undo.hidden = true;
+    },
+  };
 }
 
 // Wires a "Refresh all" button: results are listed under the note as
@@ -353,17 +425,14 @@ function zooNotesActionNodes(list, action, onJoined) {
 // making the modal's own show wait on it.
 /**
  * @param {HTMLButtonElement} button @param {HTMLElement} list @param {string} kind @param {() => string} getText
- * @param {string} statusId @param {HTMLInputElement | HTMLTextAreaElement} [notesInput] @returns {{run: () => void, cancel: () => void}}
+ * @param {string} statusId @param {HTMLInputElement | HTMLTextAreaElement} [notesInput]
+ * @param {HTMLButtonElement} [notesUndo] @returns {{run: () => void, cancel: () => void, join?: ZooNotesJoin}}
  */
-function zooWireNotesAll(button, list, kind, getText, statusId, notesInput) {
-  // `notesInput`: the Notes field; a finished join fills it with the joined wording (the user may edit it afterwards).
-  var onJoined = notesInput
-    ? function (/** @type {string} */ text) {
-        notesInput.value = text;
-        // The same `input` event a keystroke fires, so the form's own edit tracking and preview reset see the change.
-        if (typeof Event === 'function') notesInput.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    : undefined;
+function zooWireNotesAll(button, list, kind, getText, statusId, notesInput, notesUndo) {
+  // `notesInput`: the Notes field a join writes to (the user may edit it afterwards); `notesUndo`: its undo button.
+  var joinedNote = notesInput && notesUndo ? zooWireJoinedNote(notesInput, notesUndo) : null;
+  var onJoined = joinedNote ? joinedNote.join : undefined;
+  var askedFor = '';
   // Closing the box that shows the answers cancels the ask (the modal backdrop gets `hidden`): the stream connection is
   // dropped and no further per-channel request is sent. The server stops the channels it has not started.
   // A cancelled run draws nothing more (late replies of channels already in flight included) and gives the button
@@ -388,6 +457,9 @@ function zooWireNotesAll(button, list, kind, getText, statusId, notesInput) {
     var text = getText();
     if (!text || button.disabled) return;
     button.disabled = true;
+    // Another word, or the form was opened again: the join there was to undo is gone.
+    if (joinedNote && notesInput && (text !== askedFor || notesInput.value !== notesInput.dataset.whole)) joinedNote.forget();
+    askedFor = text;
     zooClearRequestError(statusId);
     /** @type {ZooNotesControl} */
     var mine = (control = { cancelled: false, abort: null, stop: null });
@@ -412,7 +484,16 @@ function zooWireNotesAll(button, list, kind, getText, statusId, notesInput) {
       timer = null;
       if (mine.cancelled) return;
       lastDraw = Date.now();
-      zooRenderNotesAllRows(list, latest, onJoined);
+      zooRenderNotesAllRows(list, latest, onJoined, onReply);
+    }
+    // The rows a join/split/undo brought back are newer than those waiting to be drawn: drawing the waiting ones undid
+    // the join on screen until another channel answered (2026-12-23 audit).
+    /** @param {ZooNotesRow[]} replied */
+    function onReply(replied) {
+      latest = replied;
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      lastDraw = Date.now();
     }
     /** @param {ZooNotesRow[]} shown */
     function onRows(shown) {
@@ -426,7 +507,7 @@ function zooWireNotesAll(button, list, kind, getText, statusId, notesInput) {
       .then(
         function (finalRows) {
           if (timer !== null) clearTimeout(timer);
-          if (!mine.cancelled) zooRenderNotesAllRows(list, finalRows, onJoined);
+          if (!mine.cancelled) zooRenderNotesAllRows(list, finalRows, onJoined, onReply);
         },
         function () {
           if (timer !== null) clearTimeout(timer);
@@ -441,7 +522,7 @@ function zooWireNotesAll(button, list, kind, getText, statusId, notesInput) {
       });
   }
   button.addEventListener('click', run);
-  return { run: run, cancel: cancel };
+  return { run: run, cancel: cancel, join: onJoined };
 }
 
 // Drops punctuation from a machine-translated note. A hyphen or apostrophe

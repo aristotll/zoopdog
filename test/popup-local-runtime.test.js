@@ -862,15 +862,17 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
   const join = {
     label: 'Join with…',
     path: '/v1/suggest/notes-merge',
-    params: { session: 's', op: 'join', texts: '["work on"]' },
+    params: { session: 's', op: 'note', texts: '["work on"]' },
     choose: {
       param: 'with',
       prompt: 'Choose a row to join',
-      multi: { param: 'withs', label: 'Join selected' },
-      options: [
-        { value: '["do it"]', label: 'do it' },
-        { value: '["go on"]', label: 'go on' },
-      ],
+      multi: {
+        param: 'withs',
+        buttons: [
+          { label: 'Use in note', params: { op: 'note' } },
+          { label: 'Always group these', params: { op: 'join' } },
+        ],
+      },
     },
   };
   const harness = createHarness((options) => {
@@ -880,6 +882,7 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
     if (q.get('engines')) return reply({ engines: ['a'] });
     if (q.get('op') === 'join')
       return reply({
+        joined: { text: 'work on / do it / go on' },
         rows: [
           {
             engines: ['a', 'b', 'c'],
@@ -918,22 +921,17 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
           label: 'c',
           text: 'do it',
           votes: 1,
+          pick: { value: '["do it"]', label: 'do it' },
           actions: [{ label: 'Join with…', path: '/x', disabled: 'No other row to join with' }],
         },
-        { engines: ['m'], label: 'unusual: m', text: 'A long sentence.', outlier: true },
+        { engines: ['m'], label: 'unusual: m', text: 'A long sentence.', outlier: true, pick: { value: '["go on"]', label: 'go on' } },
       ],
     });
   });
   const button = harness.add('b');
   const list = harness.add('l');
-  const filled = [];
-  const notesInput = {
-    set value(text) {
-      filled.push(text);
-    },
-    dispatchEvent() {},
-  };
-  harness.context.zooWireNotesAll(button, list, 'nom-notes', () => 'a', 's', notesInput).run();
+  const notesInput = harness.add('n');
+  harness.context.zooWireNotesAll(button, list, 'nom-notes', () => 'a', 's', notesInput, harness.add('u')).run();
   await new Promise((resolve) => setTimeout(resolve, 20));
   const [first, second, third] = list.children;
   const details = first.children.find((child) => child.className === 'zd-notes-all-variants');
@@ -948,7 +946,7 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
   assert.equal(lone.title, 'No other row to join with');
   assert.equal(third.className, 'zd-notes-all-outlier');
   const wrap = first.children.find((child) => child.className === 'zd-notes-all-join');
-  const [opener, confirm, panel] = wrap.children.filter((child) => child.nodeType !== 3 && child.textContent !== ' ');
+  const [opener, useInNote, confirm, panel] = wrap.children.filter((child) => child.nodeType !== 3 && child.textContent !== ' ');
   assert.equal(panel.hidden, true);
   assert.equal(confirm.hidden, true, 'no confirm button until a check box is ticked');
   opener.dispatch('click');
@@ -961,7 +959,8 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
   assert.equal(boxes.length, 2, 'a check box before each row');
   all.checked = true;
   all.dispatch('change');
-  assert.equal(confirm.textContent, 'Join selected (2)', 'select all ticks every row');
+  assert.equal(useInNote.textContent, 'Use in note (2)');
+  assert.equal(confirm.textContent, 'Always group these (2)', 'select all ticks every row');
   assert.ok(boxes.every((box) => box.checked));
   all.checked = false;
   all.dispatch('change');
@@ -975,7 +974,7 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
   boxes[1].checked = true;
   boxes[1].dispatch('change');
   assert.equal(confirm.hidden, false);
-  assert.equal(confirm.textContent, 'Join selected (2)');
+  assert.equal(confirm.textContent, 'Always group these (2)');
   confirm.dispatch('click');
   await new Promise((resolve) => setTimeout(resolve, 20));
   let sent = seen[seen.length - 1];
@@ -983,16 +982,17 @@ test("Refresh all draws a row's wordings, a disabled button with its reason, and
   assert.equal(sent.get('withs'), JSON.stringify(['["do it"]', '["go on"]']));
   assert.equal(list.children.length, 1, 'the regrouped rows of the reply are drawn at once');
   assert.equal(list.children[0].children[1].textContent, 'work on / do it');
-  assert.deepEqual(filled, ['work on / do it'], 'the joined wording fills the Notes field');
+  assert.equal(notesInput.value, 'work on / do it / go on', "the server's text fills the Notes field");
 });
 
 test('a redraw while rows stream in keeps the pick list open and the ticked rows ticked', async () => {
-  const join = (options) => ({label: 'Join with…', path: '/v1/suggest/notes-merge', params: {session: 's', op: 'join', texts: '["a"]'},
-    choose: {param: 'with', prompt: 'p', multi: {param: 'withs', label: 'Join selected', all_label: 'Select all'}, options}});
+  const join = {label: 'Join with…', path: '/v1/suggest/notes-merge', params: {session: 's', op: 'note', texts: '["a"]'},
+    choose: {param: 'with', prompt: 'p', multi: {param: 'withs', all_label: 'Select all', buttons: [{label: 'Use in note'}]}}};
   const opt = (name) => ({value: JSON.stringify([name]), label: name});
   const harness = createHarness(() => {});
   const list = harness.add('l');
-  const draw = (options) => harness.context.zooRenderNotesAllRows(list, [{engines: ['a'], label: 'a', text: 'a', actions: [join(options)]}]);
+  const draw = (options) => harness.context.zooRenderNotesAllRows(list, [{engines: ['a'], label: 'a', text: 'a', actions: [join]},
+    ...options.map((pick) => ({engines: ['x'], label: 'x', text: pick.label, pick}))]);
   const parts = () => {
     const wrap = list.children[0].children.find((child) => child.className === 'zd-notes-all-join');
     const panel = wrap.children.find((child) => child.className === 'zd-notes-all-pick');
@@ -1016,7 +1016,7 @@ test('a redraw while rows stream in keeps the pick list open and the ticked rows
   now = parts();
   assert.equal(now.panel.hidden, false, 'the pick list stays open');
   assert.deepEqual(now.boxes.map((box) => !!box.checked), [false, true, false], 'the ticked row stays ticked');
-  assert.equal(now.confirm.textContent, 'Join selected (1)');
+  assert.equal(now.confirm.textContent, 'Use in note (1)');
   draw([opt('b'), opt('d')]); // the ticked row vanished from the options
   assert.equal(parts().confirm.hidden, true, 'a row that vanished drops out of the selection');
 });
@@ -1027,12 +1027,7 @@ test("a click on a pick-list row's text joins with it at once", async () => {
     label: 'Join with…',
     path: '/v1/suggest/notes-merge',
     params: { session: 's', op: 'join', texts: '["work on"]' },
-    choose: {
-      param: 'with',
-      prompt: 'Choose a row to join',
-      multi: { param: 'withs', label: 'Join selected' },
-      options: [{ value: '["do it"]', label: 'do it' }],
-    },
+    choose: { param: 'with', prompt: 'Choose a row to join', multi: { param: 'withs', buttons: [] } },
   };
   const harness = createHarness((options) => {
     const q = new URL(options.url).searchParams;
@@ -1056,7 +1051,7 @@ test("a click on a pick-list row's text joins with it at once", async () => {
     return reply({
       rows: [
         { engines: ['a'], label: 'a', text: 'work on', actions: [join] },
-        { engines: ['b'], label: 'b', text: 'do it' },
+        { engines: ['b'], label: 'b', text: 'do it', pick: { value: '["do it"]', label: 'do it' } },
       ],
     });
   });
@@ -1072,6 +1067,99 @@ test("a click on a pick-list row's text joins with it at once", async () => {
   assert.equal(sent.get('withs'), null);
   assert.equal(list.children[0].children[1].textContent, 'work on / do it');
 });
+
+test("a join goes behind the user's own note, replaces a draft or the join before, and can be undone", () => {
+  const { context, add } = createHarness(() => {});
+  context.Event = class {};
+  const notes = add('n');
+  const undo = add('u');
+  undo.hidden = true;
+  notes.focus = () => {};
+  notes.dispatchEvent = () => notes.dispatch('input');
+  const type = (text) => {
+    notes.value = text;
+    notes.dispatch('input');
+  };
+  const { join } = context.zooWireJoinedNote(notes, undo);
+  notes.value = 'machine draft';
+  join('a / b');
+  assert.equal(notes.value, 'a / b');
+  assert.equal(undo.hidden, false);
+  undo.dispatch('click');
+  assert.equal(notes.value, 'machine draft');
+  assert.equal(undo.hidden, true);
+  type('my own words');
+  join('a / b');
+  join('c');
+  assert.equal(notes.value, 'my own words, c', 'a second join keeps the words too');
+  undo.dispatch('click');
+  assert.equal(notes.value, 'my own words, a / b');
+  context.zooKeepNote(notes, 'stored, (one, two)');
+  join('d');
+  assert.equal(notes.value, 'stored, (one, two), d');
+  assert.equal(join.own(), 'stored, (one, two)', "the user's part goes to the server with a join");
+  join('stored / e', '(one, two), stored / e');
+  assert.equal(notes.value, '(one, two), stored / e', 'whose answer leaves out what the join repeats');
+});
+
+test('a join reply is not undone by the rows that were waiting to be drawn', async () => {
+  let stream;
+  const row = (text) => ({ engines: ['a'], label: 'a', text });
+  const undoAction = { label: 'Always group these', path: '/v1/suggest/notes-merge', params: { op: 'join' } };
+  const harness = createHarness((options) => {
+    if (options.url.includes('/v1/suggest/stream')) stream = options;
+    else options.onload({ status: 200, responseText: JSON.stringify({ rows: [row('joined')] }) });
+  });
+  const redraws = [];
+  harness.context.setTimeout = (fn, ms) => (ms > 100 ? redraws.push(fn) : setTimeout(fn, ms));
+  harness.context.clearTimeout = (id) => { redraws[id - 1] = null; };
+  const list = harness.add('l');
+  harness.context.zooWireNotesAll(harness.add('b'), list, 'nom-notes', () => 'a', 's').run();
+  assert.match(stream.url, /[?&]picks=1/);
+  const line = JSON.stringify({ rows: [{ ...row('one'), actions: [undoAction] }, row('two')] }) + '\n';
+  stream.onprogress({ responseText: line });
+  stream.onprogress({ responseText: line + line });
+  list.children[0].children.find((child) => child.textContent === 'Always group these').dispatch('click');
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(list.children.length, 1);
+  redraws.filter(Boolean).forEach((fn) => fn());
+  assert.equal(list.children.length, 1, 'the joined rows are still shown');
+});
+
+for (const first of ['form', 'draft']) {
+  test(`an update starts from the stored notes when the ${first} answers first, and sends all of them`, async () => {
+    const pending = {};
+    const writes = [];
+    const h = createHarness((options) => {
+      const url = new URL(options.url);
+      if (url.pathname === '/v1/nom/form') pending.form = options;
+      else if (url.pathname === '/v1/nom/entries') writes.push(url.searchParams);
+      else if (url.searchParams.get('kind') === 'nom-notes') pending.draft = options;
+    });
+    const ids = h.context.ZOO_MODAL_IDS.nom;
+    const nodes = {};
+    Object.keys(ids).forEach((key) => (nodes[key] = h.add(ids[key])));
+    h.context.zooWireNomForm();
+    const answers = {
+      form: { candidates: ['杜'], next_order: '', is_update: true, title: 'Update', existing_info: '', notes_text: 'a (b, c), d' },
+      draft: { candidates: ['machine draft'] },
+    };
+    nodes.vi.value = 'Đỗ';
+    nodes.explain.value = '';
+    h.context.zooNomFormState.refresh('Đỗ');
+    for (const kind of [first, first === 'form' ? 'draft' : 'form']) {
+      pending[kind].onload({ status: 200, responseText: JSON.stringify(answers[kind]) });
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    assert.equal(nodes.explain.value, 'a (b, c), d');
+    nodes.nom.value = '杜';
+    userSubmit(nodes.form);
+    assert.equal(writes[0].get('replace_notes'), '1');
+    assert.equal(writes[0].get('explain'), 'a (b, c), d');
+    h.context.zooNomFormState.reset();
+    assert.equal(nodes.explain.value, '', "the next term does not inherit them");
+  });
+}
 
 test('Refresh all waits for a slow channel far longer than the generic request timeout', async () => {
   const timeouts = {};

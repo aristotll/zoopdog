@@ -47,23 +47,34 @@ declare function zooWireNomOrderForm(): void; // local-nom-order-form.js
 /** GET /v1/nom/form: what the Chữ Nôm modal shows for a term. */
 interface ZooNomForm {
   candidates: string[]; next_order?: string; is_update?: boolean; title?: string; existing_info?: string;
+  /** the entry's stored notes as one text (an update starts from it) */
+  notes_text?: string;
   /** set by the client when every retry failed and the last good answer for the term is shown */
   stale?: boolean;
 }
 /** One "Refresh all" row: the engines that gave `text`, or a failing channel with its buttons. */
 /** A server-made button: a GET; `choose` adds a pick list (its value goes in `param`), `disabled` is the reason it is off. */
 interface ZooNotesAction {
-  label: string; path: string; params?: Record<string, string>; disabled?: string;
-  choose?: {param: string, prompt: string, options: {value: string, label: string}[], multi?: {param: string, label: string, all_label?: string}};
+  label: string; path: string; params?: Record<string, string | number>; disabled?: string; title?: string;
+  choose?: {
+    param: string; prompt: string; item_title?: string;
+    multi?: {param: string, all_label?: string, buttons?: {label: string, title?: string, params?: Record<string, string>}[]};
+  };
 }
+/** What a row is called in the pick lists of the other rows, and the value a tick sends. */
+interface ZooNotesPick { value: string; label: string }
+/** Puts a joined text in Notes; `note` is it behind the user's own notes, `own()` those notes. */
+interface ZooNotesJoin { (text: string, note?: string): void; own?: () => string }
+/** What a button's reply does to the list it stands in: the server's text for the Notes field, and fresh rows. */
+interface ZooNotesHooks { joined?: ZooNotesJoin; redraw: (rows: ZooNotesRow[]) => void }
 interface ZooNotesRow {
   engines: string[]; label?: string; text?: string; message?: string; pending?: boolean;
   skipped?: boolean; unsupported?: boolean; outlier?: boolean; votes?: number;
-  actions?: ZooNotesAction[];
+  actions?: ZooNotesAction[]; pick?: ZooNotesPick;
   /** The wordings of a row grouped by meaning (book-translator notes_senses.py), each with its own label and buttons. */
   variants?: ZooNotesRow[]; variants_label?: string;
 }
 /** A cumulative "Refresh all" reply: every row over all channels so far. */
-interface ZooNotesReply { rows?: ZooNotesRow[] }
+interface ZooNotesReply { rows?: ZooNotesRow[]; joined?: {text: string, note?: string} }
 /** How the box showing a "Refresh all" cancels it (local-form-helpers.js). */
 interface ZooNotesControl { cancelled: boolean; abort: (() => void) | null; stop: (() => void) | null }

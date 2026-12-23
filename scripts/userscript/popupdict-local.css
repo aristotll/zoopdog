@@ -515,8 +515,9 @@
   font-size: 0.85em;
   max-width: 14rem;
 }
+/* Inline, so the pick list in it opens under the row, from its left edge. */
 .zd-notes-all-join {
-  display: inline-block;
+  display: inline;
 }
 .zd-notes-all-pick {
   list-style: none;

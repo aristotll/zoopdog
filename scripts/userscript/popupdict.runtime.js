@@ -507,7 +507,17 @@ __ZOOPDOG_RUNTIME_SOURCES__
     }
 
     if ('PointerEvent' in window) {
+      // A lookup can put a control under the finger before the browser
+      // dispatches its synthetic click. Only a new tap should activate it.
+      var pageTouch = false;
+      window.addEventListener('click', function(event) {
+        if (pageTouch && event.detail && insidePopup(event.target) && Date.now() - lastTouchTime < 700) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      }, true);
       window.addEventListener('pointerdown', function(event) {
+        pageTouch = event.pointerType === 'touch' && !insidePopup(event.target);
         zooSchedulePrewarm();
         if (event.pointerType === 'touch') {
           lastTouchTime = Date.now();
