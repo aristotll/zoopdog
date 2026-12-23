@@ -5,7 +5,8 @@
 // Holds: the label state (queue, labels, retryState, inflight, solo, textMode), the persistent
 // label cache (storageRead/Write, readStoredCache, loadCache, saveCache, remember) and applying a
 // label to its rts.
-// Relies on shared-IIFE names declared elsewhere: scheduleVerify (cjk-ruby.runtime.js) and
+// Relies on shared-IIFE names declared elsewhere: scheduleVerify (cjk-ruby.runtime.js),
+// jyutpingNow (cjk-ruby-jyutping.js) and
 // noteError (cjk-ruby-transport.js).
 
 // ----- state ---------------------------------------------------------------------------------
@@ -161,6 +162,54 @@ function keyOf(kind, phrase) {
   return kind + ':' + phrase;
 }
 
+/** @type {WeakMap<object, {kind: CjkLabelKind, phrase: string}>} what each <rt> or overlay sink still waits for (the romaji shown meanwhile does not count) */
+var wantedLabel = new WeakMap();
+/** @param {CjkLabelKind} kind @param {string} phrase @param {CjkLabelSink} sink */
+function waitForLabel(kind, phrase, sink) {
+  var key = keyOf(kind, phrase);
+  if (!sink.setLabel) {
+    // A label that is known, or computed here, goes into the <rt> before the page gets it: no second layout, and
+    // no attribute record per word for every observer on the page.
+    var known = labels.get(key) || (kind === 'jyutping' ? jyutpingNow(phrase) : '');
+    if (known) {
+      labels.set(key, known);
+      applyLabel(sink, known);
+      scheduleVerify();
+      return;
+    }
+  }
+  var entry = queue.get(key);
+  if (!entry) {
+    entry = { kind: kind, phrase: phrase, rts: new Set() };
+    queue.set(key, entry);
+  }
+  entry.rts.add(sink);
+  wantedLabel.set(sink, { kind: kind, phrase: phrase });
+}
+
+// A page that scrolls through thousands of posts while labels cannot be fetched kept every <rt> it had
+// dropped, and asked for their words for ever. An <rt> that is off the page is let go when its word is about to be
+// asked for; `resumeLabels` takes it back should the page put that part in again (a cached view).
+var labelsLetGo = false;
+/** @param {CjkQueueEntry} entry @returns {boolean} whether anything still waits for it */
+function stillWanted(entry) {
+  entry.rts.forEach(function (rt) {
+    if (!rt.setLabel && !(/** @type {HTMLElement} */ (rt).isConnected)) {
+      entry.rts.delete(rt);
+      labelsLetGo = true;
+    }
+  });
+  return entry.rts.size > 0;
+}
+/** @param {Node} node a node the page has just put in */
+function resumeLabels(node) {
+  if (!labelsLetGo || node.nodeType !== Node.ELEMENT_NODE) return;
+  /** @type {Element} */ (node).querySelectorAll('.zd-cjk-rt').forEach(function (rt) {
+    var wanted = wantedLabel.get(rt);
+    if (wanted) waitForLabel(wanted.kind, wanted.phrase, /** @type {HTMLElement & {setLabel?: undefined}} */ (rt));
+  });
+}
+
 /** @param {CjkLabelSink} rt @param {string} text */
 function applyLabel(rt, text) {
   if (typeof rt.setLabel === 'function') {
@@ -178,6 +227,7 @@ function flushEntry(key) {
   var text = /** @type {string} */ (labels.get(key));
   entry.rts.forEach(function (rt) {
     applyLabel(rt, text);
+    wantedLabel.delete(rt);
   });
   queue.delete(key);
   scheduleVerify();

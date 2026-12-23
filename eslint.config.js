@@ -33,6 +33,7 @@ module.exports = [
       'scripts/browser-look.js',
       'scripts/browser-views.js',
       'scripts/stay-webkit.js',
+      'scripts/ruby-browser/cases.js',
     ],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },

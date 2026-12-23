@@ -5,7 +5,7 @@
 // wrapMatches, wrapPiece, wordSpans and annotateAcrossNodes.
 // Relies on shared-IIFE names declared elsewhere:
 // SETTINGS, doc, newNodes, injections, mode, overlay, siteFix, getNomMatcher and ensureFontFace
-// (nom-ruby.runtime.js), isExcludedElement (nom-ruby-scan.js), and the zd* word primitives
+// (nom-ruby.runtime.js), NOM_FONT_FAMILY (nom-ruby-font.js), isExcludedElement and rewriteGuard (nom-ruby-scan.js), and the zd* word primitives
 // (zd-words.js, zd-nom-match.js).
 
 var AHEAD_MAX_CHARS = 400;
@@ -148,12 +148,42 @@ function overlayRecord(text, match) {
         under: false,
         scale: 0.65,
         color: '#8A3C66',
-        family: "'Zoopdog Nom Na Tong', sans-serif",
+        family: NOM_FONT_FAMILY,
         weight: '600',
         pieces: pieces,
       },
     ],
   };
+}
+
+// The matches of one text node, in order, and the one that runs on into the next node (`crossing`), if any; `end`
+// is where the last whole match ends.
+//
+// Matching walks the original, un-split text so a short ASCII-only word (e.g. "xe")
+// keeps the Vietnamese diacritics around it in view for shouldAnnotateMatch, even after
+// an earlier match in the same sentence has been spliced out into its own ruby node.
+function matchesOf(textNode, ownText, ahead) {
+  var found = { matches: [], crossing: null, end: 0 };
+  var match;
+  var nonVietnamese = isDeclaredNonVietnamese(textNode);
+
+  // A match is this node's to annotate only if it starts inside it; one that starts in the
+  // text read ahead belongs to the node it starts in.
+  while ((match = getNomMatcher().findNomMatch(ahead.text, found.end)) && match.index < ownText.length) {
+    if (nonVietnamese && !ZD_NOM_NON_ASCII_PATTERN.test(ahead.text.substr(match.index, match.length))) {
+      found.end = match.index + match.length;
+      continue;
+    }
+
+    if (match.index + match.length > ownText.length) {
+      found.crossing = match;
+      break;
+    }
+
+    found.matches.push(match);
+    found.end = match.index + match.length;
+  }
+  return found;
 }
 
 function annotateTextNode(textNode) {
@@ -164,6 +194,7 @@ function annotateTextNode(textNode) {
   // A source segment already belongs to an active annotation. Its separate trailing node
   // is queued on insertion; rescanning the segment would replace its ownership record.
   if (injections.has(textNode)) return;
+  if (rewriteGuard.isFrozen(textNode)) return;
   // Some pages and extensions rewrite text nodes into decomposed Unicode, where "vùng" is
   // "v" + "u" + U+0300 + "ng" and stops the precomposed-keyed trie one combining mark deep.
   // Normalising in place keeps splitText offsets valid against the string being matched.
@@ -180,54 +211,40 @@ function annotateTextNode(textNode) {
     return;
   }
 
-  // Matching walks the original, un-split text so a short ASCII-only word (e.g. "xe")
-  // keeps the Vietnamese diacritics around it in view for shouldAnnotateMatch, even after
-  // an earlier match in the same sentence has been spliced out into its own ruby node.
   var ownText = textNode.nodeValue;
   var ahead = readAhead(textNode, ownText);
-  var matches = [];
-  var crossing = null;
-  var offset = 0;
-  var match;
-  var nonVietnamese = isDeclaredNonVietnamese(textNode);
-
-  // A match is this node's to annotate only if it starts inside it; one that starts in the
-  // text read ahead belongs to the node it starts in.
-  while ((match = getNomMatcher().findNomMatch(ahead.text, offset)) && match.index < ownText.length) {
-    if (nonVietnamese && !ZD_NOM_NON_ASCII_PATTERN.test(ahead.text.substr(match.index, match.length))) {
-      offset = match.index + match.length;
-      continue;
-    }
-
-    if (match.index + match.length > ownText.length) {
-      crossing = match;
-      break;
-    }
-
-    matches.push(match);
-    offset = match.index + match.length;
-  }
+  var found = matchesOf(textNode, ownText, ahead);
+  var matches = found.matches;
+  var crossing = found.crossing;
 
   if (!matches.length && !crossing) {
     return;
   }
 
+  // One segment per text node of the page this annotation touches (more than one only for a crossing match):
+  // `original` is its text before, `text` what was left in it, `first` and `marker` the first and last node
+  // added behind it, `tail` / `tailBase` the text split off behind the last word and where it began.
   var inserted = [];
   var ownership = { nodes: inserted, segments: [{ node: textNode, original: ownText }] };
   var node = textNode;
   if (matches.length) {
-    node = wrapMatches(textNode, ownText, matches, inserted);
+    node = wrapMatches(textNode, ownText, matches, inserted, crossing ? null : ownership.segments[0]);
   }
   if (crossing) {
-    annotateAcrossNodes(crossing, ahead, node, offset, inserted, ownership);
+    annotateAcrossNodes(crossing, ahead, node, found.end, inserted, ownership);
+    ownership.segments.forEach(function (segment) {
+      var last = segment.tail || node;
+      segment.marker = doc.createTextNode('');
+      last.parentNode.insertBefore(segment.marker, last.nextSibling);
+      inserted.push(segment.marker);
+    });
   }
 
-  if (crossing) {
-    ownership.segments.forEach(function (segment) {
-      segment.text = segment.node.nodeValue;
-      injections.set(segment.node, ownership);
-    });
-  } else injections.set(textNode, { nodes: inserted, text: textNode.nodeValue });
+  ownership.segments.forEach(function (segment) {
+    segment.text = segment.node.nodeValue;
+    segment.first = segment.node.nextSibling;
+    injections.set(segment.node, ownership);
+  });
 }
 
 // One entry per code point (Nôm characters are mostly outside the BMP), without spread syntax or Array.from: some
@@ -246,6 +263,7 @@ function createRuby(matchedText, reading, nom) {
   ensureFontFace();
   var ruby = doc.createElement('ruby');
   ruby.className = 'zoopdog-nom-ruby';
+  zdWordsAdded++;
   ruby.title = 'Chu Nom: ' + nom;
   ruby.appendChild(doc.createTextNode(matchedText));
 
@@ -260,8 +278,9 @@ function createRuby(matchedText, reading, nom) {
 // in one insertion. The node keeps the text before the first match -- exactly what splitText
 // leaves behind, which the page's own reference to the node and the `injections` bookkeeping
 // rely on -- and one fragment carries, in order, each ruby and the text after it. Pushes the
-// inserted nodes onto `inserted` and returns the node holding the text after the last match.
-function wrapMatches(textNode, ownText, matches, inserted) {
+// inserted nodes onto `inserted` and returns the node holding the text after the last match. With a
+// `segment` the fragment also ends in its marker (zdTakenAway).
+function wrapMatches(textNode, ownText, matches, inserted, segment) {
   var fragment = doc.createDocumentFragment();
   var last = null;
 
@@ -300,6 +319,11 @@ function wrapMatches(textNode, ownText, matches, inserted) {
     last = doc.createTextNode(ownText.substring(end, nextStart));
     fragment.appendChild(last);
     inserted.push(last);
+  }
+  if (segment) {
+    segment.marker = doc.createTextNode('');
+    fragment.appendChild(segment.marker);
+    inserted.push(segment.marker);
   }
 
   textNode.nodeValue = ownText.substring(0, matches[0].index);

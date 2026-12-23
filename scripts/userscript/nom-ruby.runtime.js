@@ -117,19 +117,8 @@
   var scanGeneration = 0;
   var scanPasses = 0;
   var scanContinuation = null;
-  // The webfont is its own sheet: the -local build embeds the whole font here (~14MB of base64),
-  // which every document that parses it pays for -- so it is added only once a ruby is about to
-  // be created (ensureFontFace), never to a page with nothing to annotate, and never again per
-  // shadow root: a document-level @font-face already applies inside shadow trees.
-  function fontFaceCss() {
-    return [
-      '@font-face {',
-      "  font-family: 'Zoopdog Nom Na Tong';",
-      "  src: __ZOOPDOG_NOM_FONT_SRC__;",
-      '  font-display: swap;',
-      '}'
-    ].join('\n');
-  }
+  // ===== scripts/userscript/nom-ruby-font.js =====
+__ZOOPDOG_NOM_FONT__
 
   // ===== per-site fixes and renderer choice ======================================================
   // `ruby` (default): annotations are <ruby> elements in the page text. `overlay`: the page is never
@@ -140,10 +129,10 @@
     {
       host: /(^|\.)reddit\.com$/,
       // Reddit's post previews reset every descendant with `all: revert; display: inline !important`, which
-      // flattens <ruby>/<rt> into inline text. Outrank it (it is (0,2,2)) with the same !important.
+      // flattens <ruby>/<rt> into inline text. Outrank it (it is (0,2,2)) with the same !important. `revert` gives
+      // back the browser's own display: WebKit refuses the written values `ruby` and `ruby-text` (2026-12-24).
       css: [
-        ':root:root ruby.zoopdog-nom-ruby { display: ruby !important; }',
-        ':root:root ruby.zoopdog-nom-ruby > rt.zoopdog-nom-rt { display: ruby-text !important; }'
+        ':root:root ruby.zoopdog-nom-ruby, :root:root ruby.zoopdog-nom-ruby > rt.zoopdog-nom-rt { display: revert !important; }'
       ].join('\n')
     }
   ];
@@ -183,7 +172,7 @@
     // The brand plum darkened to AA for small text on white (7.19:1; #B6638F was 4.06:1), and never
     // below 10 px: 0.65 em of a 13 px caption left complex Nôm at ~8.5 px.
     '  color: #8A3C66;',
-    "  font-family: 'Zoopdog Nom Na Tong', sans-serif;",
+    '  font-family: ' + NOM_FONT_FAMILY + ';',
     '  font-size: max(0.65em, 10px);',
     '  font-weight: 600;',
     '  font-style: normal;',
@@ -198,11 +187,7 @@
 
   var fontFaceAdded = false;
 
-  // The font src is a github raw-styled URL in the committed build (small file, but blocked by
-  // font-src CSP on sites like YouTube -- document.fonts then reports this family as "error" and
-  // every rare Nom glyph silently falls back to invisible tofu in sans-serif) and a `data:` URI
-  // embedding the whole font in the -local build (large file, but immune to font-src since there
-  // is no network fetch to block). See docs/build.md.
+  // Only once a ruby is about to be created: a page with nothing to annotate loads no font.
   function ensureFontFace() {
     if (fontFaceAdded) {
       return;

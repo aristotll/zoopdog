@@ -116,8 +116,8 @@ __ZOOPDOG_CJK_DOM__
             // Reddit's post previews reset every descendant with `all: revert; display: inline !important`,
             // which flattens <ruby>/<rt> into inline text; outrank it (it is (0,2,2)) with !important.
             css: [
-                ':root:root ruby.zd-cjk-ruby, :root:root ruby.zd-cjk-inner { display: ruby !important; }',
-                ':root:root ruby.zd-cjk-ruby rt, :root:root ruby.zd-cjk-inner > rt { display: ruby-text !important; }'
+                // `revert` is the browser's own display: WebKit refuses the written values `ruby` and `ruby-text` (2026-12-24).
+                ':root:root ruby.zd-cjk-ruby, :root:root ruby.zd-cjk-inner, :root:root ruby.zd-cjk-ruby rt { display: revert !important; }'
             ].join('\n')
         },
         {
@@ -146,37 +146,53 @@ __ZOOPDOG_CJK_DOM__
     // Every entry naming the host applies, merged (zd-userscript-common.js).
     var siteFix = zdPickSiteFix(SITE_FIXES, location.hostname);
 
-    // First annotatable word in `text`: {index, text, kinds} or null. Shared by every renderer.
-    function findMatch(text, ja) {
-        var katakana = KATAKANA.exec(text);
-        var han = (ja ? HAN_WORD_JA : HAN_WORD).exec(text);
-        var hanText = han && han[0];
-        if (han && ja) {
+    // Every annotatable word in `text`, in order: {index, text, kinds}. Shared by every renderer. One pass: each
+    // pattern is only searched again once the scan has gone past the place it was last found at.
+    function findMatches(text, ja) {
+        var katakanaPattern = new RegExp(KATAKANA.source, 'g');
+        var hanPattern = new RegExp((ja ? HAN_WORD_JA : HAN_WORD).source, 'gu');
+        var matches = [];
+        var pos = 0;
+        function search(pattern, last) {
+            if (last === null || (last && last.index >= pos)) return last;
+            pattern.lastIndex = pos;
+            return pattern.exec(text);
+        }
+        var katakana, han;
+        for (;;) {
+            katakana = search(katakanaPattern, katakana);
+            han = search(hanPattern, han);
+            if (!katakana && !han) return matches;
+            var match = katakana && (!han || katakana.index < han.index)
+                ? { index: katakana.index, text: katakana[0], kinds: ['english'] }
+                : { index: han.index, text: hanWord(han[0], ja), kinds: ja ? ['reading', 'jyutping'] : ['jyutping'] };
+            matches.push(match);
+            pos = match.index + match.text.length;
+        }
+    }
+
+    function hanWord(word, ja) {
+        if (ja) {
             // Drop a particle-looking trailing hiragana.
-            hanText = han[0].replace(/^([^ぁ-ゖ]+)(.*)$/, function (whole, head, tail) {
+            word = word.replace(/^([^ぁ-ゖ]+)(.*)$/, function (whole, head, tail) {
                 return PARTICLE_START.test(tail) ? head : whole;
             });
         }
-        if (hanText && siteFix.maxRun) {
-            var chars = Array.from(hanText);
-            if (chars.length > siteFix.maxRun) hanText = chars.slice(0, siteFix.maxRun).join('');
+        if (siteFix.maxRun) {
+            // By code point, without Array.from (some pages replace it, see codePoints in nom-ruby-annotate.js).
+            var chars = word.match(/[\s\S]/gu) || [];
+            if (chars.length > siteFix.maxRun) word = chars.slice(0, siteFix.maxRun).join('');
         }
-        if (katakana && (!han || katakana.index < han.index)) {
-            return { index: katakana.index, text: katakana[0], kinds: ['english'] };
-        }
-        if (han) {
-            return { index: han.index, text: hanText, kinds: ja ? ['reading', 'jyutping'] : ['jyutping'] };
-        }
-        return null;
+        return word;
     }
 
     // ===== renderer "ruby": wraps each word in a <ruby> (the default) ===============================
 
-    function addRuby(node) {
-        var text = node.nodeValue;
-        if (!text || !node.parentNode) return null;
-        var match = findMatch(text, inJapaneseContext(node));
-        return match ? wrapMatch(node, match.text, match.index, match.kinds) : null;
+    function annotateText(node) {
+        dropStale(node);
+        if (rewriteGuard.isFrozen(node)) return;
+        var matches = findMatches(node.nodeValue || '', inJapaneseContext(node));
+        if (matches.length) wrapWords(node, matches);
     }
 
     // ===== renderer "overlay": the page's DOM is never touched (engine: overlay-labels.js) ==========
@@ -237,8 +253,7 @@ __ZOOPDOG_USERSCRIPT_COMMON__
                     overlay.schedule();
                 }
             };
-            if (!queue.has(key)) queue.set(key, { kind: kind, phrase: match.text, rts: new Set() });
-            queue.get(key).rts.add(sink);
+            waitForLabel(kind, match.text, sink);
             rec.sinks.push({ key: key, sink: sink });
         });
         return rec;
@@ -250,16 +265,9 @@ __ZOOPDOG_USERSCRIPT_COMMON__
         if (known && known.text === text) return;
         var records = [];
         if (text) {
-            var ja = inJapaneseContext(node);
-            var pos = 0;
-            var guard = 0;
-            while (pos < text.length && guard++ < 5000) {
-                var match = findMatch(text.slice(pos), ja);
-                if (!match) break;
-                var start = pos + match.index;
-                records.push(overlayNewRecord(start, match));
-                pos = start + match.text.length;
-            }
+            findMatches(text, inJapaneseContext(node)).forEach(function (match) {
+                records.push(overlayNewRecord(match.index, match));
+            });
         }
         overlay.set(node, text, records);
     }
@@ -284,44 +292,63 @@ __ZOOPDOG_USERSCRIPT_COMMON__
     var mode = zdChooseMode(MODE_OPTIONS);
     root.dataset.zoopdogCjkRubyMode = mode;
 
-    function scanTextNodes(node) {
-        try {
-            if (!node.parentNode || !doc.documentElement.contains(node)) return;
-            // Mutation records hand over nodes from anywhere in the tree, so the exclusion is
-            // checked on the ancestors too: text inside another script's <rt> (the Nom reading
-            // of zoopdog-nom-ruby) or <ruby> must never get a label of its own.
-            var holder = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
-            if (holder && holder.closest && holder.closest(EXCLUDED_SELECTOR)) return;
+    // ----- the scan: in time slices, so a long page keeps answering (zdRunScanJob) ----------------
+
+    var SCAN_SLICE_MS = 12;
+    var SCAN_IDLE_TIMEOUT_MS = 100;
+    var scanJob = null; // the scan in flight
+    var cancelSlice = null; // cancels its next slice while one is scheduled
+
+    // Whether `element` itself starts a part of the page that is never annotated.
+    function isExcluded(element) {
+        return element.matches(EXCLUDED_SELECTOR) || element.isContentEditable ||
+            !!(EXCLUDED_TAGS[element.tagName.toLowerCase()] && !element.classList.contains('zoopdog-nom-ruby')) ||
             // The popup is annotated like page text, but only in ruby mode (overlay labels sit below it).
-            if (mode !== 'ruby' && holder && holder.closest && holder.closest('#zoopdog-userscript-popup')) return;
-            if (siteFix.exclude && holder && holder.closest && holder.closest(siteFix.exclude)) return;
-            if (node.nodeType === Node.ELEMENT_NODE) {
-                if ((EXCLUDED_TAGS[node.tagName.toLowerCase()] && !node.classList.contains('zoopdog-nom-ruby')) || node.isContentEditable) return;
-                if (node.shadowRoot) watchShadow(node.shadowRoot);
-                Array.from(node.childNodes).forEach(scanTextNodes);
-            } else if (node.nodeType === Node.TEXT_NODE) {
-                if (mode !== 'ruby') {
-                    overlayScanText(node);
-                } else {
-                    dropStale(node);
-                    if (isFrozen(node)) return;
-                    var next = node;
-                    var guard = 0;
-                    var full = node.nodeValue;
-                    madeNow = [];
-                    try {
-                        while ((next = addRuby(next)) && guard++ < 10000) { /* keep splitting */ }
-                    } finally {
-                        if (madeNow.length) built.set(node, { left: node.nodeValue, full: full, made: madeNow });
-                        madeNow = null;
-                    }
-                }
-            } else if (node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
-                Array.from(node.childNodes).forEach(scanTextNodes);
+            (mode !== 'ruby' && element.id === 'zoopdog-userscript-popup') ||
+            !!(siteFix.exclude && element.matches(siteFix.exclude));
+    }
+
+    var scanHooks = {
+        // Mutation records hand over nodes from anywhere in the tree, so the exclusion is
+        // checked on the ancestors too, out of a shadow tree through its host: text inside another script's
+        // <rt> (the Nom reading of zoopdog-nom-ruby) or <ruby> must never get a label of its own.
+        canStart: function (node) {
+            for (var up = node.parentNode || node.host; up; up = up.parentNode || up.host) {
+                if (up.nodeType === Node.ELEMENT_NODE && isExcluded(up)) return false;
             }
-        } catch (error) {
-            console.warn('Zoopdog CJK Ruby: skipped a node:', error && error.message);
+            return true;
+        },
+        // One node that fails must not end the scan of the others.
+        enter: function (node) {
+            try {
+                if (!node.isConnected) return false;
+                if (node.nodeType === Node.TEXT_NODE) {
+                    if (mode !== 'ruby') overlayScanText(node);
+                    else annotateText(node);
+                    return false;
+                }
+                return node.nodeType === Node.ELEMENT_NODE ? !isExcluded(node) : node.nodeType === Node.DOCUMENT_FRAGMENT_NODE;
+            } catch (error) {
+                console.warn('Zoopdog CJK Ruby: skipped a node:', error && error.message);
+                return false;
+            }
+        },
+        enterShadow: watchShadow,
+        requeue: function (parent) { newNodes.push(parent); }
+    };
+
+    // The parts of the page on screen, scanned before the rest of it: a few points down the middle, each
+    // widened to the block around it that is not much taller than the screen.
+    function partsOnScreen() {
+        var parts = [];
+        if (typeof doc.elementFromPoint !== 'function') return parts;
+        for (var i = 1; i < 8; i++) {
+            var part = doc.elementFromPoint(window.innerWidth / 2, window.innerHeight * i / 8);
+            while (part && part.parentElement && part.parentElement !== doc.body &&
+                part.parentElement.getBoundingClientRect().height <= window.innerHeight * 1.5) part = part.parentElement;
+            if (part && part !== doc.body && part !== doc.documentElement && parts.indexOf(part) < 0) parts.push(part);
         }
+        return parts;
     }
 
     // ----- styling (with a text fallback when ::before cannot be used) ---------------------------
@@ -397,15 +424,27 @@ __ZOOPDOG_USERSCRIPT_COMMON__
                 if (mutation.target.parentNode) newNodes.push(mutation.target);
                 return;
             }
-            mutation.addedNodes.forEach(function (node) { newNodes.push(node); });
+            if (mutation.removedNodes.length && zdScanIsInside(scanJob, mutation.target)) newNodes.push(mutation.target);
+            mutation.removedNodes.forEach(dropTaken);
+            mutation.addedNodes.forEach(function (node) {
+                resumeLabels(node);
+                newNodes.push(node);
+            });
         });
     }
 
+    // Watches a shadow root once, with a copy of the stylesheet, which does not reach inside from the page.
+    // True when it is new and is to be scanned.
     function watchShadow(shadowRoot) {
-        if (watchedShadows.has(shadowRoot)) return;
+        if (watchedShadows.has(shadowRoot)) return false;
         watchedShadows.add(shadowRoot);
         observer.observe(shadowRoot, { childList: true, subtree: true, characterData: true });
-        newNodes.push(shadowRoot);
+        if (mode === 'ruby') {
+            var style = doc.createElement('style');
+            style.textContent = STYLE;
+            shadowRoot.appendChild(style);
+        }
+        return true;
     }
 
     // A page translator (Immersive Translate, Trancy) treats an element that holds a block's whole
@@ -439,15 +478,30 @@ __ZOOPDOG_USERSCRIPT_COMMON__
     // still on their way (a request in flight or waiting out its retry delay). A failed pass counts too.
     function rescan() {
         try {
+            if (cancelSlice) cancelSlice();
+            cancelSlice = null;
             record(observer.takeRecords());
-            var worked = newNodes.length > 0;
-            if (mode === 'ruby' && hoistForeign()) worked = true;
-            if (newNodes.length) {
-                var nodes = newNodes;
-                newNodes = [];
-                nodes.forEach(scanTextNodes);
+            var worked = newNodes.length > 0 || scanJob !== null;
+            if (mode === 'ruby' && !scanJob && hoistForeign()) {
+                worked = true;
+                record(observer.takeRecords());
             }
-            translatePending();
+            // A hidden page is not sliced: nobody sees it stutter, and its timers run about once a second.
+            var deadline = doc.hidden === true ? Infinity : zdScanClock() + SCAN_SLICE_MS;
+            while (scanJob || newNodes.length) {
+                if (!scanJob) {
+                    scanJob = { roots: newNodes, index: 0, stack: [] };
+                    newNodes = [];
+                }
+                if (!zdRunScanJob(scanJob, deadline, scanHooks)) {
+                    cancelSlice = zdScheduleSlice(rescan, SCAN_IDLE_TIMEOUT_MS);
+                    break;
+                }
+                scanJob = null;
+            }
+            // What the observer holds now is this script's own work: page code cannot run in between.
+            observer.takeRecords();
+            translatePending(scanJob !== null);
             if (mode !== 'ruby') overlay.schedule();
             return worked || queue.size > 0;
         } catch (error) {
@@ -493,7 +547,7 @@ __ZOOPDOG_USERSCRIPT_COMMON__
             poll.wake();
         });
         observer.observe(doc.documentElement, { childList: true, subtree: true, characterData: true });
-        newNodes.push(doc.body || doc.documentElement);
+        newNodes = partsOnScreen().concat(doc.body || doc.documentElement);
         doc.addEventListener(RESCAN_EVENT, queueRoot);
         window.addEventListener('pageshow', queueRoot);
         // A phone that was offline, or a tab that came back from the background, must not sit out the

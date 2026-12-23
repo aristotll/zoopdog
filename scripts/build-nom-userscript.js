@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { readUserNomEntries, mergeUserNomEntriesIntoNomMap } = require('./user-nom-entries');
 const {
@@ -30,9 +31,9 @@ const userNomOrderPath = repoPaths.absolute.userNomOrder;
 const chunomPath = repoPaths.absolute.chunomStandard;
 const nomMatchEnginePath = path.join(repoPaths.rootDir, 'zd-extension/js/zd-nom-match.js');
 const wordsPath = path.join(repoPaths.rootDir, 'zd-extension/js/zd-words.js');
-const nomFontRemoteUrl =
-  "url('https://github.com/nomfoundation/font/releases/download/v5.17/NomNaTong-Regular.ttf') format('truetype')";
+const nomFontInstalled = "local('Nom Na Tong'), local('NomNaTong-Regular')";
 const nomFontLocalPath = repoPaths.absolute.nomFontLocal;
+const fontFolders = [path.join(os.homedir(), 'Library/Fonts'), '/Library/Fonts'];
 
 // The -local variant is identical in every way except its update contract: it points at its
 // own file on this machine (for Violentmonkey's "track local file") instead of the github raw
@@ -122,20 +123,20 @@ function mergeExtractedNomMap(nomMap, extractedPayload) {
   }
 }
 
-// The committed build keeps loading the font from github (small userscript, but the fetch is
-// blocked by font-src CSP on sites like YouTube -- see docs/build.md). The -local build embeds
-// the whole font as a data: URI instead, which no font-src directive can block since it is
-// never a network fetch; that trades a few-MB-larger file for the annotation actually
-// rendering. Falls back to the github URL if the font file hasn't been placed in
-// zd-extension/db_src/fonts/ (gitignored -- see .gitignore) on this machine.
-/** @param {NomVariant} variant */
-function nomFontSrcFor(variant) {
-  if (variant.targetKey !== 'nomLocalUserscript' || !fs.existsSync(nomFontLocalPath)) {
-    return nomFontRemoteUrl;
-  }
-
+// Both builds use Nom Na Tong when it is installed, and take rare characters from a CDN otherwise
+// (scripts/userscript/nom-ruby-font.js). The (Local) build used to embed the whole font as a data: URI, 14 MB
+// that every page and every frame paid for; it still does so when the font file is here but not installed, because
+// nothing else draws rare characters on a site whose font-src refuses the CDN (YouTube). Installing the font
+// (open zd-extension/db_src/fonts/NomNaTong-Regular.otf) makes the script small.
+/** @param {NomVariant} variant @param {string[]} [folders] where installed fonts are looked for */
+function nomFontSrcFor(variant, folders = fontFolders) {
+  if (variant.targetKey !== 'nomLocalUserscript' || !fs.existsSync(nomFontLocalPath)) return nomFontInstalled;
+  const installed = folders.some(
+    (folder) => fs.existsSync(folder) && fs.readdirSync(folder).some((name) => /^NomNaTong.*\.(otf|ttf)$/i.test(name))
+  );
+  if (installed) return nomFontInstalled;
   const base64 = fs.readFileSync(nomFontLocalPath).toString('base64');
-  return `url('data:font/otf;base64,${base64}') format('opentype')`;
+  return `${nomFontInstalled}, url('data:font/otf;base64,${base64}') format('opentype')`;
 }
 
 /** @param {Record<string, string>} nomMap @param {Record<string, string>} caseSensitiveNomMap @param {NomVariant} variant */
@@ -152,6 +153,7 @@ function buildUserscript(nomMap, caseSensitiveNomMap, variant) {
     __ZOOPDOG_USERSCRIPT_COMMON__: readRuntime('zd-userscript-common.js'),
     __ZOOPDOG_ADD_STYLE__: readRuntime('zd-add-style.js'),
     // Moved out of nom-ruby.runtime.js verbatim; each sits at its original position (docs/runtime-boundaries.md).
+    __ZOOPDOG_NOM_FONT__: readRuntime('nom-ruby-font.js'),
     __ZOOPDOG_NOM_SCAN__: readRuntime('nom-ruby-scan.js'),
     __ZOOPDOG_NOM_ANNOTATE__: readRuntime('nom-ruby-annotate.js'),
     __ZOOPDOG_NOM_LIFECYCLE__: readRuntime('nom-ruby-lifecycle.js'),
@@ -164,7 +166,7 @@ function buildUserscript(nomMap, caseSensitiveNomMap, variant) {
     __ZOOPDOG_NAME_SUFFIX__: variant.nameSuffix,
     __ZOOPDOG_UPDATE_URL__: updateUrl,
     __ZOOPDOG_DOWNLOAD_URL__: updateUrl,
-    __ZOOPDOG_NOM_FONT_SRC__: nomFontSrcFor(variant),
+    "'__ZOOPDOG_NOM_FONT_SRC__'": JSON.stringify(nomFontSrcFor(variant)),
     // The real stamp is decided on write, by comparing this draft with the committed file.
     [VERSION_PLACEHOLDER]: PENDING_VERSION,
   });
@@ -243,6 +245,7 @@ module.exports = {
   mergeExtractedNomMap,
   buildFullNomMap,
   buildUserscript,
+  nomFontSrcFor,
   VARIANTS,
   main,
 };

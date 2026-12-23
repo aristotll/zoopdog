@@ -56,7 +56,15 @@ files). `make quality-ratchet-check` compares Z1-Z6 with the ceilings in `qualit
 ```sh
 make test-fast      # about 15 s instead of ~40 s, in place
 make browser-smoke  # real Chromium, needs Playwright (FIXTURES=1 for offline cases)
+make check-ruby-browsers  # both ruby scripts against page changes, in WebKit and Chromium
 ```
+
+`make check-ruby-browsers` (`scripts/check-ruby-browsers.js`) loads pages that do to annotated text what real pages do: remove, move,
+empty, rewrite or stream it, put it in a shadow root, flatten `<ruby>` as Reddit's CSS does, and hold 6,000 words. The cases are in
+`scripts/ruby-browser/cases.js`; `test/ruby-page-changes.test.js` runs the ones that need no layout in jsdom as part of `make verify`.
+WebKit is the Mac's own, through a small Swift program compiled once into `~/Library/Caches/zoopdog` (needs `swiftc`, downloads nothing).
+Chromium runs when Playwright is found, for example with `NODE_PATH=../book-translator/node_modules`. `ARGS='--root <checkout>'` checks
+another checkout. It is a Mac web view, not Safari with a userscript manager; for Stay's content world there is `make stay-webkit`.
 
 `make test-fast` (`scripts/test-fast.js`) runs, directly in the checkout, every `test/*.test.js` that
 needs no built artifact: no temporary copy, no rebuild, nothing written to `zd-extension/db_src/`.
@@ -298,20 +306,14 @@ engine (`test/support/reference-nom-match.js`) — leave that copy alone.
   methods and a restricted tag and attribute set. A local browser smoke test covered both
   an allowed policy and `trusted-types 'none'`; userscript-manager behavior under these
   policies has not yet been verified.
-- **Chữ Nôm ruby glyphs invisible on some sites (fixed for -local, open for the committed
-  build).** `nom-ruby.runtime.js` builds its `<ruby>`/`<rt>` annotations with
-  `createElement`/`textContent`, so it is unaffected by Trusted Types. But its `@font-face` for
-  "Zoopdog Nom Na Tong" loads from a GitHub Releases URL, and on a site whose CSP restricts
-  `font-src` (e.g. YouTube) that fetch fails (`document.fonts` reports `status: "error"` for it).
-  The browser then falls back to `sans-serif`, which has no glyphs for most of the rare CJK
-  Extension B/C code points Nom readings use, so the annotation exists in the DOM (confirmed
-  correct `<rt>` markup and CSS) but paints as nothing. The committed build still loads from
-  GitHub (keeping it small); the `-local` build instead embeds the whole font as a `data:` URI,
-  which avoids a network fetch but still depends on the site's CSP allowing data fonts. Place the
-  font at `zd-extension/db_src/fonts/NomNaTong-Regular.otf` (gitignored, ~10MB) before running
-  `make rebuild-nom-userscript --local-only` -- `nomFontSrcFor()` in
-  `scripts/build-nom-userscript.js` falls back to the GitHub URL if that file is absent, so
-  forgetting it degrades gracefully rather than breaking the build.
+- **Rare Chữ Nôm characters can be missing on some sites (reduced 2026-12-24).** The release build used to load its font from GitHub
+  Releases, which sends no CORS header, so no site ever got it; the `-local` build embedded all of it (14.5 MB in every page and frame).
+  Both now use `scripts/userscript/nom-ruby-font.js`: first Nom Na Tong when it is **installed** on the device (`local()`, which a page's
+  `font-src` cannot block), then pieces of HanaMin from jsDelivr, each fetched only when the page shows one of its characters. Common
+  characters come from the system's fonts. What is left: on a site whose CSP restricts `font-src` (YouTube), a device without the font
+  installed still shows nothing, or a box, for the rare characters. To install it on a Mac, open
+  `zd-extension/db_src/fonts/NomNaTong-Regular.otf` (gitignored, placed by hand). While that file exists but is not installed, the `-local`
+  build embeds it as before (`nomFontSrcFor()` in `scripts/build-nom-userscript.js`).
 
 - **A foreign overlay can block hover word-detection entirely (fixed).** A video-caption
   translation widget (Eudict/欧路翻译, Immersive Translate, Dualsub) injects its own overlay

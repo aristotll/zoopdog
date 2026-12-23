@@ -338,6 +338,7 @@ function runRuntime(
     __ZOOPDOG_OVERLAY_LABELS__: readRuntime('overlay-labels.js'),
     __ZOOPDOG_USERSCRIPT_COMMON__: readRuntime('zd-userscript-common.js'),
     __ZOOPDOG_ADD_STYLE__: readRuntime('zd-add-style.js'),
+    __ZOOPDOG_NOM_FONT__: readRuntime('nom-ruby-font.js'),
     __ZOOPDOG_NOM_SCAN__: readRuntime('nom-ruby-scan.js'),
     __ZOOPDOG_NOM_ANNOTATE__: readRuntime('nom-ruby-annotate.js'),
     __ZOOPDOG_NOM_LIFECYCLE__: readRuntime('nom-ruby-lifecycle.js'),
@@ -348,8 +349,7 @@ function runRuntime(
     __ZOOPDOG_NAME_SUFFIX__: '',
     __ZOOPDOG_UPDATE_URL__: 'about:blank',
     __ZOOPDOG_DOWNLOAD_URL__: 'about:blank',
-    __ZOOPDOG_NOM_FONT_SRC__:
-      "url('https://github.com/nomfoundation/font/releases/download/v5.17/NomNaTong-Regular.ttf') format('truetype')",
+    "'__ZOOPDOG_NOM_FONT_SRC__'": JSON.stringify("local('Nom Na Tong')"),
     __ZOOPDOG_VERSION__: '0.0.0-test',
   });
 
@@ -571,11 +571,16 @@ test('injects the Nom Na Tong webfont for Chu Nom ruby text', () => {
 
   assert.match(styles, /@font-face/);
   assert.match(styles, /font-family:\s*'Zoopdog Nom Na Tong'/);
-  assert.match(styles, /NomNaTong-Regular\.ttf/);
+  assert.match(styles, /src: local\('Nom Na Tong'\)/, 'the installed font first');
+  assert.match(
+    styles,
+    /font-family: 'Zoopdog Nom Rare'[^}]*unicode-range: U\+20000-203ff/,
+    'rare characters in pieces'
+  );
   assert.match(styles, /ruby\.zoopdog-nom-ruby > rt\.zoopdog-nom-rt[\s\S]*font-family:\s*'Zoopdog Nom Na Tong'/);
 });
 
-// The -local build embeds the whole font (~14MB of base64) in that @font-face. Every page and
+// The -local build embeds the whole font (~14MB of base64) in that @font-face when it is not installed. Every page and
 // iframe the userscript runs in used to parse it, annotated or not; now only a document that
 // actually shows an annotation pays for it, and only once.
 test('a page with nothing to annotate never receives the webfont', () => {
@@ -802,6 +807,7 @@ function shape(node) {
   );
 }
 
+// The last, empty text node is the marker of zdTakenAway (zd-userscript-common.js).
 test('several matches in one text node become alternating ruby and text, keeping the node itself', () => {
   const dom = runRuntime(NOM_MAP);
   const paragraph = dom.document.createElement('p');
@@ -811,7 +817,7 @@ test('several matches in one text node become alternating ruby and text, keeping
 
   dom.tick();
 
-  assert.deepEqual(shape(paragraph), ['T:xin ', 'R:của', 'T: ', 'R:bạn', 'T:, ', 'R:tình cảm', 'T:']);
+  assert.deepEqual(shape(paragraph), ['T:xin ', 'R:của', 'T: ', 'R:bạn', 'T:, ', 'R:tình cảm', 'T:', 'T:']);
   assert.equal(paragraph.childNodes[0], original, 'the page still holds the node that keeps the head text');
   assert.deepEqual(rubyAnnotations(paragraph), ['𧵑', '伴', '情感']);
 });
@@ -1032,7 +1038,7 @@ test('a local site rule for a host with a built-in fix extends that fix instead 
     }
   );
   const css = shadowRootCss(dom);
-  assert.match(css, /display: ruby !important/, 'the built-in reddit fix still applies');
+  assert.match(css, /display: revert !important/, 'the built-in reddit fix still applies');
   assert.match(css, /\.zd-local-rule/, 'the local rule for the same host applies too');
 });
 
@@ -1360,6 +1366,7 @@ test('the ancestor exclusion check runs once per scan root, not once per node', 
     dom.body.appendChild(root);
     count = 0;
     dom.tick();
+    dom.runTimers(); // the word limit of a slice pauses the deep ones
     reads.push(count);
     // Every element is tested once by the descent; the root's own ancestor walk adds a constant.
     assert.ok(count <= depth + 5, `depth ${depth}: ${count} tagName reads`);
@@ -1389,9 +1396,18 @@ function fillParagraphs(dom, count, text = 'của bạn và tình cảm', silent
 
 test('a large scan is sliced yet annotates exactly what an unsliced scan does', () => {
   const whole = runRuntime(NOM_MAP, {}, {});
+  whole.document.hidden = true;
   fillParagraphs(whole, 400);
   whole.tick();
-  assert.equal(whole.pendingTimers(), 0, 'a frozen clock never pauses a scan');
+  assert.equal(whole.pendingTimers(), 0, 'a hidden page is never sliced');
+
+  const byWords = runRuntime(NOM_MAP, {}, {});
+  fillParagraphs(byWords, 400);
+  byWords.tick();
+  const first = rubyAnnotations(byWords.body).length;
+  assert.ok(first >= 250 && first < 260, `a slice ends after about 250 words even when no time passes, not ${first}`);
+  byWords.runTimers();
+  assert.equal(serialize(byWords.body), serialize(whole.body));
 
   const sliced = runRuntime(NOM_MAP, {}, { clockStep: 1 });
   fillParagraphs(sliced, 400);

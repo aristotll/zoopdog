@@ -271,6 +271,31 @@ function requiredLibrary() {
   return lib && typeof lib.getJyutpingList === 'function' ? lib : null;
 }
 
+// The library's per-character answers as one label, okurigana skipped.
+/** @param {Array<[string, string | null]>} items */
+function joinJyutping(items) {
+  return items
+    .map(function (item) {
+      return item[1];
+    })
+    .filter(Boolean)
+    .join(' ');
+}
+
+// The label at once when the required library is there (it always answers on the spot), else ''.
+/** @param {string} phrase */
+function jyutpingNow(phrase) {
+  var lib = requiredLibrary();
+  if (!lib) return '';
+  try {
+    converterStage = 'ready';
+    return joinJyutping(lib.getJyutpingList(phrase));
+  } catch (error) {
+    noteError('phrase', error);
+    return '';
+  }
+}
+
 function getConverter() {
   if (converter) return converter;
   var required = requiredLibrary();

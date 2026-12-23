@@ -19,7 +19,7 @@ was established by searching `scripts/`, `test/`, the `Makefile` and `.github/` 
 | `vnedict.json` | **Generated, committed** from `vnedict.txt` by `make rebuild-extension-dict`. A diffable intermediate: no builder or runtime reads it. | `scripts/build-extension-dictionary.js` | Only `test/build-extension-dictionary.test.js`, which checks it still matches a regeneration of `vnedict.txt` (headwords and order) |
 | `evdict.txt` | **Unused.** A StarDict-format file with a different schema from `vnedict.txt`; no script, test, Makefile target or workflow reads it (noted as orphaned in the archived `harden-dictionary-data-pipeline` change). | Unknown | Nothing |
 | `chunom_standard.json` | **Generated, gitignored** (absent in a fresh clone) from chunom.org; see [chunom-standard.md](chunom-standard.md). | `scripts/import-chunom-standard.js` (`make import-chunom-standard`) | Both userscript builders and `build-extension-vnedict-json.js` (through `scripts/chunom-standard-layer.js`), `watch-local-userscripts.js`, `release-userscripts.js`; folded in memory, never written into `vnedict2.json` |
-| `fonts/` | **Local-only input**, gitignored: `NomNaTong-Regular.otf` embedded by the `-local` nom-ruby build. | Placed by hand | `scripts/build-nom-userscript.js` (falls back to the GitHub URL when absent) |
+| `fonts/` | **Local-only input**, gitignored: `NomNaTong-Regular.otf`, embedded by the `-local` nom-ruby build only when the font is not installed on the machine. | Placed by hand | `scripts/build-nom-userscript.js` (not needed when absent: `scripts/userscript/nom-ruby-font.js`) |
 
 No script deletes or moves any of these. `vnedict2.json` and `mdx_nom.json` are not rebuilt from
 other inputs in this repository, so do not regenerate them casually. What to do with

@@ -115,13 +115,13 @@ test('a label-less rt already holds its space and an element rewritten over and 
     'a text node rewritten three times in quick succession is not wrapped again'
   );
   assert.match(source, /var REWRAP_WINDOW_MS = 2000/, 'only rewrites that come quickly one after another count');
-  assert.match(source, /if \(isFrozen\(node\)\) return;/, 'a frozen element is skipped by the scan');
+  assert.match(source, /if \(rewriteGuard\.isFrozen\(node\)\) return;/, 'a frozen element is skipped by the scan');
 });
 
 test('the chatgpt.com sidebar is never annotated, so its rows stop jumping while the list loads', () => {
   const source = buildUserscript(VARIANTS[0]);
   assert.match(source, /chatgpt\\\.com\$\/,\s+exclude: 'nav, aside, header/, 'app chrome is excluded on chatgpt.com');
-  assert.match(source, /holder\.closest\(siteFix\.exclude\)/, 'the scan honours the site exclusion');
+  assert.match(source, /element\.matches\(siteFix\.exclude\)/, 'the scan honours the site exclusion');
 });
 
 async function withCjkPage(t, html, url, body, variant = VARIANTS[0]) {
@@ -316,6 +316,73 @@ test('back-off earned while the tab was hidden is cleared when it comes back (re
     page.returnToTab();
     await sleep(1200);
     assert.ok(page.calls > before, 'the failure in the background is retried at once');
+  });
+});
+
+test('words of posts that scrolled away are not asked for again, and are when the page puts them back', async (t) => {
+  await withCjkPage(
+    t,
+    '<body><div id="post"><p>アップル</p></div></body>',
+    'https://example.test/',
+    async (w, start) => {
+      const asked = [];
+      let refuse = true;
+      w.GM_xmlhttpRequest = undefined;
+      w.fetch = (url) => {
+        asked.push(decodeURIComponent(String(url)));
+        return refuse ? Promise.reject(new Error('offline')) : new Promise(() => {});
+      };
+      start();
+      await sleep(700);
+      assert.ok(asked.length > 0, 'asked for while it is on the page');
+      const post = w.document.getElementById('post');
+      post.remove();
+      await sleep(6000);
+      asked.length = 0;
+      await sleep(6000);
+      assert.equal(asked.length, 0, 'nothing waits for the word any more');
+      refuse = false;
+      w.document.body.appendChild(post);
+      await sleep(1500);
+      assert.ok(asked.length > 0, 'the page put the post back: its empty reading is filled after all');
+    }
+  );
+});
+
+test('the status attribute is written only when it says something new', async (t) => {
+  await withCjkPage(t, '<body><p id="p">漢字</p></body>', 'https://example.test/', async (w, start) => {
+    start();
+    await sleep(1000);
+    let writes = 0;
+    new w.MutationObserver((records) => (writes += records.length)).observe(w.document.documentElement, {
+      attributes: true,
+    });
+    for (let i = 0; i < 4; i++) {
+      w.document.body.appendChild(w.document.createElement('i'));
+      await sleep(600);
+    }
+    assert.equal(writes, 0);
+  });
+});
+
+test('one text node with many words is annotated in one insertion', async (t) => {
+  const text = '漢字，很好。'.repeat(200);
+  await withCjkPage(t, `<body><p id="p">${text}</p></body>`, 'https://example.test/', async (w, start) => {
+    let insertions = 0;
+    let labelled = 0;
+    new w.MutationObserver((records) => (labelled += records.length)).observe(w.document.getElementById('p'), {
+      attributes: true,
+      subtree: true,
+    });
+    new w.MutationObserver((records) => {
+      insertions += records.filter((record) => record.type === 'childList').length;
+    }).observe(w.document.getElementById('p'), { childList: true });
+    start();
+    await sleep(1000);
+    assert.equal(w.document.querySelectorAll('#p ruby').length, 400);
+    assert.equal(insertions, 1);
+    assert.equal(labelled, 0, 'the readings were in place before the page got the words');
+    assert.equal(w.document.querySelectorAll('#p .zd-cjk-rt[data-rt]').length, 400);
   });
 });
 

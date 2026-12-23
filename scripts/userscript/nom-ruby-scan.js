@@ -7,7 +7,7 @@
 // state and settings declared in nom-ruby.runtime.js (SETTINGS, doc, newNodes, changedNodes,
 // injections, enabled, rescanNow, scanJob, scanGeneration, scanPasses, scanContinuation),
 // watchShadowRootFor (nom-ruby.runtime.js), annotateTextNode (nom-ruby-annotate.js) and
-// zdCreateBackoffPoll (zd-userscript-common.js).
+// the walk, the rewrite guard and zdCreateBackoffPoll (zd-userscript-common.js).
 
 // A preceding line can be reconciled for delayed widgets, but a sibling may itself be an
 // entire feed. Limit both inspection and the subsequent scan to a small connected region.
@@ -43,16 +43,12 @@ function mutationHandler(mutationList) {
       }
     }
     Array.prototype.forEach.call(mutationRecord.removedNodes || [], markRemoved);
-    // A paused scan resumes from a saved "next sibling". When the page takes a child out of a
-    // parent the scan is inside (a removal, or a move within that same parent), that pointer
-    // may now skip siblings that were never visited, so the parent is scanned again.
-    if (scanJob && mutationRecord.removedNodes && mutationRecord.removedNodes.length) {
-      for (var depth = 0; depth < scanJob.stack.length; depth++) {
-        if (scanJob.stack[depth].parent === mutationRecord.target) {
-          newNodes.add(mutationRecord.target);
-          break;
-        }
-      }
+    if (
+      mutationRecord.removedNodes &&
+      mutationRecord.removedNodes.length &&
+      zdScanIsInside(scanJob, mutationRecord.target)
+    ) {
+      newNodes.add(mutationRecord.target);
     }
 
     // Reconcile the addition and at most its previous sibling. This preserves recovery of a
@@ -70,56 +66,82 @@ function mutationHandler(mutationList) {
   });
 }
 
+// A page that puts its own text back whenever it finds it annotated: after a few rounds it wins (zd-userscript-common.js).
+var rewriteGuard = zdCreateRewriteGuard({
+  max: 3,
+  windowMs: 2000,
+  recheck: function (node) {
+    newNodes.add(node);
+    poll.wake();
+  },
+});
+
+// The text of `part` as it reads now, including what later annotations added behind it.
+function currentText(part, owner, seen) {
+  if (!part || !part.parentNode || seen.has(part)) return '';
+  seen.add(part);
+  if (part.nodeType === Node.TEXT_NODE) {
+    var value = part.nodeValue;
+    var nested = injections.get(part);
+    if (nested && nested !== owner) {
+      nested.nodes.forEach(function (child) {
+        value += currentText(child, owner, seen);
+      });
+    }
+    return value;
+  }
+  if (part.nodeType === Node.ELEMENT_NODE && /^(rt|rp)$/i.test(part.tagName)) return '';
+  var text = '';
+  for (var child = part.firstChild; child; child = child.nextSibling) text += currentText(child, owner, seen);
+  return text;
+}
+
 // Splitting a text node and rewriting its tail are character data changes of this
 // script's own making, so a node still holding the text left behind by the last pass has
-// nothing new to annotate.
+// nothing new to annotate -- unless the page took the node away from what was added behind it
+// (zdTakenAway). A node that left the page together with its rubies (a cached view) is untouched.
 function refreshChangedNode(node) {
   var injection = injections.get(node);
 
   if (injection) {
+    var segments = injection.segments;
+    var connected = segments[0].node.isConnected;
+    var taken = segments.filter(function (segment) {
+      return zdTakenAway(segment.node, segment.marker);
+    });
     if (
-      injection.segments &&
-      injection.segments.every(function (segment) {
-        return segment.node.isConnected && segment.node.nodeValue === segment.text;
+      !taken.length &&
+      segments.every(function (segment) {
+        return segment.node.isConnected === connected && segment.node.nodeValue === segment.text;
       })
     ) {
       return;
     }
-    if (!injection.segments && injection.text === node.nodeValue) {
+
+    segments.forEach(function (segment) {
+      injections.delete(segment.node);
+    });
+    if (
+      taken.some(function (segment) {
+        return zdTranslatorReplaced(segment.first);
+      })
+    ) {
       return;
     }
 
-    if (injection.segments) {
+    segments.forEach(function (segment) {
+      if (segment.node.nodeValue !== segment.text) {
+        // Only a page that restores the very text it had is in a fight; a caption or a streamed answer moves on.
+        if (segment.node.nodeValue.normalize('NFC') === segment.original) rewriteGuard.note(segment.node);
+        return;
+      }
       // A page may edit a trailing node created by our split. Preserve its current visible
       // content, including any later annotations, instead of restoring a stale snapshot.
-      function currentText(part, seen) {
-        if (!part || !part.isConnected || seen.has(part)) return '';
-        seen.add(part);
-        if (part.nodeType === Node.TEXT_NODE) {
-          var value = part.nodeValue;
-          var nested = injections.get(part);
-          if (nested && nested !== injection) {
-            nested.nodes.forEach(function (child) {
-              value += currentText(child, seen);
-            });
-          }
-          return value;
-        }
-        if (part.nodeType === Node.ELEMENT_NODE && /^(rt|rp)$/i.test(part.tagName)) return '';
-        var text = '';
-        for (var child = part.firstChild; child; child = child.nextSibling) text += currentText(child, seen);
-        return text;
-      }
-      injection.segments.forEach(function (segment) {
-        injections.delete(segment.node);
-        if (segment.node.isConnected && segment.node.nodeValue === segment.text) {
-          segment.node.nodeValue = segment.tail
-            ? segment.original.substring(0, segment.tailBase) + currentText(segment.tail, new Set())
-            : segment.original;
-          newNodes.add(segment.node);
-        }
-      });
-    } else injections.delete(node);
+      segment.node.nodeValue = segment.tail
+        ? segment.original.substring(0, segment.tailBase) + currentText(segment.tail, injection, new Set())
+        : segment.original;
+      newNodes.add(segment.node);
+    });
     function removeInserted(inserted) {
       var nested = injections.get(inserted);
       if (nested && nested !== injection) {
@@ -236,12 +258,6 @@ function createScanJob(roots) {
   return { roots: roots, index: 0, stack: [], boundaryCache: zdCreateBoundaryCache(roots) };
 }
 
-function scanClock() {
-  return typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
-    ? performance.now()
-    : Date.now();
-}
-
 // The time a slice that starts now may run until. Without timers there is nowhere to continue,
 // so the scan then stays fully synchronous.
 // A hidden document is not sliced either: nobody is watching it stutter, and a background tab
@@ -250,86 +266,37 @@ function scanDeadline() {
   if (doc.hidden === true || typeof window.setTimeout !== 'function') {
     return Infinity;
   }
-  return scanClock() + SETTINGS.scanSliceMs;
+  return zdScanClock() + SETTINGS.scanSliceMs;
 }
 
-// Walks the roots of `job` depth-first with an explicit stack instead of recursion, so it can
-// stop between two nodes and resume later. Returns true when the job is done, false when the
-// deadline passed first (at least one node is always handled, so a slice makes progress).
-// The next sibling is read *before* a child is handled, because handling a text node inserts
-// its ruby and remaining text right after it and those are this script's own output, not
-// something to visit again in this pass.
 function runScanJob(job, deadline) {
-  var stack = job.stack;
   boundaryCache = job.boundaryCache;
-  for (;;) {
-    var frame = stack[stack.length - 1];
-    if (!frame) {
-      if (job.index >= job.roots.length) {
-        return true;
-      }
-      beginScanRoot(job, job.roots[job.index++]);
-    } else if (frame.next) {
-      var child = frame.next;
-      if (child.parentNode !== frame.parent) {
-        // The page moved or removed the next sibling while the scan was paused, so the
-        // rest of this parent's children can no longer be reached from it: scan the parent again.
-        newNodes.add(frame.parent);
-        stack.pop();
-      } else {
-        frame.next = child.nextSibling;
-        visitScanNode(job, child);
-      }
-    } else {
-      stack.pop();
-      // An element's shadow root is scanned after its light children.
-      var shadow = frame.element && frame.element.shadowRoot;
-      if (shadow && watchShadowRootFor(shadow)) {
-        visitScanNode(job, shadow);
-      }
+  return zdRunScanJob(job, deadline, scanHooks);
+}
+
+var scanHooks = {
+  // A mutation can queue a descendant directly, bypassing the tree walk from the body, so the
+  // ancestors are checked here -- once per root -- and the descent only ever looks at the node it is on.
+  canStart: function (node) {
+    for (var ancestor = node.parentNode; ancestor; ancestor = ancestor.parentNode || ancestor.host) {
+      if (ancestor.nodeType === Node.ELEMENT_NODE && isExcludedElement(ancestor)) return false;
     }
-    if (deadline !== Infinity && scanClock() >= deadline) {
-      return false;
-    }
-  }
-}
-
-// A mutation can queue a descendant directly, bypassing the tree walk from the body, so the
-// ancestors are checked here -- once per root -- and the descent only ever looks at the node it is on.
-function beginScanRoot(job, node) {
-  if (!node || !node.isConnected) {
-    return;
-  }
-  for (var ancestor = node.parentNode; ancestor; ancestor = ancestor.parentNode || ancestor.host) {
-    if (ancestor.nodeType === Node.ELEMENT_NODE && isExcludedElement(ancestor)) return;
-  }
-  visitScanNode(job, node);
-}
-
-function visitScanNode(job, node) {
-  // `isConnected` is true for a node reachable from the document either directly or through
-  // an attached shadow tree, unlike `doc.body.contains(node)` -- which a ShadowRoot always
-  // fails, since a shadow tree is a separate root, not a descendant in the light-DOM sense.
-  if (!node || !node.isConnected) {
-    return;
-  }
-
-  switch (node.nodeType) {
-    case Node.ELEMENT_NODE:
-      if (isExcludedElement(node)) {
-        return;
-      }
-      job.stack.push({ parent: node, element: node, next: node.firstChild });
-      return;
-
-    case Node.DOCUMENT_FRAGMENT_NODE:
-      job.stack.push({ parent: node, element: null, next: node.firstChild });
-      return;
-
-    case Node.TEXT_NODE:
-      annotateTextNode(node);
-  }
-}
+    return true;
+  },
+  enter: function (node) {
+    // `isConnected` is true for a node reachable from the document either directly or through
+    // an attached shadow tree, unlike `doc.body.contains(node)` -- which a ShadowRoot always
+    // fails, since a shadow tree is a separate root, not a descendant in the light-DOM sense.
+    if (!node.isConnected) return false;
+    if (node.nodeType === Node.TEXT_NODE) annotateTextNode(node);
+    else if (node.nodeType === Node.ELEMENT_NODE) return !isExcludedElement(node);
+    return node.nodeType === Node.DOCUMENT_FRAGMENT_NODE;
+  },
+  enterShadow: watchShadowRootFor,
+  requeue: function (parent) {
+    newNodes.add(parent);
+  },
+};
 
 function cancelScanContinuation() {
   if (scanContinuation) {
@@ -346,22 +313,13 @@ function cancelScan() {
   cancelScanContinuation();
 }
 
-// Continues a paused scan in a later task, when the browser is idle if it can tell.
+// Continues a paused scan in a later task.
 function scheduleScanContinuation() {
   var generation = scanGeneration;
-  var handle;
-  var useIdle = typeof window.requestIdleCallback === 'function';
-  function resume() {
+  scanContinuation = zdScheduleSlice(function () {
     scanContinuation = null;
     if (generation === scanGeneration && enabled && rescanNow) rescanNow();
-  }
-  scanContinuation = function () {
-    if (useIdle && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(handle);
-    else if (!useIdle) zdClearTimer(handle);
-  };
-  handle = useIdle
-    ? window.requestIdleCallback(resume, { timeout: SETTINGS.scanIdleTimeoutMs })
-    : window.setTimeout(resume, 0);
+  }, SETTINGS.scanIdleTimeoutMs);
 }
 
 // A ShadowRoot is itself a DocumentFragment, so scanTextNodes already knows how to walk its

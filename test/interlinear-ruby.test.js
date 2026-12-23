@@ -18,7 +18,12 @@ function cssArray(source, name) {
   assert.ok(start >= 0, name);
   const end = source.indexOf("].join('\\n')", start);
   const literal = source.slice(start + `var ${name} = `.length, end + 1);
-  return new Function('siteFix', `return ${literal}.join('\\n');`)({ css: '' });
+  return new Function('siteFix', 'NOM_FONT_FAMILY', `return ${literal}.join('\\n');`)(
+    { css: '' },
+    /** the readings' font list, from its own fragment */ /var NOM_FONT_FAMILY = "([^"]+)"/.exec(
+      runtime('nom-ruby-font.js')
+    )[1]
+  );
 }
 
 // A host page that styles its paragraphs loudly: everything a reading must not inherit.

@@ -13,7 +13,7 @@ TERM ?=
 	rebuild-nom-userscript rebuild-popupdict-userscript rebuild-cjk-ruby-userscript rebuild-userscripts release-userscripts release-local-repos fetch-dictionary prune-releases minify-userscripts \
 	rebuild-local-userscripts rebuild-cycle-local-userscripts \
 	rebuild-extension-dict rebuild-extension-vnedict-json import-chunom-standard rebuild-realwords-lexicon nom-annotate nom-popup \
-	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast quality-metrics browser-smoke browser-perf stay-webkit quality-ratchet quality-ratchet-check format-check
+	check-openspec build-pages build-styles check-generated verify verify-scripts verify-browser check-types lint test-fast quality-metrics browser-smoke browser-perf stay-webkit check-ruby-browsers quality-ratchet quality-ratchet-check format-check
 
 help:
 	@echo "make rebuild-nom-userscript"
@@ -40,6 +40,7 @@ help:
 	@echo "make lint              # ESLint bug rules on sources and on the built userscripts (in memory)"
 	@echo "make verify            # tests + syntax-check + type check + lint + formatting + quality ratchet"
 	@echo "make test-fast         # tests that need no build, straight in the checkout (~15 s; not a substitute for verify)"
+	@echo "make check-ruby-browsers  # both ruby scripts against page changes, in WebKit and Chromium"
 	@echo "make quality-metrics   # code-quality counts Z1-Z6 of docs/2026-12-12-quality-pass-plan.md"
 	@echo "make quality-ratchet   # record the counts that fell in quality-ratchet.json (verify fails on one that rose)"
 	@echo "make browser-smoke    # website and built userscripts in real Chromium via Playwright (FIXTURES=1 for offline cases)"
@@ -198,6 +199,12 @@ browser-perf:
 # Stay's content world as scripts/lib/stay-model.js models it, on an emulated iPhone. docs/stay-safari.md.
 stay-webkit:
 	$(NODE) scripts/stay-webkit.js $(if $(REQUIRE),--require)
+
+# What a page does to annotated text (removes, moves, rewrites it, Reddit's CSS, shadow DOM, a long page), for both ruby
+# scripts: in the Mac's own WebKit (needs Xcode's swiftc, no download) and in Chromium when Playwright is found.
+# ARGS='--root /path/to/checkout' checks another checkout. Not part of `make verify`: its jsdom half is.
+check-ruby-browsers:
+	$(NODE) scripts/check-ruby-browsers.js $(ARGS)
 
 # Report the first failure directly; rebuilding and retrying can hide a regression or flake.
 verify-scripts:

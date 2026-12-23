@@ -105,7 +105,7 @@ Every ruby problem above came from one fact: the script inserts `<ruby>` into th
 shares that text with page CSS, the engine's ruby layout, translators and other scripts. The script is
 therefore split into a shared core and two renderers; a site picks one.
 
-- **Core (shared):** `findMatch` (what is annotatable, and which kinds of label), the label queue
+- **Core (shared):** `findMatches` (what is annotatable, and which kinds of label), the label queue
   (`queue` / `labels` / `translatePending`: Google, to-jyutping, retries), the mutation observer.
   A label destination is a *sink*: an `<rt>` element, or an overlay sink object with `setLabel`.
 - **`ruby`:** wraps each word in `<ruby>` (plus `hoistForeign`, which moves translator output out of it).
@@ -182,11 +182,15 @@ therefore split into a shared core and two renderers; a site picks one.
   wins), so a local rule for a host with a built-in fix (chatgpt.com) extends it instead of being hidden behind it.
   Before 2026-11-25 the runtime dropped a local `exclude` and used only the first matching entry (review finding 11).
 - **A label repeated many times (YouTube live badge `直播 直播 直播 ...`, found 2026-11-14 over CDP).** A framework-owned text node
-  (Lit/Polymer binding) was split by `wrapMatch`, which leaves the framework's node in place, empty; the framework writes the
+  (Lit/Polymer binding) was split by `wrapMatch` (now `wrapWords`), which leaves the framework's node in place, empty; the framework writes the
   whole text back on every render and the old code wrapped it again, one more ruby per render. Fix: `built` (WeakMap) records
   what was made from a node and the value left in it; `dropStale` removes those nodes when the value differs (the owner
   rewrote it) before wrapping again. Check: count `ruby` in the badge before and after setting the empty node's value to its
   text; it must stay constant. Regression: `test/cjk-ruby-userscript.test.js` (jsdom from online-dict, skipped when absent).
+- **Words stayed on screen after the page removed them (found 2026-12-24, both scripts).** A page that takes its own text node away (React
+  with conditional text) left the rubies and the text behind it. Each annotation now ends in an empty text node, the marker: when it
+  still has a parent and the page's node is no longer beside it, the page took the node, and what was added is removed
+  (`zdTakenAway`). The node gets its whole text back, so a page that only moves it is annotated again in the new place.
 - **A streamed chat answer lost its ruby for good (review 2026-11-25, finding 1).** The re-render freeze (`MAX_REWRAPS`)
   counted every `dropStale` per parent element and never reset, so chatgpt.com, which writes a paragraph's text node once
   per token, froze the paragraph after the third token and the finished answer stayed bare, as did any new text in it.

@@ -2,7 +2,7 @@
   // Type-checks the modules that need no heavy DOM typing, from their JSDoc annotations. Grow this
   // list one module at a time: a module joins only once it passes without `@ts-nocheck`.
   // Not yet covered: every runtime that is mostly DOM code (popupdict*.runtime.js, nom-ruby.runtime.js,
-  // cjk-ruby.runtime.js (its cjk-ruby-*.js fragments are covered), the nom-ruby fragments, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
+  // cjk-ruby.runtime.js (its cjk-ruby-*.js fragments are covered), the nom-ruby fragments except nom-ruby-font.js, ...). `resolveJsonModule` lets release-manifest.js read the toolchain's package.json.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -26,6 +26,10 @@
     "scripts/userscript/safe-html.js",
     "scripts/userscript/zd-userscript-common.js",
     "scripts/userscript/zd-add-style.js",
+    "scripts/userscript/nom-ruby-font.js",
+    "scripts/check-ruby-browsers.js",
+    "scripts/ruby-browser/pages.js",
+    "scripts/ruby-browser/cases.js",
     // The overlay label engine, inlined into both ruby runtimes; its record shape is a typedef there.
     "scripts/userscript/overlay-labels.js",
     "scripts/userscript/local-metaso-sources.js",

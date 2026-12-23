@@ -230,28 +230,18 @@ function fetchLabelsNow(kind, phrases) {
   return attempt(0);
 }
 
-// Jyutping of each phrase: the library's per-character answers joined, okurigana skipped.
+// Jyutping of each phrase.
 /** @param {string[]} phrases */
 function jyutpingLabels(phrases) {
   return Promise.all(
     phrases.map(function (phrase) {
-      return convertText(phrase).then(
-        function (items) {
-          return items
-            .map(function (item) {
-              return item[1];
-            })
-            .filter(Boolean)
-            .join(' ');
-        },
-        function (error) {
-          // One phrase the library chokes on must not fail its whole batch of 50: it gets no label.
-          // A converter that is missing, backing off or timed out still fails the batch (retried later).
-          if (/backing off|unavailable|library|worker|timed out/.test(String(error && error.message))) throw error;
-          noteError('phrase', error);
-          return '';
-        }
-      );
+      return convertText(phrase).then(joinJyutping, function (error) {
+        // One phrase the library chokes on must not fail its whole batch of 50: it gets no label.
+        // A converter that is missing, backing off or timed out still fails the batch (retried later).
+        if (/backing off|unavailable|library|worker|timed out/.test(String(error && error.message))) throw error;
+        noteError('phrase', error);
+        return '';
+      });
     })
   );
 }
@@ -379,14 +369,18 @@ function translateRemote(kind, phrases) {
 }
 
 var learnKicked = false;
-function translatePending() {
+var lastStatus = '';
+// While a scan is still under way only Jyutping is asked for (computed here): the network kinds wait for the
+// whole page, so their words go out in full batches.
+/** @param {boolean} [scanning] */
+function translatePending(scanning) {
   // Words queued on an earlier page (or while the server was off) are submitted now.
   if (!learnKicked) {
     learnKicked = true;
     if (isLocalBuild() && Object.keys(readLearn()).length) scheduleLearn(LEARN_DELAY_MS);
   }
   try {
-    doc.documentElement.dataset.zoopdogCjkStatus =
+    var status =
       'build=diag3 converter=' +
       converterStage +
       ' queued=' +
@@ -395,6 +389,8 @@ function translatePending() {
       inflight.size +
       ' labels=' +
       labels.size;
+    // Writing an attribute wakes the page's own observers, so only when it says something new.
+    if (status !== lastStatus) doc.documentElement.dataset.zoopdogCjkStatus = lastStatus = status;
   } catch (ignored) {
     /* best effort */
   }
@@ -407,9 +403,14 @@ function translatePending() {
       flushEntry(key);
       return;
     }
-    if (inflight.has(key)) return;
+    if (inflight.has(key) || (scanning && entry.kind !== 'jyutping')) return;
     var state = retryState.get(key);
     if (state && state.notBefore > now) return;
+    if (!stillWanted(entry)) {
+      queue.delete(key);
+      retryState.delete(key);
+      return;
+    }
     pending[entry.kind].push(entry.phrase);
   });
 

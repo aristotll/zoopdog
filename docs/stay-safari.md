@@ -61,7 +61,8 @@ never tested there.
 - **Stay's real choice of world**: open the script in Stay; its detail page or the Safari console
   (Develop menu on the Mac, with the iPhone connected) shows whether it was injected as page or content.
 - **Taps**: a tap on a word shows the popup and does not also follow a link or select text.
-- **Fonts**: the Nôm webfont loads (rare characters are not boxes) on sites with a strict `font-src`.
+- **Fonts**: rare Nôm characters are drawn, not boxes. They come from jsDelivr in pieces, so a site with a strict
+  `font-src` can still refuse them unless Nom Na Tong is installed on the phone.
 - **Memory**: the popup embeds the whole dictionary (about 6 MB minified); iOS reloads a tab that uses too
   much memory.
 - **Reddit, the first line without Nôm** (seen 2026-12-20 on a translated ad title in iPhone Safari: the

@@ -222,7 +222,7 @@ test('every nom-ruby fragment is inlined by the nom builder at exactly one place
   const fragments = fs
     .readdirSync(path.join(scriptsDir, 'userscript'))
     .filter((name) => /^nom-ruby-.*\.js$/.test(name));
-  assert.equal(fragments.length, 3);
+  assert.equal(fragments.length, 4);
   for (const name of fragments) {
     assert.equal(builder.split(`readRuntime('${name}')`).length - 1, 1, `${name} is read once by the nom builder`);
     assert.equal(
