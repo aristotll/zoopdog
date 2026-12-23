@@ -36,6 +36,7 @@ const LOOKS = [
   'chunky',
   'bento',
   'airmail',
+  'gachbong',
 ];
 const PAGES = [
   'index.html',

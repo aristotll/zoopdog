@@ -497,3 +497,25 @@
   --zd-look-heading: "Noto Serif", Georgia, serif;
   --zd-look-shadow: none;
 }
+:is(
+    html.zd-look-site,
+    html.zd-look-frame,
+    #zoopdog-userscript-popup,
+    #zoopdog-userscript-modals,
+    #zoopdog-userscript-selection-bar,
+    #zoopdog-nom-review-selection-bar,
+    #zoopdog-nom-review-export
+  )[data-app-look="gachbong"] {
+  --zd-look-paper: #f6f1e6;
+  --zd-look-card: #fffcf5;
+  --zd-look-edge: #6f7a74;
+  --zd-look-ink: #1e2523;
+  --zd-look-accent: #1f5f5b;
+  --zd-look-focus: #a2432e;
+  --zd-look-muted: #4c5552;
+  --zd-look-panel: #e1eeea;
+  --zd-look-nav: #fffcf5;
+  --zd-look-nav-ink: #1e2523;
+  --zd-look-heading: system-ui, sans-serif;
+  --zd-look-shadow: none;
+}

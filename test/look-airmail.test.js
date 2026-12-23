@@ -11,7 +11,8 @@ const { builtPage, specificity, splitSelectors } = require('./support/css-cascad
 const { lookValue, lookPage, ratio, rulesOf, tokens } = require('./support/look-rules');
 
 const ID = 'airmail';
-const STRIPE = /repeating-linear-gradient\(-45deg, var\(--stripe-1\) 0(?:px)?, var\(--stripe-1\) 10px, var\(--paper\) 10px/;
+const STRIPE =
+  /repeating-linear-gradient\(-45deg, var\(--stripe-1\) 0(?:px)?, var\(--stripe-1\) 10px, var\(--paper\) 10px/;
 
 test('airmail: in the picker after Bento, labelled "Air mail", and one step back to Classic', () => {
   const ids = zdLook.LOOKS.map((look) => look.id);
