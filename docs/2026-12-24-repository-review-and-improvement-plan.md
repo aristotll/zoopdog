@@ -19,9 +19,9 @@ the code in use, and `claude/quality-pass` waits to be merged.
 | # | Pri | Where | What is wrong | Evidence | Fix | Size | Status |
 |---|---|---|---|---|---|---|---|
 | 1 | P2 | `master` (the default branch) | Last commit 2026-12-02, 333 commits behind the working branch. A new clone or a visitor gets the old code, and scheduled workflows run on it (the dictionary meaning audit of 12-21 did) | GitHub's compare: 333 ahead, 0 behind | Fast-forward `master`, or make the working branch the default one. The first keeps every link working | S | **Owner** |
-| 2 | P2 | `origin/claude/quality-pass` | 26 commits wait, 1 behind; merges without a conflict | `git merge-tree` | Step 1 | S | Open |
-| 3 | P3 | `.github/workflows/stay-webkit.yml` | The check is red without a fault in the code: the macOS job is cancelled after 15 minutes because GitHub had no runner for it | "The job was not acquired by Runner ... capacity constraints", 0 steps run. 4 of the last 9 runs; Linux passed in all 9 | Run macOS only on the working branch, on pull requests and by hand; keep Linux on every push. Until then: re-run it, it is not a failure | S | Open |
-| 4 | P3 | `docs/2026-12-24-ruby-performance-plan.md` | It still lists publishing a release as open | `userscripts-v2026.12.24` was published from `ed30b58` | Mark it done; the check on an iPhone stays open | S | Open |
+| 2 | P2 | `origin/claude/quality-pass` | 26 commits wait, 1 behind; merges without a conflict | `git merge-tree` | Step 1 | S | Done 2026-12-24: merged; its looks are still not seen in a real browser |
+| 3 | P3 | `.github/workflows/stay-webkit.yml` | The check is red without a fault in the code: the macOS job is cancelled after 15 minutes because GitHub had no runner for it | "The job was not acquired by Runner ... capacity constraints", 0 steps run. 4 of the last 9 runs; Linux passed in all 9 | Run macOS only on the working branch, on pull requests and by hand; keep Linux on every push. Until then: re-run it, it is not a failure | S | Done 2026-12-24 |
+| 4 | P3 | `docs/2026-12-24-ruby-performance-plan.md` | It still lists publishing a release as open | `userscripts-v2026.12.24` was published from `ed30b58` | Mark it done; the check on an iPhone stays open | S | Done 2026-12-24 |
 
 ## Plan, in order
 

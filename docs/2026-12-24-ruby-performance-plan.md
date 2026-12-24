@@ -7,7 +7,7 @@ own WebKit on about 25,000 characters of real chapter text. The scripts and thei
 
 ## Result
 
-Open: the check on the iPhone in Stay (step 3.2) and publishing a release, which is how the phone gets these changes.
+Open: the check on the iPhone in Stay (step 3.2). The release that brings these changes to the phone is `userscripts-v2026.12.24`.
 
 Longest freeze in ms, about 25,000 characters. "Before" is the review; "after" is the median of five runs of the finished builds, with the
 slowest run in brackets. Measure on a quiet machine: with a load of 30 the same builds gave up to three times as much.
