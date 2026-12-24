@@ -534,3 +534,13 @@ no hover, focus, pointer drag or motion (the mid-drag tile is posed by hand); th
 ### Optional Workspace presentation: Source Dock
 
 From **Layout → Source Dock**, keep the first expanded Text tile beside live results (sticky on wide screens, stacked on narrow screens). Put Text first in Arrange; if the first tile is collapsed, shows a non-Text tab, or has no result beside it, the regular grid stays visible. Arrange always uses the regular grid. Choosing Source Dock replaces Reading Rail until switched back. This browser remembers the presentation, not the typed text; layout files and Classic are unchanged. The visual split is inspired by [Dockview](https://github.com/dockview/dockview), implemented with the existing DOM and no new dependency.
+
+### Optional Workspace look: Tile style (2026-12-23)
+
+From **Layout → Tile style**, pick how every tile is drawn: **Board** (the default, the Workspace's own tiles),
+**Window** (retro desktop windows with a pinstriped title bar), **Sticky wall** (sticky notes in four colours on a
+whiteboard), **Cork board** (white cards pinned to a cork board) or **Folder** (manila folders, the head as the
+tab). The tiles, their order, sizes, focus and content stay the same; it works with Reading Rail, Source Dock and
+Arrange. The choice is kept in this browser apart from the layouts (an exported layout carries none) and
+`?reset` returns to Board. Built in `js/workspace/ws-skin.js` and the end of `css/workspace.styl`; ideas and
+commits in `docs/2026-12-20-style-ideas-research.md` ("2026-12-23 round", W1-W4).

@@ -24,6 +24,7 @@ const WORKSPACE_SCRIPTS = [
   'js/workspace/ws-drag.js',
   'js/workspace/ws-lookup.js',
   'js/workspace/ws-palette.js',
+  'js/workspace/ws-skin.js',
   'js/workspace/ws-shell.js',
 ];
 

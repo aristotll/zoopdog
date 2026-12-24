@@ -1,6 +1,8 @@
 # Giao diện Zoopdog
 
 **Classic** vẫn là mặc định. **Reading Room** giữ nền giấy ấm và tiêu đề serif như trước.
+Danh sách đầy đủ các Look của website (kể cả Bento, Air mail, Gạch bông và Highlighter
+từ 2026-12-23) nằm trong [look.md](look.md).
 Năm lựa chọn sau thay cả cách bố trí, không chỉ bảng màu:
 
 | Look | Trên website | Trong thẻ từ điển và công cụ Zoopdog |
@@ -92,6 +94,36 @@ nghĩa thành các dòng có số và đường kẻ. Cả bốn giữ nguyên d
 Popup style độc lập với Look, View (Classic/Peek/Deep Dive) và Large Type.
 Trang demo nhớ lựa chọn theo trình duyệt; mỗi userscript nhớ riêng qua trình quản
 lý script. Không ghi vào bộ nhớ của website đang đọc. Đổi kiểu không tra từ lại.
+
+Từ 2026-12-23 có thêm bốn kiểu, sau **Script & Meaning** trong cùng menu:
+
+| Popup style | Thẻ trông thế nào |
+| --- | --- |
+| **Hanging** | Như trang từ điển in: từ đầu mục nằm ở cột lề trái, phát âm, các nghĩa và thao tác thụt vào bên phải sau một đường kẻ dọc. |
+| **Chips** | Mỗi nghĩa là một viên bo tròn, xuống dòng như thẻ tag; chữ Hán–Nôm là ô vuông nền nhạt; từ loại là huy hiệu nhỏ bên trong. |
+| **Sense line** | Các nghĩa treo trên một đường dọc, mỗi nghĩa một chấm tròn có viền (Hán–Nôm là chấm vuông), như dòng thời gian. |
+| **Receipt** | Như tờ hoá đơn: từ đầu mục căn giữa trên đường kẻ đôi, các nghĩa cách nhau bằng nét đứt, mép dưới răng cưa. |
+
+Bốn kiểu này chỉ dùng CSS thường (không lồng CSS), chạy được trên Safari của iPhone
+qua Stay; dữ liệu, thứ tự và thao tác không đổi.
+
+## Workspace: Tile style
+
+Trong Workspace, mở **Layout → Tile style**. **Board** là mặc định (ô của Workspace
+như trước). Các kiểu khác chỉ vẽ lại cùng các ô, cùng thứ tự, kích thước, tiêu điểm
+và nội dung:
+
+| Tile style | Ô trông thế nào |
+| --- | --- |
+| **Window** | Cửa sổ máy tính kiểu cũ: viền mực 2 px, bóng đổ cứng 3 px, thanh tiêu đề kẻ sọc; tên ô và các nút nằm trên nền trắng giữa các sọc. |
+| **Sticky wall** | Bảng trắng xám, mỗi ô là một tờ giấy nhớ (vàng, hồng, xanh lá, xanh dương lần lượt theo vị trí), góc dưới phải hơi vểnh. |
+| **Cork board** | Riêng bảng ô là bảng bần lấm tấm; mỗi ô là thẻ trắng ghim bằng một đinh ghim đỏ ở giữa mép trên. |
+| **Folder** | Mỗi ô là một bìa hồ sơ: phần đầu ô là tai bìa ở mép trên bên trái, phần dưới là mặt bìa màu giấy kraft. |
+
+Lựa chọn lưu trong trình duyệt này (`localStorage["zoopdogWorkspaceTileStyle"]`),
+tách khỏi các bố cục nên tệp bố cục xuất ra không mang theo; `workspace.html?reset`
+đưa về Board. Không có chuyển động, không xoay hay phóng ô (các đường thanh điệu đo
+theo chữ).
 
 ## Bố cục học theo từng bước
 

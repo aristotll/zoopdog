@@ -1334,3 +1334,143 @@ html[data-zd-page="workspace"] .zoopdog-word
   overflow-wrap anywhere
   text-align center
   font-family "Nom Na Tong", "Han-Nom Gothic", "BabelStone Han", "HanaMinB", "SimSun-ExtB", serif
+
+// -- Tile style (js/workspace/ws-skin.js; docs/2026-12-20-style-ideas-research.md, "2026-12-23 round", W1-W4).
+// The menu sits in the Layout menu; each style draws the same tiles under html[data-zd-ws-skin]. Board (no
+// attribute) is the Workspace's own look above. Nothing is moved, hidden or turned: the tone canvases measure
+// their words, so no style rotates or scales a tile. Text keeps the Workspace's ink on light fills (tested).
+.zd-ws-tile-style
+  display flex
+  align-items center
+  justify-content space-between
+  gap 10px
+  margin 2px 0 4px
+  padding 6px 12px
+  font-weight 600
+  color $ws-ink
+.zd-ws-tile-style-menu
+  min-height $ws-control-h
+  padding 4px 8px
+  border 1px solid $ws-control-line
+  border-radius 8px
+  background $ws-surface
+  color $ws-ink
+  font inherit
+  &:focus-visible
+    outline 3px solid $ws-accent
+    outline-offset 2px
+@media (pointer: coarse)
+  .zd-ws-tile-style-menu
+    min-height $ws-touch
+    font-size 16px
+
+// W1 Window: each tile a retro desktop window: an ink outline, a hard 3 px offset shadow, square corners, and a
+// pinstriped title bar; the title, chips and tools sit on white islands in the stripes, so no text is on them.
+$ws-window-ink = #141B2D
+[data-zd-ws-skin="window"]
+  .zd-ws-tile
+    border 2px solid $ws-window-ink
+    border-radius 0
+    box-shadow 3px 3px 0 $ws-window-ink
+  .zd-ws-tile-head
+    border-bottom 2px solid $ws-window-ink
+    background-color $ws-surface
+    background-image repeating-linear-gradient(180deg, $ws-window-ink 0, $ws-window-ink 1px, transparent 1px, transparent 4px)
+    background-size 100% 16px
+    background-position 0 50%
+    background-repeat repeat-x
+  .zd-ws-tile-title, .zd-ws-tile-tools, .zd-ws-grip
+    padding 0 8px
+    background $ws-surface
+  .zd-ws-tile-title
+    margin 0 auto
+  .zd-ws-chip
+    border-radius 0
+  .zd-ws-tile:focus-visible
+    outline-offset 4px
+
+// W2 Sticky wall: the board is a whiteboard and the tiles sticky notes in four soft colours, taken in turn by
+// position; a lifted bottom-right corner (an asymmetric radius and a long soft shadow). Never turned.
+$ws-wall = #E6E9EE
+$ws-note-1 = #FFF2B3
+$ws-note-2 = #FFE1EC
+$ws-note-3 = #DDF4E1
+$ws-note-4 = #DDEBFF
+html[data-zd-ws-skin="sticky"]
+  background $ws-wall
+  body
+    background $ws-wall
+  .zd-ws-tile
+    border 0
+    border-radius 2px 2px 18px 2px
+    background $ws-note-1
+    box-shadow 0 1px 1px rgba(20, 27, 45, 0.12), 0 14px 14px -12px rgba(20, 27, 45, 0.45)
+  .zd-ws-tile:nth-child(4n+2)
+    background $ws-note-2
+  .zd-ws-tile:nth-child(4n+3)
+    background $ws-note-3
+  .zd-ws-tile:nth-child(4n+4)
+    background $ws-note-4
+  .zd-ws-tile-head
+    border-bottom 1px dashed rgba(20, 27, 45, 0.25)
+
+// W3 Cork board: the board (not the page around it) is cork, a fine speckle of two browns drawn with gradients;
+// the tiles are white index cards with a red push pin at the top centre (each tile's ::before, decoration only),
+// the head a little lower to make room for the pin. Arrange mode keeps its own dot grid.
+$ws-cork = #C39661
+$ws-cork-dark = #A57A45
+$ws-cork-light = #D8B582
+$ws-pin = #C4302B
+html[data-zd-ws-skin="cork"]
+  .zd-ws-board:not(.is-arranging)
+    margin -12px
+    padding 18px 12px 12px
+    border-radius 12px
+    background-color $ws-cork
+    background-image radial-gradient(circle, $ws-cork-dark 1px, transparent 1.5px), radial-gradient(circle, $ws-cork-light 1px, transparent 1.5px)
+    background-size 9px 9px, 13px 13px
+    background-position 0 0, 4px 6px
+  .zd-ws-tile
+    position relative
+    border 1px solid $ws-cork-dark
+    border-radius 3px
+    box-shadow 0 2px 4px rgba(20, 27, 45, 0.25)
+  .zd-ws-tile::before
+    content ""
+    position absolute
+    top 4px
+    left 50%
+    width 12px
+    height 12px
+    margin-left -6px
+    border-radius 50%
+    background $ws-pin
+    box-shadow inset -2px -2px 0 rgba(20, 27, 45, 0.25), 0 1px 1px rgba(20, 27, 45, 0.4)
+  .zd-ws-tile-head
+    padding-top 18px
+
+// W4 Folder: each tile a manila folder. The head is the folder's tab (only as wide as its title, chips and tools,
+// on the top-left edge, a deeper manila); everything under it (tabs, body, arrange panel) is the folder's face, so
+// the space beside the tab stays the page's own (the tile itself is transparent).
+$ws-manila = #F6E3B8
+$ws-manila-tab = #EBCD8F
+$ws-manila-edge = #9A7533
+html[data-zd-ws-skin="folder"]
+  .zd-ws-tile
+    border 0
+    border-radius 0 12px 12px 12px
+    box-shadow none
+    background transparent
+  .zd-ws-tile-head ~ *
+    background $ws-manila
+  .zd-ws-tile-head
+    align-self flex-start
+    max-width 100%
+    min-height 50px
+    padding-right 12px
+    border 1px solid $ws-manila-edge
+    border-bottom 0
+    border-radius 12px 12px 0 0
+    background $ws-manila-tab
+  .zd-ws-tile-head + *
+    border-top 1px solid $ws-manila-edge

@@ -942,3 +942,17 @@ Classic's desktop and phone layouts are unchanged. Tests `test/joined-tone-lette
 `test/guide-progress.test.js`, `test/dialect-switcher.test.js`, `test/look-northsouth.test.js`,
 `test/look-calm.test.js`, `test/look-chunky.test.js`, and the look-morph cases in `test/look.test.js`. Sheets
 outside the repository (`/mnt/project-files/visual-review/ideas2-2026-12-20/zoopdog/sheets/`).
+
+### More styles (2026-12-23)
+
+Owner: "brainstorming and add more styles. more then 10". Sixteen candidates, twelve built, each one step back to
+its default (`docs/2026-12-20-style-ideas-research.md`, "2026-12-23 round": status, commits, Safari notes and what
+changed during the build). Four looks in the Look menu: Bento (`c94b93e`, `0c38253`), Air mail (`ee420a7`),
+Gạch bông (`d18e9c9`), Highlighter (`16f2a57`). Four popup card styles in the Popup style menu (demo page and both
+popup userscripts): Hanging (`2023812`), Chips (`1178772`), Sense line (`032b75b`), Receipt (`0ab5d55`). A new
+Tile style menu in the Workspace's Layout menu with Window (`280a499`), Sticky wall (`75419c9`), Cork board
+(`602b640`) and Folder (`a233f44`). No motion, no new dependency, backend, endpoints, `#zoopdog_search`, settings
+keys and frame protocol unchanged. Tests `test/look-bento.test.js`, `test/look-airmail.test.js`,
+`test/look-gachbong.test.js`, `test/look-highlighter.test.js`, `test/popup-styles-1223.test.js`,
+`test/workspace-tile-style.test.js`. Sheets outside the repository
+(`/mnt/project-files/visual-review/styles-2026-12-23/zoopdog/sheets/`).
