@@ -16,6 +16,11 @@ Three more came in the same doc's second batch (ideas L2, A1, P1): North to sout
 stations on one railway line), Calm reading (set for reading ease) and Chunky (round shapes on a ledge). North to
 south and Calm reading do not move; Chunky's press is its only motion.
 
+Four more came on 2026-12-23 (the same doc, section "2026-12-23 round", R1-R4): Bento (every part of a page a
+rounded tile of its own size), Air mail (panels framed by the air-mail stripe, dialect names as stamps), Gạch bông
+(the cement-tile pattern of Vietnamese floors as the border band of the nav and of each pane) and Highlighter
+(headings swiped with a fluorescent marker, one per dialect). None of them moves.
+
 The owner asked for the picker on 2026-12-17 ("Add a picker"); the arrangement looks come from
 `docs/2026-12-17-display-styles.md`, which maps every element of every page into each look, and the
 effects looks from `docs/2026-12-17-visual-effects.md` ("add more styles for all pages ... more
@@ -38,6 +43,10 @@ innovations for visual affects", same day).
 | **North to south** | a railway line | The dialects are already listed north to south (Hà Nội, Quảng Nam, Sài Gòn); each shown one is a station: a white stop ringed in red on one line that runs from the first shown station to the last, the name under the stop, the reading on a white card below. Across over the cards on desktop (the row never wraps, so the line never breaks), down the left beside them on phones; never under a reading. The home page's two start links are a short branch line, the guide's sections stations down the left, the popup's senses hang from its headword. Transit signage: a bold sans, white panels, one red. |
 | **Calm reading** | set for reading ease | A cream page; 18 px text (17 px on phones), 1.5 leading, +0.035 em tracking in a local sans with full Vietnamese (Verdana, else Noto Sans or DejaVu Sans); flush left; running text at most 66 characters wide; no italics anywhere; underlined links. Focus is a yellow fill with a thick ink bar under it (fields and menus: a yellow ring with an ink inner edge). The phoneme chips and the IPA line keep their own spacing, so the tone letters stay joined. |
 | **Chunky** | round, thick shapes | Big radii and 2 px outlines; the dialect switches, nav links, start links and Retry stand on a 4 px ledge and drop onto it when pressed; cards sit on a static 6 px ledge; a warm page, white cards, one green, sky / sun / coral tints under the dialect names. Plain type, no mascots or bounces. |
+| **Bento** | tiles in a bento box | Every part of a page is a rounded tile (22 px corners, no borders, soft tints on a warm grey): the home page is five tiles of a quarter, three quarters and half a row (logo, the Vietnamese line, the title on the accent, the English line, the start links wide and narrow); the generators put the text box in a wide tile beside a narrow tile of dialect switches, each dialect a tile under its own tinted name; the guide's rows are a tinted symbol tile beside a white description tile; the popup's senses small tiles. Wrapping flex, so the order is the page's own. |
+| **Air mail** | a letter on envelope paper | The text box, each dialect, the home envelope, the start links, the demo's sample text, the guide's sections and the popup are framed by the diagonal red / paper / blue stripe, text always on plain paper inside; dialect names and guide headings are white stamps with a dashed perforation ring; a double postmark ring beside the home title; nav links are dashed stamp edges over a stripe; a letter serif for the Vietnamese lines. |
+| **Gạch bông** | a tiled floor's border | One 24 px encaustic cement tile, drawn with gradients (a mustard dot in a cream ring, terracotta circles where tiles meet, on deep teal), is the nav's bottom band and the border of every pane; text never sits on it; headings are teal plaques with cream letters over a mustard rule; square corners. |
+| **Highlighter** | study notes | A white page and plain sheets; each heading swiped by a slanted marker band across its lower half (Hà Nội yellow, Quảng Nam pink, Sài Gòn green, the IPA line blue), carried onto every line a heading wraps to; the home title, key phrase, start-link titles, guide headings and popup headword swiped too; the chosen dialect switch ringed by a hand-drawn loop; ballpoint-blue links. |
 
 Classic itself gained five things on 2026-12-20 (`docs/2026-12-20-style-ideas-research.md`), none of them a
 menu choice: **fluid type** (the home title, the dialect and guide headings, the generators' text box and the
@@ -84,8 +93,8 @@ CSS variables on `.zoopdog-word` (`--zd-tone-staff`, `--zd-tone-staff-color`, `-
 `css/design.styl`. A look inherits them; one that wants its own contour colours sets these variables under its
 `html[data-zd-display]` scope, keeping the line at 3:1 or more against its halo (`test/tone-staff.test.js`). Under
 `prefers-reduced-motion: reduce` every animation and transition of the four effects looks and Chunky is off, and
-picking a look switches at once. Specimen, Exhibit, Đông Hồ, North to south and Calm reading have no motion of
-their own.
+picking a look switches at once. Specimen, Exhibit, Đông Hồ, North to south, Calm reading, Bento, Air mail,
+Gạch bông and Highlighter have no motion of their own.
 
 ## Where to switch
 
@@ -117,7 +126,9 @@ The popup page sends its current choice to the sandboxed frame using the shared 
 protocol. The frame applies it through the same registry. `css/look.styl` and its
 partials provide the Conversation, Ledger Sheet, Split and Deck arrangements and the
 Specimen, Exhibit, Đông Hồ, North to south, Calm reading and Chunky looks, compiled to
-`css/look.css`; the other looks use `css/look-tokens.css` and `css/look-site.css`.
+`css/look.css` (and, from 2026-12-23, Bento, Air mail, Gạch bông and Highlighter, whose scopes add
+`.zd-look-site` / `.zd-look-frame` so they win over `css/look-site.css`, which loads later); the other looks use
+`css/look-tokens.css` and `css/look-site.css`.
 The selected id is exposed as `data-app-look`. The default is `classic`. A look the reader
 picks cross-fades in (View Transitions) where the browser has them and motion is allowed
 (`zdLooks.morph`); the saved look on load and a change from another tab switch at once.

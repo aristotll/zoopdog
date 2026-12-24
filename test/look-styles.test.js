@@ -34,6 +34,10 @@ const LOOKS = [
   'northsouth',
   'calm',
   'chunky',
+  'bento',
+  'airmail',
+  'gachbong',
+  'highlighter',
 ];
 const PAGES = [
   'index.html',

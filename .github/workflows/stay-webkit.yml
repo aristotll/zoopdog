@@ -14,7 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # macOS only on the working branch, on master, for a pull request and by hand: GitHub often has no Mac for 15
+        # minutes and then cancels the job, which made pushes red without a fault in the code (4 of 9 runs, 2026-12-24).
+        os: ${{ fromJSON((github.event_name == 'push' && startsWith(github.ref_name, 'claude/') && github.ref_name != 'claude/happy-cannon-sv7ni2') && '["ubuntu-latest"]' || '["ubuntu-latest","macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

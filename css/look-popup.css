@@ -606,3 +606,172 @@ html.zd-look-frame[data-zd-popup-style="script-meaning"]:not([data-zd-view="peek
   height: 44px;
   min-height: 44px;
 }
+
+/* -- Popup styles of the 2026-12-23 round (docs/2026-12-20-style-ideas-research.md, P1-P4). Plain CSS, no
+   nesting (Safari before 17.2 drops nested type selectors), colours from the shared --zd-look-* palette with the
+   Standard card's own colours as fallbacks. Data, order and actions are unchanged; only the card is drawn
+   differently. */
+
+/* Hanging: a printed dictionary's hanging indent. The headword stands in a left gutter, the pronunciation,
+   senses and actions beside it behind a thin rule. Floats (not grid) so every engine lays it out the same.
+   The gutter is one px length for the headword's width and every other part's margin: an em would be each
+   element's own (the frame's headword is 18pt, its pronunciation 16px, its senses 10pt), so the rule would run
+   through the headword and step in at the senses. A headword longer than the gutter wraps inside it (between
+   words; inside a word only when one word is wider than the whole gutter). */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="hanging"] .zd-definition {
+  display: flow-root;
+  margin-block: 0.3em;
+}
+html.zd-look-frame[data-zd-popup-style="hanging"] .zd-definition {
+  --zd-hang-gutter: 120px;
+}
+#zoopdog-userscript-popup[data-zd-popup-style="hanging"] .zd-definition {
+  --zd-hang-gutter: 104px;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="hanging"] .zd-definition > h1 {
+  float: left;
+  box-sizing: border-box;
+  width: var(--zd-hang-gutter);
+  margin: 0;
+  padding: 0.1em 0.6em 0 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="hanging"] .zd-definition > :not(h1) {
+  margin-left: var(--zd-hang-gutter);
+  padding-left: 0.7em;
+  border-left: 2px solid var(--zd-look-edge, #806d55);
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="hanging"] .zd-definition > ul {
+  padding-left: 1.7em;
+}
+/* The first entry's pronunciation stands at the top right, where a pinned popup shows its 📌 (Standard keeps the
+   same room on its headword). */
+html.zd-look-frame[data-zd-popup-style="hanging"] .zd-definition:first-child > .zd-pronunciation {
+  padding-right: 28px;
+}
+#zoopdog-userscript-popup[data-zd-popup-style="hanging"] .zd-definition:first-child > .zd-pronunciation {
+  padding-right: 22px;
+}
+
+/* Chips: every sense is a rounded pill, wrapping in lines like tags; the part of speech a small badge inside it,
+   the Hán–Nôm forms square chips on the panel colour. */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="chips"] .zd-definition > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  margin: 0.3em 0 0.5em;
+  padding: 0;
+  list-style: none;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="chips"] .zd-definition > ul > li {
+  display: block;
+  margin: 0;
+  padding: 0.15em 0.75em;
+  border: 1px solid var(--zd-look-edge, #806d55);
+  border-radius: 999px;
+  background: var(--zd-look-card, #fff);
+  color: var(--zd-look-ink, #291e17);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="chips"]
+  .zd-definition
+  > ul
+  > li.zoopdog-cjk-def {
+  border-radius: 0.3em;
+  background: var(--zd-look-panel, #f5e8d2);
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="chips"] .zd-definition > ul > li .zoopdog-pos {
+  margin-right: 0.35em;
+  padding: 0 0.45em;
+  border-radius: 999px;
+  font-size: 0.8em;
+}
+
+/* Sense line: the senses hang from one vertical line with a ringed dot per sense, like a timeline; the headword
+   sits at its top. The line is the list's own left border, each dot its item's ::before (decoration, no text). */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-line"] .zd-definition > ul {
+  margin: 0.25em 0 0.5em 0.45em;
+  padding: 0 0 0 1.1em;
+  border-left: 2px solid var(--zd-look-edge, #806d55);
+  list-style: none;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-line"] .zd-definition > ul > li {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0.2em 0;
+  list-style: none;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-line"] .zd-definition > ul > li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: calc(-1.1em - 6px);
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--zd-look-accent, #46321f);
+  border-radius: 50%;
+  background: var(--zd-look-card, #fff);
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-line"]
+  .zd-definition
+  > ul
+  > li.zoopdog-cjk-def::before {
+  border-radius: 2px;
+  background: var(--zd-look-panel, #f5e8d2);
+}
+
+/* Receipt: a till receipt. The headword centred over a double rule, the senses separated by dashed rules, and a
+   torn zigzag edge in the edge colour along the bottom of each entry (its ::after, decoration only). */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition {
+  position: relative;
+  margin: 0.3em var(--zd-receipt-pin-room, 0) 1.2em 0;
+  padding: 0.5em 0.8em 0.6em;
+  border: 1px solid var(--zd-look-edge, #806d55);
+  border-bottom: 0;
+  background: var(--zd-look-card, #fff);
+}
+/* The slips stop short of the right edge, where a pinned popup shows its 📌 (fixed at the top right): a slip's
+   edge and fill would otherwise run under the pin, and the frame scrolls every slip past it. The userscript's
+   docked sheet (data-zd-placement) has no pin. */
+html.zd-look-frame[data-zd-popup-style="receipt"] .zd-definition {
+  --zd-receipt-pin-room: 28px;
+}
+#zoopdog-userscript-popup:not([data-zd-placement])[data-zd-popup-style="receipt"] .zd-definition {
+  --zd-receipt-pin-room: 22px;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -8px;
+  height: 8px;
+  background:
+    linear-gradient(135deg, var(--zd-look-edge, #806d55) 50%, transparent 50%) 0 0 / 12px 8px repeat-x,
+    linear-gradient(225deg, var(--zd-look-edge, #806d55) 50%, transparent 50%) 0 0 / 12px 8px repeat-x;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition > h1 {
+  margin: 0 0 0.35em;
+  padding: 0 0 0.3em;
+  border-bottom: 3px double var(--zd-look-edge, #806d55);
+  text-align: center;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition > .zd-pronunciation {
+  text-align: center;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="receipt"] .zd-definition > ul > li {
+  display: block;
+  margin: 0;
+  padding: 0.3em 0;
+  border-bottom: 1px dashed var(--zd-look-edge, #806d55);
+  list-style: none;
+}

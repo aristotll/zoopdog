@@ -24,6 +24,10 @@ const zdLooks = (() => {
     Object.freeze({ id: 'northsouth', label: 'North to south' }),
     Object.freeze({ id: 'calm', label: 'Calm reading' }),
     Object.freeze({ id: 'chunky', label: 'Chunky' }),
+    Object.freeze({ id: 'bento', label: 'Bento' }),
+    Object.freeze({ id: 'airmail', label: 'Air mail' }),
+    Object.freeze({ id: 'gachbong', label: 'Gạch bông' }),
+    Object.freeze({ id: 'highlighter', label: 'Highlighter' }),
   ]);
   const defaultId = options[0].id;
   const popupStyles = Object.freeze([
@@ -32,6 +36,10 @@ const zdLooks = (() => {
     Object.freeze({ id: 'flashcard', label: 'Flashcard' }),
     Object.freeze({ id: 'glossary', label: 'Glossary' }),
     Object.freeze({ id: 'script-meaning', label: 'Script & Meaning' }),
+    Object.freeze({ id: 'hanging', label: 'Hanging' }),
+    Object.freeze({ id: 'chips', label: 'Chips' }),
+    Object.freeze({ id: 'sense-line', label: 'Sense line' }),
+    Object.freeze({ id: 'receipt', label: 'Receipt' }),
   ]);
   const popupStyleKey = 'zd.popup-style';
   /** @param {HTMLElement} root @param {unknown} value */

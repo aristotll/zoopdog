@@ -51,15 +51,24 @@ function specificity(selector) {
   // :not()/:is()/:has() count their most specific argument; :where() counts nothing, whatever it
   // nests (the Classic scope of css/design.styl is :where(html:not([data-zd-display]))).
   s = dropWhere(s);
-  s = s.replace(/:(?:not|is|has)\(([^()]*)\)/g, (_match, inner) => {
-    const best = splitSelectors(inner)
+  // Outermost group first, its arguments measured whole, so `:is(a:not(.b) #c, #d)` counts its best argument
+  // (1,1,1) once, not each nested group on its own.
+  for (let at = s.search(/:(?:not|is|has)\(/); at !== -1; at = s.search(/:(?:not|is|has)\(/)) {
+    const open = s.indexOf('(', at);
+    let depth = 0;
+    let end = open;
+    for (; end < s.length; end += 1) {
+      if (s[end] === '(') depth += 1;
+      if (s[end] === ')' && --depth === 0) break;
+    }
+    const best = splitSelectors(s.slice(open + 1, end))
       .map(specificity)
       .sort((a, b) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2])[0] || [0, 0, 0];
     counts[0] += best[0];
     counts[1] += best[1];
     counts[2] += best[2];
-    return ' ';
-  });
+    s = s.slice(0, at) + ' ' + s.slice(end + 1);
+  }
   s = s.replace(/\[[^\]]*\]/g, () => {
     counts[1] += 1;
     return ' ';

@@ -502,8 +502,8 @@ test('contract: the Workspace calls no endpoint: no network API outside ws-data.
     .filter((name) => name.endsWith('.js'))
     .map((name) => [name, read(`js/workspace/${name}`)]);
   // Phase 3 added ws-edit, ws-names, ws-drag, ws-lookup, ws-palette and ws-dict-tile (the tile out of ws-dictionary.js);
-  // 2026-12-20 the Tones tile (ws-tones.js).
-  assert.equal(sources.length, 14);
+  // 2026-12-20 the Tones tile (ws-tones.js); 2026-12-23 the Tile style menu (ws-skin.js).
+  assert.equal(sources.length, 15);
   for (const [name, source] of sources) {
     // Phase 2: ws-data.js is the one reader of the site's files (an allowlist, test/workspace-dictionary.test.js).
     const network = name === 'ws-data.js' ? [] : [/\bfetch\s*\(/, /XMLHttpRequest/];

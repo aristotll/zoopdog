@@ -77,8 +77,28 @@ html[data-app-look="press"] {
   --rule: #1F1C18;
 }
 
+html[data-app-look="bento"] {
+  --bg: #EFEEEA; --surface: #FFFFFF; --surface2: #F4F3EF; --text: #1B1B1F; --muted: #55545C;
+  --accent: #3D3B98; --on-accent: #FFFFFF; --tint: #ECEBFA; --line: #DAD8D1; --control-line: #7D7B85; --focus: #3D3B98;
+  --tile1: #E8E5FB; --tile2: #DCF1E5; --tile3: #FCE5D5; --tile4: #E0EDFB;
+}
+html[data-app-look="airmail"] {
+  --bg: #F3EEE2; --surface: #FFFDF8; --surface2: #EFE8D8; --text: #1D2333; --muted: #4E5466;
+  --accent: #1F4E9C; --on-accent: #FFFFFF; --tint: #E5ECF8; --line: #DCD3C0; --control-line: #7A7466; --focus: #1F4E9C;
+  --stripe-1: #C3302B; --stripe-2: #1F4E9C; --paper: #FFFDF8; --stamp: #FFFFFF; --postmark: #5C6378; --stripe-3: #3E7A4E;
+}
+html[data-app-look="gachbong"] {
+  --bg: #F6F1E6; --surface: #FFFCF5; --surface2: #EFE6D2; --text: #1E2523; --muted: #4C5552;
+  --accent: #1F5F5B; --on-accent: #FFF8EA; --tint: #E1EEEA; --line: #D8CDB6; --control-line: #6F7A74; --focus: #A2432E;
+  --tile-a: #1F5F5B; --tile-b: #B5523B; --tile-c: #D9A441; --tile-d: #F6F1E6;
+}
+html[data-app-look="highlighter"] {
+  --bg: #FBFBF8; --surface: #FFFFFF; --surface2: #F3F4F0; --text: #1C1C1C; --muted: #50504C;
+  --accent: #2B4FB3; --on-accent: #FFFFFF; --tint: #EEF2FB; --line: #DEDDD6; --control-line: #77766F; --focus: #2B4FB3;
+  --mark1: #FFEE70; --mark2: #FFC9E3; --mark3: #BDF2C4; --mark4: #C7E5FF;
+}
 // -- the Look picker in every look: the nav turns light, so the label and its menu take the look's text
-$pickerSite = 'html[data-app-look]:is([data-app-look="conversation"]\, [data-app-look="ledger-sheet"]\, [data-app-look="split"]\, [data-app-look="deck"]\, [data-app-look="glass"]\, [data-app-look="paper"]\, [data-app-look="lacquer"]\, [data-app-look="press"]\, [data-app-look="specimen"]\, [data-app-look="exhibit"]\, [data-app-look="dongho"]\, [data-app-look="northsouth"]\, [data-app-look="calm"]\, [data-app-look="chunky"])'
+$pickerSite = 'html[data-app-look]:is([data-app-look="conversation"]\, [data-app-look="ledger-sheet"]\, [data-app-look="split"]\, [data-app-look="deck"]\, [data-app-look="glass"]\, [data-app-look="paper"]\, [data-app-look="lacquer"]\, [data-app-look="press"]\, [data-app-look="specimen"]\, [data-app-look="exhibit"]\, [data-app-look="dongho"]\, [data-app-look="northsouth"]\, [data-app-look="calm"]\, [data-app-look="chunky"]\, [data-app-look="bento"]\, [data-app-look="airmail"]\, [data-app-look="gachbong"]\, [data-app-look="highlighter"])'
 {$pickerSite}[data-zd-site] .zd-site-look { color: var(--text); }
 {$pickerSite}[data-zd-site] .zd-site-look select { color: var(--text); background: var(--surface); border-color: var(--control-line); }
 {$pickerSite}[data-zd-site] nav select:focus-visible { outline-color: var(--focus); }
@@ -117,6 +137,14 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 @import 'look-northsouth'
 @import 'look-calm'
 @import 'look-chunky'
+// -- the 2026-12-23 round (the same doc, R1-R4): Bento (a layout look of tiles; no motion).
+@import 'look-bento'
+// Air mail (R2, a material look; no motion).
+@import 'look-airmail'
+// Gạch bông (R3, a pattern look; no motion).
+@import 'look-gachbong'
+// Highlighter (R4, marker bands on headings; no motion).
+@import 'look-highlighter'
 
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official
