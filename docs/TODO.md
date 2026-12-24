@@ -2,7 +2,11 @@
 
 Round 12 (2026-12-14) did the items marked **Done**; the rest stay open with the reason noted.
 
-**Newest review: [2026-12-23](2026-12-23-repository-review-and-improvement-plan.md).** Its steps 1-6 were done the same day
+**Newest review: [2026-12-24](2026-12-24-repository-review-and-improvement-plan.md).** No bug found in the changes since 12-23. Open from it:
+merge `claude/quality-pass` (P2, no conflict); bring `master`, 333 commits behind, up to date (P2, **owner**); run the macOS WebKit job
+only where it matters, because GitHub often has no runner for it (P3); mark the published release in the ruby plan (P3).
+
+**Review before it: [2026-12-23](2026-12-23-repository-review-and-improvement-plan.md).** Its steps 1-6 were done the same day
 (the plan's Status column says how). This file is the only list of open work: dated plans are records, and the commit that
 finishes an item marks it here.
 
