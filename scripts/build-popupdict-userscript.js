@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { readUserNomEntries, toDictionaryEntries } = require('./user-nom-entries');
 const { applyUserNomOrderToDefinitions } = require('./user-nom-order');
+const { readMisspellings, forEachAlias } = require('./lib/vi-misspellings');
 const { loadChunomLayer } = require('./chunom-standard-layer');
 const { CJK_PATTERN: cjkPattern } = require('./lib/cjk');
 const { readJson } = require('./lib/sources');
@@ -167,6 +168,24 @@ function readRuntimeSources(localMode) {
 const LOCAL_GRANT_LINES =
   '\n' + ['// @grant       GM_xmlhttpRequest', '// @connect     127.0.0.1', '// @connect     localhost'].join('\n');
 
+// A common misspelling shows the correct phrase's entry: its headword is the right spelling, and a last sense says so.
+// A wrong form with a Chu Nom of its own is left alone; one with only a gloss keeps it, after the correct senses.
+/** @param {PopupDictionary} dictionary @param {import('./lib/vi-misspellings').Misspelling[]} rows */
+function addMisspellings(dictionary, rows) {
+  forEachAlias(
+    rows,
+    (key) => Object.hasOwn(dictionary, key),
+    (wrong, rightKey, right) => {
+      const own = dictionary[wrong]?.[0][1] || [];
+      if (own.some((sense) => isCjkDefinition([sense[0], sense[1]]))) return;
+      const [headwords, senses] = dictionary[rightKey][0];
+      /** @type {PopupSense} */
+      const note = [`common misspelling of “${right}”`, ''];
+      dictionary[wrong] = [[headwords, [...senses, note, ...own]]];
+    }
+  );
+}
+
 // The -local build embeds no dictionary: its popup asks the book-translator server
 // (GET /v1/zoopdog/lookup, docs/local-mode.md), which reads this file. The public build still embeds
 // the whole dictionary. The file is the finished `{maxWords, dictionary}` the server matches against.
@@ -220,6 +239,7 @@ function buildFullDictionary() {
   // present in the base dictionary. The explicit order file runs last and can override it.
   applyUserNomOrderToDictionary(dictionary, userNomEntries);
   applyUserNomOrderToDictionary(dictionary, chunom.orderRows);
+  addMisspellings(dictionary, readMisspellings());
 
   return {
     dictionary,
@@ -263,6 +283,7 @@ function main(argv = process.argv.slice(2)) {
 
 module.exports = {
   buildDictionary,
+  addMisspellings,
   applyUserNomOrderToDictionary,
   isCjkDefinition,
   readRuntimeSources,

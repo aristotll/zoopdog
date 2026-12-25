@@ -12,6 +12,7 @@ const {
 const { cleanText, normalizeTerm, splitCandidateText } = require('./lib/text');
 const { extractNomCandidates, isEmbeddableTerm } = require('./lib/cjk');
 const { mdxEntries, readJson } = require('./lib/sources');
+const { readMisspellings, forEachAlias } = require('./lib/vi-misspellings');
 const { loadChunomLayer } = require('./chunom-standard-layer');
 const repoPaths = require('./lib/paths');
 const {
@@ -199,6 +200,15 @@ function buildFullNomMap() {
   const userNomOrder = chunom.userOrderRows;
   pinCaseSensitiveVariantsIntoNomMap(nomMap, userNomOrder);
   const caseSensitiveNomMap = buildCaseSensitiveNomMap(nomMap, userNomOrder);
+
+  // Last, so a misspelling reads exactly as the finished correct phrase does.
+  forEachAlias(
+    readMisspellings(),
+    (key) => Object.hasOwn(nomMap, key),
+    (wrong, rightKey) => {
+      if (!Object.hasOwn(nomMap, wrong)) nomMap[wrong] = nomMap[rightKey];
+    }
+  );
 
   return { nomMap, caseSensitiveNomMap, userNomEntries, userNomOrder, chunomOrderCount: chunom.chunomOrderRows.length };
 }

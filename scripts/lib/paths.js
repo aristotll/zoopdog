@@ -14,6 +14,7 @@ const relative = Object.freeze({
   runtimeDictionary: 'zd-extension/js/vnedict.json',
   runtimeDictionaryMetadata: 'zd-extension/js/vnedict.meta.json',
   runtimeDictionaryCollisions: 'zd-extension/js/vnedict.collisions.json',
+  viMisspellings: 'zd-extension/db_src/vi_misspellings.csv',
   mdxNom: 'zd-extension/db_src/mdx_nom.json',
   chunomStandard: 'zd-extension/db_src/chunom_standard.json',
   popupLocalDictionary: 'zd-extension/db_src/popup_local_dictionary.json',

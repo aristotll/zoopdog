@@ -164,7 +164,8 @@ committed (see `.gitignore`); `make rebuild-userscripts` regenerates both pairs.
 
 The same batched window (book-translator `reader/userscript_rebuild.py`, after Chữ Nôm entries are saved) that runs
 `make rebuild-local-userscripts` also regenerates and redeploys the Rime IME (`rime/tools/gen-nom-dict.sh`, `build.sh mac`,
-`deploy.sh --apply`), so new entries are typeable at once. That generated Rime dictionary also includes
+`deploy.sh --apply`), so new entries are typeable at once. It then builds the iPhone's tree, which the reader server sends to
+Hamster while its Wi-Fi page is open (book-translator `rime/WORKFLOW.md`, "The phone"). That generated Rime dictionary also includes
 `db_src/chunom_standard.json` (below the user's own entries); rerun the book-translator Rime cycle after refreshing it.
 
 For `zoopdog-nom-ruby.user.js` the two builds are otherwise identical — that script has no

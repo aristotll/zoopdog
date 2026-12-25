@@ -120,7 +120,17 @@ async function checkLocalPopup({ newPage, hover, check, localPopup, gmShim }) {
     );
     const style = popup.getByRole('combobox', { name: 'Popup style' });
     const requestCount = await page.evaluate(() => globalThis.fixtureLookups.length);
-    for (const id of ['pocket', 'flashcard', 'glossary', 'script-meaning', 'standard']) {
+    for (const id of [
+      'pocket',
+      'flashcard',
+      'glossary',
+      'script-meaning',
+      'hanging',
+      'chips',
+      'sense-line',
+      'receipt',
+      'standard',
+    ]) {
       await style.selectOption(id);
       check(
         `local popup ${id} keeps both glosses, actions and request count`,

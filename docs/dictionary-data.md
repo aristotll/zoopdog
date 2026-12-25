@@ -222,3 +222,11 @@ Add or correct entries through the `zd-extension/db_src/user_nom_entries/` shard
 local mode (see [`docs/local-mode.md`](local-mode.md)) or the reader's own modals in the
 `book-translator` repo. After a change there, rebuild the userscripts and the website's
 runtime dictionary (`make rebuild-userscripts`, `make rebuild-extension-vnedict-json`).
+
+## Common misspellings (`zd-extension/db_src/vi_misspellings.csv`)
+
+`misspelling,correct,confusion` rows ("trung thủy" → "chung thủy"; tr/ch, s/x, d/gi/r, hỏi/ngã, final consonant). The popup and
+nom-ruby builds (`scripts/lib/vi-misspellings.js`) and the book-translator reader server (`reader.nom_terms`) give the
+misspelling the correct phrase's entry; the popup shows the right headword and says it is a misspelling. Add a row only
+when the wrong form is **never** correct running text and has two words or more: "cũng cố" is not one ("cũng cố gắng"), nor
+is "chung thành" ("gộp chung thành một"). Letters are never swapped automatically.
