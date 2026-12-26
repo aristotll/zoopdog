@@ -171,7 +171,10 @@ function addMisspelling(rows, { paths, dryRun, remove }) {
       throw new Error(`"${wrong}": two words or more, and not the right form`);
     if (have.has(wrong) && have.get(wrong) !== right) throw new Error(`"${wrong}" is there, for "${have.get(wrong)}"`);
     outcome[have.has(wrong) ? 'same' : 'changed'].push(wrong);
-    if (!have.has(wrong)) lines.push(`${wrong},${right},${cleanText(confusion) || 'own'}`);
+    const kind = confusion || 'own';
+    // This list is read line-by-line on both the JavaScript and Python sides.
+    if (/[",\r\n]/.test(kind)) throw new Error(`"${wrong}": confusion cannot contain a comma, quote or line break`);
+    if (!have.has(wrong)) lines.push(`${wrong},${right},${kind}`);
     have.set(wrong, right);
   }
   if (!dryRun && lines.length) editLines(paths.viMisspellings, lines, remove);
@@ -234,7 +237,23 @@ const LISTS = {
 function readRows(file) {
   const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
   const rows = file.endsWith('.csv') ? parseCsv(text) : text.split(/\r?\n/).map((line) => line.split('\t'));
-  return rows.filter((row) => row[0].trim() && !row[0].startsWith('#'));
+  return rows.filter((row) => row.some((cell) => cell.trim()) && !row[0].trimStart().startsWith('#'));
+}
+
+/** Validate the positional fields before any list writer runs. @param {string[][]} rawRows
+ * @param {string} name @param {boolean} remove */
+function checkedRows(rawRows, name, remove) {
+  const max = remove || name === 'sound' ? 1 : name === 'misspelling' ? 3 : Infinity;
+  return rawRows.map((raw, index) => {
+    if (raw.some((cell) => /[\r\n]/.test(cell))) throw new Error(`row ${index + 1}: cells must be single-line`);
+    const row = raw.map((cell) => cleanText(cell));
+    // Ignore optional trailing empty cells (e.g. a spreadsheet's unused last column),
+    // but never shift a later value into an empty required field.
+    while (row.length && !row[row.length - 1]) row.pop();
+    if (!row.length || row.some((cell) => !cell)) throw new Error(`row ${index + 1}: empty cell in ${name} row`);
+    if (row.length > max) throw new Error(`row ${index + 1}: too many cells for ${remove ? 'removal' : name}`);
+    return row;
+  });
 }
 
 /** @param {string[]} argv @param {{paths?: Paths, log?: (line: string) => void, make?: (targets: string[]) => void}} [seams] */
@@ -246,14 +265,17 @@ function main(argv = process.argv.slice(2), seams = {}) {
   const flags = new Set();
   let from = '';
   for (let at = 0; at < argv.length; at += 1) {
-    if (argv[at] === '--from') from = argv[++at] || '';
-    else if (argv[at].startsWith('--')) flags.add(argv[at]);
+    if (argv[at] === '--from') {
+      if (from || !argv[at + 1] || argv[at + 1].startsWith('--')) throw new Error('one --from FILE is required');
+      from = argv[++at];
+    } else if (argv[at].startsWith('--')) flags.add(argv[at]);
     else words.push(argv[at]);
   }
   const unknown = [...flags].find((flag) => !['--dry-run', '--remove', '--build'].includes(flag));
   if (unknown) throw new Error(`no option ${unknown}; there are --from FILE, --dry-run, --remove and --build`);
   const [name, ...cells] = words;
   if (!name) {
+    if (from || flags.size) throw new Error('choose a list before using options');
     for (const [key, list] of Object.entries(LISTS)) {
       log(`${key}  ${list.cells}\n    ${list.use} (${list.count(paths)} so far)`);
     }
@@ -261,16 +283,23 @@ function main(argv = process.argv.slice(2), seams = {}) {
   }
   const list = LISTS[name];
   if (!list) throw new Error(`no list "${name}"; there are ${Object.keys(LISTS).join(', ')}`);
-  const rows = (from ? readRows(from) : [cells]).map((row) => row.map((cell) => cleanText(cell)).filter(Boolean));
-  if (!rows.length || !rows[0].length) throw new Error(`usage: node scripts/add-word.js ${name} ${list.cells}`);
+  if (from && cells.length) throw new Error('choose a direct word or --from FILE, not both');
   const dryRun = flags.has('--dry-run');
   const remove = flags.has('--remove');
+  const rows = checkedRows(from ? readRows(from) : [cells], name, remove);
+  if (!rows.length || !rows[0].length) throw new Error(`usage: node scripts/add-word.js ${name} ${list.cells}`);
   /** @type {Outcome} */
   let outcome;
   try {
     outcome = list.run(rows, { paths, dryRun, remove });
   } catch (error) {
-    throw new Error(`${error instanceof Error ? error.message : error}. Nothing was written.`, { cause: error });
+    const detail = error instanceof Error ? error.message : String(error);
+    // Validation errors precede writes, but an OS error while publishing multiple shards
+    // may leave earlier files written. Do not falsely promise rollback in that case.
+    const osError = /** @type {NodeJS.ErrnoException} */ (error).code;
+    throw new Error(`${detail}. ${osError ? 'Check the source diff before retrying.' : 'Nothing was written.'}`, {
+      cause: error,
+    });
   }
   const { changed, same } = outcome;
   const verb = remove ? 'removed' : 'added';

@@ -143,3 +143,40 @@ test('Chữ Nôm, misspellings and syllables go to their own lists', (t) => {
   assert.equal(fs.readFileSync(paths.viMisspellings, 'utf8'), before);
   assert.equal(fs.readFileSync(paths.realwordsSource, 'utf8'), sounds);
 });
+
+test('batch input does not silently shift empty fields or skip a missing term', (t) => {
+  const { add, dir, paths } = lists(t);
+  const file = path.join(dir, 'more.csv');
+  fs.writeFileSync(file, 'trạm sạc,站𤑟,charging station\nxe điện,,電\n');
+  assert.throws(() => add('nom', '--from', file), /row 2: empty cell/);
+  assert.deepEqual(readAllEntries(paths.userNomEntries), []);
+  fs.writeFileSync(file, 'trạm sạc,charging station\n,missing headword\n');
+  assert.throws(() => add('vi', '--from', file), /row 2: empty cell/);
+  assert.equal(fs.existsSync(paths.userViWords), false);
+  fs.writeFileSync(file, '   # note\ntrạm sạc,"charging station",\n');
+  add('vi', '--from', file);
+  assert.deepEqual(readUserViWords(paths.userViWords), [{ vi: 'trạm sạc', meanings: ['charging station'] }]);
+});
+
+test('ambiguous flags, extra cells and unsafe misspelling metadata cannot write', (t) => {
+  const { add, dir, paths, words } = lists(t);
+  const file = path.join(dir, 'more.tsv');
+  fs.writeFileSync(file, 'trạm sạc\tcharging station\n');
+  assert.throws(() => add('vi', 'xe điện', 'EV', '--from', file), /not both/);
+  assert.throws(() => add('vi', 'xe điện', 'EV', '--from'), /--from FILE/);
+  assert.throws(() => add('vi', '--from', file, '--from', file), /--from FILE/);
+  assert.throws(() => add('--remove'), /choose a list/);
+  assert.throws(() => add('sound', 'xoạc', 'extra'), /too many cells/);
+  assert.throws(() => add('misspelling', 'sáng lạn', 'xán lạn', 's,x'), /comma, quote or line break/);
+  assert.throws(() => add('misspelling', 'sáng lạn', 'xán lạn', 's/x', 'extra'), /too many cells/);
+  assert.deepEqual(words(), []);
+  assert.equal(
+    fs.readFileSync(paths.viMisspellings, 'utf8'),
+    'misspelling,correct,confusion\ntrung thủy,chung thủy,tr/ch\n'
+  );
+  add('vi', '--from', file);
+  assert.throws(() => add('vi', 'trạm sạc', 'charging station', '--remove'), /too many cells for removal/);
+  fs.writeFileSync(file, 'trạm sạc\n');
+  add('vi', '--from', file, '--remove');
+  assert.deepEqual(words(), []);
+});

@@ -34,6 +34,13 @@ xe điện	electric car	electric bicycle
 
 Every row is checked before anything is written: one bad row (Han characters where a Vietnamese word belongs, a meaning that the
 build would fold into another one) and the file stays as it is, with the row named.
+Rows are headerless. Cells have fixed positions: an empty required cell must not shift the following
+cell into it. Blank lines, comments (including indented comments), and empty trailing optional cells
+are allowed. Use actual tabs in TSV and RFC 4180 quoting in CSV. A remove file contains **only**
+one headword per row; removal removes the entire personal entry, not just a single sense.
+No source write is attempted until input validation passes; multiple affected shard files are
+written separately, so an unexpected disk or permission error is not a multi-file transaction.
+Check the source diff before retrying and retain unrelated owners' changes.
 
 Lists of thousands of words from elsewhere do not belong here: add those to the base dictionary with
 `scripts/merge-vi-entries-into-vnedict2.js` ([dictionary-data.md](dictionary-data.md#vietnamese-words-of-today-wikipedia)). It
@@ -55,6 +62,75 @@ first three lists and rebuilds the (Local) userscripts by itself; Stay on the ph
 
 `b add-word vi "trạm sạc" "charging station" 充電站` in book-translator puts a Vietnamese word into its Rime keyboard, here, and into
 online-dict's "My words" at once. It runs this command for the part that is here. See `docs/add-words.md` there.
+
+### One word, three distinct jobs
+
+| Need | Canonical owner | Verify |
+| --- | --- | --- |
+| Type an input code, candidate or name on Hamster/Squirrel | book-translator, `b add-word` / `rime/WORKFLOW.md` | Rime schema/typing tests; compiled schema and device are separate checks |
+| Add a personal definition for lookup on online-dict | online-dict, its own `docs/add-words.md` | Local My words lookup, no provider traffic needed for a fixture |
+| Read the same Vietnamese term, Nôm ruby, or popup gloss in Zoopdog | This repository's `add-word.js` and committed source lists | `make nom-popup` and `make nom-annotate`; website and userscript build |
+
+A Chinese translation alone is **not** proof of a Vietnamese word's Nôm spelling.
+Use `vi` for a translation (e.g. a supplied English gloss with Chinese gloss in parentheses)
+and `nom` only for attested Chữ Nôm forms. Use `user_nom_order.jsonc` only for a preference
+among legitimate renderings, not as a substitute for adding missing terms. Preserve NFC,
+diacritics, source display spellings and true homonyms; keys collapse case and whitespace but
+do not remove Vietnamese tones. The shard hash must follow
+[SHARDING.md](../zd-extension/db_src/user_nom_entries/SHARDING.md), not the reader's richer key.
+Personal glosses can be added to existing keys; exact duplicates are folded, while different
+senses must survive. Always inspect the real merger's result.
+
+### Low-risk cloud verification
+
+Use a fresh cloud checkout of the live owner branch, checking whether the latest Duet branch
+is already an ancestor. Pull the other two repositories before a coordinated change. No
+running Mac, phone, personal word collection, provider credentials, release, or paid CI is
+necessary for these fixture checks:
+
+```sh
+node --version                         # Node 24, see .nvmrc
+node scripts/add-word.js               # inventory, read-only
+node --test test/add-word.test.js      # synthetic base + all 128 temporary shards
+node --test test/user-nom-entries-shards.test.js test/user-nom-order.test.js
+node --test test/dictionary-identity.test.js test/build-extension-dictionary.test.js
+git status --short
+```
+
+The add-word fixture exercises the actual CLI entry function and the actual website and
+popup builders using temporary source files; it does not edit the checked-out dictionary.
+It tests idempotence, rejection of invalid batches, retention of definitions and precedence.
+It does not test a real installed Rime keyboard. For a full source-integrated check in a
+disposable checkout, use the pinned base and dependencies:
+
+```sh
+npm ci
+make fetch-dictionary                 # do not FORCE=1: never overwrite unpublished data
+node scripts/add-word.js vi "trạm sạc" "charging station" --dry-run
+make nom-popup TERM='trạm sạc'         # reads this checkout's data, not an installed phone
+make nom-annotate TEXT='trạm sạc ở đây'
+make verify
+```
+
+If the base asset is not available, the fixture tests still run offline, but the add-word
+command warns that it cannot compare against base definitions; a successful dry run alone
+is not evidence that the complete source builds. Never add then remove a sample in a shared
+checkout: it could remove a pre-existing personal entry. For a mutation test use disposable
+fixtures only and report which checks passed or were blocked. A source commit is not a
+release; rebuilding locally does not update the owner's phone. Avoid generating repeated
+large payloads or copying the base dictionary to the Mac merely to run tests.
+
+### Provenance before importing a batch
+
+For each batch record in the change notes: original source URL or supplied text, fixed
+revision/date, source licence, attribution requirements, normalization and excluded rows,
+and counts of intended additions/unchanged/rejected items after preflight. Audit an initial
+sample for wrong sense, mistaken Nôm, names, and duplicate spellings. Do not blindly copy
+commercial offline dictionary content, private exports or personal terms into this public
+repo or a release. For a public bulk delta use the documented base importer only when the
+licence explicitly permits redistribution and its conditions (including attribution/share
+alike, where applicable) are met. Otherwise keep it private and local. A frequency list
+with no definitions is a typing/coverage proposal, not a dictionary.
 
 ## Open word lists
 
