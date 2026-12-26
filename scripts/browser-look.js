@@ -250,6 +250,12 @@ async function checkWebsiteLayouts({ browser, base, check }) {
         const size = page.getByRole('button', { name: 'Large Type' });
         const beforeFont = await page.locator('html').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         await size.press('Space');
+        // The new size itself, not a number of frames: on a busy machine two frames were too few (retest 2026-12-26).
+        await page
+          .waitForFunction((was) => parseFloat(getComputedStyle(document.documentElement).fontSize) > was, beforeFont, {
+            timeout: 5000,
+          })
+          .catch(() => {});
         const sized = await page.evaluate(async () => {
           await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           const { scrollWidth } = document.documentElement;

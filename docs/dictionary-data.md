@@ -215,6 +215,26 @@ would fold in a way `verifyLossless` refuses is left out (it failed the build on
 candidate with the real grouping code first. 2026-12-05: 111,037 rows added to 76,178 (`vnedict2.json` grew from 6.3 MB to 16.1 MB; the
 popup userscript built in the test run was 18.3 MB, 16.4 MB minified).
 
+## Vietnamese words of today (Wikipedia)
+
+`mạng xã hội`, `biến đổi khí hậu` and `Tô Lâm` had no entry (2026-12-26). The Vietnamese keyboard of `book-translator` (Rime) takes such words from
+Vietnamese Wikipedia; those that have a meaning (the title of the article in the Chinese and English Wikipedia, CC BY-SA 4.0, or a line of
+`rime/vietnamese_own_words.txt` there) come here too, so both know the same words:
+
+```sh
+# in ~/mine/book-translator (rime/WORKFLOW.md, "Names and words of today, in every language")
+.venv/bin/python -m scripts.rime.gen_vn_meanings --out /tmp/vi_today.json
+# here
+node scripts/merge-vi-entries-into-vnedict2.js --input /tmp/vi_today.json [--dry-run]
+make rebuild-extension-vnedict-json && make rebuild-userscripts
+```
+
+2026-12-26: 11,502 rows added to 187,215 (`vnedict.json` 23.7 to 25.2 MB, `zoopdog-popupdict.user.js` 18.5 to 19.7 MB). Titles that mislead are left out
+(a village sent to its district, a film, a list). A line of Han characters alone is read as the word's
+Chữ Nôm (popup, annotator), so a Chinese title stays one only when its characters read as the word's syllables (Tô Lâm 蘇林); a translation
+(mạng xã hội 社交網路) follows the English meaning in brackets (`hannom_apart` in the generator; 8,455 of the rows repaired in place, 2026-12-26). The pinned copy of `make fetch-dictionary` has them only after the next release
+(`DICTIONARY_SOURCE` in `scripts/fetch-dictionary.js`).
+
 ## Hand-maintained Chu Nom entries
 
 Add or correct entries through the `zd-extension/db_src/user_nom_entries/` shard store (see

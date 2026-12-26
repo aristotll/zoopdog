@@ -175,6 +175,10 @@ npm ci                      # install pinned build dependencies
 make release-userscripts    # rebuild, verify and upload a draft before publishing (DRY_RUN=1 to preview)
 ```
 
+**Pending changes are committed for you.** A real publish first commits everything in the working tree (untracked files
+included, ignored ones not) on the current branch with the message `newrelease` (`scripts/release-commit.js`), then pushes
+it. A dry run commits nothing. A file that changes while the release is building still stops it.
+
 **Optional coupled release.** The normal userscript release does not publish sibling datasets.
 `make release-userscripts PUBLISH_LOCAL_REPOS=1` also runs `make data-publish` in the sibling
 `../book-translator` checkout after the userscript release. Its gitignored learned/name CSVs,

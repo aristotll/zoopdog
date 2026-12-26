@@ -142,6 +142,7 @@
     "scripts/minify-userscripts.js",
     "scripts/quality-metrics.js",
     "scripts/migrate-user-nom-entries-to-shards.js",
+    "scripts/release-commit.js",
     "scripts/release-inputs.js",
     "scripts/test-fast.js",
     "scripts/test-isolated.js",

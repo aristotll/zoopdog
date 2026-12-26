@@ -43,7 +43,7 @@ files, the MetaSo source bridge, the AI-search hand-off, the search-engine table
 runtimes' shared helpers, every `scripts/lib/` module, and the small build scripts
 `build-extension-dictionary.js`, `build-realwords-lexicon.js`, `import-chunom-standard.js`,
 `merge-mdx-nom-into-vnedict2.js`, `migrate-user-nom-entries-to-shards.js`, `minify-userscripts.js`,
-`release-inputs.js`, `test-fast.js`, `test-isolated.js` and `user-nom-entries.js`, the
+`release-commit.js`, `release-inputs.js`, `test-fast.js`, `test-isolated.js` and `user-nom-entries.js`, the
 dictionary builders `build-extension-vnedict-json.js`, `build-nom-userscript.js` and
 `build-popupdict-userscript.js` with their order layers `user-nom-order.js` and
 `chunom-standard-layer.js`, the release and site scripts `release-userscripts.js`,

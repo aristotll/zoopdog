@@ -64,6 +64,9 @@ minify-userscripts:
 
 # Publishes the minified builds in dist/; needs `gh`. See docs/build.md.
 release-userscripts:
+ifeq ($(DRY_RUN),)
+	$(NODE) scripts/release-commit.js
+endif
 	$(NODE) scripts/release-inputs.js
 	$(MAKE) rebuild-userscripts rebuild-extension-vnedict-json
 	$(NODE) scripts/minify-userscripts.js

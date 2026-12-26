@@ -20,6 +20,13 @@ test('the list is two words or more, never maps a phrase to itself and names no 
   assert.equal(new Set(all).size, all.length);
 });
 
+test('the Sino-Vietnamese forms with trung (中) are the correct ones', () => {
+  const right = new Map(readMisspellings().map((row) => [row.wrong, row.right]));
+  assert.equal(right.get('vô hình chung'), 'vô hình trung');
+  assert.equal(right.get('tựu chung'), 'tựu trung');
+  assert.ok(!right.has('vô hình trung'));
+});
+
 test('an alias is made only when the correct form is known', () => {
   /** @type {string[]} */
   const made = [];
