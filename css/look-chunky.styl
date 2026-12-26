@@ -44,7 +44,7 @@ $press = transform 0.08s ease-out, box-shadow 0.08s ease-out
 // on sky, sun and coral in ink (seen in WebKit, 2026-12-26). The class tests on html lift only these colours back.
 $lift = $site + '.zd-look-site:not(.zd-look-frame)'
 {$lift} #toggle-row .button { color: var(--text); }
-{$lift} #toggle-row .button.on, {$lift} #toggle-row .button:hover { color: var(--on-accent); background-color: var(--accent); }
+{$lift} #toggle-row .button.on { color: var(--on-accent); background-color: var(--accent); }
 {$lift} #output-row .block h1 { color: var(--text); background-color: var(--sky); font-family: $round; }
 {$lift} #output-row .block[dialect="quangnam"] h1 { background-color: var(--sun); }
 {$lift} #output-row .block[dialect="saigon"] h1 { background-color: var(--coral); }

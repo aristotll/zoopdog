@@ -73,9 +73,19 @@ $frame = 'html[data-app-look="conversation"][data-zd-page="frame"]'
 // -- the popup frame (zd-extension/frame.html; it gets the page's look in a `look` message)
 {$frame} #zoopdog-popup-body .zd-definition { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 // The word you pointed at is your message.
-{$frame} #zoopdog-popup-body h1 { align-self: flex-end; margin: 0; padding: 4px 12px !important; background: var(--accent); color: var(--on-accent); border-radius: 16px 16px 4px 16px; }
-{$frame} #zoopdog-popup-body .zd-pronunciation { align-self: flex-end; }
-{$frame} #zoopdog-popup-body ul { list-style: none !important; padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; border-bottom: 0 !important; }
+// Pushed right by an auto margin, not align-self: flex-end. The frame measures its content at width 0 first
+// (zd-extension/frame.js); an item aligned to the end of a narrower column overflows to the left, where neither
+// the measurement nor the reader can see it (seen in WebKit, 2026-12-26: the frame came out 92 px wide, the
+// pronunciation started 84 px left of it). An auto margin resolves to 0 instead, so the item overflows right.
+{$frame} #zoopdog-popup-body h1 { align-self: auto; margin: 0 0 0 auto; padding: 4px 12px !important; background: var(--accent); color: var(--on-accent); border-radius: 16px 16px 4px 16px; }
+// The first bubble keeps clear of the 📌 a pinned card shows at the top right.
+{$frame} #zoopdog-popup-body .zd-definition:first-child h1 { margin-right: 28px; }
+{$frame} #zoopdog-popup-body .zd-pronunciation { align-self: auto; margin-left: auto; }
+// look-popup.css colours the frame's headword from an :is() that holds two ids, which this look's scope cannot
+// outrank, so the bubble's text was the accent on the accent (1:1, an empty teal bubble). The always-true
+// :not(#zoopdog-userscript-popup) on html lifts only the colour.
+{$frame}:not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 { color: var(--on-accent); }
+{$frame} #zoopdog-popup-body ul { list-style: none !important; padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 200px; border-bottom: 0 !important; }
 {$frame} #zoopdog-popup-body ul li { list-style: none !important; margin: 0; padding: 5px 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; color: var(--text); }
 {$frame} #zoopdog-popup-body ul li + li { border-radius: 14px; }
 {$frame} #zoopdog-popup-body .zd-definition + .zd-definition { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }

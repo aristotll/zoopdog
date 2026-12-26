@@ -6,9 +6,12 @@
 // it sees what the browser saw, not only what one look's partial asks for.
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
+const { JSDOM } = require('jsdom');
 const zdLook = require('./support/zd-look.js');
-const { builtPage, cascaded, viewport } = require('./support/css-cascade');
+const { builtPage, cascaded } = require('./support/css-cascade');
 const { flatRules, tokens, ratio } = require('./support/look-rules');
 
 /**
@@ -57,4 +60,49 @@ test('Đông Hồ and Chunky: each dialect name keeps its own block colour and i
       assert.ok(ratio(t[fills.ink], t[fills[dialect]]) >= 4.5, `${look} ${dialect} contrast`);
     }
   }
+});
+
+/** The popup frame (frame.html's sheets in order: tokens, the shared card skin's flat rules, look.css) under `look`. */
+function frame(look) {
+  const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const styles = [read('css/look-tokens.css'), flatRules(read('css/look-popup.css')), read('css/look.css')];
+  const { window } = new JSDOM(
+    `<!doctype html><html class="zd-look-frame" lang="en" data-zd-page="frame"><head>${styles
+      .map((css) => `<style>${css}</style>`)
+      .join('')}</head><body><div id="zoopdog-popup-lock-icon">📌</div><div id="zoopdog-popup-body">
+      <div class="zd-definition"><h1 lang="vi">hạnh phúc</h1><div class="zd-pronunciation">hạnh phúc</div>
+      <ul><li>happiness, happy</li></ul></div><div class="zd-definition"><h1 lang="vi">hạnh</h1>
+      <div class="zd-pronunciation">hạnh</div><ul><li>luck</li></ul></div></div></body></html>`
+  );
+  zdLook.apply(window.document.documentElement, look);
+  const $ = (selector) => window.document.querySelector(selector);
+  return { $, value: (element, property) => cascaded(window, element, property) };
+}
+
+test('Conversation and Lacquer: the frame headword is readable on its bubble / plaque (it was 1:1 and 1.76:1)', () => {
+  const expected = { conversation: ['on-accent', 'accent'], lacquer: ['on-lacquer', 'lacquer'] };
+  for (const [look, [ink, fill]] of Object.entries(expected)) {
+    const { $, value } = frame(look);
+    const h1 = $('#zoopdog-popup-body h1');
+    assert.equal(token(value(h1, 'color')), ink, look);
+    assert.equal(token(value(h1, 'background-color')), fill, look);
+    const t = tokens(look);
+    assert.ok(ratio(t[ink], t[fill]) >= 4.5, `${look}: ${ratio(t[ink], t[fill])}`);
+  }
+});
+
+test('Conversation: the bubbles are pushed right by auto margins, so the frame measures them (it came out 92 px)', () => {
+  // frame.js measures the card at width 0: an item aligned to the end of the column overflows to the left, outside
+  // the measurement; an auto margin resolves to 0 and the item overflows to the right, inside it.
+  const { $, value } = frame('conversation');
+  for (const selector of ['#zoopdog-popup-body h1', '#zoopdog-popup-body .zd-pronunciation']) {
+    const element = $(selector);
+    assert.notEqual(value(element, 'align-self'), 'flex-end', selector);
+    assert.match(value(element, 'margin-left') || value(element, 'margin') || '', /auto/, selector);
+  }
+  // The senses keep the card's 200 px minimum, so a short sense does not shrink the card.
+  assert.equal(value($('#zoopdog-popup-body ul'), 'min-width'), '200px');
+  // The first bubble keeps clear of the pin; the next ones need not.
+  assert.equal(value($('.zd-definition:first-child h1'), 'margin-right'), '28px');
+  assert.notEqual(value($('.zd-definition + .zd-definition h1'), 'margin-right'), '28px');
 });

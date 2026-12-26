@@ -681,15 +681,22 @@ html[data-app-look="conversation"][data-zd-page="frame"] #zoopdog-popup-body .zd
   gap: 5px;
 }
 html[data-app-look="conversation"][data-zd-page="frame"] #zoopdog-popup-body h1 {
-  align-self: flex-end;
-  margin: 0;
+  align-self: auto;
+  margin: 0 0 0 auto;
   padding: 4px 12px !important;
   background: var(--accent);
   color: var(--on-accent);
   border-radius: 16px 16px 4px 16px;
 }
+html[data-app-look="conversation"][data-zd-page="frame"] #zoopdog-popup-body .zd-definition:first-child h1 {
+  margin-right: 28px;
+}
 html[data-app-look="conversation"][data-zd-page="frame"] #zoopdog-popup-body .zd-pronunciation {
-  align-self: flex-end;
+  align-self: auto;
+  margin-left: auto;
+}
+html[data-app-look="conversation"][data-zd-page="frame"]:not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 {
+  color: var(--on-accent);
 }
 html[data-app-look="conversation"][data-zd-page="frame"] #zoopdog-popup-body ul {
   list-style: none !important;
@@ -699,7 +706,7 @@ html[data-app-look="conversation"][data-zd-page="frame"] #zoopdog-popup-body ul 
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  min-width: 0;
+  min-width: 200px;
   border-bottom: 0 !important;
 }
 html[data-app-look="conversation"][data-zd-page="frame"] #zoopdog-popup-body ul li {
@@ -3392,6 +3399,10 @@ html[data-app-look="lacquer"][data-zd-page="frame"] #zoopdog-popup-body h1 {
   border-radius: 4px;
   border-bottom: 2px solid var(--gold);
 }
+html[data-app-look="lacquer"][data-zd-page="frame"]:not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 {
+  color: var(--on-lacquer);
+  font-family: "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+}
 html[data-app-look="lacquer"][data-zd-page="frame"] #zoopdog-popup-body ul li {
   margin: 0;
   padding: 4px 0;
@@ -4996,8 +5007,7 @@ html[data-app-look="dongho"][data-zd-site].zd-look-site:not(.zd-look-frame) #tog
   color: var(--ink);
   background-color: var(--ochre);
 }
-html[data-app-look="dongho"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button.on,
-html[data-app-look="dongho"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button:hover {
+html[data-app-look="dongho"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button.on {
   color: var(--on-accent);
   background-color: var(--accent);
 }
@@ -6480,8 +6490,7 @@ html[data-app-look="chunky"][data-zd-site] #output-row .block[dialect="saigon"] 
 html[data-app-look="chunky"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button {
   color: var(--text);
 }
-html[data-app-look="chunky"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button.on,
-html[data-app-look="chunky"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button:hover {
+html[data-app-look="chunky"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button.on {
   color: var(--on-accent);
   background-color: var(--accent);
 }
