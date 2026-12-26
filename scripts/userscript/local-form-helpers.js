@@ -556,6 +556,7 @@ function zooWireLowercase(input, button) {
   return sync;
 }
 
+/** @param {string} text @returns {string} */
 function zooStripPunctuation(text) {
   /** @param {string | undefined} ch */
   function isWordChar(ch) {
