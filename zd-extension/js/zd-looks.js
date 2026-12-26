@@ -28,6 +28,7 @@ const zdLooks = (() => {
     Object.freeze({ id: 'airmail', label: 'Air mail' }),
     Object.freeze({ id: 'gachbong', label: 'Gạch bông' }),
     Object.freeze({ id: 'highlighter', label: 'Highlighter' }),
+    Object.freeze({ id: 'tufte', label: 'Tufte' }),
   ]);
   const defaultId = options[0].id;
   const popupStyles = Object.freeze([

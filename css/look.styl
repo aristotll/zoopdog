@@ -97,8 +97,12 @@ html[data-app-look="highlighter"] {
   --accent: #2B4FB3; --on-accent: #FFFFFF; --tint: #EEF2FB; --line: #DEDDD6; --control-line: #77766F; --focus: #2B4FB3;
   --mark1: #FFEE70; --mark2: #FFC9E3; --mark3: #BDF2C4; --mark4: #C7E5FF;
 }
+html[data-app-look="tufte"] {
+  --bg: #FFFFF8; --surface: #FFFFFF; --surface2: #F4F1E6; --text: #111111; --muted: #4A4943;
+  --accent: #8A1C1C; --on-accent: #FFFFF8; --tint: #F6EEE0; --line: #D9D4C4; --control-line: #77746A; --focus: #8A1C1C;
+}
 // -- the Look picker in every look: the nav turns light, so the label and its menu take the look's text
-$pickerSite = 'html[data-app-look]:is([data-app-look="conversation"]\, [data-app-look="ledger-sheet"]\, [data-app-look="split"]\, [data-app-look="deck"]\, [data-app-look="glass"]\, [data-app-look="paper"]\, [data-app-look="lacquer"]\, [data-app-look="press"]\, [data-app-look="specimen"]\, [data-app-look="exhibit"]\, [data-app-look="dongho"]\, [data-app-look="northsouth"]\, [data-app-look="calm"]\, [data-app-look="chunky"]\, [data-app-look="bento"]\, [data-app-look="airmail"]\, [data-app-look="gachbong"]\, [data-app-look="highlighter"])'
+$pickerSite = 'html[data-app-look]:is([data-app-look="conversation"]\, [data-app-look="ledger-sheet"]\, [data-app-look="split"]\, [data-app-look="deck"]\, [data-app-look="glass"]\, [data-app-look="paper"]\, [data-app-look="lacquer"]\, [data-app-look="press"]\, [data-app-look="specimen"]\, [data-app-look="exhibit"]\, [data-app-look="dongho"]\, [data-app-look="northsouth"]\, [data-app-look="calm"]\, [data-app-look="chunky"]\, [data-app-look="bento"]\, [data-app-look="airmail"]\, [data-app-look="gachbong"]\, [data-app-look="highlighter"]\, [data-app-look="tufte"])'
 {$pickerSite}[data-zd-site] .zd-site-look { color: var(--text); }
 {$pickerSite}[data-zd-site] .zd-site-look select { color: var(--text); background: var(--surface); border-color: var(--control-line); }
 {$pickerSite}[data-zd-site] nav select:focus-visible { outline-color: var(--focus); }
@@ -145,6 +149,9 @@ $bookserif = "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, seri
 @import 'look-gachbong'
 // Highlighter (R4, marker bands on headings; no motion).
 @import 'look-highlighter'
+// -- the 2026-12-26 round, from GitHub (the same doc, G1): Tufte (a handout: ivory, a book serif, no boxes,
+// sidenotes; no motion).
+@import 'look-tufte'
 
 // Stylus would add -moz-/-o-/-webkit- copies of each @keyframes; browsers that run these looks need none.
 vendors = official

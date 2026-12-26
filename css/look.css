@@ -294,26 +294,39 @@ html[data-app-look="highlighter"] {
   --mark3: #bdf2c4;
   --mark4: #c7e5ff;
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"])[data-zd-site] .zd-site-look {
+html[data-app-look="tufte"] {
+  --bg: #fffff8;
+  --surface: #fff;
+  --surface2: #f4f1e6;
+  --text: #111;
+  --muted: #4a4943;
+  --accent: #8a1c1c;
+  --on-accent: #fffff8;
+  --tint: #f6eee0;
+  --line: #d9d4c4;
+  --control-line: #77746a;
+  --focus: #8a1c1c;
+}
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"], [data-app-look="tufte"])[data-zd-site] .zd-site-look {
   color: var(--text);
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"])[data-zd-site] .zd-site-look select {
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"], [data-app-look="tufte"])[data-zd-site] .zd-site-look select {
   color: var(--text);
   background: var(--surface);
   border-color: var(--control-line);
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"])[data-zd-site] nav select:focus-visible {
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"], [data-app-look="tufte"])[data-zd-site] nav select:focus-visible {
   outline-color: var(--focus);
 }
-html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"])[data-zd-site] .zd-site-look::after {
+html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"], [data-app-look="tufte"])[data-zd-site] .zd-site-look::after {
   border-right-color: var(--text);
   border-bottom-color: var(--text);
 }
 @media (min-width: 701px) and (max-width: 1023px) {
-  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"]):not([data-app-look="split"])[data-zd-site] #main {
+  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"], [data-app-look="tufte"]):not([data-app-look="split"])[data-zd-site] #main {
     margin-top: 24px;
   }
-  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"]):not([data-app-look="split"])[data-zd-site][data-zd-page] #container {
+  html[data-app-look]:is([data-app-look="conversation"], [data-app-look="ledger-sheet"], [data-app-look="split"], [data-app-look="deck"], [data-app-look="glass"], [data-app-look="paper"], [data-app-look="lacquer"], [data-app-look="press"], [data-app-look="specimen"], [data-app-look="exhibit"], [data-app-look="dongho"], [data-app-look="northsouth"], [data-app-look="calm"], [data-app-look="chunky"], [data-app-look="bento"], [data-app-look="airmail"], [data-app-look="gachbong"], [data-app-look="highlighter"], [data-app-look="tufte"]):not([data-app-look="split"])[data-zd-site][data-zd-page] #container {
     margin-top: 24px;
   }
 }
@@ -8751,6 +8764,476 @@ html[data-app-look="highlighter"][data-zd-page="frame"].zd-look-frame:not(.zd-lo
   }
   html[data-app-look="highlighter"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl {
     padding: 12px 14px 6px;
+  }
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame),
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) body {
+  background: var(--bg);
+  color: var(--text);
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) body {
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-weight: 400;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) nav {
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  gap: 4px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) nav a {
+  color: var(--text);
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 0;
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 15px;
+  font-weight: 400;
+  font-style: italic;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) nav a.active,
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) nav a:active {
+  color: var(--accent);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) nav .zd-look-picker {
+  margin: 0 0 0 12px;
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 14px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) nav .zd-look-picker select {
+  border-radius: 0;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) footer > div {
+  background: var(--bg);
+  color: var(--muted);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 12px;
+  font-style: italic;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) footer a,
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #main a,
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend a,
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #container a:not(.cta-card) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #main {
+  max-width: 1040px;
+  margin-top: 76px;
+  padding: 0 0 40px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #input-wrapper #input {
+  width: 100%;
+  margin: 0;
+  padding: 14px 4px;
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 24px;
+  line-height: 1.45;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row {
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0 24px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button {
+  margin: 0;
+  padding: 2px 12px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--control-line);
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 400;
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row {
+  background: transparent;
+  gap: 28px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block.on {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block h1 {
+  margin: 0;
+  padding: 0 0 6px;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron {
+  margin: 0;
+  padding: 26px 0 4px;
+  color: var(--text);
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron > div {
+  margin-bottom: 24px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron p.empty-hint {
+  color: var(--muted);
+  font-style: italic;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron.homophones {
+  padding-top: 12px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron .total {
+  display: block;
+  margin: 0 0 8px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  font-size: 14px;
+  font-style: italic;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron .ipa {
+  margin: 0 0 12px;
+  padding: 6px 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron p.homophone {
+  margin: 0;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 17px;
+  line-height: 1.5;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron .warning {
+  border-radius: 0;
+  max-width: none;
+  text-align: left;
+  font-style: italic;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block .pron .show-all {
+  margin: 12px 0 16px;
+  border-radius: 0;
+  border: 1px solid var(--control-line);
+  background: transparent;
+  color: var(--accent);
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-style: italic;
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container {
+  max-width: 760px;
+  height: auto;
+  margin-top: 88px;
+  padding: 0 24px;
+  text-align: left;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container #logo {
+  width: 72px;
+  height: 72px;
+  margin: 0 0 14px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > p.subtitle {
+  margin: 4px 0;
+  color: var(--muted);
+  font-style: italic;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > p.subtitle[lang] {
+  font-size: 20px;
+  color: var(--text);
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > p.subtitle[lang] .emph {
+  background: transparent;
+  color: var(--accent);
+  font-style: normal;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > h1.main-header {
+  display: block;
+  margin: 8px 0 10px;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 56px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.1;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > p.subtitle:not([lang]) {
+  font-size: 22px;
+  line-height: 1.45;
+  max-width: 28em;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin: 32px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started .cta-card {
+  flex: 1 1 260px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 0;
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started .cta-card .cta-title {
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started .cta-card .cta-text {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started .cta-card.primary {
+  background: transparent;
+  color: var(--text);
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started .cta-card.primary .cta-title {
+  color: var(--accent);
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #get-started .cta-card.primary .cta-text {
+  color: var(--muted);
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="popupdict"] #container {
+  max-width: 760px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) {
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-style: italic;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #dictionary-retry {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #instructions {
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 4px 92px 10px 0;
+  color: var(--muted);
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  background-position: right 8px center;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.55;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #textfield {
+  margin: 18px 0 0;
+  padding: 4px 0;
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 20px;
+  line-height: 1.75;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #textcredit {
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend {
+  max-width: 1040px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) body #legend h2 {
+  margin: 40px 0 0;
+  padding: 0 0 8px;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 28px;
+  font-style: italic;
+  font-weight: 400;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl {
+  margin: 0;
+  padding: 16px 38% 10px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl > p.note {
+  float: right;
+  clear: right;
+  box-sizing: border-box;
+  width: 56%;
+  margin: 4px -61% 12px 0;
+  padding: 0 0 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.5;
+  border-left: 1px solid var(--line);
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl > label {
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl > dt {
+  margin: 0;
+  padding: 12px 0 4px;
+}
+html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl > dd {
+  margin: 0;
+  padding: 0 0 10px;
+  line-height: 1.6;
+  border-bottom: 1px solid var(--line);
+}
+html[data-app-look="tufte"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site),
+html[data-app-look="tufte"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) body {
+  background: var(--bg);
+}
+html[data-app-look="tufte"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body h1 {
+  margin: 2px 0 8px;
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 22px;
+  font-style: italic;
+  font-weight: 400;
+  border-bottom: 1px solid var(--line);
+}
+html[data-app-look="tufte"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul {
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+html[data-app-look="tufte"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li {
+  margin: 0;
+  padding: 4px 0;
+  color: var(--text);
+  line-height: 1.5;
+}
+html[data-app-look="tufte"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) #zoopdog-popup-body ul li .zoopdog-pos {
+  background: transparent;
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 400;
+  padding: 0;
+}
+html[data-app-look="tufte"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site) .zd-definition:not(:last-child) ul {
+  border-bottom: 1px solid var(--line);
+}
+html[data-app-look="tufte"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site):not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 {
+  color: var(--text);
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+html[data-app-look="tufte"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site):not(#zoopdog-userscript-popup) #zoopdog-popup-body ul li .zoopdog-headword {
+  color: var(--accent);
+}
+@media (max-width: 700px) {
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) nav {
+    padding: 6px;
+  }
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) nav a {
+    font-size: 13px;
+    padding: 3px 7px;
+  }
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #main {
+    margin-top: 16px;
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0 12px;
+  }
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #input-wrapper #input {
+    font-size: 20px;
+  }
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container {
+    margin: 20px 0 0;
+    width: auto;
+    padding: 0 16px;
+  }
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > h1.main-header {
+    font-size: 42px;
+  }
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="index"] #container > p.subtitle:not([lang]) {
+    font-size: 18px;
+  }
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)[data-zd-page="popupdict"] #container {
+    height: auto;
+  }
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #container #instructions {
+    padding-right: 64px;
+  }
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl {
+    padding: 12px 12px 8px;
+  }
+  html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame) #legend dl > p.note {
+    float: none;
+    width: auto;
+    margin: 4px 0 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

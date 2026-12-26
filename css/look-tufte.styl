@@ -1,0 +1,101 @@
+// The Tufte look (css/look.styl, docs/look.md, docs/2026-12-20-style-ideas-research.md "2026-12-26 round", G1). $site
+// scopes the website pages, $frame the popup frame.
+// The class tests lift these rules over look-site.css / look-popup.css, which load later and set every look's
+// headings, panes and switches from the shared --zd-look-* palette (the 2026-12-23 looks' scope; without it the
+// WebKit check of 2026-12-26 found Đông Hồ's and Chunky's own colours painted over).
+$site = 'html[data-app-look="tufte"][data-zd-site].zd-look-site:not(.zd-look-frame)'
+$frame = 'html[data-app-look="tufte"][data-zd-page="frame"].zd-look-frame:not(.zd-look-site)'
+
+// Tufte: a page set like Edward Tufte's handouts, after edwardtufte/tufte-css (MIT; ideas, no code): an ivory page
+// and near-black ink, a book serif throughout, headings in italic at normal weight, no boxes, panels or shadows
+// (results sit straight on the page, divided only by hairlines), thin underlined links, and the notes in the
+// margin: on the notation guide each section's note is a sidenote in a right-hand column beside the symbols
+// (a float into the list's wide right padding, so the DOM order stays the reading order); on phones it goes back
+// into the column. The site's local book serif stack (tufte-css ships ET Book, which is not bundled here).
+$tufte = "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif
+// -- website shell
+{$site}, {$site} body { background: var(--bg); color: var(--text); }
+{$site} body { font-family: $tufte; font-weight: 400; }
+{$site} nav { background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: none; gap: 4px; }
+{$site} nav a { color: var(--text); margin: 0; padding: 4px 10px; border-radius: 0; font-family: $tufte; font-size: 15px; font-weight: 400; font-style: italic; }
+{$site} nav a.active, {$site} nav a:active { color: var(--accent); background: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
+{$site} nav .zd-look-picker { margin: 0 0 0 12px; font-family: $tufte; font-size: 14px; }
+{$site} nav .zd-look-picker select { border-radius: 0; }
+{$site} footer > div { background: var(--bg); color: var(--muted); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; font-size: 12px; font-style: italic; }
+// Links: the text's own colour, a thin underline (tufte-css draws it with a gradient; a text-decoration is enough).
+{$site} footer a, {$site} #main a, {$site} #legend a, {$site} #container a:not(.cta-card) { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+{$site} :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+// -- pronunciation / homophones: no boxes, the text box a ruled field, the dialects columns under italic names
+{$site} #main { max-width: 1040px; margin-top: 76px; padding: 0 0 40px; }
+{$site} #input-wrapper #input { width: 100%; margin: 0; padding: 14px 4px; font-family: $tufte; font-size: 24px; line-height: 1.45; color: var(--text); background: transparent; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+{$site} #toggle-row { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 6px; margin: 16px 0 24px; }
+{$site} #toggle-row .button { margin: 0; padding: 2px 12px; border-radius: 0; background: transparent; color: var(--text); border: 1px solid var(--control-line); font-family: $tufte; font-size: 15px; font-style: italic; font-weight: 400; box-shadow: none; }
+{$site} #toggle-row .button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+{$site} #output-row { background: transparent; gap: 28px; }
+{$site} #output-row .block.on { margin: 0; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+{$site} #output-row .block h1 { margin: 0; padding: 0 0 6px; text-align: left; background: transparent; color: var(--text); font-family: $tufte; font-size: 24px; font-style: italic; font-weight: 400; letter-spacing: 0; border-radius: 0; border-bottom: 1px solid var(--line); }
+{$site} #output-row .block .pron { margin: 0; padding: 26px 0 4px; color: var(--text); background: transparent; border-radius: 0; box-shadow: none; }
+{$site} #output-row .block .pron > div { margin-bottom: 24px; }
+{$site} #output-row .block .pron p.empty-hint { color: var(--muted); font-style: italic; }
+{$site} #output-row .block .pron.homophones { padding-top: 12px; }
+{$site} #output-row .block .pron .total { display: block; margin: 0 0 8px; padding: 0; background: transparent; color: var(--muted); text-align: left; font-size: 14px; font-style: italic; }
+{$site} #output-row .block .pron .ipa { margin: 0 0 12px; padding: 6px 0; border-radius: 0; background: transparent; color: var(--text); border: 0; border-bottom: 1px solid var(--line); box-shadow: none; }
+{$site} #output-row .block .pron p.homophone { margin: 0; padding: 5px 0; border: 0; border-radius: 0; background: transparent; font-size: 17px; line-height: 1.5; }
+{$site} #output-row .block .pron .warning { border-radius: 0; max-width: none; text-align: left; font-style: italic; }
+{$site} #output-row .block .pron .show-all { margin: 12px 0 16px; border-radius: 0; border: 1px solid var(--control-line); background: transparent; color: var(--accent); font-family: $tufte; font-style: italic; box-shadow: none; }
+// -- index: a handout's title page, flush left; the two links as two short paragraphs under a hairline
+{$site}[data-zd-page="index"] #container { max-width: 760px; height: auto; margin-top: 88px; padding: 0 24px; text-align: left; }
+{$site}[data-zd-page="index"] #container #logo { width: 72px; height: 72px; margin: 0 0 14px; }
+{$site}[data-zd-page="index"] #container > p.subtitle { margin: 4px 0; color: var(--muted); font-style: italic; }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] { font-size: 20px; color: var(--text); }
+{$site}[data-zd-page="index"] #container > p.subtitle[lang] .emph { background: transparent; color: var(--accent); font-style: normal; }
+{$site}[data-zd-page="index"] #container > h1.main-header { display: block; margin: 8px 0 10px; padding: 0; background: transparent; color: var(--text); font-family: $tufte; font-size: 56px; font-style: italic; font-weight: 400; letter-spacing: 0; line-height: 1.1; border-radius: 0; box-shadow: none; }
+{$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { font-size: 22px; line-height: 1.45; max-width: 28em; }
+{$site}[data-zd-page="index"] #get-started { display: flex; flex-wrap: wrap; gap: 28px; margin: 32px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
+{$site}[data-zd-page="index"] #get-started .cta-card { flex: 1 1 260px; border: 0; border-radius: 0; background: transparent; color: var(--text); padding: 0; box-shadow: none; }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-title { font-family: $tufte; font-size: 20px; font-style: italic; font-weight: 400; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+{$site}[data-zd-page="index"] #get-started .cta-card .cta-text { color: var(--muted); font-size: 15px; line-height: 1.55; }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary { background: transparent; color: var(--text); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-title { color: var(--accent); }
+{$site}[data-zd-page="index"] #get-started .cta-card.primary .cta-text { color: var(--muted); }
+// -- popupdict.html demo: the how-to a quiet italic note, the sample text the body copy
+{$site}[data-zd-page="popupdict"] #container { max-width: 760px; }
+{$site} #container #dictionary-status:not([data-state="ready-stale"]):not([data-state="unavailable"]) { color: var(--muted); background: transparent; border: 0; border-radius: 0; box-shadow: none; font-style: italic; }
+{$site} #container #dictionary-retry { background: var(--accent); color: var(--on-accent); border-radius: 0; box-shadow: none; }
+{$site} #container #instructions { width: 100%; margin: 12px 0 0; padding: 4px 92px 10px 0; color: var(--muted); background-color: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; background-position: right 8px center; font-size: 15px; font-style: italic; line-height: 1.55; }
+{$site} #container #textfield { margin: 18px 0 0; padding: 4px 0; font-family: $tufte; font-size: 20px; line-height: 1.75; color: var(--text); background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+{$site} #container #textcredit { color: var(--muted); font-size: 13px; font-style: italic; }
+// -- pronguide: each section a heading over a hairline, its note a sidenote in the right-hand margin
+{$site} #legend { max-width: 1040px; }
+// body: one more type than look-site.css's shared heading rule, which ties this scope otherwise (and loads later).
+{$site} body #legend h2 { margin: 40px 0 0; padding: 0 0 8px; text-align: left; background: transparent; color: var(--text); font-family: $tufte; font-size: 28px; font-style: italic; font-weight: 400; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+{$site} #legend dl { margin: 0; padding: 16px 38% 10px 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+{$site} #legend dl > p.note { float: right; clear: right; box-sizing: border-box; width: 56%; margin: 4px -61% 12px 0; padding: 0 0 0 14px; color: var(--muted); font-size: 14px; font-style: italic; line-height: 1.5; border-left: 1px solid var(--line); }
+{$site} #legend dl > label { color: var(--muted); font-size: 13px; font-style: italic; letter-spacing: 0.02em; }
+{$site} #legend dl > dt { margin: 0; padding: 12px 0 4px; }
+{$site} #legend dl > dd { margin: 0; padding: 0 0 10px; line-height: 1.6; border-bottom: 1px solid var(--line); }
+// -- the popup frame: ivory, italic headword, serif senses, hairlines
+{$frame}, {$frame} body { background: var(--bg); }
+{$frame} #zoopdog-popup-body h1 { margin: 2px 0 8px; font-family: $tufte; font-size: 22px; font-style: italic; font-weight: 400; border-bottom: 1px solid var(--line); }
+{$frame} #zoopdog-popup-body ul { font-family: $tufte; }
+{$frame} #zoopdog-popup-body ul li { margin: 0; padding: 4px 0; color: var(--text); line-height: 1.5; }
+{$frame} #zoopdog-popup-body ul li .zoopdog-pos { background: transparent; color: var(--muted); font-style: italic; font-weight: 400; padding: 0; }
+{$frame} .zd-definition:not(:last-child) ul { border-bottom: 1px solid var(--line); }
+// look-popup.css colours the frame's headword (two ids); the always-true :not(#zoopdog-userscript-popup) lifts the
+// colour and the family only, so Large Type still enlarges it.
+{$frame}:not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 { color: var(--text); font-family: $tufte; }
+{$frame}:not(#zoopdog-userscript-popup) #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+// -- phones: one column, the sidenotes back in it
+@media (max-width: 700px) {
+  {$site} nav { padding: 6px; }
+  {$site} nav a { font-size: 13px; padding: 3px 7px; }
+  {$site} #main { margin-top: 16px; width: auto; margin-left: 0; margin-right: 0; padding: 0 12px; }
+  {$site} #input-wrapper #input { font-size: 20px; }
+  {$site}[data-zd-page="index"] #container { margin: 20px 0 0; width: auto; padding: 0 16px; }
+  {$site}[data-zd-page="index"] #container > h1.main-header { font-size: 42px; }
+  {$site}[data-zd-page="index"] #container > p.subtitle:not([lang]) { font-size: 18px; }
+  {$site}[data-zd-page="popupdict"] #container { height: auto; }
+  {$site} #container #instructions { padding-right: 64px; }
+  {$site} #legend dl { padding: 12px 12px 8px; }
+  {$site} #legend dl > p.note { float: none; width: auto; margin: 4px 0 12px; }
+}
