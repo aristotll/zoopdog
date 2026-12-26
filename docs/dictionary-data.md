@@ -12,6 +12,7 @@ was established by searching `scripts/`, `test/`, the `Makefile` and `.github/` 
 | --- | --- | --- | --- |
 | `vnedict2.json` | **Source of truth** for the base dictionary (**gitignored since 2026-12-05**: ~16 MB, published as an asset of every GitHub Release; `make fetch-dictionary` restores it). Edited in place by tools, not rebuilt from anything. | `scripts/merge-mdx-nom-into-vnedict2.js` (in-place merge of `mdx_nom.json`), `scripts/merge-vi-entries-into-vnedict2.js` (appends headwords with no entry, [Supplemental Eudic data](#supplemental-eudic-vietnamese-data)); otherwise edited directly | The popup and nom-ruby userscript builders, `scripts/build-extension-vnedict-json.js`, `merge-mdx-nom-into-vnedict2.js`, several tests; `scripts/nom-inspect.js` through the builders |
 | `user_nom_entries/` | **Hand-maintained** source: 128 CSV shards under `00/`-`07/` plus `SHARDING.md` (the shard-assignment fixture shared with `book-translator`). | The local-mode popup and the reader server's modals (through `scripts/lib/nom-entries-store.js`), `scripts/migrate-user-nom-entries-to-shards.js` (one-off migration), by hand | Both userscript builders (through `scripts/user-nom-entries.js`), `build-extension-vnedict-json.js`, `watch-local-userscripts.js` (change detection); `nom-inspect.js` through the builders |
+| `user_vi_words.csv` | **Hand-maintained** source: our own Vietnamese words and meanings (`vi,meaning`, several meanings joined with `\|`), committed, unlike the base dictionary. | `scripts/add-word.js vi` ([add-words.md](add-words.md)), by hand | `scripts/lib/user-vi-words.js` for the popup userscript builder and `build-extension-vnedict-json.js`, which put them before the base dictionary's rows; `watch-local-userscripts.js` (change detection) |
 | `user_nom_order.jsonc` | **Hand-maintained** source: display-order overrides applied last. | By hand, or the local-mode "Set order" modal | `scripts/user-nom-order.js`, used by both userscript builders, `build-extension-vnedict-json.js` and `chunom-standard-layer.js`; `watch-local-userscripts.js` (change detection) |
 | `realwords-source.txt` | **Hand-maintained** source of the real-word lexicon used for homophone filtering. | By hand | `scripts/build-realwords-lexicon.js` (`make rebuild-realwords-lexicon`) -> generated `zd-extension/js/realwords.js` |
 | `mdx_nom.json` | **Generated, committed** extraction of an external MDX dictionary (not reproducible from this repository alone: it needs the MDX file and `js-mdict`, see [Supplemental MDX data](#supplemental-mdx-data)). | `scripts/extract-mdx-nom-data.js` | `scripts/merge-mdx-nom-into-vnedict2.js` and `scripts/build-nom-userscript.js` (folded into the nom map in memory) |
@@ -236,6 +237,8 @@ Chữ Nôm (popup, annotator), so a Chinese title stays one only when its charac
 (`DICTIONARY_SOURCE` in `scripts/fetch-dictionary.js`).
 
 ## Hand-maintained Chu Nom entries
+
+`node scripts/add-word.js nom WORD NÔM` adds one, and has the other lists that are kept by hand too: [add-words.md](add-words.md).
 
 Add or correct entries through the `zd-extension/db_src/user_nom_entries/` shard store (see
 `SHARDING.md` in that directory) and `user_nom_order.jsonc` — either the popup userscript's

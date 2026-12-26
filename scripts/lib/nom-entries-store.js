@@ -204,8 +204,19 @@ function upsertEntries(rootDir, incomingEntries) {
   return { written, unchanged };
 }
 
+// Takes whole terms out of the store, touching only the shards that hold one of them.
+/** @param {string} rootDir @param {string[]} terms */
+function removeEntries(rootDir, terms) {
+  for (const relativeShardPath of new Set(terms.map(shardPathFor))) {
+    const gone = new Set(terms.map((term) => normalizeTerm(term)));
+    const kept = readShard(rootDir, relativeShardPath).filter((row) => !gone.has(normalizeTerm(row.vi)));
+    writeShardIfChanged(rootDir, relativeShardPath, kept);
+  }
+}
+
 module.exports = {
   MissingShardError,
   readAllEntries,
+  removeEntries,
   upsertEntries,
 };
