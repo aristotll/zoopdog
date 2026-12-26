@@ -79,4 +79,30 @@ function lookPage(file, look) {
 /** The rules of one look. */
 const rulesOf = (id) => lookRules().filter((rule) => rule.selector.includes(`[data-app-look="${id}"]`));
 
-module.exports = { LOOK_CSS, lookRules, lookValue, lookPage, ratio, rulesOf, tokens };
+/** The top-level rules of `css` that hold no nested block (and no at-rule), in order. */
+function flatRules(css) {
+  const out = [];
+  let depth = 0;
+  let start = 0;
+  let nested = false;
+  for (let i = 0; i < css.length; i += 1) {
+    if (css[i] === '{') {
+      if (depth === 1) nested = true;
+      depth += 1;
+    } else if (css[i] === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        const rule = css
+          .slice(start, i + 1)
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .trim();
+        if (!nested && !rule.startsWith('@')) out.push(rule);
+        nested = false;
+        start = i + 1;
+      }
+    }
+  }
+  return out.join('\n');
+}
+
+module.exports = { LOOK_CSS, flatRules, lookRules, lookValue, lookPage, ratio, rulesOf, tokens };

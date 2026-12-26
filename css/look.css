@@ -4992,6 +4992,26 @@ html[data-app-look="dongho"][data-zd-site] #output-row .block[dialect="quangnam"
 html[data-app-look="dongho"][data-zd-site] #output-row .block[dialect="saigon"] h1 {
   background: var(--ochre);
 }
+html[data-app-look="dongho"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button {
+  color: var(--ink);
+  background-color: var(--ochre);
+}
+html[data-app-look="dongho"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button.on,
+html[data-app-look="dongho"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button:hover {
+  color: var(--on-accent);
+  background-color: var(--accent);
+}
+html[data-app-look="dongho"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block h1 {
+  color: var(--ink);
+  background-color: var(--leaf);
+  font: 700 17.6px "Noto Serif", "Palatino Linotype", "Times New Roman", Georgia, serif;
+}
+html[data-app-look="dongho"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block[dialect="quangnam"] h1 {
+  background-color: var(--rose);
+}
+html[data-app-look="dongho"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block[dialect="saigon"] h1 {
+  background-color: var(--ochre);
+}
 html[data-app-look="dongho"][data-zd-site] #output-row .block .pron {
   margin: 0;
   padding: 22px 14px 4px;
@@ -6456,6 +6476,25 @@ html[data-app-look="chunky"][data-zd-site] #output-row .block[dialect="quangnam"
 }
 html[data-app-look="chunky"][data-zd-site] #output-row .block[dialect="saigon"] h1 {
   background: var(--coral);
+}
+html[data-app-look="chunky"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button {
+  color: var(--text);
+}
+html[data-app-look="chunky"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button.on,
+html[data-app-look="chunky"][data-zd-site].zd-look-site:not(.zd-look-frame) #toggle-row .button:hover {
+  color: var(--on-accent);
+  background-color: var(--accent);
+}
+html[data-app-look="chunky"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block h1 {
+  color: var(--text);
+  background-color: var(--sky);
+  font-family: ui-rounded, "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html[data-app-look="chunky"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block[dialect="quangnam"] h1 {
+  background-color: var(--sun);
+}
+html[data-app-look="chunky"][data-zd-site].zd-look-site:not(.zd-look-frame) #output-row .block[dialect="saigon"] h1 {
+  background-color: var(--coral);
 }
 html[data-app-look="chunky"][data-zd-site] #output-row .block .pron {
   margin: 0;

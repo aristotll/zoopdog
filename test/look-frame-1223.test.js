@@ -12,36 +12,10 @@ const test = require('node:test');
 const { JSDOM } = require('jsdom');
 const zdLook = require('./support/zd-look.js');
 const { cascaded } = require('./support/css-cascade');
-const { lookValue, tokens, ratio } = require('./support/look-rules');
+const { flatRules, lookValue, tokens, ratio } = require('./support/look-rules');
 
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-
-/** The top-level rules of `css` that hold no nested block (and no at-rule), in order. */
-function flatRules(css) {
-  const out = [];
-  let depth = 0;
-  let start = 0;
-  let nested = false;
-  for (let i = 0; i < css.length; i += 1) {
-    if (css[i] === '{') {
-      if (depth === 1) nested = true;
-      depth += 1;
-    } else if (css[i] === '}') {
-      depth -= 1;
-      if (depth === 0) {
-        const rule = css
-          .slice(start, i + 1)
-          .replace(/\/\*[\s\S]*?\*\//g, '')
-          .trim();
-        if (!nested && !rule.startsWith('@')) out.push(rule);
-        nested = false;
-        start = i + 1;
-      }
-    }
-  }
-  return out.join('\n');
-}
 
 /** The frame (frame.html's stylesheets in its order: tokens, the shared card skin, look.css) under `look`. */
 function frame(look) {

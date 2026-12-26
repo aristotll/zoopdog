@@ -39,6 +39,15 @@ $press = transform 0.08s ease-out, box-shadow 0.08s ease-out
 {$site} #output-row .block h1 { margin: 0; padding: 8px 14px; text-align: center; background: var(--sky); color: var(--text); font-family: $round; font-size: 20px; font-weight: 800; letter-spacing: 0; border-radius: 16px; }
 {$site} #output-row .block[dialect="quangnam"] h1 { background: var(--sun); }
 {$site} #output-row .block[dialect="saigon"] h1 { background: var(--coral); }
+// css/look-site.css loads after this sheet and paints every look's switches and dialect headings from the shared
+// palette at a higher specificity, so in a browser the three names sat on one green-grey panel in the accent, not
+// on sky, sun and coral in ink (seen in WebKit, 2026-12-26). The class tests on html lift only these colours back.
+$lift = $site + '.zd-look-site:not(.zd-look-frame)'
+{$lift} #toggle-row .button { color: var(--text); }
+{$lift} #toggle-row .button.on, {$lift} #toggle-row .button:hover { color: var(--on-accent); background-color: var(--accent); }
+{$lift} #output-row .block h1 { color: var(--text); background-color: var(--sky); font-family: $round; }
+{$lift} #output-row .block[dialect="quangnam"] h1 { background-color: var(--sun); }
+{$lift} #output-row .block[dialect="saigon"] h1 { background-color: var(--coral); }
 {$site} #output-row .block .pron { margin: 0; padding: 30px 6px 4px; color: var(--text); background: transparent; border-radius: 0; box-shadow: none; }
 {$site} #output-row .block .pron > div { margin-bottom: 26px; }
 {$site} #output-row .block .pron p.empty-hint { color: var(--muted); }
