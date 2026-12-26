@@ -85,6 +85,11 @@ $tufte = "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, s
 // colour and the family only, so Large Type still enlarges it.
 {$frame}:not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 { color: var(--text); font-family: $tufte; }
 {$frame}:not(#zoopdog-userscript-popup) #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }
+// Tablets (701-1023 px): the nav is in the page flow there (style.styl), so the room left above the page for a
+// fixed nav goes, as in every look (docs/2026-12-18-responsive-polish.md R1).
+@media (min-width: 701px) and (max-width: 1023px) {
+  {$site} #main, {$site}[data-zd-page="index"] #container { margin-top: 24px; }
+}
 // -- phones: one column, the sidenotes back in it
 @media (max-width: 700px) {
   {$site} nav { padding: 6px; }
