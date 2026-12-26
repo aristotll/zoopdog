@@ -1,10 +1,11 @@
 'use strict';
 
-// The Workspace's Tile style (docs/2026-12-20-style-ideas-research.md, "2026-12-23 round", W1-W4): how every tile
-// is drawn, chosen in the Layout menu. Board is the default (the Workspace's own "light studio" tiles); each other
-// style only sets `data-zd-ws-skin` on <html>, and css/workspace.styl draws the tiles under it. Nothing about the
-// board changes: the same tiles, order, sizes, focus and layout; the choice is kept in this browser apart from
-// the layouts (so an exported layout carries none) and `?reset` clears it. A plain script after ws-board.js.
+// The Workspace's Tile style (docs/2026-12-20-style-ideas-research.md, "2026-12-23 round", W1-W4, and "2026-12-26
+// round", G7-G10): how every tile is drawn, chosen in the Layout menu. Board is the default (the Workspace's own
+// "light studio" tiles); each other style only sets `data-zd-ws-skin` on <html>, and css/workspace.styl draws the
+// tiles under it. Nothing about the board changes: the same tiles, order, sizes, focus and layout; the choice is
+// kept in this browser apart from the layouts (so an exported layout carries none) and `?reset` clears it. A plain
+// script after ws-board.js.
 
 const ZD_WS_TILE_STYLE_KEY = 'zoopdogWorkspaceTileStyle';
 const ZD_WS_TILE_STYLES = Object.freeze([
@@ -13,6 +14,10 @@ const ZD_WS_TILE_STYLES = Object.freeze([
   Object.freeze({ id: 'sticky', label: 'Sticky wall' }),
   Object.freeze({ id: 'cork', label: 'Cork board' }),
   Object.freeze({ id: 'folder', label: 'Folder' }),
+  Object.freeze({ id: 'pixel', label: 'Pixel' }),
+  Object.freeze({ id: 'dashboard', label: 'Dashboard' }),
+  Object.freeze({ id: 'callout', label: 'Callout' }),
+  Object.freeze({ id: 'luna', label: 'Luna window' }),
 ]);
 
 /** A known tile style id, else Board. @param {unknown} value @returns {string} */
