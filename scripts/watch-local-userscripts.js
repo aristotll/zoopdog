@@ -17,6 +17,7 @@ const shardRoot = repoPaths.absolute.userNomEntries;
 const orderPath = repoPaths.absolute.userNomOrder;
 const chunomPath = repoPaths.absolute.chunomStandard;
 const misspellingsPath = repoPaths.absolute.viMisspellings;
+const viWordsPath = repoPaths.absolute.userViWords;
 
 // Sorted so the hash never depends on directory-listing order, which varies by filesystem.
 /** @param {string} dir @returns {string[]} */
@@ -37,12 +38,13 @@ function collectFiles(dir) {
 // generated `chunom_standard.json` is an input too (content, or an absent marker, so deleting the
 // file -- the documented way back to the old order -- also rebuilds). The paths default to the
 // repository's; tests pass their own.
-/** @param {{shardRoot?: string, orderPath?: string, chunomPath?: string, misspellingsPath?: string}} [paths] */
+/** @param {{shardRoot?: string, orderPath?: string, chunomPath?: string, misspellingsPath?: string, viWordsPath?: string}} [paths] */
 function computeInputsHash({
   shardRoot: shards = shardRoot,
   orderPath: order = orderPath,
   chunomPath: chunom = chunomPath,
   misspellingsPath: misspellings = misspellingsPath,
+  viWordsPath: viWords = viWordsPath,
 } = {}) {
   const hash = crypto.createHash('sha256');
 
@@ -56,6 +58,11 @@ function computeInputsHash({
   if (fs.existsSync(order)) {
     hash.update('user_nom_order.jsonc\0');
     hash.update(fs.readFileSync(order));
+  }
+
+  if (fs.existsSync(viWords)) {
+    hash.update('\0user_vi_words.csv\0');
+    hash.update(fs.readFileSync(viWords));
   }
 
   if (fs.existsSync(misspellings)) {

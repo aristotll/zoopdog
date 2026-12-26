@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { readUserNomEntries, toDictionaryEntries } = require('./user-nom-entries');
 const { applyUserNomOrderToDefinitions } = require('./user-nom-order');
+const { readUserViWords, toSourceEntries } = require('./lib/user-vi-words');
 const { readMisspellings, forEachAlias } = require('./lib/vi-misspellings');
 const { loadChunomLayer } = require('./chunom-standard-layer');
 const { CJK_PATTERN: cjkPattern } = require('./lib/cjk');
@@ -233,7 +234,8 @@ function buildFullDictionary() {
   const base = readJson(dictionaryPath);
   const chunom = loadChunomLayer({ chunomPath, orderPath: userNomOrderPath, userEntries: userNomEntries });
   chunom.fold(base); // in memory, behind the dictionary's own Nom forms
-  const entries = base.concat(toDictionaryEntries(userNomEntries));
+  // The owner's own meaning of a word comes before the dictionary's.
+  const entries = toSourceEntries(readUserViWords()).concat(base, toDictionaryEntries(userNomEntries));
   const { dictionary, maxWords } = buildDictionary(entries);
   // Local entries are an implicit preference layer even when a rendering was already
   // present in the base dictionary. The explicit order file runs last and can override it.
