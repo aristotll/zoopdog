@@ -526,19 +526,14 @@ function zooWireNotesAll(button, list, kind, getText, statusId, notesInput, note
   return { run: run, cancel: cancel, join: onJoined };
 }
 
-// Drops punctuation from a machine-translated note. A hyphen or apostrophe
-// between two letters/digits ("don't", "well-known") is part of the word and
-// stays; every other punctuation mark (ASCII or CJK) is removed, and the
-// whitespace it leaves behind is collapsed.
-/** @param {unknown} text @returns {string} */
 // The "a-down" button beside a Vietnamese term: lower-cases it and reports that as typing would, so the suggestions and the
-// preview follow. Disabled, with the reason, when there is nothing to change. Returns `sync` for a value set by code.
+// preview follow. Disabled, with the reason, when there is nothing to change. Returns `syncButton` for a value set by code.
 /** @param {HTMLInputElement} input @param {HTMLButtonElement} button */
 function zooWireLowercase(input, button) {
   function lower() {
     return input.value.toLocaleLowerCase('vi');
   }
-  function sync() {
+  function syncButton() {
     button.disabled = lower() === input.value;
     button.title = !button.disabled
       ? 'Convert to lower case'
@@ -549,14 +544,18 @@ function zooWireLowercase(input, button) {
   button.addEventListener('click', function () {
     input.value = lower();
     if (typeof Event === 'function') input.dispatchEvent(new Event('input', { bubbles: true }));
-    sync();
+    syncButton();
   });
-  input.addEventListener('input', sync);
-  sync();
-  return sync;
+  input.addEventListener('input', syncButton);
+  syncButton();
+  return syncButton;
 }
 
-/** @param {string} text @returns {string} */
+// Drops punctuation from a machine-translated note. A hyphen or apostrophe
+// between two letters/digits ("don't", "well-known") is part of the word and
+// stays; every other punctuation mark (ASCII or CJK) is removed, and the
+// whitespace it leaves behind is collapsed.
+/** @param {unknown} text @returns {string} */
 function zooStripPunctuation(text) {
   /** @param {string | undefined} ch */
   function isWordChar(ch) {
