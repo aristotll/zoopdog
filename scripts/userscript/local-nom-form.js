@@ -56,6 +56,11 @@ function zooWireNomForm() {
     zooOpenGoogleSearch(term);
   });
 
+  var syncLowercase = zooWireLowercase(
+    /** @type {HTMLInputElement} */ (document.getElementById(ids.vi)),
+    /** @type {HTMLButtonElement} */ (document.getElementById(ids.viLower))
+  );
+
   document.getElementById(ids.nomRefresh).addEventListener('click', function () {
     var vi = document.getElementById(ids.vi).value.trim();
     if (!vi) return;
@@ -318,6 +323,7 @@ function zooWireNomForm() {
   zooNomFormState = {
     refresh: refreshSuggestions,
     notesAll: notesAll,
+    syncLowercase: syncLowercase,
     reset: function () {
       // A term typed into the modal before it was reopened must not refresh over the new one.
       refreshDebounced.cancel();
@@ -338,6 +344,7 @@ function zooOpenNomModal(vi) {
   var term = zooTrimSelectionPunctuation(vi);
   zooNomFormState.reset();
   document.getElementById(ids.vi).value = term;
+  zooNomFormState.syncLowercase();
   zooClearNomGeneratedState(ids);
   document.getElementById(ids.explain).value = '';
   document.getElementById(ids.title).textContent = 'Add Ch\u1EEF N\u00F4m entry';

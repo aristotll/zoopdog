@@ -531,6 +531,31 @@ function zooWireNotesAll(button, list, kind, getText, statusId, notesInput, note
 // stays; every other punctuation mark (ASCII or CJK) is removed, and the
 // whitespace it leaves behind is collapsed.
 /** @param {unknown} text @returns {string} */
+// The "a-down" button beside a Vietnamese term: lower-cases it and reports that as typing would, so the suggestions and the
+// preview follow. Disabled, with the reason, when there is nothing to change. Returns `sync` for a value set by code.
+/** @param {HTMLInputElement} input @param {HTMLButtonElement} button */
+function zooWireLowercase(input, button) {
+  function lower() {
+    return input.value.toLocaleLowerCase('vi');
+  }
+  function sync() {
+    button.disabled = lower() === input.value;
+    button.title = !button.disabled
+      ? 'Convert to lower case'
+      : input.value.trim()
+        ? 'Already in lower case'
+        : 'No term to convert';
+  }
+  button.addEventListener('click', function () {
+    input.value = lower();
+    if (typeof Event === 'function') input.dispatchEvent(new Event('input', { bubbles: true }));
+    sync();
+  });
+  input.addEventListener('input', sync);
+  sync();
+  return sync;
+}
+
 function zooStripPunctuation(text) {
   /** @param {string | undefined} ch */
   function isWordChar(ch) {

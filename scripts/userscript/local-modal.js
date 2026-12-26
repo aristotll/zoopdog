@@ -284,6 +284,7 @@ var ZOO_MODAL_IDS = {
     explain: 'zoopdog-nom-explain',
     nomRefresh: 'zoopdog-nom-nom-refresh',
     viSearch: 'zoopdog-nom-vi-search',
+    viLower: 'zoopdog-nom-vi-lower',
     notesRefresh: 'zoopdog-nom-notes-refresh',
     notesClear: 'zoopdog-nom-notes-clear',
     notesStrip: 'zoopdog-nom-notes-strip',

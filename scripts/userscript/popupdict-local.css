@@ -270,7 +270,12 @@
   border: 1px solid #dcdce0;
   cursor: pointer;
 }
-.zd-field-button:hover {
+.zd-field-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.zd-field-button:hover:not(:disabled) {
   border-color: #0b62d0;
   background: #f2f7fd;
 }

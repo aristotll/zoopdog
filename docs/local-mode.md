@@ -64,6 +64,9 @@ The Nôm entry modal also clears its prior datalist choices, generated Nôm valu
 marker immediately when it opens for a different term or its Vietnamese term is edited. A
 slower response for the earlier term is ignored, so suggestions never drift across terms.
 
+The `a↓` button beside the Vietnamese term of the entry modal lower-cases it (`MÀU GÌ` to `màu gì`) and reloads the
+suggestions, as typing would; it is disabled when the term has no capital letter. The reader's own pages have the same button.
+
 The untouched auto-filled Chữ Nôm default is blanked on focus (so the datalist shows every
 suggestion) only for keyboard focus. A mouse press keeps the text, and a late suggestion refill
 does not blank a pointer-focused field: blanking under the caret left the browser's selection on

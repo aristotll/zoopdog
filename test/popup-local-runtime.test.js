@@ -3441,3 +3441,21 @@ test('a link drag released outside the window ends at the next move with the but
   fire('mousemove', { buttons: 0, clientX: 120, clientY: 10 });
   assert.equal(selections.length, 1, 'moves with the button up select nothing more');
 });
+
+test('the lower-case button converts the Vietnamese term and is off when nothing would change', () => {
+  const harness = createHarness((options) =>
+    options.onload({ status: 200, responseText: options.url.includes('/v1/nom/form') ? nomForm([]) : '{"candidates":[]}' })
+  );
+  const ids = harness.context.ZOO_MODAL_IDS.nom;
+  Object.keys(ids).forEach((key) => harness.add(ids[key]));
+  const vi = harness.elements.get(ids.vi);
+  const button = harness.elements.get(ids.viLower);
+  vi.value = 'MÀU GÌ';
+  const sync = harness.context.zooWireLowercase(vi, button);
+  assert.equal(button.disabled, false);
+  button.dispatch('click');
+  assert.equal(vi.value, 'màu gì');
+  sync();
+  assert.equal(button.disabled, true);
+  assert.equal(button.title, 'Already in lower case');
+});
