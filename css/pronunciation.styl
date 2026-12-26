@@ -174,6 +174,15 @@ footer
   &:hover
     z-index 300000000
 
+// Desktop (from 1024 px): the footer is a 25 px tab fixed at the bottom, under the results (z-index 1 against #output-row's
+// 2) until it is hovered. #main's bottom margin does not add to the page's scroll height (the body has a fixed height that
+// #main overflows), so a long result list (homophones) ended at the very bottom and covered the whole tab at any scroll
+// position: the credits could not be seen, hovered or clicked (measured in WebKit, 2026-12-26). Padding is part of #main's
+// box, so the page now scrolls far enough to leave the tab clear.
+@media (min-width: $tablet-max + 1)
+  #main
+    padding-bottom 40px
+
 // Phones and tablets: the nav is in the page flow (style.styl), so the room left above the page for a
 // fixed nav goes (docs/2026-12-18-responsive-polish.md R1).
 @media (max-width: $tablet-max)

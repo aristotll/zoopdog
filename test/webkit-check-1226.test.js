@@ -11,7 +11,7 @@ const path = require('node:path');
 const test = require('node:test');
 const { JSDOM } = require('jsdom');
 const zdLook = require('./support/zd-look.js');
-const { builtPage, cascaded } = require('./support/css-cascade');
+const { builtPage, cascaded, viewport } = require('./support/css-cascade');
 const { flatRules, tokens, ratio } = require('./support/look-rules');
 
 /**
@@ -105,4 +105,21 @@ test('Conversation: the bubbles are pushed right by auto margins, so the frame m
   // The first bubble keeps clear of the pin; the next ones need not.
   assert.equal(value($('.zd-definition:first-child h1'), 'margin-right'), '28px');
   assert.notEqual(value($('.zd-definition + .zd-definition h1'), 'margin-right'), '28px');
+});
+
+test('desktop: a long result list leaves the fixed footer tab clear at the bottom of the page, in every look', () => {
+  // From 1024 px the footer is a 25 px tab fixed at the bottom and under #output-row (z-index 1 against 2) until
+  // it is hovered. #main overflows the body's fixed height, so only #main's own box (not its margin) makes the
+  // page scrollable: without bottom padding the homophones list ended at the bottom edge and covered the tab at
+  // every scroll position (WebKit, 2026-12-26). Looks that set #main's padding must keep that room too.
+  const desktop = viewport(1280);
+  const { LOOKS } = zdLook;
+  for (const { id } of LOOKS) {
+    const { $, value } = page('homophones.html', id);
+    const main = $('#main');
+    const footer = value($('footer'), 'position', desktop);
+    if (footer === 'static') continue; // the layout looks put the footer after the page instead
+    const padding = value(main, 'padding-bottom', desktop);
+    assert.ok(padding && parseFloat(padding) >= 32, `${id}: #main padding-bottom ${padding}`);
+  }
 });

@@ -4481,7 +4481,7 @@ html[data-app-look="exhibit"][data-zd-site] :focus-visible {
 html[data-app-look="exhibit"][data-zd-site] #main {
   max-width: 1120px;
   margin-top: 84px;
-  padding: 0 24px;
+  padding: 0 24px 40px;
 }
 html[data-app-look="exhibit"][data-zd-site] #input-wrapper #input {
   width: 100%;
@@ -6857,7 +6857,7 @@ html[data-app-look="bento"][data-zd-site].zd-look-site:not(.zd-look-frame) #main
   gap: 14px;
   max-width: 1180px;
   margin-top: 76px;
-  padding: 0 12px;
+  padding: 0 12px 40px;
 }
 html[data-app-look="bento"][data-zd-site].zd-look-site:not(.zd-look-frame) #main > * {
   flex: 0 0 100%;
@@ -7429,7 +7429,7 @@ html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) :fo
 html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #main {
   max-width: 1120px;
   margin-top: 80px;
-  padding: 0 20px;
+  padding: 0 20px 40px;
 }
 html[data-app-look="airmail"][data-zd-site].zd-look-site:not(.zd-look-frame) #input-wrapper #input {
   width: 100%;
@@ -7911,7 +7911,7 @@ html[data-app-look="gachbong"][data-zd-site].zd-look-site:not(.zd-look-frame) :f
 html[data-app-look="gachbong"][data-zd-site].zd-look-site:not(.zd-look-frame) #main {
   max-width: 1120px;
   margin-top: 84px;
-  padding: 0 20px;
+  padding: 0 20px 40px;
 }
 html[data-app-look="gachbong"][data-zd-site].zd-look-site:not(.zd-look-frame) #input-wrapper #input {
   width: 100%;
@@ -8350,7 +8350,7 @@ html[data-app-look="highlighter"][data-zd-site].zd-look-site:not(.zd-look-frame)
 html[data-app-look="highlighter"][data-zd-site].zd-look-site:not(.zd-look-frame) #main {
   max-width: 1100px;
   margin-top: 80px;
-  padding: 0 20px;
+  padding: 0 20px 40px;
 }
 html[data-app-look="highlighter"][data-zd-site].zd-look-site:not(.zd-look-frame) #input-wrapper #input {
   width: 100%;
