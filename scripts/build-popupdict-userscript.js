@@ -7,7 +7,7 @@ const { applyUserNomOrderToDefinitions } = require('./user-nom-order');
 const { readUserViWords, toSourceEntries } = require('./lib/user-vi-words');
 const { readMisspellings, forEachAlias } = require('./lib/vi-misspellings');
 const { loadChunomLayer } = require('./chunom-standard-layer');
-const { CJK_PATTERN: cjkPattern } = require('./lib/cjk');
+const { CJK_PATTERN: cjkPattern, CJK_SEQUENCE_PATTERN: cjkSequence, foldGlyphVariant } = require('./lib/cjk');
 const { readJson } = require('./lib/sources');
 const { atomicWrite } = require('./lib/fsutil');
 const { groupEntries } = require('./lib/dictionary-identity');
@@ -103,6 +103,25 @@ function isCjkDefinition(definition) {
   return cjkPattern.test(definition[0]) && !/[A-Za-z]/.test(definition[0]);
 }
 
+// The popup lists every Chu Nom token of a term side by side, so a Japanese or old-print shape of a character already
+// listed reads as a repeat (富戶 | 富户 | 富戸): write it as the standard one and drop the sense that then says nothing new.
+/** @param {PopupSense[]} senses CJK-only senses */
+function foldGlyphRepeats(senses) {
+  const present = new Set(senses.flatMap((sense) => sense[0].match(cjkSequence) || []));
+  const seen = new Set();
+  return senses.flatMap((sense) => {
+    const [def, ...rest] = sense;
+    const folded = /** @type {PopupSense} */ ([
+      def.replace(cjkSequence, (token) => foldGlyphVariant(token, present)),
+      ...rest,
+    ]);
+    const key = JSON.stringify(folded);
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [folded];
+  });
+}
+
 // Grouping/collision resolution is centralized in scripts/lib/dictionary-identity.js so this
 // builder and the extension's (scripts/build-extension-vnedict-json.js) can never disagree
 // about which normalized key a headword collision like `Ba Lê` / `ba lê` belongs to, or which
@@ -124,10 +143,9 @@ function buildDictionary(entries) {
     /** @param {import('./lib/dictionary-identity').GroupedSense} sense */
     const isCjk = (sense) => isCjkDefinition([sense.def, sense.pos]);
 
-    const senses = group.en
-      .filter(isCjk)
-      .map(asTuple)
-      .concat(group.en.filter((sense) => !isCjk(sense)).map(asTuple));
+    const senses = foldGlyphRepeats(group.en.filter(isCjk).map(asTuple)).concat(
+      group.en.filter((sense) => !isCjk(sense)).map(asTuple)
+    );
 
     dictionary[group.key] = [[group.headwords, senses]];
   }

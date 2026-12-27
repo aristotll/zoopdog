@@ -173,6 +173,13 @@ A rebuilt public userscript reaches installed copies after it is published as a 
 asset. To pull it immediately instead of waiting for Tampermonkey's update interval, use its dashboard:
 **Utilities → Check for userscript updates**.
 
+## Japanese and old-print character shapes in the popup
+
+Some sources (mostly the MDX data) write a character in its Japanese or old-print shape (戸, 緑, 眞). When a popup entry
+also has the standard one (戶 or 户), `build-popupdict-userscript.js` folds the variant into it, so it does not read as a
+repeat. Traditional and simplified forms both stay, and a word known only in the variant shape keeps it. The pairs are
+`GLYPH_VARIANTS` in `scripts/lib/cjk.js`; `test/popup-glyph-variants.test.js` covers the rule.
+
 ## Supplemental MDX data
 
 To regenerate `zd-extension/db_src/mdx_nom.json` from an external MDX dictionary, install
