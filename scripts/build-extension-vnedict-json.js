@@ -8,6 +8,7 @@ const { absolute } = require('./lib/paths');
 const { normalizeTerm } = require('./lib/text');
 const { definitionKey } = require('./lib/sources');
 const { readUserNomEntries } = require('./user-nom-entries');
+const { readUserViWords, toSourceEntries } = require('./lib/user-vi-words');
 const { loadChunomLayer } = require('./chunom-standard-layer');
 const { indexEntriesByKey } = require('./lib/nom-merge');
 const { buildNomOrderIndex, hoistPreferredRows } = require('./user-nom-order');
@@ -284,7 +285,7 @@ function publishDictionaryAndMetadata(
 
 /**
  * @param {{sourcePath?: string, dictionaryPath?: string, metadataPath?: string, collisionsPath?: string,
- *   orderPath?: string, userNomPath?: string, chunomPath?: string, write?: WriteFile}} [options]
+ *   orderPath?: string, userNomPath?: string, userViWordsPath?: string, chunomPath?: string, write?: WriteFile}} [options]
  */
 function buildRuntimeDictionary({
   sourcePath = absolute.dictionary,
@@ -293,10 +294,14 @@ function buildRuntimeDictionary({
   collisionsPath = absolute.runtimeDictionaryCollisions,
   orderPath = absolute.userNomOrder,
   userNomPath = absolute.userNomEntries,
+  userViWordsPath = path.join(path.dirname(sourcePath), path.basename(absolute.userViWords)),
   chunomPath = absolute.chunomStandard,
   write,
 } = {}) {
-  const entries = JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
+  // The owner's own meaning of a word comes before the dictionary's.
+  const entries = toSourceEntries(readUserViWords(userViWordsPath)).concat(
+    JSON.parse(fs.readFileSync(sourcePath, 'utf8'))
+  );
   const userEntries = readUserNomEntries(userNomPath);
   const chunom = loadChunomLayer({ chunomPath, orderPath, userEntries });
   chunom.fold(entries); // in memory, behind the dictionary's own Nom forms

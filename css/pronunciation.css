@@ -183,6 +183,11 @@ footer > div {
 footer:hover {
   z-index: 300000000;
 }
+@media (min-width: 1024px) {
+  #main {
+    padding-bottom: 40px;
+  }
+}
 @media (max-width: 1023px) {
   #main {
     margin-top: 24px;

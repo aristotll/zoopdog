@@ -775,3 +775,109 @@ html.zd-look-frame[data-zd-popup-style="receipt"] .zd-definition {
   border-bottom: 1px dashed var(--zd-look-edge, #806d55);
   list-style: none;
 }
+
+/* -- Popup styles of the 2026-12-26 round, from GitHub (docs/2026-12-20-style-ideas-research.md, "2026-12-26 round",
+   G4-G6). Plain CSS, no nesting, colours from the shared --zd-look-* palette with the Standard card's own as
+   fallbacks; the phoneme chips and tone contours keep their colours. Data, order and actions are unchanged. */
+
+/* E-ink: after Mansive/yomitan-eink-css (MIT), which hollows Yomitan's filled boxes, squares its corners and drops
+   shadows so an e-reader repaints fewer pixels. Here the part-of-speech badge is hollow (card fill, ink outline
+   and letters), the bullets are squares, the entries are split by a 2 px ink rule, and the userscript card has a
+   square ink frame and no shadow. */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="eink"] .zd-definition .zoopdog-pos {
+  border-radius: 0;
+  background: var(--zd-look-card, #fff);
+  color: var(--zd-look-ink, #291e17);
+  outline: 1px solid var(--zd-look-ink, #291e17);
+  outline-offset: -1px;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="eink"] .zd-definition > ul {
+  list-style: square;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="eink"] .zd-definition:not(:last-child) > ul {
+  border-bottom: 2px solid var(--zd-look-ink, #291e17);
+}
+#zoopdog-userscript-popup[data-zd-popup-style="eink"] {
+  border: 2px solid var(--zd-look-ink, #291e17);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Handout: after edwardtufte/tufte-css (MIT): a book serif for the senses at a reading size, the headword in
+   italic at normal weight (Tufte's headings), no bullets, the part of speech as a small italic word instead of a
+   filled badge, numbers in old-style figures, and only a hairline between entries. The Hán–Nôm line keeps its own
+   face. */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="handout"] .zd-definition > h1 {
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="handout"] .zd-definition > ul {
+  padding-left: 0;
+  list-style: none;
+  font-family: "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 1.1em;
+  font-variant-numeric: oldstyle-nums;
+  line-height: 1.5;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="handout"] .zd-definition > ul > li {
+  list-style: none;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="handout"]
+  .zd-definition
+  > ul
+  > li.zoopdog-cjk-def {
+  font-variant-numeric: normal;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="handout"] .zd-definition .zoopdog-pos {
+  margin-right: 0.3em;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--zd-look-muted, #5f4e40);
+  font-style: italic;
+  font-weight: 400;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="handout"] .zd-definition:not(:last-child) > ul {
+  border-bottom: 1px solid var(--zd-look-edge, #806d55);
+}
+
+/* Pixel frame: after nostalgic-css/NES.css (MIT): each entry in a thick ink frame with notched pixel corners
+   (four one-sided shadows, so the corners stay open; no border-image, no image), and the headword sitting on the
+   frame's top edge on the card colour, like NES.css's container title. The frames span the card: the frame
+   measures the card at width 0 and a right margin would not count, so room left for the 📌 pushed the senses'
+   200 px minimum past the frame (seen in WebKit); the pin floats over the first frame's corner instead, as it
+   floats over any card while it scrolls, and the headword keeps the Standard card's room beside it. The 200 px
+   minimum moves from the senses to the frame, so the senses fit inside it. */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="pixel"] .zd-definition {
+  display: flow-root;
+  min-width: 200px;
+  margin: 1.1em 4px 0.9em;
+  padding: 0 0.7em 0.5em;
+  background: var(--zd-look-card, #fbf8f2);
+  box-shadow:
+    0 -4px 0 0 var(--zd-look-ink, #291e17),
+    0 4px 0 0 var(--zd-look-ink, #291e17),
+    -4px 0 0 0 var(--zd-look-ink, #291e17),
+    4px 0 0 0 var(--zd-look-ink, #291e17);
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="pixel"] .zd-definition > h1 {
+  display: table;
+  margin: -0.75em 0 0.3em;
+  padding: 0 0.35em;
+  background: var(--zd-look-card, #fbf8f2);
+  line-height: 1.2;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="pixel"] .zd-definition > ul {
+  min-width: 0;
+  border-bottom: 0;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="pixel"] .zd-definition .zoopdog-pos {
+  border-radius: 0;
+}
+/* The frame's own separator between entries (zoopdog-frame.styl: 20 px below each list, with !important) would sit
+   inside every frame; the frames themselves now separate the entries. */
+html.zd-look-frame[data-zd-popup-style="pixel"] .zd-definition:not(:last-child) ul {
+  padding-bottom: 0.3em !important;
+  margin-bottom: 0 !important;
+}

@@ -1388,6 +1388,15 @@ $ws-window-ink = #141B2D
     border-radius 0
   .zd-ws-tile:focus-visible
     outline-offset 4px
+// Phones: the islands' side padding (32 px a head) pushed a full head past the tile, so the ⋯ of the Compare
+// layout's Reading tile (two chips) was cut off at 390 px (WebKit, 2026-12-26: 350..382 of 366 px). Thinner islands
+// and a slightly smaller gap keep every head inside its tile (the 2 px frame leaves 2 px less than Board's).
+@media (max-width: $ws-phone-max)
+  [data-zd-ws-skin="window"]
+    .zd-ws-tile-head
+      gap 6px
+    .zd-ws-tile-title, .zd-ws-tile-tools, .zd-ws-grip
+      padding 0 3px
 
 // W2 Sticky wall: the board is a whiteboard and the tiles sticky notes in four soft colours, taken in turn by
 // position; a lifted bottom-right corner (an asymmetric radius and a long soft shadow). Never turned.
@@ -1474,3 +1483,132 @@ html[data-zd-ws-skin="folder"]
     background $ws-manila-tab
   .zd-ws-tile-head + *
     border-top 1px solid $ws-manila-edge
+
+// -- Tile styles of the 2026-12-26 round, from GitHub (docs/2026-12-20-style-ideas-research.md, "2026-12-26 round",
+// G7-G10; all MIT or Apache-2.0, taken as ideas, the Luna title-bar stops credited where used). Same rules as W1-W4:
+// nothing moves, turns, hides or animates; text keeps 4.5:1 on its own fill (tested).
+
+// G7 Pixel: after nostalgic-css/NES.css (MIT): a 4 px ink frame with open pixel corners, drawn by four one-sided
+// shadows (no spread, so each corner square stays empty; the 16 px gap leaves room), square corners everywhere,
+// and a 4 px ink rule under the head.
+$ws-pixel-ink = #141B2D
+html[data-zd-ws-skin="pixel"]
+  .zd-ws-tile
+    border 0
+    border-radius 0
+    box-shadow 0 -4px 0 0 $ws-pixel-ink, 0 4px 0 0 $ws-pixel-ink, -4px 0 0 0 $ws-pixel-ink, 4px 0 0 0 $ws-pixel-ink
+  .zd-ws-tile-head
+    border-bottom 4px solid $ws-pixel-ink
+  .zd-ws-chip, .zd-ws-tabs, .zd-ws-tab, .zd-ws-icon, .zd-ws-button
+    border-radius 0
+  .zd-ws-tile:focus-visible
+    outline-offset 6px
+
+// G8 Dashboard: after homer-dashboard/homer (Apache-2.0): service cards on a light page, rounder (12 px) and
+// borderless with a soft drop shadow, and a coloured status dot before each tile's name, one colour per kind of
+// tile (the head's ::before in its left padding, decoration only; every dot 4.5:1 on white). Homer lifts a card on hover; tile styles
+// add no motion, so the cards stay put.
+$ws-dot-text = #6E7781
+$ws-dot-reading = #1B7C83
+$ws-dot-ipa = #0969DA
+$ws-dot-homophones = #8250DF
+$ws-dot-dictionary = #9A6700
+$ws-dot-guide = #1A7F37
+$ws-dot-tones = #BF3989
+$ws-dot-daw = #CF222E
+html[data-zd-ws-skin="dashboard"]
+  .zd-ws-tile
+    border 0
+    border-radius 12px
+    box-shadow 0 1px 3px rgba(20, 27, 45, 0.12), 0 6px 16px rgba(20, 27, 45, 0.08)
+  .zd-ws-tile-head
+    position relative
+    border-bottom-color transparent
+  // In the head's left padding, out of the row: a dot in the row cut off the ⋯ of a two-chip head at 390 px.
+  .zd-ws-tile-head::before
+    content ""
+    position absolute
+    top 50%
+    left 5px
+    width 7px
+    height 7px
+    margin-top -3.5px
+    border-radius 50%
+    background $ws-dot-text
+  // Arrange mode puts the grip in that padding.
+  .is-arranging .zd-ws-tile-head::before
+    opacity 0
+  .zd-ws-tile[data-widget="reading"] .zd-ws-tile-head::before
+    background $ws-dot-reading
+  .zd-ws-tile[data-widget="ipa"] .zd-ws-tile-head::before
+    background $ws-dot-ipa
+  .zd-ws-tile[data-widget="homophones"] .zd-ws-tile-head::before
+    background $ws-dot-homophones
+  .zd-ws-tile[data-widget="dictionary"] .zd-ws-tile-head::before
+    background $ws-dot-dictionary
+  .zd-ws-tile[data-widget="guide"] .zd-ws-tile-head::before
+    background $ws-dot-guide
+  .zd-ws-tile[data-widget="tones"] .zd-ws-tile-head::before
+    background $ws-dot-tones
+  .zd-ws-tile[data-widget="pronunciation-daw"] .zd-ws-tile-head::before
+    background $ws-dot-daw
+
+// G9 Callout: after GitHub's Markdown alerts as sindresorhus/github-markdown-css (MIT) draws them: a 4 px coloured
+// rule down the tile's left edge and the tile's name in the same colour, one alert colour per kind of tile (note
+// blue, tip green, important purple, warning amber, caution red; each 4.5:1 on white); square on the left.
+$ws-alert-note = #0969DA
+$ws-alert-tip = #1A7F37
+$ws-alert-important = #8250DF
+$ws-alert-warning = #9A6700
+$ws-alert-caution = #CF222E
+html[data-zd-ws-skin="callout"]
+  .zd-ws-tile
+    border-left 4px solid $ws-alert-note
+    border-radius 0 $ws-radius-tile $ws-radius-tile 0
+  .zd-ws-tile-title
+    color $ws-alert-note
+  .zd-ws-tile[data-widget="reading"], .zd-ws-tile[data-widget="guide"]
+    border-left-color $ws-alert-tip
+  .zd-ws-tile[data-widget="reading"] .zd-ws-tile-title, .zd-ws-tile[data-widget="guide"] .zd-ws-tile-title
+    color $ws-alert-tip
+  .zd-ws-tile[data-widget="ipa"], .zd-ws-tile[data-widget="tones"]
+    border-left-color $ws-alert-important
+  .zd-ws-tile[data-widget="ipa"] .zd-ws-tile-title, .zd-ws-tile[data-widget="tones"] .zd-ws-tile-title
+    color $ws-alert-important
+  .zd-ws-tile[data-widget="homophones"], .zd-ws-tile[data-widget="pronunciation-daw"]
+    border-left-color $ws-alert-warning
+  .zd-ws-tile[data-widget="homophones"] .zd-ws-tile-title, .zd-ws-tile[data-widget="pronunciation-daw"] .zd-ws-tile-title
+    color $ws-alert-warning
+  .zd-ws-tile[data-widget="dictionary"], .zd-ws-tile[data-widget="glyph-galaxy"]
+    border-left-color $ws-alert-caution
+  .zd-ws-tile[data-widget="dictionary"] .zd-ws-tile-title, .zd-ws-tile[data-widget="glyph-galaxy"] .zd-ws-tile-title
+    color $ws-alert-caution
+
+// G10 Luna: after botoxparty/XP.css (MIT; title-bar gradient stops from its themes/XP/_window.scss, Copyright 2020
+// Adam Hammad, Jordan Scales): a blue window frame rounded at the top, the head a glossy blue title bar with the name
+// in white over a dark text shadow (white is 4.8:1 or more on the bar behind the text), XP's beige window face, and
+// the head's icon buttons as white-edged blue title-bar buttons. Chips and tabs keep their own fills.
+$ws-luna-frame = #0831D9
+$ws-luna-face = #ECE9D8
+$ws-luna-button = #1F5AE0
+html[data-zd-ws-skin="luna"]
+  .zd-ws-tile
+    border 3px solid $ws-luna-frame
+    border-top 0
+    border-radius 8px 7px 0 0
+    background $ws-luna-face
+  .zd-ws-tile-head
+    border-bottom 0
+    background linear-gradient(180deg, #0997FF 0%, #0053EE 8%, #0050EE 40%, #0066FF 88%, #0066FF 93%, #005BFF 95%, #003DD7 96%, #003DD7 100%)
+  .zd-ws-tile-title
+    color #FFFFFF
+    text-shadow 1px 1px #0F1089
+  .zd-ws-grip
+    color #FFFFFF
+  .zd-ws-tile-head .zd-ws-icon
+    color #FFFFFF
+    border 1px solid #FFFFFF
+    border-radius 3px
+    background $ws-luna-button
+  .zd-ws-tile:focus-visible
+    outline-offset 3px

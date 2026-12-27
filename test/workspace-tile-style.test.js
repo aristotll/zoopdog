@@ -14,7 +14,7 @@ const { JSDOM } = require('jsdom');
 const { contrastRatio, parseColor } = require('./support/css-cascade');
 
 const KEY = 'zoopdogWorkspaceTileStyle';
-const STYLES = ['board', 'window', 'sticky', 'cork', 'folder'];
+const STYLES = ['board', 'window', 'sticky', 'cork', 'folder', 'pixel', 'dashboard', 'callout', 'luna'];
 const CSS = fs.readFileSync(path.join(root, 'css/workspace.css'), 'utf8');
 const STYL = fs.readFileSync(path.join(root, 'css/workspace.styl'), 'utf8');
 

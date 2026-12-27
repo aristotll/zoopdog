@@ -38,6 +38,7 @@ const LOOKS = [
   'airmail',
   'gachbong',
   'highlighter',
+  'tufte',
 ];
 const PAGES = [
   'index.html',

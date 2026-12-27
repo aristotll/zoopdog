@@ -21,6 +21,9 @@ rounded tile of its own size), Air mail (panels framed by the air-mail stripe, d
 (the cement-tile pattern of Vietnamese floors as the border band of the nav and of each pane) and Highlighter
 (headings swiped with a fluorescent marker, one per dialect). None of them moves.
 
+One more came on 2026-12-26 from a GitHub search (the same doc, "2026-12-26 round", G1): Tufte (a handout:
+ivory, a book serif, no boxes, sidenotes on the notation guide). It does not move.
+
 The owner asked for the picker on 2026-12-17 ("Add a picker"); the arrangement looks come from
 `docs/2026-12-17-display-styles.md`, which maps every element of every page into each look, and the
 effects looks from `docs/2026-12-17-visual-effects.md` ("add more styles for all pages ... more
@@ -47,6 +50,7 @@ innovations for visual affects", same day).
 | **Air mail** | a letter on envelope paper | The text box, each dialect, the home envelope, the start links, the demo's sample text, the guide's sections and the popup are framed by the diagonal red / paper / blue stripe, text always on plain paper inside; dialect names and guide headings are white stamps with a dashed perforation ring; a double postmark ring beside the home title; nav links are dashed stamp edges over a stripe; a letter serif for the Vietnamese lines. |
 | **Gạch bông** | a tiled floor's border | One 24 px encaustic cement tile, drawn with gradients (a mustard dot in a cream ring, terracotta circles where tiles meet, on deep teal), is the nav's bottom band and the border of every pane; text never sits on it; headings are teal plaques with cream letters over a mustard rule; square corners. |
 | **Highlighter** | study notes | A white page and plain sheets; each heading swiped by a slanted marker band across its lower half (Hà Nội yellow, Quảng Nam pink, Sài Gòn green, the IPA line blue), carried onto every line a heading wraps to; the home title, key phrase, start-link titles, guide headings and popup headword swiped too; the chosen dialect switch ringed by a hand-drawn loop; ballpoint-blue links. |
+| **Tufte** | a Tufte handout | After edwardtufte/tufte-css (2026-12-26, ideas only): an ivory page and near-black ink in the local book serif, italic headings at normal weight, no boxes, panels or shadows (results sit on the page between hairlines), thin underlined links; on the notation guide each section's note is a sidenote in a right-hand column (a float, so the reading order is the page's own), back in the column on phones. |
 
 Classic itself gained five things on 2026-12-20 (`docs/2026-12-20-style-ideas-research.md`), none of them a
 menu choice: **fluid type** (the home title, the dialect and guide headings, the generators' text box and the

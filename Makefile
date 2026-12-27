@@ -31,6 +31,7 @@ help:
 	@echo "make rebuild-extension-vnedict-json"
 	@echo "make import-chunom-standard  # chunom.org standard characters -> db_src/chunom_standard.json (FILE=list.txt for a saved copy, else fetches)"
 	@echo "make rebuild-realwords-lexicon  # regenerate zd-extension/js/realwords.js from its db_src source"
+	@echo "node scripts/add-word.js  # add a word to the lists kept by hand (docs/add-words.md)"
 	@echo "make nom-annotate TEXT='...'  # what the nom-ruby userscript would annotate in TEXT"
 	@echo "make nom-popup TERM='...'     # what the popup dictionary would show for TERM"
 	@echo "make check-openspec    # report OpenSpec lifecycle state; writes nothing"

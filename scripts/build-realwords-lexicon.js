@@ -47,6 +47,8 @@ function readWordList(sourcePath) {
 function renderLexicon(words) {
   const arrayLiteral = JSON.stringify(words);
   const digest = crypto.createHash('sha256').update(arrayLiteral).digest('hex');
+  // One word a line in Prettier's quotes, as the committed file is: one more word is one more line in the diff.
+  const lines = words.map((word) => `  ${word.includes("'") ? JSON.stringify(word) : `'${word}'`},\n`).join('');
   return `// GENERATED FILE -- do not edit directly.
 // Source: zd-extension/db_src/realwords-source.txt
 // Regenerate with: node scripts/build-realwords-lexicon.js
@@ -57,7 +59,8 @@ function renderLexicon(words) {
 // The accepted real-word set used by the pronunciation engine's homophone search
 // (zd-extension/js/zd-pron-core.js) to filter generated candidate spellings down to words
 // that actually exist in Vietnamese.
-const allPossibleRealWords = ${arrayLiteral}
+const allPossibleRealWords = [
+${lines}];
 
 // Present only under Node, matching zd-pron-core.js and zd-words.js: a classic <script> has
 // no \`module\`, and \`typeof\` on an undeclared name is safe.

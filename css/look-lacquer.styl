@@ -79,6 +79,10 @@ $eggshell = unquote('url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2
 {$frame} { background: $eggshell, var(--bg); }
 {$frame} body { background: transparent; }
 {$frame} #zoopdog-popup-body h1 { margin: 2px 0 6px; padding: 6px 30px 6px 10px; background: var(--lacquer); color: var(--on-lacquer); font-family: $bookserif; border-radius: 4px; border-bottom: 2px solid var(--gold); }
+// look-popup.css colours the frame's headword from an :is() that holds two ids, which this look's scope cannot
+// outrank: the plaque's letters were the accent red on the lacquer (1.76:1, seen in WebKit, 2026-12-26). The
+// always-true :not(#zoopdog-userscript-popup) on html lifts only the gold letters and the family.
+{$frame}:not(#zoopdog-userscript-popup) #zoopdog-popup-body h1 { color: var(--on-lacquer); font-family: $bookserif; }
 {$frame} #zoopdog-popup-body ul li { margin: 0; padding: 4px 0; color: var(--text); border-bottom: 1px solid var(--gold-hair); }
 {$frame} #zoopdog-popup-body ul li.zoopdog-cjk-def { margin: 6px 0 2px; padding: 4px 8px; background: var(--surface); border: 1px solid var(--gold); border-radius: 3px; }
 {$frame} #zoopdog-popup-body ul li .zoopdog-headword { color: var(--accent); }

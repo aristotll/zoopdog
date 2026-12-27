@@ -1,4 +1,4 @@
-# Style ideas from research (2026-12-20; the pick is built)
+# Style ideas from research (2026-12-20; the pick is built; later rounds 2026-12-23 and 2026-12-26)
 
 Owner, 2026-12-20: "brainstorm more styles, maybe search github/ gitlab/ online for more hints?" Standing rules:
 "Remember always make decisions for me no need ask again" (so this doc picks one), light mode only.
@@ -492,3 +492,127 @@ than the page at 390 px (WeasyPrint sizes `flex: 0 0 100%` without `box-sizing: 
 fits), Bento's empty homophones page at 1280 px (laid out, not painted), the short lines under the Sticky notes (a
 negative-spread shadow) and the select text in the nav menus. The after renders are in the same folder with an
 "-after" suffix (`popup-styles-390-after.png`, `looks-frame-390-after.png`, `popup-longhead-390-after.png`).
+
+## 2026-12-26 round: from GitHub
+
+Owner, 2026-12-26: "search GitHub to find more styles for 3 kind of layouts / use the 3 codes repo". Standing:
+"make decisions for me", light only, Classic / Standard / Board stay the defaults. The same round put every style
+in a real browser for the first time (WebKitGTK 2.52, the engine of Safari and of Stay on the iPhone); what that
+found is under "Real-browser check" below. How to add the next one: `docs/how-to-add-a-look-or-style.md`.
+
+**How the search ran.** `gh api search/repositories` and `search/code` (the repository API itself was closed to
+repositories outside this session, so licences came from the search results and from each repository's LICENSE
+file read raw), `raw.githubusercontent.com` for the files named below, and WebFetch on github.com pages (summaries
+only, which described no layouts). Queries were generic: Yomitan themes and popup CSS, Zhongwen / Rikaikun / 10ten
+popups, Anki note types and card templates, Hán Nôm dictionaries, furigana and ruby CSS, tone colours, tianzige
+grids, flashcard CSS, dashboard tiles, retro window CSS. Nothing was cloned or installed, and no GPL or AGPL code
+was copied: from GPL / AGPL / unlicensed sources only an idea is described. From MIT / Apache-2.0 sources the ideas
+are re-drawn in this repository's own CSS; the one copied detail is XP.css's title-bar gradient stops (MIT), credited
+in `css/workspace.styl`.
+
+Read before choosing, so nothing repeats what exists: the 25 looks, nine popup styles and five tile styles in the
+registries (`zd-extension/js/zd-looks.js`, `js/workspace/ws-skin.js`) and the earlier rounds of this doc.
+
+### Candidates
+
+| # | Idea | Surface | Source (licence) | Decision |
+| --- | --- | --- | --- | --- |
+| G1 | **Tufte**: ivory handout, book serif, italic headings at normal weight, no boxes, sidenotes on the notation guide | Look | edwardtufte/tufte-css (MIT) | **Built** `0c3932a` |
+| G2 | Latte: Catppuccin's light palette (base / mantle / crust layers, mauve accent) | Look | catppuccin/palette (MIT) | Skipped: a palette with no new shape; the palette looks already cover it |
+| G3 | Solarized Light | Look | altercation/solarized (MIT) | Skipped: its body text (base00 on base3) is 4.0:1, under the 4.5:1 every look keeps; darkening it loses the scheme |
+| G4 | **E-ink**: hollow boxes, square corners, no shadows | Popup style | Mansive/yomitan-eink-css (MIT) | **Built** `8fba4c8` |
+| G5 | **Handout**: Tufte's type in the card (serif senses, italic headword, italic part of speech, hairlines) | Popup style | edwardtufte/tufte-css (MIT) | **Built** `8fba4c8` |
+| G6 | **Pixel frame**: NES.css container with its title on the frame's edge, pixel corners | Popup style | nostalgic-css/NES.css (MIT) | **Built** `8fba4c8` |
+| G7 | **Pixel**: the same frame for tiles | Tile style | nostalgic-css/NES.css (MIT) | **Built** `dbd92ec` |
+| G8 | **Dashboard**: Homer's service cards, a status dot per kind | Tile style | homer-dashboard/homer (Apache-2.0) | **Built** `dbd92ec` |
+| G9 | **Callout**: GitHub's Markdown alerts, one alert colour per kind of tile | Tile style | sindresorhus/github-markdown-css (MIT) | **Built** `dbd92ec` |
+| G10 | **Luna window**: Windows XP title bar and window face | Tile style | botoxparty/XP.css (MIT) | **Built** `dbd92ec` |
+| G11 | Yellow note / Light blue: 10ten's light popup themes (pale fill, saturated frame, blue headword, green reading) | Popup style | birchill/10ten-ja-reader (GPL-3.0; idea only) | Skipped: a palette, and a popup style changes the card, not the look's palette |
+| G12 | Tianzige: the Hán–Nôm line on a character-practice grid | Popup style | yuegeao/hanzi-calligraphy (MIT), softlgl/tianzige (Apache-2.0) | Skipped: CSS cannot box each character of the line (the " · " separators are narrower than a cell) without a DOM change |
+| G13 | Card layouts of Anki note types | Popup style | Aquafina-water-bottle/jp-mining-note (MIT), donkuri/lapis (GPL-3.0), 99-Knots/PrettyYomitanCards (none) | Skipped: the text read did not describe their layouts (pictures only), and what is described repeats Flashcard |
+| G14 | Tone-coloured syllables | Popup style | leezu/zhongwen (none) | Skipped: repeats Specimen's tone hues (C2) |
+| G15 | Inter-character ruby, emphasis dots | Userscripts | hanzipro/han.css (MIT), SPACESODA/yomigana (AGPL-3.0) | Skipped: the ruby userscripts have no settings surface; interlinear ruby (T2) is in |
+| G16 | Hán–Nôm dictionaries for Yomitan | Popup style | omnilingual/nomhan-for-yomitan, panda1835/han-nom-dictionary-extension (none) | Nothing to take: descriptions only |
+
+Also seen and not used: yomidevs/yomitan-featured-css (no licence; file list only), Jitendex/Jitendex (AGPL-3.0;
+dictionary data), jeffchiou/obsidiflip (MIT; flip motion, and Flashcard exists), jdan/98.css (MIT; Window exists),
+lissy93/dashy (MIT; Homer was used for the same idea), melink14/rikaikun (GPL-3.0).
+
+### Sources (2026-12-26)
+
+| Source | URL | Licence (as read) | What we took |
+| --- | --- | --- | --- |
+| tufte-css | https://github.com/edwardtufte/tufte-css | MIT, "Copyright (c) 2014 Dave Liepmann" | #fffff8 page, 55% text column with sidenotes floated into the margin, italic headings, thin link underlines (read `tufte.css`) |
+| yomitan-eink-css | https://github.com/Mansive/yomitan-eink-css | MIT, "Copyright (c) 2026 Mansive" | Hollow tags (white fill, black outline), square corners, no shadows or animation (README and `eink-css.css`) |
+| NES.css | https://github.com/nostalgic-css/NES.css | MIT, "Copyright (c) 2018 B.C.Rikko" | 4 px container border, the container title sitting on the top border on the page colour (`scss/elements/containers.scss`) |
+| Homer | https://github.com/homer-dashboard/homer | Apache-2.0 | Service cards: card background and shadow, rounded corners, status dots (`docs/theming.md`) |
+| github-markdown-css | https://github.com/sindresorhus/github-markdown-css | MIT, "Copyright (c) Sindre Sorhus" | Alerts: `.25em` left border in #0969da / #1a7f37 / #8250df / #9a6700 / #cf222e and the title in the same colour (`github-markdown-light.css`) |
+| XP.css | https://github.com/botoxparty/XP.css | MIT, "Copyright 2020 Adam Hammad, Jordan Scales" | The XP title bar: gradient stops, #0831d9 frame, 8 / 7 px top radii, white title with a dark text shadow (`themes/XP/_window.scss`) |
+| Catppuccin palette | https://github.com/catppuccin/palette | MIT | Read for G2 (not built) |
+| Solarized | https://github.com/altercation/solarized | MIT | Read for G3 (not built) |
+| 10ten Japanese Reader | https://github.com/birchill/10ten-ja-reader | GPL-3.0 | Idea only, for G11 (not built): its `css/themes.css` light themes |
+| jp-mining-note | https://github.com/Aquafina-water-bottle/jp-mining-note | MIT, "Copyright (c) 2022-2023 Austin S." | Nothing (layout not described in text) |
+
+### Built in the 2026-12-26 round
+
+| # | Option | Where | Status | Safari notes |
+| --- | --- | --- | --- | --- |
+| G1 | Look `tufte` ("Tufte") | Look menu, every site page and the popup frame | Built `0c3932a` | Floats and padding only; `text-decoration-thickness` (Safari 12.1+) |
+| G4 | Popup style `eink` ("E-ink") | Popup style menu (demo page, both popup userscripts) | Built `8fba4c8` | `outline-offset: -1px` for the hollow badge; flat CSS |
+| G5 | Popup style `handout` ("Handout") | Popup style menu | Built `8fba4c8` | `font-variant-numeric` (Safari 9.1+) |
+| G6 | Popup style `pixel` ("Pixel frame") | Popup style menu | Built `8fba4c8` | Four box shadows and `display: flow-root` (Safari 13+); no border-image |
+| G7 | Tile style `pixel` ("Pixel") | Workspace → Layout → Tile style | Built `dbd92ec` | Box shadows |
+| G8 | Tile style `dashboard` ("Dashboard") | Workspace → Layout → Tile style | Built `dbd92ec` | An absolutely placed `::before` dot |
+| G9 | Tile style `callout` ("Callout") | Workspace → Layout → Tile style | Built `dbd92ec` | Borders only |
+| G10 | Tile style `luna` ("Luna window") | Workspace → Layout → Tile style | Built `dbd92ec` | A linear gradient with hard stops |
+
+Every one was loaded in WebKit at 390 and 1280 px (tiles also 1100 px; the popup styles under Classic and the
+2026-12-23 looks and Tufte, with a short and a long headword, pinned): no overflow, overlap, clipped control or text
+under 4.5:1 that Classic does not also have. Pictures:
+`/mnt/project-files/visual-review/webkit-2026-12-26/zoopdog/`.
+
+### Changed during build (2026-12-26)
+
+| Idea | As written | Built | Why |
+| --- | --- | --- | --- |
+| G6 | Frames stopping short of the 📌, like Receipt's slips | Frames span the card; the 200 px minimum moves from the senses to the frame | WebKit: the frame measures the card at width 0, where a right margin does not count, so the senses' 200 px ran past the frame by the pin room |
+| G8 | A status dot before the name, in the head's row | The dot sits in the head's left padding, absolutely placed | WebKit: a dot in the row pushed the ⋯ of a two-chip head out of the tile at 390 px |
+| G8 | Homer's 3 px hover lift | No lift | Tile styles add no motion (tested) |
+| G1 | Sidenotes from 1024 px | Sidenotes above the phone breakpoint, back in the column at 700 px | Looks use only the site's 700 px breakpoint and the tablet block (tested); the guide's columns still fit at 701 px |
+| G1 | The guide heading's own italic on the page | One more type selector (`body #legend h2`) | look-site.css's shared heading rule tied the lifted scope and loads later |
+
+### Real-browser check (WebKit, 2026-12-26)
+
+All site pages (index, popup demo, pronunciation, homophones, notation guide) under every look, at 390×844 and
+1280×900; the demo's popup frame under every look and every popup style (short headword "hạnh phúc", long "hai
+mươi", pinned); the Workspace under every tile style and layout at 390, 1024, 1100, 1200, 1279 and 1280 px.
+Measured: horizontal overflow, elements past the viewport, intersecting boxes (line boxes for inline elements, text
+ranges against the 📌), controls cut by a clipping ancestor, text contrast on the computed background (screenshot
+samples where a gradient or pseudo-element paints it), and errors recorded in the page. Faults found and fixed:
+
+| Fault (measured) | Where | Fix |
+| --- | --- | --- |
+| Dialect switches muted ink on ochre, 4.27:1; the three dialect names on one panel colour instead of leaf / rose / ochre | Đông Hồ, pronunciation and homophones | `cd7dfc0`: look-site.css (loaded later) won; class-lifted copies of those colours |
+| The three dialect names on one green-grey panel instead of sky / sun / coral | Chunky | `cd7dfc0` (same cause; the owner question in `docs/TODO.md` about lifting Chunky's scope is answered by this) |
+| Frame headword the accent on the accent, 1:1 (an empty teal bubble); the card 92 px wide with the pronunciation 84 px left of the frame | Conversation, popup frame | `ba7f975`: colour lifted over look-popup.css's two-id rule; bubbles pushed right by auto margins (an end-aligned item in a width-0 measurement overflows left, outside it); the senses keep the 200 px minimum |
+| Frame headword accent red on the lacquer plaque, 1.76:1 | Lacquer, popup frame | `ba7f975`: gold letters lifted |
+| At the end of a long homophones list the footer tab was covered at every scroll position (credits not visible or clickable) | Classic and 19 looks (all but the five layout looks, which put the footer after the page), ≥ 1024 px | `f4a7f9b`: 40 px of bottom padding on #main (its margin does not count in the page's scroll height) |
+| The ⋯ of the Compare layout's Reading tile cut off (350..382 of 366 px) | Workspace, Window tile style, 390 px | `dbd92ec`: thinner islands and gap on phones |
+
+Last round's renderer-only verdicts, now in a real browser:
+
+| Verdict (2026-12-23, WeasyPrint) | WebKit | Measured |
+| --- | --- | --- |
+| Folder's tab title "touching" its buttons is the renderer's | Confirmed: renderer only | Title, chip and tools 8 px apart (the head's gap); ⌃ and ⋯ 2 px (their own gap, as on Board) |
+| Bento's home tiles over the footer at 390 px is the renderer's | Confirmed: renderer only | No tile intersects the footer |
+| Bento's empty homophones page at 1280 px is the renderer's | Confirmed: renderer only | 30 results laid out and painted (the footer-tab fault above is a separate, real one) |
+| Worry: Board / Folder Reading tiles clip the ⋯ at 1024-1279 px | Refuted | The ⋯ has 9 px to spare on Board and 123 px or more on Folder at every width and layout; the only clipped ⋯ was Window's at 390 px |
+
+Seen and left as they are: the Split look's popup card is narrow (101 px body) by its own rules, and nothing is cut
+off; the notation guide's audio comes from Wikimedia (blocked in the check, no layout effect); Nôm characters show
+as boxes in the check because the environment has no Nôm font (`Nom Na Tong` is a local font on the owner's
+devices). Not verifiable here, so not changed: `css/look-popup.css` and `css/look-site.css` still use CSS nesting for
+Pocket / Flashcard / Glossary and the layout looks; Safari 16.5-17.1 drops nested rules that start with a type
+selector (`h1 { … }` inside a rule), so those parts may not apply on an iPhone that has not updated past iOS 17.1.
+WebKitGTK 2.52 applies them. Still for a device: everything above on the Mac and in Stay on the iPhone; the
+userscripts need `make rebuild-userscripts` and a release before an installed copy shows the new popup styles.

@@ -107,6 +107,15 @@ Từ 2026-12-23 có thêm bốn kiểu, sau **Script & Meaning** trong cùng men
 Bốn kiểu này chỉ dùng CSS thường (không lồng CSS), chạy được trên Safari của iPhone
 qua Stay; dữ liệu, thứ tự và thao tác không đổi.
 
+Từ 2026-12-26 có thêm ba kiểu lấy ý tưởng từ GitHub, sau **Receipt**
+(`docs/2026-12-20-style-ideas-research.md`, "2026-12-26 round"):
+
+| Popup style | Thẻ trông thế nào |
+| --- | --- |
+| **E-ink** | Theo yomitan-eink-css: huy hiệu từ loại rỗng (nền thẻ, viền và chữ màu mực), góc vuông, chấm đầu dòng vuông, đường kẻ mực 2 px giữa các mục; thẻ userscript không có bóng. |
+| **Handout** | Theo tufte-css: nghĩa dùng chữ có chân cỡ đọc, từ đầu mục nghiêng không đậm, không chấm đầu dòng, từ loại là chữ nghiêng nhỏ thay cho huy hiệu, chỉ một đường kẻ mảnh giữa các mục. |
+| **Pixel frame** | Theo NES.css: mỗi mục trong khung mực 4 px có góc pixel khuyết, từ đầu mục nằm trên mép trên của khung. |
+
 ## Workspace: Tile style
 
 Trong Workspace, mở **Layout → Tile style**. **Board** là mặc định (ô của Workspace
@@ -119,6 +128,10 @@ và nội dung:
 | **Sticky wall** | Bảng trắng xám, mỗi ô là một tờ giấy nhớ (vàng, hồng, xanh lá, xanh dương lần lượt theo vị trí), góc dưới phải hơi vểnh. |
 | **Cork board** | Riêng bảng ô là bảng bần lấm tấm; mỗi ô là thẻ trắng ghim bằng một đinh ghim đỏ ở giữa mép trên. |
 | **Folder** | Mỗi ô là một bìa hồ sơ: phần đầu ô là tai bìa ở mép trên bên trái, phần dưới là mặt bìa màu giấy kraft. |
+| **Pixel** (2026-12-26, theo NES.css) | Khung mực 4 px góc pixel khuyết, góc vuông, đường kẻ mực dưới đầu ô. |
+| **Dashboard** (2026-12-26, theo Homer) | Thẻ bo tròn không viền, bóng mềm, một chấm trạng thái màu theo loại ô ở lề trái đầu ô. |
+| **Callout** (2026-12-26, theo GitHub alerts) | Vạch màu 4 px ở mép trái và tên ô cùng màu, mỗi loại ô một màu (xanh, lục, tím, vàng đất, đỏ). |
+| **Luna window** (2026-12-26, theo XP.css) | Cửa sổ Windows XP: khung xanh bo góc trên, thanh tiêu đề xanh bóng với tên ô màu trắng, mặt cửa sổ màu be. |
 
 Lựa chọn lưu trong trình duyệt này (`localStorage["zoopdogWorkspaceTileStyle"]`),
 tách khỏi các bố cục nên tệp bố cục xuất ra không mang theo; `workspace.html?reset`

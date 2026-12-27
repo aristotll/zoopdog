@@ -3444,7 +3444,10 @@ test('a link drag released outside the window ends at the next move with the but
 
 test('the lower-case button converts the Vietnamese term and is off when nothing would change', () => {
   const harness = createHarness((options) =>
-    options.onload({ status: 200, responseText: options.url.includes('/v1/nom/form') ? nomForm([]) : '{"candidates":[]}' })
+    options.onload({
+      status: 200,
+      responseText: options.url.includes('/v1/nom/form') ? nomForm([]) : '{"candidates":[]}',
+    })
   );
   const ids = harness.context.ZOO_MODAL_IDS.nom;
   Object.keys(ids).forEach((key) => harness.add(ids[key]));

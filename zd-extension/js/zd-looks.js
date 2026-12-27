@@ -28,6 +28,7 @@ const zdLooks = (() => {
     Object.freeze({ id: 'airmail', label: 'Air mail' }),
     Object.freeze({ id: 'gachbong', label: 'Gạch bông' }),
     Object.freeze({ id: 'highlighter', label: 'Highlighter' }),
+    Object.freeze({ id: 'tufte', label: 'Tufte' }),
   ]);
   const defaultId = options[0].id;
   const popupStyles = Object.freeze([
@@ -40,6 +41,9 @@ const zdLooks = (() => {
     Object.freeze({ id: 'chips', label: 'Chips' }),
     Object.freeze({ id: 'sense-line', label: 'Sense line' }),
     Object.freeze({ id: 'receipt', label: 'Receipt' }),
+    Object.freeze({ id: 'eink', label: 'E-ink' }),
+    Object.freeze({ id: 'handout', label: 'Handout' }),
+    Object.freeze({ id: 'pixel', label: 'Pixel frame' }),
   ]);
   const popupStyleKey = 'zd.popup-style';
   /** @param {HTMLElement} root @param {unknown} value */

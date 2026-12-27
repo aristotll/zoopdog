@@ -17,6 +17,7 @@ and [build.md](build.md).
 | --- | --- | --- |
 | [build.md](build.md) | Current reference | Build, verification (`make verify`, `test-fast`, `browser-smoke`, `lint`, `check-types`), releases, known site-compatibility limits |
 | [dictionary-data.md](dictionary-data.md) | Current reference | Dictionary data pipeline, what every file in `zd-extension/db_src/` is (source, generated or unused), userscript version stamps, MDX data |
+| [add-words.md](add-words.md) | Current reference | Adding a word: one command for Vietnamese words and meanings, Chữ Nôm, misspellings and homophone syllables, one or a file of them; open word lists with their licences |
 | [chunom-standard.md](chunom-standard.md) | Current reference | The generated, gitignored chunom.org standard-character layer and how to refresh it |
 | [local-mode.md](local-mode.md) | Current reference | The popup userscript's local mode and its contract with the `book-translator` reader server |
 | [nom-validation.md](nom-validation.md) | Current reference | Checking what the nom-ruby userscript or popup would show for a term, locally, with `scripts/nom-inspect.js` (`make nom-annotate`, `make nom-popup`) |

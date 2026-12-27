@@ -251,11 +251,15 @@ async function checkWebsiteLayouts({ browser, base, check }) {
         const beforeFont = await page.locator('html').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         await size.press('Space');
         // The new size itself, not a number of frames: on a busy machine two frames were too few (retest 2026-12-26).
+        // A size that never grows is reported by the check below, which says whether this wait ran out.
+        let grewInTime = true;
         await page
           .waitForFunction((was) => parseFloat(getComputedStyle(document.documentElement).fontSize) > was, beforeFont, {
             timeout: 5000,
           })
-          .catch(() => {});
+          .catch(() => {
+            grewInTime = false;
+          });
         const sized = await page.evaluate(async () => {
           await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           const { scrollWidth } = document.documentElement;
@@ -274,7 +278,7 @@ async function checkWebsiteLayouts({ browser, base, check }) {
             sized.big &&
             sized.scrollWidth <= sized.width &&
             sized.font > beforeFont,
-          JSON.stringify({ ...sized, beforeFont, pressed: await size.getAttribute('aria-pressed') })
+          JSON.stringify({ ...sized, beforeFont, grewInTime, pressed: await size.getAttribute('aria-pressed') })
         );
         await page.reload();
         check(

@@ -13,7 +13,11 @@ const { JSDOM } = require('jsdom');
 const { registry } = require('./support/zd-look.js');
 
 const CSS = fs.readFileSync(path.join(__dirname, '..', 'css/look-popup.css'), 'utf8');
-const SECTION = CSS.slice(CSS.indexOf('/* -- Popup styles of the 2026-12-23 round'));
+// The round's section ends where the next round's begins (test/popup-styles-1226.test.js).
+const SECTION = CSS.slice(
+  CSS.indexOf('/* -- Popup styles of the 2026-12-23 round'),
+  CSS.indexOf('/* -- Popup styles of the 2026-12-26 round')
+);
 
 /** A card as frame.html's template and popup-render.js build it, under `style`, in the frame or the userscript. */
 function card(style, { userscript = false } = {}) {
@@ -51,7 +55,7 @@ const ids = () => Array.from(registry.popupStyles, ({ id }) => id);
 test('the round adds its popup styles to the menu after Script & Meaning; Standard stays first', () => {
   assert.equal(ids()[0], 'standard');
   const at = ids().indexOf('script-meaning');
-  assert.deepEqual(ids().slice(at + 1), ['hanging', 'chips', 'sense-line', 'receipt']);
+  assert.deepEqual(ids().slice(at + 1, at + 5), ['hanging', 'chips', 'sense-line', 'receipt']);
   const { window } = new JSDOM('');
   const root = window.document.documentElement;
   registry.paintPopupStyle(root, 'hanging');

@@ -71,6 +71,7 @@ make verify
 Each of these owns its subject; this file does not repeat them.
 
 - Build commands, compilation, and manual verification: [`docs/build.md`](docs/build.md)
+- Adding a word (meaning, Chữ Nôm, misspelling, homophone syllable): `node scripts/add-word.js`, [`docs/add-words.md`](docs/add-words.md), skill `add-words`
 - Dictionary regeneration, MDX extraction, userscript rebuilds:
   [`docs/dictionary-data.md`](docs/dictionary-data.md)
 - **Local mode is a two-repo feature**: when a change touches anything the local userscript calls

@@ -1521,6 +1521,16 @@ html[data-zd-page="workspace"] .zoopdog-word {
 [data-zd-ws-skin="window"] .zd-ws-tile:focus-visible {
   outline-offset: 4px;
 }
+@media (max-width: 599px) {
+  [data-zd-ws-skin="window"] .zd-ws-tile-head {
+    gap: 6px;
+  }
+  [data-zd-ws-skin="window"] .zd-ws-tile-title,
+  [data-zd-ws-skin="window"] .zd-ws-tile-tools,
+  [data-zd-ws-skin="window"] .zd-ws-grip {
+    padding: 0 3px;
+  }
+}
 html[data-zd-ws-skin="sticky"] {
   background: #e6e9ee;
 }
@@ -1596,4 +1606,131 @@ html[data-zd-ws-skin="folder"] .zd-ws-tile-head {
 }
 html[data-zd-ws-skin="folder"] .zd-ws-tile-head + * {
   border-top: 1px solid #9a7533;
+}
+html[data-zd-ws-skin="pixel"] .zd-ws-tile {
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 -4px 0 0 #141b2d, 0 4px 0 0 #141b2d, -4px 0 0 0 #141b2d, 4px 0 0 0 #141b2d;
+}
+html[data-zd-ws-skin="pixel"] .zd-ws-tile-head {
+  border-bottom: 4px solid #141b2d;
+}
+html[data-zd-ws-skin="pixel"] .zd-ws-chip,
+html[data-zd-ws-skin="pixel"] .zd-ws-tabs,
+html[data-zd-ws-skin="pixel"] .zd-ws-tab,
+html[data-zd-ws-skin="pixel"] .zd-ws-icon,
+html[data-zd-ws-skin="pixel"] .zd-ws-button {
+  border-radius: 0;
+}
+html[data-zd-ws-skin="pixel"] .zd-ws-tile:focus-visible {
+  outline-offset: 6px;
+}
+html[data-zd-ws-skin="dashboard"] .zd-ws-tile {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(20,27,45,0.12), 0 6px 16px rgba(20,27,45,0.08);
+}
+html[data-zd-ws-skin="dashboard"] .zd-ws-tile-head {
+  position: relative;
+  border-bottom-color: transparent;
+}
+html[data-zd-ws-skin="dashboard"] .zd-ws-tile-head::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: #6e7781;
+}
+html[data-zd-ws-skin="dashboard"] .is-arranging .zd-ws-tile-head::before {
+  opacity: 0;
+}
+html[data-zd-ws-skin="dashboard"] .zd-ws-tile[data-widget="reading"] .zd-ws-tile-head::before {
+  background: #1b7c83;
+}
+html[data-zd-ws-skin="dashboard"] .zd-ws-tile[data-widget="ipa"] .zd-ws-tile-head::before {
+  background: #0969da;
+}
+html[data-zd-ws-skin="dashboard"] .zd-ws-tile[data-widget="homophones"] .zd-ws-tile-head::before {
+  background: #8250df;
+}
+html[data-zd-ws-skin="dashboard"] .zd-ws-tile[data-widget="dictionary"] .zd-ws-tile-head::before {
+  background: #9a6700;
+}
+html[data-zd-ws-skin="dashboard"] .zd-ws-tile[data-widget="guide"] .zd-ws-tile-head::before {
+  background: #1a7f37;
+}
+html[data-zd-ws-skin="dashboard"] .zd-ws-tile[data-widget="tones"] .zd-ws-tile-head::before {
+  background: #bf3989;
+}
+html[data-zd-ws-skin="dashboard"] .zd-ws-tile[data-widget="pronunciation-daw"] .zd-ws-tile-head::before {
+  background: #cf222e;
+}
+html[data-zd-ws-skin="callout"] .zd-ws-tile {
+  border-left: 4px solid #0969da;
+  border-radius: 0 14px 14px 0;
+}
+html[data-zd-ws-skin="callout"] .zd-ws-tile-title {
+  color: #0969da;
+}
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="reading"],
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="guide"] {
+  border-left-color: #1a7f37;
+}
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="reading"] .zd-ws-tile-title,
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="guide"] .zd-ws-tile-title {
+  color: #1a7f37;
+}
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="ipa"],
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="tones"] {
+  border-left-color: #8250df;
+}
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="ipa"] .zd-ws-tile-title,
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="tones"] .zd-ws-tile-title {
+  color: #8250df;
+}
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="homophones"],
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="pronunciation-daw"] {
+  border-left-color: #9a6700;
+}
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="homophones"] .zd-ws-tile-title,
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="pronunciation-daw"] .zd-ws-tile-title {
+  color: #9a6700;
+}
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="dictionary"],
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="glyph-galaxy"] {
+  border-left-color: #cf222e;
+}
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="dictionary"] .zd-ws-tile-title,
+html[data-zd-ws-skin="callout"] .zd-ws-tile[data-widget="glyph-galaxy"] .zd-ws-tile-title {
+  color: #cf222e;
+}
+html[data-zd-ws-skin="luna"] .zd-ws-tile {
+  border: 3px solid #0831d9;
+  border-top: 0;
+  border-radius: 8px 7px 0 0;
+  background: #ece9d8;
+}
+html[data-zd-ws-skin="luna"] .zd-ws-tile-head {
+  border-bottom: 0;
+  background: linear-gradient(180deg, #0997ff 0%, #0053ee 8%, #0050ee 40%, #06f 88%, #06f 93%, #005bff 95%, #003dd7 96%, #003dd7 100%);
+}
+html[data-zd-ws-skin="luna"] .zd-ws-tile-title {
+  color: #fff;
+  text-shadow: 1px 1px #0f1089;
+}
+html[data-zd-ws-skin="luna"] .zd-ws-grip {
+  color: #fff;
+}
+html[data-zd-ws-skin="luna"] .zd-ws-tile-head .zd-ws-icon {
+  color: #fff;
+  border: 1px solid #fff;
+  border-radius: 3px;
+  background: #1f5ae0;
+}
+html[data-zd-ws-skin="luna"] .zd-ws-tile:focus-visible {
+  outline-offset: 3px;
 }
