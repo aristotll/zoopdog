@@ -19,7 +19,8 @@ node scripts/add-word.js vi --from words.tsv --build        # many, and rebuild 
 | a spelling that is never right | `misspelling` | wrong, right, kind | `zd-extension/db_src/vi_misspellings.csv` | popup and ruby give the right word's entry |
 | a syllable the homophone search leaves out | `sound` | syllable | `zd-extension/db_src/realwords-source.txt` | homophones on the website |
 
-What each file is and who reads it: [dictionary-data.md](dictionary-data.md). On a page, the local popup's own window adds
+Write a word with either tone placement ("hoà" or "hòa"): the builds show it under both
+([why and how](dictionary-data.md#two-places-for-the-tone-mark-hoà-hòa)). What each file is and who reads it: [dictionary-data.md](dictionary-data.md). On a page, the local popup's own window adds
 Chữ Nôm too ([local-mode.md](local-mode.md)); both write the same shards.
 
 ## Many words
@@ -80,7 +81,7 @@ alias and homophone sound list.
   Inspect its target rather than importing the wrong form; the report does not claim
   that the target resolved in a built dictionary.
 * `sourceGap`: no exact entry in the three inspected layers and no alias mapping.
-  Optional builders' Nôm sources, generated tone-placement aliases and fuzzy matches
+  Optional builders' Nôm sources, the second tone placement the builds add ("hoà" for "hòa") and fuzzy matches
   are outside the inventory; check the actual popup before deciding what to add.
 * `unknownBase`: no tracked personal match or alias mapping, and no base asset was
   inspected. Never interpret this as a missing dictionary term. A sound-only match

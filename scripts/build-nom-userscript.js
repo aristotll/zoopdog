@@ -13,6 +13,7 @@ const { cleanText, normalizeTerm, splitCandidateText } = require('./lib/text');
 const { extractNomCandidates, isEmbeddableTerm } = require('./lib/cjk');
 const { mdxEntries, readJson } = require('./lib/sources');
 const { readMisspellings, forEachAlias } = require('./lib/vi-misspellings');
+const { ownerLeads, joinToneTwinCandidates } = require('./lib/tone-twins');
 const { loadChunomLayer } = require('./chunom-standard-layer');
 const repoPaths = require('./lib/paths');
 const {
@@ -199,6 +200,8 @@ function buildFullNomMap() {
   // exact-spelling override map is built from the result -- see zd-nom-match.js.
   const userNomOrder = chunom.userOrderRows;
   pinCaseSensitiveVariantsIntoNomMap(nomMap, userNomOrder);
+  // Before the names are read from it, so "Hoà" and "Hòa" have the same candidates behind the preferred one.
+  joinToneTwinCandidates(nomMap, ownerLeads(userNomOrder, userNomEntries));
   const caseSensitiveNomMap = buildCaseSensitiveNomMap(nomMap, userNomOrder);
 
   // Last, so a misspelling reads exactly as the finished correct phrase does.

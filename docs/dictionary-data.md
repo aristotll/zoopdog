@@ -155,6 +155,23 @@ Edit the generator or the source data, never the embedded map by hand. The brows
 runtime lives in `scripts/userscript/` as real source files — edit it there, not inside
 `scripts/build-*.js`, then rebuild.
 
+### Two places for the tone mark ("hoà", "hòa")
+
+Words ending in oa, oe and uy are written with the tone mark on the last vowel ("hoà", "khoẻ", "thuỷ") or on the first
+("hòa", "khỏe", "thủy"). They are the same words, but every source has a word under one of the two, and they are two lookup
+keys. The last step of all three builds (popup, nom-ruby, website JSON; `scripts/lib/tone-twins.js`) gives each spelling what
+the other one has and it lacks, also inside longer terms ("hoà bình"), and adds the spelling no source wrote:
+
+- What a spelling has keeps its order and wording. The other one's Nôm forms come behind its Nôm forms, the meanings behind its
+  meanings; a character or a meaning it has already is left out.
+- Your own rows lead under both spellings, whichever you wrote them for: display order, then `user_nom_entries/`, and the meanings of
+  `user_vi_words.csv`. When both spellings have a row of yours, each shows its own first.
+- A `caseSensitive` order row still speaks for its exact spelling only.
+- Never after q: "quý" and "quả" have one spelling.
+
+So add a word once, in either spelling. Measured 2026-12-28: 4,990 keys more; `zoopdog-popupdict.user.js` 18.48 to 19.06 MB (gzip 4.17 to
+4.30), `zoopdog-nom-ruby.user.js` 1.75 to 1.77 MB, the website's `vnedict.json` 23.64 to 24.36 MB (gzip 4.26 to 4.39).
+
 ### Version stamps and auto-update
 
 The public headers carry `@updateURL` and `@downloadURL` pointing at the latest GitHub Release

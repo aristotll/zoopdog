@@ -2,7 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { readMisspellings, forEachAlias, toneSpellings } = require('../scripts/lib/vi-misspellings');
+const { readMisspellings, forEachAlias } = require('../scripts/lib/vi-misspellings');
+const { toneSpellings } = require('../scripts/lib/text');
 const { buildDictionary, addMisspellings } = require('../scripts/build-popupdict-userscript');
 
 test('both tone placements of a phrase are spelled out', () => {

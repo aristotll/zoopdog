@@ -39,16 +39,27 @@ function foldAccents(value) {
     .normalize('NFC');
 }
 
-// The other tone-mark placement of the words ending in oa/oe/uy ("hoả" <-> "hỏa", "thuỷ" <-> "thủy"): both spellings are the same word,
-// but `normalizeTerm` keeps them as two keys. Returns the variant with the mark moved from the last vowel to the first, or '' when no
-// word has one (the placement only varies at the very end of a syllable: "hoàng" has no "hòang").
-/** @param {unknown} value */
-function toneShiftVariant(value) {
-  const variant = normalizeTerm(value)
-    .normalize('NFD')
-    .replace(/([ou])([ae]|y)([\u0300\u0301\u0303\u0309\u0323])(?=\s|$)/g, '$1$3$2')
-    .normalize('NFC');
-  return variant === normalizeTerm(value) ? '' : variant;
+// The two places a tone mark is written in the words ending in oa/oe/uy: on the last vowel ("hoả", "thuỷ") or on the first ("hỏa",
+// "thủy"). Both are the same word, but `normalizeTerm` keeps them as two keys. The place only varies at the very end of a syllable
+// ("hoàng" has no "hòang"), and never after q, where the u belongs to the consonant ("quý" has no "qúy"). Matched on NFD text.
+const TONE_MARKS = '[\\u0300\\u0301\\u0303\\u0309\\u0323]';
+const TONE_ON_LAST = new RegExp(`(o(?=[ae])|(?<!q)u(?=y))([aey])(${TONE_MARKS})(?![\\p{L}\\p{M}])`, 'giu');
+const TONE_ON_FIRST = new RegExp(`(o(?=.[ae])|(?<!q)u(?=.y))(${TONE_MARKS})([aey])(?![\\p{L}\\p{M}])`, 'giu');
+
+/** "hoả" as "hỏa"; other text as it is. @param {string} text */
+function toneOnFirst(text) {
+  return text.normalize('NFD').replace(TONE_ON_LAST, '$1$3$2').normalize('NFC');
+}
+
+/** "hỏa" as "hoả"; other text as it is. @param {string} text */
+function toneOnLast(text) {
+  return text.normalize('NFD').replace(TONE_ON_FIRST, '$1$3$2').normalize('NFC');
+}
+
+// `text` itself first, then the text written all in one and all in the other tone placement; one item when no word of it has two.
+/** @param {string} text @returns {string[]} */
+function toneSpellings(text) {
+  return Array.from(new Set([text.normalize('NFC'), toneOnFirst(text), toneOnLast(text)]));
 }
 
 /** @param {any[]} values */
@@ -83,7 +94,8 @@ module.exports = {
   normalizeTerm,
   exactKey,
   foldAccents,
-  toneShiftVariant,
+  toneOnFirst,
+  toneSpellings,
   stableUnique,
   asTextArray,
   splitCandidateText,
