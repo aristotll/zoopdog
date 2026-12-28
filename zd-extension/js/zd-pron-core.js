@@ -90,23 +90,23 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
       word = word.replace(tonedVowels, baseVowel);
     }
 
-    word = word.replace(/uy([aêuctn])/, 'ui$1');
+    // i is written y where it begins the word ("yêu", "yết" = iêt) and after an on-glide ("uyên" = u + iên)
+    word = word.replace(/uy([aêuctn])/, 'ui$1').replace(/^yê/, 'iê');
     var initial = longestKeyFirst(initialsToIPA).find((i) => word.startsWith(i)) || '',
       rime =
         longestKeyFirst(rimesToIPA).find((r) => {
           // first statement prevents incorrect separation of words like "gia", "quy"
           if (initial.length) return word.endsWith(r) && !r.startsWith(initial.slice(-1));
-          else if (r === 'iêu') return word === 'yêu';
-          else if (r === 'iên') return word === 'yên';
           else return word.endsWith(r); // vowel-initial words
         }) || '',
       glide = word.length > (initial + rime).length || word.startsWith('qu');
 
-    // Exceptions
-    if (word === 'gi') rime = 'i';
-    else if (word === 'gin')
-      rime = 'in'; // giữ gìn
-    else if (word === 'giêng') rime = 'iêng';
+    // "gi" writes its i once for the initial and for a rime that begins with i: gì, gìn, and giêng, giết = gi + iêng, iêt.
+    // Not so gia, giũ, and giê without a coda (Giê-su).
+    if (/^gi(?:ê.+|[^aăâeêoôơuưy]*)$/.test(word)) {
+      rime = word.slice(1);
+      glide = false;
+    }
 
     return [initial, glide, rime, tone];
   };
@@ -118,16 +118,26 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
     // in accordance with Vietnamese spelling rules.            //
     // ======================================================== */
 
-    var split = /(\S*)([mtp]|ch?|n[gh]?)$/.exec(word) || [word, word, ''],
+    // The i of "gi" and the u of "qu" belong to the consonant: già, giữ, quả.
+    var head = (/^(?:gi(?=[aăâeêoôơuư])|qu)/.exec(word) || [''])[0],
+      split = /(\S*)([mtp]|ch?|n[gh]?)$/.exec(word.slice(head.length)) || [word, word.slice(head.length), ''],
       beginning = split[1],
       coda = split[2],
-      result = '',
       toneMark = toneCodes[tone] || '';
-    if (word === 'qua') result = beginning + toneMark;
-    else if (/[ouư]?[aeioơôuư][iou]$|[aăâ]y$|[uư]a$/.test(word) || beginning === 'oi')
-      result = beginning.slice(0, -1) + toneMark + beginning.slice(-1);
-    else result = beginning + toneMark + coda;
+    // In an open syllable a vowel before a glide or in ia, ua, ưa takes the mark: gấu, biểu, bìa, cửa.
+    var last = !coda && /[aâeêioơôuưy][iou]$|[aăâ]y$|[iuư]a$/.test(beginning) ? beginning.length - 1 : beginning.length;
+    var result = head + beginning.slice(0, last) + toneMark + beginning.slice(last) + coda;
     return result.normalize();
+  };
+
+  /** The older place of the tone mark in oa, oe and uy: "hoà" as "hòa". @param {string} word */
+  const toneOnGlide = (word) => {
+    return word
+      .normalize('NFD')
+      .replace(/([ou])([aey])([\u0300\u0301\u0303\u0309\u0323])$/, (all, on, vowel, mark) =>
+        /q$/.test(word.slice(0, -2)) || !/^(oa|oe|uy)$/.test(on + vowel) ? all : on + mark + vowel
+      )
+      .normalize('NFC');
   };
 
   /** @param {string} i @param {boolean} glide @param {string} r @param {string} tone @returns {string | null} */
@@ -139,26 +149,27 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
 
     // Prevent impossible initials
     if (/^n?gh/.test(i) && (/^[oau]/.test(r) || glide)) return null;
-    if (/^n?g$/.test(i) && (/^[ieê]/.test(r) || !glide)) return null;
+    if (/^n?g$/.test(i) && /^[ieê]/.test(r) && !glide) return null;
 
     // Prevent impossible glides/rimes
     if (glide) {
-      if (/^[oôưu]/.test(r)) return null; // prevent hoong, nguưa
+      if (/^[oôưu]/.test(r) && !(i === 'qu' && r.startsWith('ô'))) return null; // prevent hoong, nguưa; quốc is a word
       if (i === '' && /^(a|u?ya)$/.test(r)) return null; // prevent "uya", "oa"
-      if (/v|gi|r/.test(i)) return null; // prevent nonsensical results for "duyên"
+      if (/^(v|gi|r)$/.test(i)) return null; // prevent nonsensical results for "duyên"
       if (r.startsWith('i')) r = 'y' + r.slice(1); // fix spelling: u-glide + i = uy
     } else if (i === 'gi') {
-      if (r === 'i')
-        i = 'g'; // gi
-      else if (r.startsWith('i')) return null; // prevent cases like "giiep"
+      if (/^i[au]$/.test(r)) return null; // "gia" and "giu" are gi + a, u
+      if (r.startsWith('i')) i = 'g'; // one i for both: gi, gìn, giêng
+    } else if (i === '' && /^iê[^c]/.test(r)) {
+      r = 'y' + r.slice(1); // yêu, yết; only "iếc" keeps its i
     }
 
     var g;
     if (i.endsWith('u'))
       g = ''; // don't add another "u" to "qu"
     else if (!glide) g = '';
-    else if (/^[ae]/.test(r))
-      g = 'o'; // on-glide is "o" before a/e (hoàng, khoẻ)
+    else if (/^[aăe]/.test(r))
+      g = 'o'; // on-glide is "o" before a/ă/e (hoàng, hoặc, khoẻ)
     else g = 'u';
 
     return addTone(i + g + r, tone);
@@ -182,8 +193,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
               )
             : 1,
         howManyUnits = unit > 9 ? Math.floor(number / unit) : number,
-        remainder = number % unit,
-        difference = unit - remainder;
+        remainder = number % unit;
 
       if (howManyUnits > 9) {
         result = result.concat(loopThroughNumbers(howManyUnits, dialect));
@@ -205,8 +215,9 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
         if (unit > 1) result.push(numbers[unit.toString()][dialect]);
       }
 
-      if (901 <= difference && difference < 1000) result.push('không trăm');
-      else if (91 <= difference && difference < 100) result.push(numbers['0'][dialect]);
+      // What follows a group skips no place: 1005 is "một nghìn không trăm linh năm", 105 "một trăm linh năm".
+      if (remainder > 0 && remainder < 100 && unit >= 1000) result.push('không trăm');
+      if (remainder > 0 && remainder < 10 && unit >= 100) result.push(numbers['0'][dialect]);
       number = number % unit;
     }
     return result;
@@ -497,6 +508,7 @@ function createPronunciationCore(pronData, allPossibleRealWords) {
             }
             candidates.forEach((w) => {
               if (!w) return false;
+              if (!realWords.has(w)) w = toneOnGlide(w); // the lexicon has some words as "hòa", not "hoà"
               if ([word, 'qui'].indexOf(w) > -1 || homophones[dialect].indexOf(w) > -1) return false;
               if (realWords.has(w)) homophones[dialect].push(w);
             });
