@@ -143,6 +143,26 @@ function zdShadowCase({ ruby, text }, judge) {
   };
 }
 
+/** Text inside SVG and MathML, where a browser draws no <ruby>. @param {RubyCaseOptions} options @param {RubyJudge} judge */
+function zdForeignCase({ ruby, text }, judge) {
+  const box = zdCaseBox(
+    `<svg width="300" height="60"><text y="20">${text}</text><foreignObject y="30" width="300" height="30"><p>${text}</p></foreignObject></svg>` +
+      `<math><mtext>${text}</mtext></math>`
+  );
+  return {
+    look() {
+      const labels = Array.from(box.querySelectorAll('text, mtext'));
+      judge(
+        'the text of a chart or a formula stays plain, HTML inside a chart is annotated',
+        labels.length === 2 &&
+          labels.every((label) => label.innerHTML === text) &&
+          box.querySelectorAll(`p > ${ruby}`).length > 0,
+        box.innerHTML
+      );
+    },
+  };
+}
+
 /** Where a reading stands, and how long the page stops answering. @param {RubyCaseOptions} options @param {RubyJudge} judge */
 function zdLayoutCases({ ruby, reading, text }, judge) {
   const flat = zdCaseBox(`<p class="flat">${text}</p>`);
@@ -192,7 +212,7 @@ async function zdRubyCases(source, options) {
     results[name] = { ok: !!ok, seen };
   };
   /** @type {{act?: () => unknown, look: () => void}[]} */
-  const cases = [zdRemovalCases(options, judge), zdRewriteCases(options, judge), zdShadowCase(options, judge)];
+  const cases = [zdRemovalCases, zdRewriteCases, zdShadowCase, zdForeignCase].map((make) => make(options, judge));
   if (options.layout) cases.push(zdLayoutCases(options, judge));
   const script = document.createElement('script');
   script.textContent = source;

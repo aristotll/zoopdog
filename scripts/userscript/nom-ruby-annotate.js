@@ -6,7 +6,7 @@
 // Relies on shared-IIFE names declared elsewhere:
 // SETTINGS, doc, newNodes, injections, mode, overlay, siteFix, getNomMatcher and ensureFontFace
 // (nom-ruby.runtime.js), NOM_FONT_FAMILY (nom-ruby-font.js), isExcludedElement and rewriteGuard (nom-ruby-scan.js), and the zd* word primitives
-// (zd-words.js, zd-nom-match.js).
+// (zd-words.js, zd-nom-match.js) and zdTakesRuby (zd-userscript-common.js).
 
 var AHEAD_MAX_CHARS = 400;
 var AHEAD_MAX_NODES = 60;
@@ -47,7 +47,7 @@ function readAhead(textNode, own) {
   while (node && text.length < AHEAD_MAX_CHARS && guard < AHEAD_MAX_NODES) {
     guard++;
     var data = node.nodeValue;
-    if (isInsideExcluded(node, boundary) || data !== data.normalize('NFC')) {
+    if (isInsideExcluded(node, boundary) || !zdTakesRuby(node) || data !== data.normalize('NFC')) {
       break;
     }
 

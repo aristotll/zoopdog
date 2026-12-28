@@ -4,14 +4,27 @@
 // Holds: removing, hiding, showing, disabling and re-rendering the annotations, the toggle button, and the
 // "report hidden readings" menu command (added since the move).
 // Relies on shared-IIFE names declared elsewhere:
-// doc, newNodes, changedNodes, injections, enabled, observer, overlay, rescanNow, shadowRootList
+// doc, newNodes, changedNodes, injections, enabled, observer, overlay, rescanNow, shadowRoots
 // (nom-ruby.runtime.js), cancelScan and poll (nom-ruby-scan.js).
+
+// Takes a ruby of this script away and leaves what it holds besides readings: the word, or what a page translator put in
+// its place (Google Translate swaps the text for a <font>).
+/** @param {Element} ruby */
+function unwrapRuby(ruby) {
+  var child = ruby.firstChild;
+  while (child) {
+    var next = child.nextSibling;
+    if (!/^(rt|rp)$/i.test(child.nodeName)) ruby.parentNode.insertBefore(child, ruby);
+    child = next;
+  }
+  ruby.parentNode.removeChild(ruby);
+}
 
 // Replaces every ruby this script made with its plain base text.
 function removeAnnotations() {
   cancelScan();
   if (overlay) overlay.clear();
-  var roots = [doc].concat(shadowRootList);
+  var roots = [doc].concat(shadowRoots.all());
   roots.forEach(function (root) {
     var rubies = root.querySelectorAll('ruby.zoopdog-nom-ruby');
     var parents = new Set();
@@ -20,7 +33,7 @@ function removeAnnotations() {
       if (!parent) {
         return;
       }
-      parent.replaceChild(doc.createTextNode(ruby.firstChild ? ruby.firstChild.nodeValue : ''), ruby);
+      unwrapRuby(ruby);
       parents.add(parent);
     });
     parents.forEach(function (parent) {
@@ -34,7 +47,7 @@ function removeAnnotations() {
 
 function observeAll() {
   observer.observe(doc.body, { characterData: true, childList: true, subtree: true });
-  shadowRootList.forEach(function (root) {
+  shadowRoots.all().forEach(function (root) {
     observer.observe(root, { characterData: true, childList: true, subtree: true });
   });
 }
@@ -47,7 +60,7 @@ var removalTimer = null;
 
 function hideAnnotations() {
   if (overlay) overlay.setHidden(true);
-  [doc.documentElement].concat(shadowRootList).forEach(function (root) {
+  [doc.documentElement].concat(shadowRoots.all()).forEach(function (root) {
     var style = doc.createElement('style');
     style.textContent = 'ruby.zoopdog-nom-ruby > rt.zoopdog-nom-rt { display: none !important; }';
     root.appendChild(style);
@@ -85,9 +98,10 @@ function renderAnnotations() {
   removeAnnotations();
   showAnnotations();
   enabled = true;
+  shadowRoots.forgetDetached();
   observeAll();
   newNodes.add(doc.body);
-  shadowRootList.forEach(function (root) {
+  shadowRoots.all().forEach(function (root) {
     newNodes.add(root);
   });
   rescanNow();

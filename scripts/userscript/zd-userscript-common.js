@@ -245,6 +245,15 @@ function zdScheduleSlice(resume, timeoutMs) {
   };
 }
 
+// Whether a <ruby> can stand beside this text node. In SVG and MathML (the labels of a chart, a formula) the browser draws
+// no HTML element, so the word itself would vanish; HTML inside an SVG <foreignObject> is ordinary text again.
+/** @param {Node} node */
+function zdTakesRuby(node) {
+  var parent = /** @type {Element | null} */ (node.parentNode);
+  var space = parent && parent.namespaceURI;
+  return !space || !/\/(?:svg|Math\/MathML)$/.test(space);
+}
+
 // ----- what a page did to a text node we annotated ---------------------------------------------------
 // Annotating leaves the page's own text node in place with the text before the first word, and adds nodes
 // behind it, the last of them an empty text node: the marker. When the page takes its node away (what a
