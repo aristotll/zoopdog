@@ -39,6 +39,8 @@ Rows are headerless. Cells have fixed positions: an empty required cell must not
 cell into it. Blank lines, comments (including indented comments), and empty trailing optional cells
 are allowed. Use actual tabs in TSV and RFC 4180 quoting in CSV. A remove file contains **only**
 one headword per row; removal removes the entire personal entry, not just a single sense.
+Two rows of one word in `user_vi_words.csv` (written there by hand) become one with the meanings of both; rows that
+differ in capitals ("Ba Lê", "ba lê") stay apart.
 No source write is attempted until input validation passes; multiple affected shard files are
 written separately, so an unexpected disk or permission error is not a multi-file transaction.
 Check the source diff before retrying and retain unrelated owners' changes.

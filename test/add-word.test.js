@@ -61,6 +61,22 @@ test('a word with its meanings is stored, a second call adds a meaning, --remove
   );
 });
 
+test('a word with two rows, written by hand, loses neither when another word is added', (t) => {
+  const { add, words, paths } = lists(t);
+  fs.writeFileSync(paths.userViWords, 'vi,meaning\nđồ sứ,porcelain (my note)\nĐồ sứ,china|chinaware\nđồ sứ,pottery\n');
+  add('vi', 'con mèo', 'cat');
+  const rows = [
+    { vi: 'đồ sứ', meanings: ['porcelain (my note)', 'pottery'] },
+    { vi: 'Đồ sứ', meanings: ['china', 'chinaware'] },
+  ];
+  assert.deepEqual(words(), [{ vi: 'con mèo', meanings: ['cat'] }, ...rows]);
+  add('vi', 'Đồ sứ', 'a china cup');
+  rows[1].meanings.push('a china cup');
+  assert.deepEqual(words().slice(1), rows);
+  add('vi', 'đồ sứ', '--remove');
+  assert.deepEqual(words(), [{ vi: 'con mèo', meanings: ['cat'] }]);
+});
+
 test('the website and the popup show the word, and its meaning before the dictionary’s own', (t) => {
   const { add, words, dir, paths } = lists(t);
   add('vi', 'trạm sạc', 'charging station');
