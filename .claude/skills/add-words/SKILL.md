@@ -14,6 +14,11 @@ Everything goes through one command; never edit the shards, CSVs or `vnedict2.js
    work from a fresh isolated checkout. `make nom-popup TERM='…'`. Check existing senses and
    Nôm order, not just whether a headword exists. A new clone: `make fetch-dictionary` once;
    never force-replace an unpublished source asset.
+   For a large candidate list, run `node scripts/audit-word-coverage.js --from FILE` before reviewing
+   meanings. It folds exact normalized duplicate headwords and sorts by supplied occurrence counts;
+   `--require-pinned-base` requires the exact release bytes. Review `sourceGap` candidates only
+   after inspecting the actual popup; `unknownBase` cannot establish a gap, and an alias or sound
+   syllable is not a definition. Save the input/base digests and three refs; no data is written.
 3. **Add:** `node scripts/add-word.js vi "trạm sạc" "charging station"`. Many: `--from FILE` (a word a line, cells behind tabs, or `.csv`), first
    with `--dry-run`, and show the user the count and anything it refused.
    Verify the source spelling, sense, licence and provenance. Do not invent characters or
@@ -23,7 +28,7 @@ Everything goes through one command; never edit the shards, CSVs or `vnedict2.js
    targets), and look for the word in `zd-extension/js/vnedict.json`.
 5. **Check and commit:** in a disposable cloud checkout, `node --test test/add-word.test.js` uses synthetic
    temporary lists and exercises the website and popup builders without the base asset. Also run
-   `node --test test/user-nom-entries-shards.test.js test/user-nom-order.test.js`. With the pinned
+   `node --test test/user-nom-entries-shards.test.js test/user-nom-order.test.js test/audit-word-coverage.test.js`. With the pinned
    asset and dependencies available, run `make verify`. If checks are blocked, report exactly
    which ones and why. Commit the list, not the built userscripts (gitignored). Never
    `git checkout`/`git stash` anything under `zd-extension/db_src/user_nom_entries/`: the user adds entries while you work.
