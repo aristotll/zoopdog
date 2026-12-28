@@ -54,3 +54,31 @@ test('a lock left by a killed program is taken over, and a failed write leaves n
     []
   );
 });
+
+test('a waiting program never removes the new lock of the one before it', (t) => {
+  const root = emptyStore(t);
+  const lock = path.join(root, NOM_ENTRIES_LOCK);
+  fs.mkdirSync(lock);
+  const old = (Date.now() - STALE_MS - 1000) / 1000;
+  fs.utimesSync(lock, old, old);
+  const mkdirSync = fs.mkdirSync;
+  /** @type {boolean[]} */
+  const seen = [];
+  // both saw the abandoned lock; the first one has taken it over by the time the second one wants it away
+  t.mock.method(fs, 'mkdirSync', (/** @type {string} */ target, /** @type {any} */ options) => {
+    if (seen.length === 1 && target === lock) {
+      seen.push(fs.existsSync(lock));
+      fs.rmdirSync(lock); // the first one is done
+    }
+    const made = mkdirSync(target, options);
+    if (seen.length === 0 && target === `${lock}.stale`) {
+      const now = Date.now() / 1000;
+      fs.utimesSync(lock, now, now);
+      seen.push(true);
+    }
+    return made;
+  });
+  upsertEntries(root, [{ vi: 'ba', nom: ['巴'] }]);
+  assert.deepEqual(seen, [true, true]);
+  assert.equal(fs.existsSync(lock), false);
+});

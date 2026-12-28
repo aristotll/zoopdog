@@ -28,16 +28,30 @@ function statIfPresent(lock) {
   }
 }
 
-/** Removes a lock its program left behind. Renamed first, so only one of two waiting writers does it. @param {string} lock */
-function takeAwayAbandonedLock(lock) {
+/** @param {string} lock */
+function isAbandoned(lock) {
   const found = statIfPresent(lock);
-  if (!found || Date.now() - found.mtimeMs < STALE_MS) return;
-  const aside = `${lock}.stale-${process.pid}`;
+  return found !== null && Date.now() - found.mtimeMs >= STALE_MS;
+}
+
+/**
+ * Removes a lock its program left behind. Two waiting writers can both see it, and the second would then remove the
+ * first one's new lock: whoever takes it away holds a lock of its own for that moment and looks again.
+ * @param {string} lock
+ */
+function takeAwayAbandonedLock(lock) {
+  if (!isAbandoned(lock)) return;
+  const guard = `${lock}.stale`;
   try {
-    fs.renameSync(lock, aside);
-    fs.rmdirSync(aside);
+    fs.mkdirSync(guard);
   } catch (error) {
-    if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') throw error;
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'EEXIST') return;
+    throw error;
+  }
+  try {
+    if (isAbandoned(lock)) fs.rmdirSync(lock);
+  } finally {
+    fs.rmdirSync(guard);
   }
 }
 
