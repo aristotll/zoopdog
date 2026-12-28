@@ -8,7 +8,10 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { transformSync } = require('esbuild');
 const { JSDOM } = require('jsdom');
+// jsdom's own CSS parser.
+const { parse: parseCss } = require(require.resolve('rrweb-cssom', { paths: [require.resolve('jsdom')] }));
 
 const NAMED = { white: '#ffffff', black: '#000000', red: '#ff0000' };
 
@@ -42,6 +45,15 @@ function dropWhere(selector) {
     out = out.slice(0, at) + ' ' + out.slice(end + 1);
   }
   return out;
+}
+
+/** `compute` remembered by its one string argument: the same few thousand selectors are asked about for every element. */
+function remembered(compute) {
+  const known = new Map();
+  return (text) => {
+    if (!known.has(text)) known.set(text, compute(text));
+    return known.get(text);
+  };
 }
 
 /** Specificity [ids, classes/attributes/pseudo-classes, types] of one complex selector. */
@@ -89,6 +101,13 @@ function specificity(selector) {
   return counts;
 }
 
+const selectorsOf = remembered((list) =>
+  splitSelectors(list).map((selector) => ({
+    plain: selector.replace(/::?(?:before|after)\b/g, ''),
+    spec: specificity(selector),
+  }))
+);
+
 function compare(a, b) {
   return (
     a.important - b.important ||
@@ -120,9 +139,10 @@ function styleRules(window, options = {}) {
 function cascaded(window, element, property, options = {}) {
   let best = null;
   let order = 0;
+  const names = property === 'background-color' ? ['background', 'background-color'] : [property];
   const consider = (style, spec) => {
     order += 1;
-    for (const name of property === 'background-color' ? ['background', 'background-color'] : [property]) {
+    for (const name of names) {
       const value = style.getPropertyValue(name);
       if (!value) continue;
       const candidate = {
@@ -135,15 +155,16 @@ function cascaded(window, element, property, options = {}) {
     }
   };
   for (const rule of styleRules(window, options)) {
-    for (const selector of splitSelectors(rule.selectorText)) {
-      const plain = selector.replace(/::?(?:before|after)\b/g, '');
+    // Asked first: matching is what costs time, and few of the thousands of rules set the property.
+    if (!names.some((name) => rule.style.getPropertyValue(name))) continue;
+    for (const { plain, spec } of selectorsOf(rule.selectorText)) {
       let matches = false;
       try {
         matches = element.matches(plain);
       } catch {
         matches = false;
       }
-      if (matches) consider(rule.style, specificity(selector));
+      if (matches) consider(rule.style, spec);
     }
   }
   if (element.style && element.style.length) consider(element.style, [1000, 0, 0]);
@@ -204,11 +225,28 @@ function elementContrast(window, element, options) {
 }
 
 /**
+ * A stylesheet of the repository as jsdom can read it. Its parser knows no nested rules and drops the whole sheet that has one
+ * (with a page of the sheet's text on the console), so such a sheet is flattened first, as a browser reads it.
+ */
+const stylesheet = remembered((file) => {
+  if (!fs.existsSync(file)) return '';
+  const css = fs.readFileSync(file, 'utf8');
+  try {
+    parseCss(css);
+    return css;
+  } catch {
+    const flat = transformSync(css, { loader: 'css', target: 'chrome100' }).code;
+    parseCss(flat); // still unreadable: fail here, by name of the file, instead of testing a page without it
+    return flat;
+  }
+});
+
+/**
  * A jsdom document of `html` with the given CSS files (paths from the repository root) inlined as
  * <style> elements, in order. No script runs and nothing is fetched.
  */
 function documentWithCss(html, cssFiles, root = path.join(__dirname, '..', '..')) {
-  const styles = cssFiles.map((file) => `<style>${fs.readFileSync(path.join(root, file), 'utf8')}</style>`).join('');
+  const styles = cssFiles.map((file) => `<style>${stylesheet(path.join(root, file))}</style>`).join('');
   const dom = new JSDOM(`<!doctype html><html><head>${styles}</head><body>${html}</body></html>`);
   return dom.window;
 }
@@ -222,7 +260,7 @@ function builtPage(page, root = path.join(__dirname, '..', '..')) {
     const href = link.getAttribute('href') || '';
     const file = path.join(root, path.dirname(page), href);
     const style = document.createElement('style');
-    style.textContent = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/@import url\([^)]*\);?/g, '') : '';
+    style.textContent = stylesheet(file).replace(/@import url\([^)]*\);?/g, '');
     link.replaceWith(style);
   }
   return dom.window;
