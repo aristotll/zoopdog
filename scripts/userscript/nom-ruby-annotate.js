@@ -342,17 +342,17 @@ function wrapPiece(node, start, end, reading, nom) {
   return after;
 }
 
-// The word spans (start/end offsets into `text`) inside [from, to).
+// The word spans (start/end offsets into `text`) inside [from, to); a dash parts words, as it does for the matcher.
 function wordSpans(text, from, to) {
   var spans = [];
   var i = from;
   while (i < to) {
-    if (!zdNomIsWordChar(text.charAt(i))) {
+    if (!zdNomIsLetterCode(text.charCodeAt(i))) {
       i++;
       continue;
     }
     var start = i;
-    while (i < to && zdNomIsWordChar(text.charAt(i))) {
+    while (i < to && zdNomIsLetterCode(text.charCodeAt(i))) {
       i++;
     }
     spans.push({ start: start, end: i });

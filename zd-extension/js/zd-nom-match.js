@@ -11,12 +11,14 @@
 //
 // Edit this file, never a consumer's copy.
 
+// Ð (U+00D0, and its small letter ð) looks like Đ and old Vietnamese pages and fonts write it for Đ: a letter here, read
+// as đ (zdNomLower).
 var ZD_NOM_WORD_CHAR_PATTERN =
-  /[-0-9A-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụủứừửữựýỳỵỷỹ\u0300-\u036f]/u;
+  /[-0-9A-Za-zÐðÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụủứừửữựýỳỵỷỹ\u0300-\u036f]/u;
 var ZD_NOM_WHITESPACE_PATTERN = /\s/u;
 var ZD_NOM_NON_ASCII_PATTERN = /[^\x00-\x7F]/;
 var ZD_NOM_VIETNAMESE_SIGNAL_PATTERN =
-  /[ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụủứừửữựýỳỵỷỹ\u0300-\u036f]/u;
+  /[ÐÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụủứừửữựýỳỵỷỹ\u0300-\u036f]/u;
 
 // Short/common English words to skip even when they would otherwise pass the length check in
 // zdNomShouldAnnotateMatch -- see the comment there.
@@ -71,6 +73,15 @@ function zdNomIsWordCode(code) {
   return code === code && ZD_NOM_WORD_CHAR_PATTERN.test(String.fromCharCode(code));
 }
 
+// A dash is a word character of the pages' texts, but no letter: "Hà Nội-Huế" is three words, "-bạn" is "bạn". Between two
+// letters it joins the words around it (zdNomRunWords), anywhere else it is punctuation.
+var ZD_NOM_DASH = 45;
+
+/** @param {number} code */
+function zdNomIsLetterCode(code) {
+  return code !== ZD_NOM_DASH && zdNomIsWordCode(code);
+}
+
 /** @param {number} code */
 function zdNomIsWhitespaceCode(code) {
   if (code < ZD_NOM_CLASS_TABLE_SIZE) {
@@ -112,21 +123,22 @@ function zdNomIsZeroWidthCode(code) {
 // Lowercases `str` one character at a time, the way the term index was originally keyed. A
 // whole-string toLowerCase() agrees with that for everything except the Greek capital sigma
 // (whose lowercase depends on its position in the word) and astral letters (a per-character
-// walk sees only their halves), so those alone take the slow path.
+// walk sees only their halves), so those alone take the slow path. The look-alike ð is written as đ.
 /** @param {string} str */
 function zdNomLower(str) {
-  if (!ZD_NOM_LOWER_UNSAFE_PATTERN.test(str)) {
-    return str.toLowerCase();
-  }
   var out = '';
-  for (var i = 0; i < str.length; i++) {
-    out += str.charAt(i).toLowerCase();
+  if (!ZD_NOM_LOWER_UNSAFE_PATTERN.test(str)) {
+    out = str.toLowerCase();
+  } else {
+    for (var i = 0; i < str.length; i++) {
+      out += str.charAt(i).toLowerCase();
+    }
   }
-  return out;
+  return out.indexOf('ð') < 0 ? out : out.replace(/ð/g, 'đ');
 }
 
 // A word-level index over a term -> Chu Nom map. Matching only ever compares whole words joined
-// by single spaces, so it needs two questions answered: "is this word sequence a term?" (`terms`)
+// by single spaces (or, in a hyphenated term, by its dash), so it needs two questions answered: "is this word sequence a term?" (`terms`)
 // and "could a longer term start with it?" (`prefixes`, every proper word-prefix of a multi-word
 // term). A sequence that is neither can never grow into a match, which is exactly where the
 // character trie this replaced ran out of children -- without a heap object per character.
@@ -166,10 +178,11 @@ function zdNomBuildIndex(map, annotateAsciiTerms) {
       if (!prefixes) {
         prefixes = new Set();
         Object.keys(terms).forEach(function (term) {
-          var at = term.indexOf(' ');
-          while (at >= 0) {
-            /** @type {Set<string>} */ (prefixes).add(term.substring(0, at));
-            at = term.indexOf(' ', at + 1);
+          for (var at = 1; at < term.length; at++) {
+            var code = term.charCodeAt(at);
+            if (code === 32 || code === ZD_NOM_DASH) {
+              /** @type {Set<string>} */ (prefixes).add(term.substring(0, at));
+            }
           }
         });
       }
@@ -190,17 +203,27 @@ function zdNomHasVietnameseContext(text, start, end) {
 // the run. Mirrors reader.nom's `_split_runs` in the book-translator project's Python engine,
 // and is what the term index is walked against: the two engines segment the same class of text
 // the same way, even though one is fed pre-tokenized words and the other raw text.
-/** @param {string} text @param {number} start */
+//
+// One dash between two letters joins as well ("kinh-tế", as older books write it, and "Hà Nội-Huế"): the word after it is
+// marked `dashed`, so a hyphenated term can be told from the same words with a space.
+/** @param {string} text @param {number} start @returns {{start: number, end: number, dashed?: boolean}[]} */
 function zdNomRunWords(text, start) {
+  /** @type {{start: number, end: number, dashed?: boolean}[]} */
   var words = [];
   var i = start;
   var len = text.length;
-  while (i < len && zdNomIsWordCode(text.charCodeAt(i))) {
+  var dashed = false;
+  while (i < len && zdNomIsLetterCode(text.charCodeAt(i))) {
     var wordStart = i;
-    while (i < len && zdNomIsWordCode(text.charCodeAt(i))) {
+    while (i < len && zdNomIsLetterCode(text.charCodeAt(i))) {
       i++;
     }
-    words.push({ start: wordStart, end: i });
+    words.push(dashed ? { start: wordStart, end: i, dashed: true } : { start: wordStart, end: i });
+    dashed = text.charCodeAt(i) === ZD_NOM_DASH;
+    if (dashed) {
+      i++;
+      continue; // the loop ends unless a letter follows
+    }
     // The gap must be plain U+0020 spaces only (zero-width joiners are invisible, so ignored):
     // any other whitespace ends the run.
     var onlySpaces = true;
@@ -210,7 +233,7 @@ function zdNomRunWords(text, start) {
       }
       i++;
     }
-    if (i >= len || !onlySpaces || !zdNomIsWordCode(text.charCodeAt(i))) {
+    if (i >= len || !onlySpaces || !zdNomIsLetterCode(text.charCodeAt(i))) {
       break;
     }
   }
@@ -224,24 +247,41 @@ function zdNomRunWords(text, start) {
 // this exists to fix: two genuine dictionary phrases can overlap on a shared word, and only
 // comparing the whole run's total cost, not just what is longest at one position, tells which
 // one should give way.
+//
+// Behind a dash both spellings of the term are followed, the hyphenated one first, so a hyphenated entry wins over the
+// same words with a space ("mỹ-việt" over "mỹ việt").
 /** @param {any} termIndex @param {string} text @param {any[]} words @param {number} index @param {any} annotateAsciiTerms @param {any} englishRun */
 function zdNomWordMatchesAt(termIndex, text, words, index, annotateAsciiTerms, englishRun) {
   var matches = [];
-  var key = '';
+  var keys = [''];
   for (var offset = index; offset < words.length; offset++) {
     var word = zdNomLower(text.substring(words[offset].start, words[offset].end));
-    key = offset === index ? word : key + ' ' + word;
-    var isTerm = termIndex.has(key);
-    if (!isTerm && !termIndex.hasPrefix(key)) {
+    var dashed = offset > index && words[offset].dashed;
+    /** @type {string[]} */
+    var grown = [];
+    var value;
+    for (var k = 0; k < keys.length; k++) {
+      for (var d = dashed ? 0 : 1; d < 2; d++) {
+        var key = offset === index ? word : keys[k] + (d ? ' ' : '-') + word;
+        var isTerm = termIndex.has(key);
+        if (!isTerm && !termIndex.hasPrefix(key)) {
+          continue;
+        }
+        grown.push(key);
+        value = value || (isTerm && termIndex.get(key));
+      }
+    }
+    if (!grown.length) {
       break;
     }
-    var value = isTerm && termIndex.get(key);
+    keys = grown;
     if (
       value &&
       zdNomShouldAnnotateMatch(text, words[index].start, words[offset].end, annotateAsciiTerms, englishRun)
     ) {
       matches.push({ length: offset - index + 1, value: value });
     }
+    value = undefined;
   }
   return matches;
 }
@@ -528,7 +568,7 @@ function zdNomCanContinuePast(termIndex, text) {
   // than its tail.
   var starts = [];
   for (var i = text.length - 1; i >= 0 && starts.length < 16; i--) {
-    if (zdNomIsWordCode(text.charCodeAt(i)) && !zdNomIsWordCode(text.charCodeAt(i - 1))) {
+    if (zdNomIsLetterCode(text.charCodeAt(i)) && !zdNomIsLetterCode(text.charCodeAt(i - 1))) {
       starts.push(i);
     }
   }
@@ -565,7 +605,7 @@ function zdNomNeedsEnglishContext(text, annotateAsciiTerms, findNomMatch) {
   var words = zdNomRunWords(text, 0);
   if (!words.length) {
     var start = 0;
-    while (start < text.length && !zdNomIsWordCode(text.charCodeAt(start))) {
+    while (start < text.length && !zdNomIsLetterCode(text.charCodeAt(start))) {
       start++;
     }
     words = zdNomRunWords(text, start);
@@ -621,7 +661,7 @@ function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
     }
     var nom = first.value;
     if (caseSensitiveMap) {
-      var exact = caseSensitiveMap[text.substring(start, start + length)];
+      var exact = caseSensitiveMap[text.substring(start, start + length).replace(/Ð/g, 'Đ')];
       if (exact) {
         nom = exact;
       }
@@ -633,7 +673,7 @@ function zdCreateNomMatcher(nomMap, options, caseSensitiveMap) {
   function findNomMatch(text, offset) {
     var len = text.length;
     for (var i = offset; i < len; i++) {
-      if (!zdNomIsWordCode(text.charCodeAt(i)) || zdNomIsWordCode(text.charCodeAt(i - 1))) {
+      if (!zdNomIsLetterCode(text.charCodeAt(i)) || zdNomIsLetterCode(text.charCodeAt(i - 1))) {
         continue;
       }
 
@@ -683,6 +723,7 @@ if (typeof module !== 'undefined' && module.exports) {
     zdNomSegmentationChoices: zdNomSegmentationChoices,
     zdNomAddOverlapTails: zdNomAddOverlapTails,
     zdNomIsWordCode: zdNomIsWordCode,
+    zdNomIsLetterCode: zdNomIsLetterCode,
     zdNomIsWhitespaceCode: zdNomIsWhitespaceCode,
     zdCreateNomMatcher: zdCreateNomMatcher,
   };
