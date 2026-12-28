@@ -203,3 +203,142 @@ test('a Nôm review selection change that throws hides the bar and is reported o
   assert.equal(hidden, 2);
   assert.deepEqual(logged, ['[Zoopdog] Nôm review selection bar: Error: node removed mid-gesture']);
 });
+
+/**
+ * The popup userscript, as its builder makes it, on a page of its own (jsdom).
+ * @param {import('node:test').TestContext} t @param {string} body
+ */
+async function popupPage(t, body) {
+  const { JSDOM } = require('jsdom');
+  const { buildUserscript, readRuntimeSources, VARIANTS } = require('../scripts/build-popupdict-userscript');
+  const dictionary = { bạn: [[['bạn'], [['friend', '']]]] };
+  const { window } = new JSDOM(`<!doctype html><html><head></head><body>${body}</body></html>`, {
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+    url: 'https://example.test/',
+  });
+  t.after(() => window.close());
+  const document = window.document;
+  const store = {};
+  window.GM_getValue = (key, missing) => (key in store ? store[key] : missing);
+  window.GM_setValue = (key, value) => {
+    store[key] = value;
+  };
+  window.GM_addStyle = () => {};
+  window.Range.prototype.getBoundingClientRect = () => ({
+    left: 10,
+    top: 100,
+    right: 60,
+    bottom: 120,
+    width: 50,
+    height: 20,
+  });
+  // jsdom does not lay out: a word's own element is inline, every other a block.
+  window.getComputedStyle = (element) => ({ display: /^(b|ruby)$/i.test(element.tagName) ? 'inline' : 'block' });
+  window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => ({}) });
+  window.eval(buildUserscript(dictionary, 3, readRuntimeSources(false), VARIANTS[0]));
+  const changed = async () => {
+    document.dispatchEvent(new window.Event('selectionchange'));
+    await new Promise((resolve) => setTimeout(resolve, 230));
+  };
+  const bar = () => document.getElementById('zoopdog-nom-review-selection-bar');
+  return {
+    window,
+    document,
+    changed,
+    async select(from, start, to, end) {
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      const range = document.createRange();
+      range.setStart(from, start);
+      range.setEnd(to, end);
+      selection.addRange(range);
+      await changed();
+    },
+    // The term the bar offers to mark; null when no bar shows.
+    offered: () =>
+      bar() && bar().style.display !== 'none'
+        ? bar().querySelector('button').title.replace('Đánh dấu Nôm: ', '')
+        : null,
+    save() {
+      bar().querySelector('.zd-review-save').click();
+      return JSON.parse(store.zoopdog_nom_review_queue);
+    },
+  };
+}
+const RUBY = '<ruby class="zoopdog-nom-ruby">kinh tế<rt class="zoopdog-nom-rt">經濟</rt></ruby>';
+
+test('the marked term and its sentence are the words of the page, without the readings over them', async (t) => {
+  const page = await popupPage(t, `<p>Câu trước. Nền ${RUBY} rất tốt. Câu sau.</p>`);
+  const p = page.document.querySelector('p');
+  await page.select(p.querySelector('ruby').firstChild, 0, p.lastChild, 4);
+  assert.equal(page.offered(), 'kinh tế rất');
+  assert.deepEqual(
+    page.save().map(({ vi, context }) => ({ vi, context })),
+    [{ vi: 'kinh tế rất', context: 'Nền kinh tế rất tốt.' }]
+  );
+});
+
+test('the sentence is the one around the word, however long the paragraph before it', async (t) => {
+  const page = await popupPage(t, `<p>${'Câu mở đầu rất dài. '.repeat(400)}Từ <b>trắc nghiệm</b> hôm nay. Hết.</p>`);
+  const word = page.document.querySelector('b').firstChild;
+  await page.select(word, 0, word, word.data.length);
+  assert.equal(page.save()[0].context, 'Từ trắc nghiệm hôm nay.');
+  // A paragraph without a full stop: as much as is kept, with the word in it.
+  const endless = await popupPage(t, `<p>${'một hai ba '.repeat(400)}trắc nghiệm ${'bốn năm '.repeat(400)}</p>`);
+  const text = endless.document.querySelector('p').firstChild;
+  const at = text.data.indexOf('trắc');
+  await endless.select(text, at, text, at + 'trắc nghiệm'.length);
+  const { context } = endless.save()[0];
+  assert.ok(context.includes('ba trắc nghiệm bốn') && context.length <= 500, context);
+});
+
+test('words selected again after they were dismissed bring the bar back', async (t) => {
+  const page = await popupPage(t, '<p>không ghét</p>');
+  const text = page.document.querySelector('p').firstChild;
+  await page.select(text, 0, text, 5);
+  assert.equal(page.offered(), 'không');
+  // A click elsewhere on a page that keeps the selection: the bar stays away.
+  for (const type of ['mousedown', 'mouseup'])
+    page.document.body.dispatchEvent(new page.window.MouseEvent(type, { bubbles: true, clientX: 5, clientY: 5 }));
+  await page.changed();
+  assert.equal(page.offered(), null);
+  page.window.getSelection().removeAllRanges();
+  await page.changed();
+  await page.select(text, 0, text, 5);
+  assert.equal(page.offered(), 'không');
+});
+
+test('Escape is the page’s own unless the bar shows', async (t) => {
+  const page = await popupPage(t, '<div contenteditable="true">soạn thảo</div><p>không ghét</p>');
+  const editor = page.document.querySelector('div');
+  const escape = (target) =>
+    target.dispatchEvent(new page.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  page.window.getSelection().collapse(editor.firstChild, 4);
+  await page.changed();
+  escape(editor);
+  assert.equal(page.window.getSelection().rangeCount, 1, 'the caret stays');
+  const text = page.document.querySelector('p').firstChild;
+  await page.select(text, 0, text, 5);
+  escape(page.document.body);
+  assert.equal(page.offered(), null);
+  assert.equal(page.window.getSelection().rangeCount, 0);
+});
+
+test('no bar and no popup inside an editor, whichever way it is made editable', async (t) => {
+  const page = await popupPage(
+    t,
+    '<div contenteditable><p>bạn ơi</p></div><div contenteditable="plaintext-only">bạn ơi</div><section>bạn ơi</section><p>bạn ơi</p>'
+  );
+  // jsdom has no isContentEditable; a browser answers true for everything inside an editor.
+  Object.defineProperty(page.document.querySelector('section'), 'isContentEditable', { value: true });
+  const [inner, plain, design, ordinary] = ['div p', 'div + div', 'section', 'body > p'].map(
+    (selector) => page.document.querySelector(selector).firstChild
+  );
+  for (const text of [inner, plain, design]) {
+    await page.select(text, 0, text, 3);
+    assert.equal(page.offered(), null, text.parentNode.outerHTML);
+  }
+  await page.select(ordinary, 0, ordinary, 3);
+  assert.equal(page.offered(), 'bạn');
+});

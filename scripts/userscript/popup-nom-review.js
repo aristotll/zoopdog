@@ -4,9 +4,8 @@
 // A fragment, not a standalone script: scripts/build-popupdict-userscript.js concatenates it into
 // the popup userscript's single IIFE (PUBLIC_RUNTIME_SOURCES), so it shares that scope. It relies
 // on these names declared elsewhere in the build: createZooNomReviewStore (nom-review-store.js), zooReportOnce
-// (popup-report.js),
-// zdContainerBoundary (zd-words.js), escapeHtml (popup-render.js), isExcludedTarget
-// (popup-targets.js), zooLocal (popupdict.runtime.js: the local runtime's extension object,
+// (popup-report.js), zdContainerBoundary (zd-words.js), escapeHtml (popup-render.js), isExcludedTarget
+// and zooSelectionPlainText (popup-targets.js), zooLocal (popupdict.runtime.js: the local runtime's extension object,
 // null in the public build), and the GM_getValue/GM_setValue grants. Moved out of
 // popupdict.runtime.js; see docs/runtime-boundaries.md.
 
@@ -24,33 +23,42 @@ var ZOO_NOM_REVIEW_CONTEXT_MAX = 500;
 
 var ZOO_NOM_REVIEW_SENTENCE_END_RE = /[.!?\u3002\uFF01\uFF1F\n]/;
 
-// Character offset of (node, begin) inside `boundary`'s textContent, or -1 if `node` is not
-// one of its text nodes.
-function zooTextOffsetWithin(boundary, node, begin) {
-  if (!node || node.nodeType !== 3 || typeof begin !== 'number') return -1;
-  var walker = document.createTreeWalker(boundary, 4);
-  var offset = 0;
+// The words of `boundary` around character `begin` of its text node `node`, at most `max` characters to each side, and where
+// `begin` is in them. Read outwards from the word, so a page that is one endless paragraph costs no more than a short one;
+// readings (<rt>) are not words.
+var ZOO_NOM_REVIEW_CONTEXT_NODES = 400;
+function zooWordsAround(boundary, node, begin, max) {
+  var walker = document.createTreeWalker(boundary, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: function (item) {
+      if (item.nodeType === 3) return NodeFilter.FILTER_ACCEPT;
+      return /^(rt|rp|script|style)$/i.test(item.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+    },
+  });
+  var before = node.data.slice(0, begin);
+  var after = node.data.slice(begin);
   var cur;
-  while ((cur = walker.nextNode())) {
-    if (cur === node) return offset + begin;
-    offset += cur.data.length;
+  walker.currentNode = node;
+  for (var i = 0; i < ZOO_NOM_REVIEW_CONTEXT_NODES && before.length < max && (cur = walker.previousNode()); i++) {
+    before = cur.data + before;
   }
-  return -1;
+  walker.currentNode = node;
+  for (var j = 0; j < ZOO_NOM_REVIEW_CONTEXT_NODES && after.length < max && (cur = walker.nextNode()); j++) {
+    after += cur.data;
+  }
+  before = before.slice(-max);
+  return { text: before + after.slice(0, max), pos: before.length };
 }
 
 // The sentence the flagged term sits in, so a reviewer isn't judging a bare word later.
-// Anchored on the term's real position (the highlighter's text node + offset, else a search
-// for `term` in the block) -- never the start of the block, which drops the term whenever it
-// sits past the length cap in a long paragraph.
+// Anchored on the term's real position (its text node + offset) -- never the start of the block, which drops the term
+// whenever it sits past the length cap in a long paragraph.
 function zooExtractNomReviewContext(node, term, begin) {
-  if (!node || typeof zdContainerBoundary !== 'function') return '';
+  if (!node || node.nodeType !== 3 || typeof zdContainerBoundary !== 'function') return '';
   var boundary = zdContainerBoundary(node);
-  var full = boundary && boundary.textContent ? boundary.textContent : '';
-  if (!full) return '';
-
-  var pos = zooTextOffsetWithin(boundary, node, begin);
-  if (pos < 0 && term) pos = full.toLowerCase().indexOf(String(term).toLowerCase());
-  if (pos < 0) pos = 0;
+  if (!boundary) return '';
+  var around = zooWordsAround(boundary, node, begin || 0, ZOO_NOM_REVIEW_CONTEXT_MAX);
+  var full = around.text;
+  var pos = around.pos;
 
   var termLength = term ? String(term).length : 1;
   var start = 0;
@@ -395,6 +403,7 @@ function zooNomReviewSelectionTooLong(range, max) {
 function zooTrimNomReviewSelection(value) {
   return String(value || '')
     .trim()
+    .replace(/\s+/g, ' ')
     .replace(/\p{Cf}/gu, '')
     .replace(/^\p{P}+|\p{P}+$/gu, '')
     .trim()
@@ -479,7 +488,19 @@ function zooPositionNomReviewBar(rect) {
   bar.style.top = Math.max(top + 8, Math.min(y, top + height - box.height - 8)) + 'px';
 }
 
-function zooShowNomReviewSelectionBar(rect, text, contextNode) {
+// Where the text of `range` begins: a text node and an offset in it, or null. A selection made by double click or by a
+// script may begin at an element.
+function zooRangeTextStart(range) {
+  var node = range.startContainer;
+  if (node.nodeType === 3) return { node: node, offset: range.startOffset };
+  var walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT);
+  walker.currentNode = node.childNodes[range.startOffset] || node;
+  var first = walker.currentNode.nodeType === 3 ? walker.currentNode : walker.nextNode();
+  return first ? { node: first, offset: 0 } : null;
+}
+
+// `start` (zooRangeTextStart) is where the sentence kept with the term is read, when the button is pressed.
+function zooShowNomReviewSelectionBar(rect, text, start) {
   var bar = zooEnsureNomReviewSelectionBar();
   // Do not detach the control under a finger or recreate it for the same selection.
   if (bar.style.display !== 'none' && zooNomReviewCurrentText === text) {
@@ -505,9 +526,7 @@ function zooShowNomReviewSelectionBar(rect, text, contextNode) {
   var queued = zooIsNomReviewQueued(text);
   var button = control(queued ? 'Đã đánh dấu ✓' : '+ Đánh dấu Nôm: ' + text, 'Đánh dấu Nôm: ' + text, function (el) {
     try {
-      // Never read an unbounded ancestor paragraph to capture context.
-      var context =
-        contextNode && contextNode.nodeType === 3 ? contextNode.data.slice(0, ZOO_NOM_REVIEW_CONTEXT_MAX) : text;
+      var context = (start && zooExtractNomReviewContext(start.node, text, start.offset)) || text;
       // A failed write leaves the button saying so and pressable; the bar stays for a retry.
       if (!zooQueueNomReview(text, context, el)) return;
       zooNomReviewBarPressedUntil = 0;
@@ -543,6 +562,8 @@ function zooHandleNomReviewSelectionChange() {
   try {
     var selection = window.getSelection ? window.getSelection() : null;
     if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) {
+      // The dismissed selection is over: the same words selected again are a new wish.
+      zooNomReviewDismissedText = '';
       zooHideNomReviewSelectionBar();
       return;
     }
@@ -559,7 +580,7 @@ function zooHandleNomReviewSelectionChange() {
       zooHideNomReviewSelectionBar();
       return;
     }
-    var text = zooTrimNomReviewSelection(selection.toString());
+    var text = zooTrimNomReviewSelection(zooSelectionPlainText(document, selection));
     if (
       !text ||
       text.length > ZOO_NOM_REVIEW_SELECTION_MAX_CHARS ||
@@ -578,7 +599,7 @@ function zooHandleNomReviewSelectionChange() {
       zooHideNomReviewSelectionBar();
       return;
     }
-    zooShowNomReviewSelectionBar(rect, text, range.commonAncestorContainer);
+    zooShowNomReviewSelectionBar(rect, text, zooRangeTextStart(range));
   } catch (e) {
     zooReportOnce('Nôm review selection bar', e);
     zooHideNomReviewSelectionBar();
@@ -650,7 +671,8 @@ function zooWireNomReviewSelectionBar() {
     { capture: true, passive: true }
   );
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
+    // Only the bar's own Escape: without it on screen the key, and the caret of the editor it was pressed in, are the page's.
+    if (e.key === 'Escape' && zooNomReviewSelectionBarEl && zooNomReviewSelectionBarEl.style.display !== 'none') {
       debounced.cancel();
       zooDismissNomReviewSelection();
     }
