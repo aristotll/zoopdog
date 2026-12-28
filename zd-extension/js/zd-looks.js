@@ -44,6 +44,9 @@ const zdLooks = (() => {
     Object.freeze({ id: 'eink', label: 'E-ink' }),
     Object.freeze({ id: 'handout', label: 'Handout' }),
     Object.freeze({ id: 'pixel', label: 'Pixel frame' }),
+    Object.freeze({ id: 'sense-mosaic', label: 'Sense Mosaic' }),
+    Object.freeze({ id: 'interlinear', label: 'Interlinear Ledger' }),
+    Object.freeze({ id: 'anchor-reader', label: 'Anchor Reader' }),
   ]);
   const popupStyleKey = 'zd.popup-style';
   /** @param {HTMLElement} root @param {unknown} value */

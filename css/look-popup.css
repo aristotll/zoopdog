@@ -881,3 +881,134 @@ html.zd-look-frame[data-zd-popup-style="pixel"] .zd-definition:not(:last-child) 
   padding-bottom: 0.3em !important;
   margin-bottom: 0 !important;
 }
+
+/* -- Popup styles of the 2026-12-29 round (docs/popup-layouts-dec29.md). Same source senses and controls, no
+   alternate dictionary, motion, or external assets. The styles use the actual card width and keep the existing
+   pin clearance, Look, View and Large Type independently. */
+
+/* Sense Mosaic: a contact sheet of senses. Grid auto-placement is deliberately row-major, without dense fill;
+   script-only rows span both tracks at their native position. Long or unbroken definitions wrap. Peek keeps its
+   original first-sense shape, and an intrinsically narrow card can fall back to one track. */
+html.zd-look-frame[data-zd-popup-style="sense-mosaic"]:not([data-zd-view="peek"]) #zoopdog-popup-body {
+  width: min(304px, max(200px, calc(100vw - 40px))) !important;
+  overflow-wrap: anywhere;
+}
+#zoopdog-userscript-popup[data-zd-popup-style="sense-mosaic"]:not([data-zd-view="peek"]):not([data-zd-placement])
+  #zoopdog-userscript-popup-body:has(.zd-definition > ul > li + li) {
+  min-inline-size: min(304px, max(140px, calc(100vw - 50px)));
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-mosaic"]:not([data-zd-view="peek"])
+  .zd-definition
+  > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
+  gap: 0.45em;
+  margin-inline: 0;
+  padding-inline: 0;
+  list-style: none;
+  min-inline-size: 0;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-mosaic"]:not([data-zd-view="peek"])
+  .zd-definition
+  > ul
+  > li {
+  display: block;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.5em;
+  border: 1px solid var(--zd-look-edge, #806d55);
+  border-radius: 0.35em;
+  background: var(--zd-look-card, #fff);
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="sense-mosaic"]:not([data-zd-view="peek"])
+  .zd-definition
+  > ul
+  > li.zoopdog-cjk-def {
+  grid-column: 1 / -1;
+  background: var(--zd-look-panel, #f5e8d2);
+}
+
+/* A prior Standard or another style may have measured a wider card (e.g. an unbroken source string).
+   These two layouts let their own body fit the current sandbox width, not the former inline width. */
+html.zd-look-frame:is([data-zd-popup-style="interlinear"], [data-zd-popup-style="anchor-reader"]) #zoopdog-popup-body {
+  width: fit-content !important;
+  min-width: 200px;
+  max-width: min(400px, max(200px, calc(100vw - 40px)));
+  overflow-wrap: anywhere;
+}
+html.zd-look-frame:is([data-zd-popup-style="interlinear"], [data-zd-popup-style="anchor-reader"]) .zd-definition > ul {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+/* Interlinear Ledger: a sense is one row. The actual source spelling, when present, and actual POS tag each
+   occupy a line ahead of the gloss. A gloss with neither field has no empty placeholder. This is a visual
+   hierarchy only: no automatic linguistic tagging, alignment, or extra heading is generated. */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="interlinear"] .zd-definition > ul {
+  padding-inline: 0;
+  list-style: none;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="interlinear"] .zd-definition > ul > li {
+  display: block;
+  margin: 0;
+  padding: 0.45em 0.65em;
+  border-block-start: 1px solid var(--zd-look-edge, #806d55);
+  border-inline-start: 2px solid var(--zd-look-edge, #806d55);
+  overflow-wrap: anywhere;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="interlinear"]
+  .zd-definition
+  > ul
+  > li
+  > .zoopdog-headword {
+  display: block;
+  margin: 0 0 0.15em;
+  font-style: italic;
+  color: var(--zd-look-muted, #5f4e40);
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="interlinear"]
+  .zd-definition
+  > ul
+  > li
+  > .zoopdog-pos {
+  display: table;
+  max-inline-size: 100%;
+  margin: 0 0 0.2em;
+  border-radius: 0;
+  color: var(--zd-look-ink, #291e17);
+  background: var(--zd-look-panel, #f5e8d2);
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="interlinear"]
+  .zd-definition
+  > ul
+  > li.zoopdog-cjk-def {
+  background: var(--zd-look-panel, #f5e8d2);
+}
+
+/* Anchor Reader: like an index section in a long reference article, the headword stays with its own entry
+   while the list scrolls (the next entry naturally pushes it out). In the mobile dock, the existing dock
+   toolbar owns the sticky position so this heading remains in-flow. No sense or action is hidden. */
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="anchor-reader"] .zd-definition > h1 {
+  margin-block: 0 0.2em;
+  padding-block: 0.35em;
+  padding-inline-start: 0.45em;
+  border-block-end: 2px solid var(--zd-look-edge, #806d55);
+  border-inline-start: 3px solid var(--zd-look-accent, #46321f);
+  background: var(--zd-look-card, #fbf8f2);
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup:not([data-zd-placement]))[data-zd-popup-style="anchor-reader"]
+  .zd-definition
+  > h1 {
+  position: sticky;
+  top: 0;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="anchor-reader"] .zd-definition > ul {
+  padding-block-start: 0.2em;
+  line-height: 1.65;
+}
+:is(html.zd-look-frame, #zoopdog-userscript-popup)[data-zd-popup-style="anchor-reader"] .zd-definition > ul > li {
+  padding-block: 0.25em;
+  overflow-wrap: anywhere;
+}
