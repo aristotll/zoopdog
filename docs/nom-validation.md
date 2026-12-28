@@ -96,6 +96,17 @@ Definitions (in display order):
 An unmatched word or term prints a clear "no match" / "no entry" line instead of silence, so a
 missing result is never confused with a slow terminal or a hung command.
 
+## What counts as a word
+
+The same rules hold for the ruby (`zd-nom-match.js`) and the popup, the website and the Workspace (`zd-words.js`):
+
+- A dash belongs to a word only between two of its letters. "-bạn đi đâu", "bạn- đi" and "bạn - tôi" are read as bạn.
+- An entry with a hyphen wins ("Mỹ-Việt"). Without one the parts are words of their own: "Hà Nội-Huế" has readings on Hà Nội and
+  on Huế, and the popup shows the part under the pointer (`zdDashFallback`; the (Local) build asks the server again for the part).
+  The ruby also reads "kinh-tế", as older books write it, with the entry of "kinh tế".
+- Ð (U+00D0), which looks like Đ (U+0110) and stands for it on old pages, is read as Đ.
+- Text in SVG and MathML gets no ruby: a browser draws no HTML there, so the word itself would vanish.
+
 ## Programmatic use
 
 `scripts/nom-inspect.js` also exports `annotate(text, options)` and `popupLookup(term)` for use

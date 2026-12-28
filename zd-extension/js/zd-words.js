@@ -574,6 +574,21 @@ function zdDashFallback(origin, key) {
   return Object.assign({}, origin, { word: origin.word.split('-')[0], context: origin.context.substring(0, dash) });
 }
 
+/**
+ * Looks `origin` up with `find(context, answer)`, and its parts when the whole has no entry (zdDashFallback); `done` gets the
+ * entry, or null, and where it was found.
+ * @template {ZdLookupStart & {part?: ZdLookupStart | null}} T
+ * @param {T} origin @param {(context: string, answer: (found: any) => void) => void} find
+ * @param {(found: any, origin: T) => void} done
+ */
+function zdLookupOrigin(origin, find, done) {
+  find(origin.context, (found) => {
+    const next = zdDashFallback(origin, found && found.key);
+    if (next) zdLookupOrigin(next, find, done);
+    else done(found, origin);
+  });
+}
+
 // adapted from https://stackoverflow.com/a/30606508
 /** @param {ZdPoint} mouse */
 function getWordAndContext(mouse) {
@@ -671,6 +686,7 @@ if (typeof module !== 'undefined' && module.exports) {
     zdWordBounds,
     zdDashPart,
     zdDashFallback,
+    zdLookupOrigin,
     zdCaretFromPoint,
     zdNextTextNode,
     zdContainerBoundary,

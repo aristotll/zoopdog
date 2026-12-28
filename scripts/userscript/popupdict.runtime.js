@@ -325,8 +325,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
       // Same spelling at a different location may lead to a different multiword match.
       if (activeOrigin && activeOrigin.node === origin.node && activeOrigin.begin === origin.begin &&
-          activeOrigin.word === origin.word && activeOrigin.context === origin.context &&
-          activeOrigin.part?.begin === origin.part?.begin) {
+          activeOrigin.part?.begin === origin.part?.begin && activeOrigin.context === origin.context) {
         noteHover('same');
         return true;
       }
@@ -337,31 +336,22 @@ __ZOOPDOG_RUNTIME_SOURCES__
       if (ZOO_SERVER_LOOKUP && zooLocal) {
         localLookupPending = true;
         var originalData = origin.node.data;
-        (function askServer(from) {
-          zooLocal.lookup(from.context, function(found) {
-            if (hoverGeneration !== generation) return;
-            if (origin.node.isConnected === false || origin.node.data !== originalData) {
-              clearActiveResult();
-              return;
-            }
-            var next = zdDashFallback(from, found && found.key);
-            if (next) {
-              askServer(next);
-              return;
-            }
-            localLookupPending = false;
-            showLookup(found, from, mouse, generation);
-          });
-        })(origin);
+        zdLookupOrigin(origin, function(context, done) {
+          if (hoverGeneration === generation) zooLocal.lookup(context, done);
+        }, function(found, from) {
+          if (hoverGeneration !== generation) return;
+          if (origin.node.isConnected === false || origin.node.data !== originalData) {
+            clearActiveResult();
+            return;
+          }
+          localLookupPending = false;
+          showLookup(found, from, mouse, generation);
+        });
         return true;
       }
-      var start = origin;
-      var found = lookupContext(start.context);
-      for (var next; (next = zdDashFallback(start, found && found.key)); ) {
-        start = next;
-        found = lookupContext(start.context);
-      }
-      showLookup(found, start, mouse, generation);
+      zdLookupOrigin(origin, function(context, done) { done(lookupContext(context)); }, function(found, from) {
+        showLookup(found, from, mouse, generation);
+      });
       return true;
     }
 

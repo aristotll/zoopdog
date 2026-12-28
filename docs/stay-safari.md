@@ -38,6 +38,9 @@ branch the decision in `Tampermonkey.m` has an early `return` and looks mid-rewr
   (deadline + 1.5 s) falls back to `fetch` when the manager never answers. The (Local) popup's notes stream
   (`zooStreamNotesAll`) gives up after its timeout + 5 s, so the per-channel requests run. The (Local) transport
   already had its own watchdog.
+- **Readings stay out of a selection.** Safari knows only `-webkit-user-select`, so the readings were selected with the words, and
+  the term marked for Nôm was "kinh tế經濟". The rule has both forms now, and the term and its sentence are read without readings
+  whatever the browser gives (`zooSelectionPlainText`). Not yet seen on the iPhone.
 - **The (Local) CJK build knows it is local** without `GM_info.script.name`.
 
 We did not add `@inject-into content`: it would also move Violentmonkey on Chrome out of the page, which was
