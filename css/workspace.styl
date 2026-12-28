@@ -1612,3 +1612,38 @@ html[data-zd-ws-skin="luna"]
     background $ws-luna-button
   .zd-ws-tile:focus-visible
     outline-offset 3px
+
+// "Site look" (2026-12-28): the Workspace in the palette of the look chosen on the other pages, which it ignored until
+// then. js/workspace/ws-skin.js puts the look on <html> and loads css/look-tokens.css (the `--zd-look-*` palette and
+// nothing else). Classic has no palette there, so every colour falls back to Board's own. The dialect chips, the tone
+// contours and the notices keep their fixed colours: they mean something.
+html[data-zd-ws-skin="site-look"]
+  &, body, .zd-ws-board
+    background-color var(--zd-look-paper, $ws-page)
+    color var(--zd-look-ink, $ws-ink)
+  .zd-ws-bar, .zd-ws-tile, .zd-ws-popover, .zd-ws-palette-box, .zd-ws-action, .zd-ws-button, .zd-ws-tile-style-menu, .zd-ws-palette-input, .zd-ws-name-input
+    background-color var(--zd-look-card, $ws-surface)
+    color var(--zd-look-ink, $ws-ink)
+    border-color var(--zd-look-edge, $ws-control-line)
+  .zd-ws-tile-title, .zd-ws-wordmark
+    font-family var(--zd-look-heading, $ws-font-ui)
+    color var(--zd-look-ink, $ws-ink)
+  .zd-ws-presets, .zd-ws-tabs, .zd-ws-arrange, .zd-ws-palette-hint
+    background-color var(--zd-look-panel, $ws-sunken)
+  .zd-ws-text, .zd-ws-dict-text
+    background-color var(--zd-look-card, #FBFCFE)
+    color var(--zd-look-ink, $ws-ink)
+    border-color var(--zd-look-edge, $ws-control-line)
+  .zd-ws-preset, .zd-ws-wordmark-sub, .zd-ws-menu-note, .zd-ws-hint, .zd-ws-palette-keys, .zd-ws-palette-empty, .zd-ws-dict-status
+    color var(--zd-look-muted, $ws-muted)
+  .zd-ws-preset[aria-pressed="true"], .zd-ws-tab[aria-selected="true"]
+    background-color var(--zd-look-card, $ws-surface)
+    color var(--zd-look-accent, $ws-accent)
+  .zd-ws-action[aria-pressed="true"], .zd-ws-action[aria-expanded="true"], .zd-ws-classic
+    color var(--zd-look-accent, $ws-accent)
+    border-color var(--zd-look-accent, $ws-accent)
+  .zd-ws-mark, .zd-ws-button.zd-ws-primary
+    background-color var(--zd-look-accent, $ws-accent)
+    color var(--zd-look-card, #FFFFFF)
+  .zd-ws-tile:focus-visible
+    outline-color var(--zd-look-focus, $ws-accent)

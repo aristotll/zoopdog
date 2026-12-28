@@ -1734,3 +1734,67 @@ html[data-zd-ws-skin="luna"] .zd-ws-tile-head .zd-ws-icon {
 html[data-zd-ws-skin="luna"] .zd-ws-tile:focus-visible {
   outline-offset: 3px;
 }
+html[data-zd-ws-skin="site-look"],
+html[data-zd-ws-skin="site-look"] body,
+html[data-zd-ws-skin="site-look"] .zd-ws-board {
+  background-color: var(--zd-look-paper, #f4f6fa);
+  color: var(--zd-look-ink, #141b2d);
+}
+html[data-zd-ws-skin="site-look"] .zd-ws-bar,
+html[data-zd-ws-skin="site-look"] .zd-ws-tile,
+html[data-zd-ws-skin="site-look"] .zd-ws-popover,
+html[data-zd-ws-skin="site-look"] .zd-ws-palette-box,
+html[data-zd-ws-skin="site-look"] .zd-ws-action,
+html[data-zd-ws-skin="site-look"] .zd-ws-button,
+html[data-zd-ws-skin="site-look"] .zd-ws-tile-style-menu,
+html[data-zd-ws-skin="site-look"] .zd-ws-palette-input,
+html[data-zd-ws-skin="site-look"] .zd-ws-name-input {
+  background-color: var(--zd-look-card, #fff);
+  color: var(--zd-look-ink, #141b2d);
+  border-color: var(--zd-look-edge, #7c879b);
+}
+html[data-zd-ws-skin="site-look"] .zd-ws-tile-title,
+html[data-zd-ws-skin="site-look"] .zd-ws-wordmark {
+  font-family: var(--zd-look-heading, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  color: var(--zd-look-ink, #141b2d);
+}
+html[data-zd-ws-skin="site-look"] .zd-ws-presets,
+html[data-zd-ws-skin="site-look"] .zd-ws-tabs,
+html[data-zd-ws-skin="site-look"] .zd-ws-arrange,
+html[data-zd-ws-skin="site-look"] .zd-ws-palette-hint {
+  background-color: var(--zd-look-panel, #eef1f7);
+}
+html[data-zd-ws-skin="site-look"] .zd-ws-text,
+html[data-zd-ws-skin="site-look"] .zd-ws-dict-text {
+  background-color: var(--zd-look-card, #fbfcfe);
+  color: var(--zd-look-ink, #141b2d);
+  border-color: var(--zd-look-edge, #7c879b);
+}
+html[data-zd-ws-skin="site-look"] .zd-ws-preset,
+html[data-zd-ws-skin="site-look"] .zd-ws-wordmark-sub,
+html[data-zd-ws-skin="site-look"] .zd-ws-menu-note,
+html[data-zd-ws-skin="site-look"] .zd-ws-hint,
+html[data-zd-ws-skin="site-look"] .zd-ws-palette-keys,
+html[data-zd-ws-skin="site-look"] .zd-ws-palette-empty,
+html[data-zd-ws-skin="site-look"] .zd-ws-dict-status {
+  color: var(--zd-look-muted, #4b556a);
+}
+html[data-zd-ws-skin="site-look"] .zd-ws-preset[aria-pressed="true"],
+html[data-zd-ws-skin="site-look"] .zd-ws-tab[aria-selected="true"] {
+  background-color: var(--zd-look-card, #fff);
+  color: var(--zd-look-accent, #2e45c7);
+}
+html[data-zd-ws-skin="site-look"] .zd-ws-action[aria-pressed="true"],
+html[data-zd-ws-skin="site-look"] .zd-ws-action[aria-expanded="true"],
+html[data-zd-ws-skin="site-look"] .zd-ws-classic {
+  color: var(--zd-look-accent, #2e45c7);
+  border-color: var(--zd-look-accent, #2e45c7);
+}
+html[data-zd-ws-skin="site-look"] .zd-ws-mark,
+html[data-zd-ws-skin="site-look"] .zd-ws-button.zd-ws-primary {
+  background-color: var(--zd-look-accent, #2e45c7);
+  color: var(--zd-look-card, #fff);
+}
+html[data-zd-ws-skin="site-look"] .zd-ws-tile:focus-visible {
+  outline-color: var(--zd-look-focus, #2e45c7);
+}

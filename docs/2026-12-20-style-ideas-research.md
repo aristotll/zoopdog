@@ -616,3 +616,17 @@ Pocket / Flashcard / Glossary and the layout looks; Safari 16.5-17.1 drops neste
 selector (`h1 { … }` inside a rule), so those parts may not apply on an iPhone that has not updated past iOS 17.1.
 WebKitGTK 2.52 applies them. Still for a device: everything above on the Mac and in Stay on the iPhone; the
 userscripts need `make rebuild-userscripts` and a release before an installed copy shows the new popup styles.
+
+## 2026-12-28 round: the same styles on every page
+
+The owner asked for styles that reach every page, in all three repositories, with tests that hold it. The five site pages
+(home, homophones, guide, pronunciation, popup demo) already had the same looks and are held to them by
+`test/look.test.js` and `test/look-styles.test.js`. The Workspace was the exception: whatever look was chosen, it kept its own colours.
+
+| Idea | Kind | Verdict |
+| --- | --- | --- |
+| **Site look**: the Workspace in the palette of the look chosen on the other pages | Tile style | **Built**: Workspace → Layout → Tile style → Site look; `test/workspace-site-look.test.js` |
+| The site look on the Workspace by itself, without a choice | Behaviour | Not built: a saved layout with Board's colours would change under people who never asked |
+| Porcelain, Sashiko, Batik, Hanji (book-translator's new looks) | Look | Not built here: they are drawn for lists and sheets; Đông Hồ, Lacquer and Ink are this site's own crafts |
+
+The dialect chips, tone contours and notices keep their colours under Site look, because the colours mean something.

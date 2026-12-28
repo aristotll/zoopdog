@@ -13,6 +13,9 @@ stays the default; Safari/WebKit-safe (the owner runs the userscripts in Stay on
 | **Popup style** (the dictionary card: demo page and both popup userscripts) | `popupStyles` in `zd-extension/js/zd-looks.js` | a section in `css/look-popup.css` (hand-written CSS, no build step) | none (the userscript builds inline the file) | `[data-zd-popup-style="<id>"]` on `html.zd-look-frame` and on `#zoopdog-userscript-popup`; stored as `zd.popup-style` |
 | **Tile style** (Workspace tiles) | `ZD_WS_TILE_STYLES` in `js/workspace/ws-skin.js` | a block under "Tile style" in `css/workspace.styl` | `css/workspace.css` | `html[data-zd-ws-skin="<id>"]` (Board removes the attribute); stored as `zoopdogWorkspaceTileStyle`, apart from layouts; `?reset` clears it |
 
+A new look reaches the Workspace too: its tile style **Site look** reads `app.look` and `css/look-tokens.css`, so the palette in that
+file is all it needs (`test/workspace-site-look.test.js`).
+
 Append new options at the end of their list: a stored id that is no longer listed falls back to the default, and
 tests pin the order of earlier rounds (`test/popup-styles-1223.test.js` pins its four after Script & Meaning).
 
