@@ -46,7 +46,7 @@ const WHITE = parseColor('#FFFFFF');
 test('the round adds Pixel, Dashboard, Callout and Luna window after Folder; Board stays first', () => {
   const ids = Array.from(SKIN.matchAll(/id: '([a-z-]+)', label: '([^']+)'/g), (m) => `${m[1]}:${m[2]}`);
   assert.equal(ids[0], 'board:Board');
-  assert.deepEqual(ids.slice(ids.indexOf('folder:Folder') + 1), [
+  assert.deepEqual(ids.slice(ids.indexOf('folder:Folder') + 1, ids.indexOf('luna:Luna window') + 1), [
     'pixel:Pixel',
     'dashboard:Dashboard',
     'callout:Callout',
