@@ -137,6 +137,10 @@ among legitimate renderings, not as a substitute for adding missing terms. Prese
 diacritics, source display spellings and true homonyms; keys collapse case and whitespace but
 do not remove Vietnamese tones. The shard hash must follow
 [SHARDING.md](../zd-extension/db_src/user_nom_entries/SHARDING.md), not the reader's richer key.
+
+book-translator's reader writes the same shards. Both sides hold the directory `user_nom_entries/.write-lock` during a
+write (`scripts/lib/nom-entries-lock.js`; there `nom_sources.shard_write_lock`), so neither drops a word the other just
+saved. It waits 5 s at most, and takes over a lock older than a minute. Change the name or the times in both repositories.
 Personal glosses can be added to existing keys; exact duplicates are folded, while different
 senses must survive. Always inspect the real merger's result.
 
