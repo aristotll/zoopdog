@@ -32,6 +32,11 @@ declare var zdWorkspace: {
 // treats it as untyped.)
 declare var zdDictionaryRuntime: typeof import('../../zd-extension/js/zd-dictionary-runtime');
 declare var getWordAndContext: typeof import('../../zd-extension/js/zd-words').getWordAndContext;
+type ZdLookupStart = import('../../zd-extension/js/zd-words').ZdLookupStart;
+declare var zdDashFallback: typeof import('../../zd-extension/js/zd-words').zdDashFallback;
+declare var zdIsWordAt: typeof import('../../zd-extension/js/zd-words').zdIsWordAt;
+declare var zdWordBounds: typeof import('../../zd-extension/js/zd-words').zdWordBounds;
+declare var zdDashPart: typeof import('../../zd-extension/js/zd-words').zdDashPart;
 declare var generateCandidates: typeof import('../../zd-extension/js/zd-words').generateCandidates;
 declare var zdMostWords: typeof import('../../zd-extension/js/zd-words').zdMostWords;
 declare var mouseInRects: typeof import('../../zd-extension/js/zd-words').mouseInRects;

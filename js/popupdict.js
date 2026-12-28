@@ -162,7 +162,7 @@ textField.addEventListener('keyup', function (e) {
   }
 });
 
-// getWordAndContext, generateCandidates, zdMostWords and mouseInRects come from
+// getWordAndContext, zdDashFallback, generateCandidates, zdMostWords and mouseInRects come from
 // zd-extension/js/zd-words.js, loaded by popupdict.html before this file.
 
 const dunzo = () => {
@@ -454,7 +454,8 @@ function initializePopupDictionary() {
       oldOrigin &&
       origin.node === oldOrigin.node &&
       origin.begin === oldOrigin.begin &&
-      origin.context === oldOrigin.context
+      origin.context === oldOrigin.context &&
+      origin.part?.begin === oldOrigin.part?.begin
     )
       return true;
     self.highlighter.off();
@@ -462,8 +463,6 @@ function initializePopupDictionary() {
     oldWord = origin.word;
     oldOrigin = origin;
     const task = lookupTasks.begin();
-
-    var searchTerm = origin.word.replace(/[Đ\u00D0]/gu, 'đ');
 
     const canLookup = await lookupReady;
     if (!lookupTasks.isCurrent(task)) return false;
@@ -473,20 +472,26 @@ function initializePopupDictionary() {
     }
 
     try {
-      const keysArray = await db.entries.where('headwords').startsWithIgnoreCase(`${searchTerm} `).uniqueKeys();
-      if (!lookupTasks.isCurrent(task)) return false;
-      const candidates = generateCandidates(origin.context, zdMostWords(keysArray));
-      const results = await db.entries.where('headwords').anyOfIgnoreCase(candidates).distinct().toArray();
-      if (!lookupTasks.isCurrent(task)) return false;
+      let results = [];
+      // A hyphenated word without an entry of its own is looked up again by its parts (zdDashFallback).
+      for (let next = origin; next; next = zdDashFallback(origin, results.length ? results[0].key : '')) {
+        origin = next;
+        const searchTerm = origin.word.replace(/[Đ\u00D0]/gu, 'đ');
+        const keysArray = await db.entries.where('headwords').startsWithIgnoreCase(`${searchTerm} `).uniqueKeys();
+        if (!lookupTasks.isCurrent(task)) return false;
+        const candidates = generateCandidates(origin.context, zdMostWords(keysArray));
+        results = await db.entries.where('headwords').anyOfIgnoreCase(candidates).distinct().toArray();
+        if (!lookupTasks.isCurrent(task)) return false;
+        results.sort((a, b) => b.headwords[0].split(' ').length - a.headwords[0].split(' ').length);
+      }
       if (!results.length) {
         oldWord = null;
         return false;
       }
-      results.sort((a, b) => b.headwords[0].split(' ').length - a.headwords[0].split(' ').length);
       const numOfWordsToHighlight = results[0].headwords[0].split(' ').length;
       await self.popup.inject();
       if (!lookupTasks.isCurrent(task)) return false;
-      self.highlighter.on(origin.node, origin.begin, numOfWordsToHighlight);
+      self.highlighter.on(origin.node, origin.begin, numOfWordsToHighlight, !results[0].key.includes('-'));
       await self.popup.populate(results);
       if (!lookupTasks.isCurrent(task)) return false;
       if (self.highlighter.highlights.length) await self.popup.show(self.highlighter.highlights[0]);

@@ -62,6 +62,7 @@ module.exports = [
       'mouseInRects',
       'generateCandidates',
       'getWordAndContext',
+      'zdDashFallback',
       'zdMostWords',
     ],
     'js/look-site.js': ['zdLooks'],
@@ -97,6 +98,7 @@ module.exports = [
       'ResultFrame',
       // zd-words.js
       'getWordAndContext',
+      'zdDashFallback',
       'generateCandidates',
       'zdMostWords',
       'mouseInRects',

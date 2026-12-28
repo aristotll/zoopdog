@@ -325,7 +325,8 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
       // Same spelling at a different location may lead to a different multiword match.
       if (activeOrigin && activeOrigin.node === origin.node && activeOrigin.begin === origin.begin &&
-          activeOrigin.word === origin.word && activeOrigin.context === origin.context) {
+          activeOrigin.word === origin.word && activeOrigin.context === origin.context &&
+          activeOrigin.part?.begin === origin.part?.begin) {
         noteHover('same');
         return true;
       }
@@ -336,18 +337,31 @@ __ZOOPDOG_RUNTIME_SOURCES__
       if (ZOO_SERVER_LOOKUP && zooLocal) {
         localLookupPending = true;
         var originalData = origin.node.data;
-        zooLocal.lookup(origin.context, function(found) {
-          if (hoverGeneration !== generation) return;
-          if (origin.node.isConnected === false || origin.node.data !== originalData) {
-            clearActiveResult();
-            return;
-          }
-          localLookupPending = false;
-          showLookup(found, origin, mouse, generation);
-        });
+        (function askServer(from) {
+          zooLocal.lookup(from.context, function(found) {
+            if (hoverGeneration !== generation) return;
+            if (origin.node.isConnected === false || origin.node.data !== originalData) {
+              clearActiveResult();
+              return;
+            }
+            var next = zdDashFallback(from, found && found.key);
+            if (next) {
+              askServer(next);
+              return;
+            }
+            localLookupPending = false;
+            showLookup(found, from, mouse, generation);
+          });
+        })(origin);
         return true;
       }
-      showLookup(lookupContext(origin.context), origin, mouse, generation);
+      var start = origin;
+      var found = lookupContext(start.context);
+      for (var next; (next = zdDashFallback(start, found && found.key)); ) {
+        start = next;
+        found = lookupContext(start.context);
+      }
+      showLookup(found, start, mouse, generation);
       return true;
     }
 
@@ -365,8 +379,10 @@ __ZOOPDOG_RUNTIME_SOURCES__
         return;
       }
 
-      highlighter.on(origin.node, origin.begin, lookup.wordCount);
-      popup.mobile?.setOrigin(origin.node, origin.begin, lookup.wordCount);
+      // A match without a dash ends before the first one in the text.
+      var toDash = String(lookup.key || '').indexOf('-') < 0;
+      highlighter.on(origin.node, origin.begin, lookup.wordCount, toDash);
+      popup.mobile?.setOrigin(origin.node, origin.begin, lookup.wordCount, toDash);
       popup.populate(lookup.results);
       noteHover('shown');
       popup.show(highlighter.highlights[0] || {

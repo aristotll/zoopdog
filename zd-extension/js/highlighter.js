@@ -26,14 +26,14 @@ class Highlighter {
     this.canvas.height = window.innerHeight;
   }
 
-  /** @param {Text | undefined} node @param {number} begin @param {number} howManyWords */
-  on(node, begin, howManyWords) {
+  /** @param {Text | undefined} node @param {number} begin @param {number} howManyWords @param {boolean} [toDash] see zdWordSpans */
+  on(node, begin, howManyWords, toDash) {
     // adapted from https://stackoverflow.com/a/31369978
 
     if (this.highlights.length) this.off();
     if (node === undefined) return true;
 
-    var ranges = zdWordSpans(node, begin, howManyWords).map((span) => {
+    var ranges = zdWordSpans(node, begin, howManyWords, toDash).map((span) => {
       var range = new Range();
       range.setStart(span.node, span.start);
       range.setEnd(span.node, span.end);

@@ -20,7 +20,7 @@
 // zd-words.js, zd-dictionary-runtime.js, zd-popup-protocol.js, highlighter.js and showframe.js.
 
 /** @typedef {{key: string, headwords: string[], en: {def: string, pos: string, headword?: string}[]}} ZdWsEntry */
-/** @typedef {{node: Text, begin: number, word: string, context: string}} ZdWsOrigin */
+/** @typedef {{node: Text, begin: number, word: string, context: string, part?: ZdLookupStart | null}} ZdWsOrigin */
 /** @typedef {{state: string, entryCount?: number, error?: {remedy: string}}} ZdWsReadiness */
 /**
  * @typedef {{
@@ -68,7 +68,8 @@ function zdWsStatusText(readiness) {
  * The entries for the word at `origin` and the words after it, longest match first, as the demo page
  * finds them (js/popupdict.js, showEntries); null when nothing matched or `isCurrent()` turned false.
  * @param {any} db @param {ZdWsOrigin} origin @param {() => boolean} isCurrent
- * @returns {Promise<{results: ZdWsEntry[], words: number} | null>}
+ * @returns {Promise<{results: ZdWsEntry[], words: number, origin: ZdWsOrigin} | null>} `origin` as it was found: a part of a
+ *   hyphenated word when the whole one has no entry (zdDashFallback)
  */
 async function zdWsFindEntries(db, origin, isCurrent) {
   const searchTerm = origin.word.replace(/[Đ\u00D0]/gu, 'đ');
@@ -77,9 +78,12 @@ async function zdWsFindEntries(db, origin, isCurrent) {
   const candidates = generateCandidates(origin.context, zdMostWords(keys));
   /** @type {ZdWsEntry[]} */
   const results = await db.entries.where('headwords').anyOfIgnoreCase(candidates).distinct().toArray();
-  if (!isCurrent() || !results.length) return null;
+  if (!isCurrent()) return null;
   results.sort((a, b) => b.headwords[0].split(' ').length - a.headwords[0].split(' ').length);
-  return { results, words: results[0].headwords[0].split(' ').length };
+  const next = zdDashFallback(origin, results.length ? results[0].key : '');
+  if (next) return zdWsFindEntries(db, next, isCurrent);
+  if (!results.length) return null;
+  return { results, words: results[0].headwords[0].split(' ').length, origin };
 }
 
 /**
@@ -324,14 +328,17 @@ async function zdWsLookUpWord(state, origin) {
 }
 
 /**
- * Shows `found` for `origin`: highlight, then the docked card, or the floating popup by the word with the
+ * Shows `found` where it was found: highlight, then the docked card, or the floating popup by the word with the
  * first Dictionary tile's dialect. False when a newer point took over.
- * @param {ZdWsPointing} state @param {Element} area @param {ZdWsOrigin} origin @param {{results: ZdWsEntry[], words: number}} found @param {() => boolean} isCurrent
+ * @param {ZdWsPointing} state @param {Element} area
+ * @param {{results: ZdWsEntry[], words: number, origin: ZdWsOrigin}} found @param {() => boolean} isCurrent
  */
-async function zdWsShowFound(state, area, origin, found, isCurrent) {
+async function zdWsShowFound(state, area, found, isCurrent) {
+  const { node, begin } = found.origin;
+  const toDash = !found.results[0].key.includes('-');
   const dock = zdWsDockFor(state, area);
   if (dock) {
-    zdWsMarker(state).on(origin.node, origin.begin, found.words);
+    zdWsMarker(state).on(node, begin, found.words, toDash);
     await dock.frame.populate(found.results, dock.dialect());
     if (!isCurrent()) return false;
     dock.shown(found.results);
@@ -342,7 +349,7 @@ async function zdWsShowFound(state, area, origin, found, isCurrent) {
   frame.dialect = first ? first.dialect() : 'hanoi';
   await frame.inject();
   if (!isCurrent()) return false;
-  zdWsMarker(state).on(origin.node, origin.begin, found.words);
+  zdWsMarker(state).on(node, begin, found.words, toDash);
   await frame.populate(found.results);
   if (!isCurrent()) return false;
   if (zdWsMarker(state).highlights.length) await frame.show(zdWsMarker(state).highlights[0]);
@@ -372,8 +379,9 @@ async function zdWsPoint(state, mouse) {
     zdWsForget(state);
     return true;
   }
-  if (origin.word === state.oldWord) return true;
-  state.oldWord = origin.word;
+  const { word } = origin.part || origin;
+  if (word === state.oldWord) return true;
+  state.oldWord = word;
   const task = state.tasks.begin();
   const isCurrent = () => state.tasks.isCurrent(task);
   const readiness = await state.installer.ensure();
@@ -384,7 +392,7 @@ async function zdWsPoint(state, mouse) {
   }
   try {
     const found = await zdWsFindEntries(state.db, origin, isCurrent);
-    const shown = found ? await zdWsShowFound(state, area, origin, found, isCurrent) : false;
+    const shown = found ? await zdWsShowFound(state, area, found, isCurrent) : false;
     if (!found && isCurrent()) state.oldWord = null;
     if (shown)
       state.win.setTimeout(() => {

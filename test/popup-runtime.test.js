@@ -34,6 +34,7 @@ const {
   validateInitEvent,
   validateParentMessage,
 } = require('../zd-extension/js/zd-popup-protocol');
+const zdWords = require('../zd-extension/js/zd-words');
 const { createLatestTask, runWhenReady } = require('../zd-extension/js/zd-browser-runtime');
 
 test('runtime dictionary builder emits deterministic compact bytes and exact metadata', () => {
@@ -2205,10 +2206,7 @@ async function startWebsiteDemo(options = {}) {
   const hidden = [];
   const highlighted = [];
   const queries = [];
-  const rows = [
-    { key: 'con chó', headwords: ['con chó'], en: [] },
-    { key: 'con', headwords: ['con'], en: [] },
-  ];
+  const rows = (options.words || ['con chó', 'con']).map((key) => ({ key, headwords: [key], en: [] }));
   class Dexie {
     constructor() {
       this.entries = {
@@ -2223,7 +2221,9 @@ async function startWebsiteDemo(options = {}) {
             distinct: () => ({
               toArray: async () => {
                 queries.push(candidates);
-                return rows.slice();
+                return options.words
+                  ? rows.filter((row) => candidates.some((candidate) => candidate.toLowerCase() === row.key))
+                  : rows.slice();
               },
             }),
           }),
@@ -2265,8 +2265,8 @@ async function startWebsiteDemo(options = {}) {
         this.highlights = [];
       }
       off() {}
-      on(node, begin, words) {
-        highlighted.push({ node, begin });
+      on(node, begin, words, toDash) {
+        highlighted.push({ node, begin, words, toDash });
         this.highlights = [{ words }];
       }
     },
@@ -2283,7 +2283,10 @@ async function startWebsiteDemo(options = {}) {
       }
     },
     getWordAndContext: options.originAt || (() => ({ word: 'Con', context: 'Con chó chạy', node: textNode, begin: 0 })),
-    generateCandidates: (context, words) => ['con chó', 'con'].slice(0, words),
+    generateCandidates: options.words
+      ? zdWords.generateCandidates
+      : (context, words) => ['con chó', 'con'].slice(0, words),
+    zdDashFallback: zdWords.zdDashFallback,
     zdMostWords: (keys) => keys.length + 1,
     mouseInRects: () => false,
   });
@@ -2303,6 +2306,31 @@ test('website demo: a hover over the text field shows the longest stored match',
   assert.deepEqual(queries, ['Con ', ['con chó', 'con']]);
   assert.deepEqual(shown, [['con chó', 'con'], { words: 2 }], 'the two-word match is highlighted and shown');
   assert.equal(elements['dictionary-status'].textContent, 'Dictionary ready (2 entries).');
+});
+
+test('website demo: a word behind a dash is looked up by itself when the whole has no entry', async () => {
+  const node = {};
+  const part = { word: 'Huế', context: 'Huế', begin: 7 };
+  const demo = await startWebsiteDemo({
+    nodes: [node],
+    words: ['hà nội', 'hà', 'huế'],
+    originAt: (point) =>
+      point.x === 1
+        ? { word: 'Hà', context: 'Hà Nội-Huế', node, begin: 0, part: null }
+        : { word: 'Nội-Huế', context: 'Nội-Huế', node, begin: 3, part },
+  });
+  for (const x of [1, 2]) {
+    demo.listeners['field:mousemove'][0]({ clientX: x, clientY: 5 });
+    for (let i = 0; i < 12; i++) await new Promise((resolve) => setImmediate(resolve));
+  }
+  assert.deepEqual(
+    demo.shown.filter((one) => Array.isArray(one)),
+    [['hà nội', 'hà'], ['huế']]
+  );
+  assert.deepEqual(demo.highlighted, [
+    { node, begin: 0, words: 2, toDash: true },
+    { node, begin: 7, words: 1, toDash: true },
+  ]);
 });
 
 // Touch screens have no hover (docs/2026-12-14-visual-review.md, /popupdict.html P1): a tap on the

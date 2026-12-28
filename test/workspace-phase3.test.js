@@ -686,8 +686,7 @@ test('keyboard lookup: from the palette, and a word the caret is in (pure); with
   await settle(60);
   assert.equal(live(document), 'buổi sáng: 2 entries in the Dictionary tile.');
   // Plain objects from the page's realm, compared as JSON.
-  const wordAt = (text, offset) =>
-    JSON.parse(JSON.stringify(window.zdWorkspace.lookup.wordAt(text, offset, window.zdIsWordChar)));
+  const wordAt = (text, offset) => JSON.parse(JSON.stringify(window.zdWorkspace.lookup.wordAt(text, offset, window)));
   assert.deepEqual(wordAt('Chào bạn, khoẻ không?', 6), { word: 'bạn', context: 'bạn', begin: 5 });
   assert.deepEqual(
     wordAt('Chào bạn khoẻ không?', 8),
