@@ -46,6 +46,62 @@ Lists of thousands of words from elsewhere do not belong here: add those to the 
 `scripts/merge-vi-entries-into-vnedict2.js` ([dictionary-data.md](dictionary-data.md#vietnamese-words-of-today-wikipedia)). It
 is not in git, so such words reach another computer only with the next release.
 
+## Prioritize a larger list without importing it
+
+Before reviewing meanings, run the **read-only exact source coverage audit**:
+
+```sh
+node scripts/audit-word-coverage.js --from candidate-headwords.tsv > /tmp/zoopdog-coverage.json
+# For a reproducible comparison against the published baseline:
+make fetch-dictionary                 # only when absent, on a disposable clone
+node scripts/audit-word-coverage.js --from candidate-headwords.tsv --require-pinned-base
+```
+
+The file is UTF-8, headerless, one proposed headword per row (optional positive integer
+occurrence count after a tab; CSV is accepted too). Blank lines and `#` comments are ignored.
+For example, with actual tabs:
+
+```text
+xe điện	12
+trạm sạc	7
+```
+
+The JSON report has the input file SHA-256, input/unique/duplicate row counts, and
+one result per normalized headword, sorted by total occurrence count descending and then
+key. NFC, case and whitespace duplicates coalesce; Vietnamese tone differences do not.
+Counts sum normalized duplicates, and an omitted count is one. Review high-frequency gaps
+first, not raw row count. Each result lists evidence from the exact base headword,
+personal Vietnamese definitions, personal Nôm entries, configured exact misspelling
+alias and homophone sound list.
+
+* `exact`: headword in at least one of the three inspected dictionary source layers.
+  This means an entry exists, **not** all senses, Nôm forms or pronunciations are correct.
+* `aliasReview`: no exact inspected headword, but a configured misspelling mapping.
+  Inspect its target rather than importing the wrong form; the report does not claim
+  that the target resolved in a built dictionary.
+* `sourceGap`: no exact entry in the three inspected layers and no alias mapping.
+  Optional builders' Nôm sources, generated tone-placement aliases and fuzzy matches
+  are outside the inventory; check the actual popup before deciding what to add.
+* `unknownBase`: no tracked personal match or alias mapping, and no base asset was
+  inspected. Never interpret this as a missing dictionary term. A sound-only match
+  is reported separately, not promoted to a definition.
+
+The base report identifies the actual byte SHA-256 and expected release tag/digest:
+`pinned` (exact bytes), `local-unpinned` (e.g. unpublished local updates), or
+`missing`. `--require-pinned-base` fails on either non-pinned state, never fetches
+or replaces anything. Missing tracked layers or a missing shard fail rather than
+masquerading as a smaller vocabulary. Save a report alongside the input provenance
+and the three checked Git refs (not in this public repository if private); compare
+the same input and base digest before/after. The audit is not a semantic, real
+engine, native keyboard or installed-phone test.
+
+Use the resulting shortlist as a review queue for verified glosses/attested Nôm.
+Record source revision, licence and attribution. For Vietnamese vocabulary meant
+for all three repositories, use Book Translator's canonical `b add-word vi` batch
+workflow, preflight first. A candidate list is **not** an import TSV of definitions.
+The report never writes a source file, rebuilds, uses a provider or publishes a
+release.
+
 ## Look at the result
 
 ```sh
