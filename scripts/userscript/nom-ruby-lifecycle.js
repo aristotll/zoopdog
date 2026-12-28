@@ -14,7 +14,8 @@ function unwrapRuby(ruby) {
   var child = ruby.firstChild;
   while (child) {
     var next = child.nextSibling;
-    if (!/^(rt|rp)$/i.test(child.nodeName)) ruby.parentNode.insertBefore(child, ruby);
+    if (child.nodeType !== Node.ELEMENT_NODE || !/^(rt|rp)$/i.test(child.tagName))
+      ruby.parentNode.insertBefore(child, ruby);
     child = next;
   }
   ruby.parentNode.removeChild(ruby);
