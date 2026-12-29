@@ -41,13 +41,26 @@ function hasScriptMeaningPair() {
   );
 }
 
+// Mosaic's first measurement also happens in a width-zero frame. Request its preferred reading width
+// only for entries with several senses; the parent still caps it to the actual viewport.
+function preferredGridWidth() {
+  if (hasScriptMeaningPair()) return 338;
+  const { zdPopupStyle, zdView } = document.documentElement.dataset;
+  return zdPopupStyle === 'sense-mosaic' &&
+    zdView !== 'peek' &&
+    Array.from(popupBody.querySelectorAll('.zd-definition > ul')).some((list) => list.children.length > 1)
+    ? 304
+    : 0;
+}
+
 // The first frame measurement can occur while the parent iframe is still narrow. Only
 // remeasure when its width actually changes, so height-only response messages don't loop.
 let previousFrameWidth = window.innerWidth;
 window.addEventListener('resize', () => {
   if (previousFrameWidth === window.innerWidth) return;
   previousFrameWidth = window.innerWidth;
-  if (hasScriptMeaningPair()) sendSize(popupBody);
+  const style = document.documentElement.dataset.zdPopupStyle;
+  if (preferredGridWidth() || style === 'interlinear' || style === 'anchor-reader') sendSize(popupBody);
 });
 
 /** @param {HTMLElement} ofWhat */
@@ -57,7 +70,7 @@ function sendSize(ofWhat) {
     type: 'resize',
     dimensions: {
       height: ofWhat.scrollHeight + (viewButton.hidden ? 0 : viewButton.offsetHeight),
-      width: hasScriptMeaningPair() ? Math.max(338, ofWhat.scrollWidth) : ofWhat.scrollWidth,
+      width: Math.max(preferredGridWidth(), ofWhat.scrollWidth),
       verticalPadding: parseInt(htmlStyle.marginTop, 10) * 2 || 0,
       horizontalPadding: parseInt(htmlStyle.marginLeft, 10) * 2 || 0,
     },

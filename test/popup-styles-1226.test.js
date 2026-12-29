@@ -15,7 +15,10 @@ const { JSDOM } = require('jsdom');
 const { registry } = require('./support/zd-look.js');
 
 const CSS = fs.readFileSync(path.join(__dirname, '..', 'css/look-popup.css'), 'utf8');
-const SECTION = CSS.slice(CSS.indexOf('/* -- Popup styles of the 2026-12-26 round'));
+const SECTION = CSS.slice(
+  CSS.indexOf('/* -- Popup styles of the 2026-12-26 round'),
+  CSS.indexOf('/* -- Popup styles of the 2026-12-29 round')
+);
 const ROUND = ['eink', 'handout', 'pixel'];
 
 /** A card as frame.html's template and popup-render.js build it, under `style`, in the frame or the userscript. */
@@ -53,9 +56,9 @@ const ids = () => Array.from(registry.popupStyles, ({ id }) => id);
 test('the round adds E-ink, Handout and Pixel frame to the menu after Receipt; Standard stays first and default', () => {
   assert.equal(ids()[0], 'standard');
   const at = ids().indexOf('receipt');
-  assert.deepEqual(ids().slice(at + 1), ROUND);
+  assert.deepEqual(ids().slice(at + 1, at + 1 + ROUND.length), ROUND);
   assert.equal(
-    Array.from(registry.popupStyles.slice(at + 1), ({ label }) => label).join(' | '),
+    Array.from(registry.popupStyles.slice(at + 1, at + 1 + ROUND.length), ({ label }) => label).join(' | '),
     'E-ink | Handout | Pixel frame'
   );
   const { window } = new JSDOM('');

@@ -2170,6 +2170,26 @@ test('the popup frame renders a populate message, ignores a rejected one, and to
   assert.equal(lockIcon.style.visibility, 'visible');
   port.onmessage({ data: { type: 'unlock', version: PROTOCOL_VERSION } });
   assert.equal(lockIcon.style.visibility, 'hidden');
+
+  // A width-zero sandbox still requests enough space for a multi-sense Mosaic. Styling never rerenders data.
+  const mosaicResults = [
+    {
+      key: 'ba',
+      headwords: ['ba'],
+      en: [
+        { def: 'three', pos: 'num' },
+        { def: 'father', pos: 'n' },
+      ],
+    },
+  ];
+  port.onmessage({ data: { type: 'populate', dialect: 'hanoi', results: mosaicResults, version: PROTOCOL_VERSION } });
+  const beforeMosaic = window.document.getElementById('zoopdog-popup-body').innerHTML;
+  port.onmessage({ data: { type: 'popup-style', style: 'sense-mosaic', version: PROTOCOL_VERSION } });
+  assert.equal(window.document.documentElement.dataset.zdPopupStyle, 'sense-mosaic');
+  assert.equal(sent.at(-1).dimensions.width, 304);
+  assert.equal(window.document.getElementById('zoopdog-popup-body').innerHTML, beforeMosaic);
+  port.onmessage({ data: { type: 'view', view: 'peek', version: PROTOCOL_VERSION } });
+  assert.equal(sent.at(-1).dimensions.width, 0, 'Peek does not request Mosaic width');
   window.close();
 });
 
