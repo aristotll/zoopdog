@@ -78,30 +78,37 @@ test('selection helper handles reverse drags and equal-offset word selection', (
 
 function loadSelectionTools(options) {
   const context = vm.createContext({});
-  vm.runInContext(fs.readFileSync(require.resolve('../scripts/userscript/local-selection.js'), 'utf8'), context);
+  for (const file of ['popup-targets.js', 'local-selection.js'])
+    vm.runInContext(fs.readFileSync(require.resolve(`../scripts/userscript/${file}`), 'utf8'), context);
   return context.createZooSelectionTools(Object.assign({ scanLimit: 10 }, options));
 }
 
 test('plainText drops Chu Nom annotations the browser still reports in toString()', () => {
-  const rt = { parentNode: { removeChild() {} } };
-  let removed = 0;
-  rt.parentNode.removeChild = () => {
-    removed++;
+  const { JSDOM } = require('jsdom');
+  const { window } = new JSDOM('<p>Tôi <ruby>đọc<rt>讀</rt></ruby> sách</p><p>rất hay</p>');
+  const { document } = window;
+  let copies = 0;
+  const clone = window.Range.prototype.cloneContents;
+  window.Range.prototype.cloneContents = function () {
+    copies++;
+    return clone.call(this);
   };
-  const fragment = { textContent: 'đọc' };
-  const holder = {
-    appendChild() {},
-    querySelectorAll: () => [rt],
-    get textContent() {
-      return 'đọc';
-    },
+  const tools = loadSelectionTools({ document });
+  const plain = (from, start, to, end) => {
+    const range = document.createRange();
+    range.setStart(from, start);
+    range.setEnd(to, end);
+    // toString() with the readings in it, as WebKit gives it.
+    return tools.plainText({ rangeCount: 1, getRangeAt: () => range, toString: () => range.toString() });
   };
-  const tools = loadSelectionTools({ document: { createElement: () => holder } });
-  const selection = { rangeCount: 1, toString: () => 'đọc讀', getRangeAt: () => ({ cloneContents: () => fragment }) };
-  assert.equal(tools.plainText(selection), 'đọc');
-  assert.equal(removed, 1);
-  holder.querySelectorAll = () => [];
-  assert.equal(tools.plainText(selection), 'đọc讀', 'no annotations: toString() is kept');
+  const [first, second] = document.querySelectorAll('p');
+  assert.equal(plain(first.firstChild, 0, first.lastChild, 5), 'Tôi đọc sách');
+  assert.equal(copies, 1);
+  // Nothing is copied while a selection without readings is dragged, however many readings the page has.
+  assert.equal(plain(first.lastChild, 1, second.firstChild, 3), 'sáchrất');
+  assert.equal(plain(second.firstChild, 0, second.firstChild, 3), 'rất');
+  assert.equal(copies, 1);
+  window.close();
 });
 
 test('unblockSelection clears copy-protection handlers only', () => {

@@ -11,6 +11,7 @@ const { atomicWrite } = require('./fsutil');
 const { normalizeTerm, stableUnique, cleanText } = require('./text');
 const { allShardPaths, shardPathFor } = require('./shard-path');
 const { parseShardCsv, serializeShardCsv } = require('./nom-entries-csv');
+const { withNomEntriesLock } = require('./nom-entries-lock');
 
 /**
  * One row of a shard CSV, as `parseShardCsv` returns it: the Vietnamese term, its Chu Nom renderings
@@ -180,6 +181,11 @@ function upsertEntries(rootDir, incomingEntries) {
     /** @type {GroupedNomEntry[]} */ (byShardPath.get(relativeShardPath)).push(entry);
   }
 
+  return withNomEntriesLock(rootDir, () => writeMerged(rootDir, byShardPath));
+}
+
+/** @param {string} rootDir @param {Map<string, GroupedNomEntry[]>} byShardPath */
+function writeMerged(rootDir, byShardPath) {
   /** @type {string[]} */
   const written = [];
   /** @type {string[]} */
@@ -207,11 +213,13 @@ function upsertEntries(rootDir, incomingEntries) {
 // Takes whole terms out of the store, touching only the shards that hold one of them.
 /** @param {string} rootDir @param {string[]} terms */
 function removeEntries(rootDir, terms) {
-  for (const relativeShardPath of new Set(terms.map(shardPathFor))) {
-    const gone = new Set(terms.map((term) => normalizeTerm(term)));
-    const kept = readShard(rootDir, relativeShardPath).filter((row) => !gone.has(normalizeTerm(row.vi)));
-    writeShardIfChanged(rootDir, relativeShardPath, kept);
-  }
+  const gone = new Set(terms.map((term) => normalizeTerm(term)));
+  withNomEntriesLock(rootDir, () => {
+    for (const relativeShardPath of new Set(terms.map(shardPathFor))) {
+      const kept = readShard(rootDir, relativeShardPath).filter((row) => !gone.has(normalizeTerm(row.vi)));
+      writeShardIfChanged(rootDir, relativeShardPath, kept);
+    }
+  });
 }
 
 module.exports = {

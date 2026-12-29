@@ -126,13 +126,13 @@ function zooInlineBlock(origin) {
 
 // Quote only the same readable block and match the exact text spans shown by the
 // highlighter. No inference about sense, translation, or text in adjacent blocks.
-/** @param {Text} origin @param {number} begin @param {number} wordCount */
-function zooSourceExcerpt(origin, begin, wordCount) {
+/** @param {Text} origin @param {number} begin @param {number} wordCount @param {boolean} toDash see zdWordSpans */
+function zooSourceExcerpt(origin, begin, wordCount, toDash) {
   const block = origin.parentElement?.closest('p,blockquote,li');
   const skip =
     'rt,rp,script,style,button,input,textarea,label,form,[hidden],[aria-hidden="true"],[contenteditable],#zoopdog-userscript-popup';
   if (!block || block.closest(skip)) return null;
-  const spans = zdWordSpans(origin, begin, wordCount);
+  const spans = zdWordSpans(origin, begin, wordCount, toDash);
   if (!spans.length || spans[0].node !== origin) return null;
   const last = spans[spans.length - 1];
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
@@ -277,6 +277,7 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
   let origin = /** @type {Text | null} */ (null);
   let begin = 0;
   let wordCount = 0;
+  let toDash = false;
   let current = /** @type {ZooMobileResults | null} */ (null);
   const trail = /** @type {ZooMobileResults[]} */ ([]);
   let cursor = -1;
@@ -284,7 +285,7 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
   function refreshSource() {
     quote.replaceChildren();
     if (active() !== 'context-lens' || !origin?.isConnected) return;
-    const excerpt = zooSourceExcerpt(origin, begin, wordCount);
+    const excerpt = zooSourceExcerpt(origin, begin, wordCount, toDash);
     if (!excerpt) {
       quote.textContent = 'No source excerpt available.';
       return;
@@ -464,7 +465,7 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
       const rect = root.getBoundingClientRect();
       if (mode === 'floating-lens' && !lensPinned) {
         const range = document.createRange();
-        const spans = zdWordSpans(origin, begin, wordCount);
+        const spans = zdWordSpans(origin, begin, wordCount, toDash);
         const first = spans[0];
         const last = spans[spans.length - 1];
         if (first && last) {
@@ -494,11 +495,12 @@ function zooCreateMobilePopup(popup, dismiss, releasePin) {
   return {
     active,
     place,
-    /** @param {Text} node @param {number} offset @param {number} words */
-    setOrigin(node, offset, words) {
+    /** @param {Text} node @param {number} offset @param {number} words @param {boolean} endsAtDash */
+    setOrigin(node, offset, words, endsAtDash) {
       origin = node;
       begin = offset;
       wordCount = words;
+      toDash = endsAtDash;
     },
     /** @param {Array<[string[], ZooSense[]]>} results */
     populate(results) {

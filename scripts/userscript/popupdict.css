@@ -54,6 +54,7 @@
   line-height: 1;
   visibility: hidden;
   cursor: move;
+  -webkit-user-select: none;
   user-select: none;
 }
 

@@ -27,6 +27,7 @@ const { readAllEntries, removeEntries, upsertEntries } = require('./lib/nom-entr
 const { readMisspellings } = require('./lib/vi-misspellings');
 const repoPaths = require('./lib/paths');
 
+/** @typedef {import('./lib/user-vi-words').ViWord} ViWord */
 /** @typedef {Record<string, string>} Paths repository paths by name (scripts/lib/paths.js); tests pass their own */
 /** @typedef {{paths: Paths, dryRun: boolean, remove: boolean}} Options */
 /** @typedef {{changed: string[], same: string[]}} Outcome what was added or removed, and what was there (or absent) already */
@@ -52,14 +53,17 @@ function assertStorable(values, word) {
 }
 
 // The build refuses to lose a meaning when it folds near-duplicates, and would stop at the word. Better said here.
-/** @param {{vi: string, meanings: string[]}} word @param {import('./lib/dictionary-identity').SourceEntry[]} known */
-function assertBuilds(word, known) {
+/** @param {ViWord[]} rows the owner's rows of one word @param {import('./lib/dictionary-identity').SourceEntry[]} known */
+function assertBuilds(rows, known) {
   try {
-    groupEntries([...toSourceEntries([word]), ...known]);
+    groupEntries([...toSourceEntries(rows), ...known]);
   } catch (error) {
-    throw new Error(`"${word.vi}": the dictionary has nearly this meaning and cannot keep both; word it differently`, {
-      cause: error,
-    });
+    throw new Error(
+      `"${rows[0].vi}": the dictionary has nearly this meaning and cannot keep both; word it differently`,
+      {
+        cause: error,
+      }
+    );
   }
 }
 
@@ -78,9 +82,28 @@ function dictionaryRows(paths, keys) {
   return rows;
 }
 
+/**
+ * The owner's rows by word. The list is edited by hand too, so a word may have several rows: rows of one spelling become one,
+ * with the meanings of all; rows that differ in capitals stay apart.
+ * @param {ViWord[]} rows @returns {Map<string, ViWord[]>}
+ */
+function rowsByWord(rows) {
+  /** @type {Map<string, ViWord[]>} */
+  const words = new Map();
+  for (const row of rows) {
+    const key = normalizeTerm(row.vi);
+    const own = words.get(key) || [];
+    const same = own.find((one) => one.vi === row.vi);
+    if (same) same.meanings = stableUnique([...same.meanings, ...row.meanings]);
+    else own.push(row);
+    words.set(key, own);
+  }
+  return words;
+}
+
 /** @param {string[][]} rows @param {Options} options @returns {Outcome} */
 function addVietnamese(rows, { paths, dryRun, remove }) {
-  const words = new Map(readUserViWords(paths.userViWords).map((word) => [normalizeTerm(word.vi), word]));
+  const words = rowsByWord(readUserViWords(paths.userViWords));
   const known = remove ? new Map() : dictionaryRows(paths, new Set(rows.map(([vi]) => normalizeTerm(vi))));
   /** @type {Outcome} */
   const outcome = { changed: [], same: [] };
@@ -95,13 +118,16 @@ function addVietnamese(rows, { paths, dryRun, remove }) {
     if (!meanings.length) throw new Error(`"${vi}" needs a meaning: add-word.js vi "${vi}" "what it means"`);
     const nom = meanings.find((meaning) => CJK_ONLY_PATTERN.test(meaning.replace(/\s/g, '')));
     if (nom) throw new Error(`"${vi}": ${nom} alone would be read as Chữ Nôm; use the list nom, or "English (${nom})"`);
-    const before = words.get(key);
+    const own = words.get(key) || [];
+    // A word that stands in two spellings (Ba Lê, ba lê) gets the meaning in the row spelled the same way.
+    const before = own.find((row) => row.vi === cleanText(vi)) || (own.length === 1 ? own[0] : undefined);
     const word = { vi: cleanText(vi), meanings: stableUnique([...(before ? before.meanings : []), ...meanings]) };
-    assertBuilds(word, known.get(key) || []);
-    words.set(key, word);
+    const after = before ? own.map((row) => (row === before ? word : row)) : [...own, word];
+    assertBuilds(after, known.get(key) || []);
+    words.set(key, after);
     outcome[JSON.stringify(before) === JSON.stringify(word) ? 'same' : 'changed'].push(vi);
   }
-  if (!dryRun && outcome.changed.length) writeUserViWords([...words.values()], paths.userViWords);
+  if (!dryRun && outcome.changed.length) writeUserViWords([...words.values()].flat(), paths.userViWords);
   return outcome;
 }
 

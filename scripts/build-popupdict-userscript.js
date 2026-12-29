@@ -7,10 +7,11 @@ const { applyUserNomOrderToDefinitions } = require('./user-nom-order');
 const { readUserViWords, toSourceEntries } = require('./lib/user-vi-words');
 const { readMisspellings, forEachAlias } = require('./lib/vi-misspellings');
 const { loadChunomLayer } = require('./chunom-standard-layer');
-const { CJK_PATTERN: cjkPattern, CJK_SEQUENCE_PATTERN: cjkSequence, foldGlyphVariant } = require('./lib/cjk');
+const { CJK_SEQUENCE_PATTERN: cjkSequence, foldGlyphVariant, isNomDefinition } = require('./lib/cjk');
 const { readJson } = require('./lib/sources');
 const { atomicWrite } = require('./lib/fsutil');
 const { groupEntries } = require('./lib/dictionary-identity');
+const { ownerLeads, joinToneTwins } = require('./lib/tone-twins');
 const repoPaths = require('./lib/paths');
 const {
   readRuntime,
@@ -100,7 +101,7 @@ const VARIANTS = [
 
 /** @param {[string, ...unknown[]]} definition */
 function isCjkDefinition(definition) {
-  return cjkPattern.test(definition[0]) && !/[A-Za-z]/.test(definition[0]);
+  return isNomDefinition(definition[0]);
 }
 
 // The popup lists every Chu Nom token of a term side by side, so a Japanese or old-print shape of a character already
@@ -122,6 +123,17 @@ function foldGlyphRepeats(senses) {
   });
 }
 
+// The compact senses of one entry, its CJK-only (Chu Nom) definitions ahead of the glosses.
+/** @param {import('./lib/dictionary-identity').GroupedSense[]} en @returns {PopupSense[]} */
+function popupSenses(en) {
+  /** @param {import('./lib/dictionary-identity').GroupedSense} sense @returns {PopupSense} */
+  const asTuple = (sense) => (sense.headword ? [sense.def, sense.pos, sense.headword] : [sense.def, sense.pos]);
+  /** @param {import('./lib/dictionary-identity').GroupedSense} sense */
+  const isCjk = (sense) => isCjkDefinition([sense.def, sense.pos]);
+
+  return foldGlyphRepeats(en.filter(isCjk).map(asTuple)).concat(en.filter((sense) => !isCjk(sense)).map(asTuple));
+}
+
 // Grouping/collision resolution is centralized in scripts/lib/dictionary-identity.js so this
 // builder and the extension's (scripts/build-extension-vnedict-json.js) can never disagree
 // about which normalized key a headword collision like `Ba Lê` / `ba lê` belongs to, or which
@@ -138,16 +150,7 @@ function buildDictionary(entries) {
   for (const group of groupEntries(entries)) {
     maxWords = Math.max(maxWords, group.key.split(/\s+/).length);
 
-    /** @param {import('./lib/dictionary-identity').GroupedSense} sense @returns {PopupSense} */
-    const asTuple = (sense) => (sense.headword ? [sense.def, sense.pos, sense.headword] : [sense.def, sense.pos]);
-    /** @param {import('./lib/dictionary-identity').GroupedSense} sense */
-    const isCjk = (sense) => isCjkDefinition([sense.def, sense.pos]);
-
-    const senses = foldGlyphRepeats(group.en.filter(isCjk).map(asTuple)).concat(
-      group.en.filter((sense) => !isCjk(sense)).map(asTuple)
-    );
-
-    dictionary[group.key] = [[group.headwords, senses]];
+    dictionary[group.key] = [[group.headwords, popupSenses(group.en)]];
   }
 
   return { dictionary, maxWords };
@@ -167,6 +170,21 @@ function applyUserNomOrderToDictionary(dictionary, orderEntries) {
     getText: (definition) => definition[0],
     makeRow: (value) => /** @type {PopupSense} */ ([value, '']),
   });
+}
+
+// "hoà bình" and "hòa bình" say the same (scripts/lib/tone-twins.js).
+/** @param {PopupDictionary} dictionary @param {import('./lib/tone-twins').OwnerLeads} leads */
+function joinToneTwinsInDictionary(dictionary, leads) {
+  /** @param {string} key */
+  const entryOf = (key) => {
+    if (!Object.hasOwn(dictionary, key)) return undefined;
+    const [headwords, senses] = dictionary[key][0];
+    const en = senses.map(([def, pos, headword]) => (headword ? { def, pos, headword } : { def, pos }));
+    return { key, headwords, en };
+  };
+  for (const [key, { headwords, en }] of joinToneTwins(Object.keys(dictionary), entryOf, leads)) {
+    dictionary[key] = [[headwords, popupSenses(en)]];
+  }
 }
 
 /** @param {boolean} localMode */
@@ -253,12 +271,15 @@ function buildFullDictionary() {
   const chunom = loadChunomLayer({ chunomPath, orderPath: userNomOrderPath, userEntries: userNomEntries });
   chunom.fold(base); // in memory, behind the dictionary's own Nom forms
   // The owner's own meaning of a word comes before the dictionary's.
-  const entries = toSourceEntries(readUserViWords()).concat(base, toDictionaryEntries(userNomEntries));
+  const userViWords = readUserViWords();
+  const entries = toSourceEntries(userViWords).concat(base, toDictionaryEntries(userNomEntries));
   const { dictionary, maxWords } = buildDictionary(entries);
   // Local entries are an implicit preference layer even when a rendering was already
   // present in the base dictionary. The explicit order file runs last and can override it.
   applyUserNomOrderToDictionary(dictionary, userNomEntries);
   applyUserNomOrderToDictionary(dictionary, chunom.orderRows);
+  joinToneTwinsInDictionary(dictionary, ownerLeads(chunom.userOrderRows, userNomEntries, userViWords));
+  // Last, so a misspelling reads exactly as the finished correct phrase does.
   addMisspellings(dictionary, readMisspellings());
 
   return {
@@ -305,6 +326,7 @@ module.exports = {
   buildDictionary,
   addMisspellings,
   applyUserNomOrderToDictionary,
+  joinToneTwinsInDictionary,
   isCjkDefinition,
   readRuntimeSources,
   buildUserscript,

@@ -102,9 +102,51 @@
   // Declared here (not inside main()) so scanTextNodes and the attachShadow patch below can
   // both reach the same observer instance.
   var observer;
-  var observedShadowRoots = new WeakSet();
-  // Same roots as a list, so the toggle button can unannotate and re-observe every one of them.
-  var shadowRootList = [];
+  // The shadow roots with this script's style and observer, for the toggle button. They are held weakly: a page of web
+  // components makes and drops them all day, and a list of them would keep every dropped one, with its text, in memory.
+  var shadowRoots = (function() {
+    var known = new WeakSet();
+    var styles = new WeakMap(); // root -> { element, added }
+    var held = [];
+    function all() {
+      var roots = [];
+      held = held.filter(function(ref) {
+        var root = ref.deref();
+        if (root) roots.push(root);
+        return !!root;
+      });
+      return roots;
+    }
+    return {
+      all: all,
+      // True when `root` was not watched yet.
+      add: function(root) {
+        if (known.has(root)) return false;
+        known.add(root);
+        if (held.length % 64 === 0) all();
+        held.push(typeof WeakRef === 'function' ? new WeakRef(root) : { deref: function() { return root; } });
+        return true;
+      },
+      // Puts this script's <style> into `root` unless it is there. A component that fills its root with innerHTML right after
+      // making it wipes the style out, so this is asked again whenever nodes left the root; a few times, not in a fight.
+      style: function(root) {
+        var style = styles.get(root) || { element: null, added: 0 };
+        if ((style.element && style.element.parentNode === root) || style.added >= 5) return;
+        style.element = addStyleToRoot(root, rubyCss + '\n' + captionCss);
+        style.added++;
+        styles.set(root, style);
+      },
+      // The roots off the page are new again when they come back: they were unannotated with the rest, and a scan reaches
+      // only what is on the page.
+      forgetDetached: function() {
+        held = held.filter(function(ref) {
+          var root = ref.deref();
+          if (root && !root.isConnected) known.delete(root);
+          return !!root && root.isConnected;
+        });
+      }
+    };
+  })();
   // Set by main(); the toggle button drives these.
   var rescanNow = null;
   var enabled = true;
@@ -181,6 +223,8 @@ __ZOOPDOG_NOM_FONT__
     '  letter-spacing: normal;',
     '  text-shadow: 0 0 1px #FFFFFF, 0 0 2px #FFFFFF;',
     '  line-height: 1;',
+    // The prefixed form first: Safari knows no other.
+    '  -webkit-user-select: none;',
     '  user-select: none;',
     '}'
   ].join('\n') + '\n' + (siteFix.css || '');
@@ -220,12 +264,10 @@ __ZOOPDOG_NOM_SCAN__
 
   // Registers `root` once (style, observer). True when it is new and should be scanned now.
   function watchShadowRootFor(root) {
-    if (observedShadowRoots.has(root)) {
+    if (!shadowRoots.add(root)) {
       return false;
     }
-    observedShadowRoots.add(root);
-    shadowRootList.push(root);
-    addStyleToRoot(root, rubyCss + '\n' + captionCss);
+    shadowRoots.style(root);
     if (observer && enabled) {
       observer.observe(root, {characterData: true, childList: true, subtree: true});
     }
@@ -296,6 +338,7 @@ __ZOOPDOG_NOM_ANNOTATE__
     var style = doc.createElement('style');
     style.textContent = css;
     root.appendChild(style);
+    return style;
   }
 
   function main() {

@@ -17,6 +17,10 @@ const ZD_WORD_CHAR_RE =
   /[-ÐA-Za-zÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóôõùúăđĩũơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀẾỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴÝỶỸạảấầẩẫậắằẳẵặẹẻẽềếểễệỉịọỏốồổỗộớờởỡợụúủứừửữựỳýỵỷỹ\u0300-\u036f]/u;
 
 /**
+ * What a lookup starts from: the word, the clause from its start, and the word's offset in its text.
+ * @typedef {{word: string, context: string, begin: number}} ZdLookupStart
+ */
+/**
  * A pointer position: client coordinates, and page coordinates where the caller has them.
  * @typedef {{x: number, y: number, pageX?: number, pageY?: number}} ZdPoint
  */
@@ -31,6 +35,16 @@ const ZD_WORD_CHAR_RE =
 /** @param {string | undefined} ch */
 function zdIsWordChar(ch) {
   return !!ch && ZD_WORD_CHAR_RE.test(ch);
+}
+
+// Whether the character at `index` of `text` belongs to a word there. A dash does only between two letters ("Mỹ-Việt"):
+// at the edge of a word ("-bạn đi đâu"), alone or doubled it is punctuation.
+/** @param {string} text @param {number} index */
+function zdIsWordAt(text, index) {
+  if (text[index] !== '-') {
+    return zdIsWordChar(text[index]);
+  }
+  return [text[index - 1], text[index + 1]].every((ch) => ch !== '-' && zdIsWordChar(ch));
 }
 
 // How far out of the container the caret named the search may widen. Four
@@ -429,7 +443,7 @@ function zdGatherFollowingContext(fromNode) {
     guardNodes++;
     const data = node.data;
     let i = 0;
-    while (i < data.length && (zdIsWordChar(data[i]) || ZD_INTER_WORD_SPACE_RE.test(data[i]))) {
+    while (i < data.length && (zdIsWordAt(data, i) || ZD_INTER_WORD_SPACE_RE.test(data[i]))) {
       ++i;
     }
     if (i === 0) {
@@ -452,8 +466,10 @@ function zdGatherFollowingContext(fromNode) {
 // (zdContainerBoundary), the node boundary standing in for the space between words. Both
 // highlighters (zd-extension/js/highlighter.js, scripts/userscript/popup-highlighter.js) turn these
 // spans into Ranges.
-/** @param {Text} node @param {number} begin @param {number} howManyWords */
-function zdWordSpans(node, begin, howManyWords) {
+//
+// `toDash` ends the text at its first dash: the match was "Hà Nội" out of "Hà Nội-Huế" (zdDashFallback).
+/** @param {Text} node @param {number} begin @param {number} howManyWords @param {boolean} [toDash] */
+function zdWordSpans(node, begin, howManyWords, toDash) {
   const boundary = zdContainerBoundary(node);
   /** @type {{node: Text, start: number, end: number}[]} */
   const spans = [];
@@ -469,7 +485,7 @@ function zdWordSpans(node, begin, howManyWords) {
         if (prevChar && zdIsWordChar(prevChar)) {
           words++;
         }
-      } else if (!zdIsWordChar(data[i])) {
+      } else if (!zdIsWordAt(data, i) || (toDash && data[i] === '-')) {
         break;
       }
       if (words === howManyWords) {
@@ -504,6 +520,75 @@ function zdWordSpans(node, begin, howManyWords) {
   return spans;
 }
 
+// Where the word at `offset` of `text` begins and ends, and where its clause ends: letters and spaces, nothing else. Any
+// whitespace counts as the space between words (a no-break space, a newline), the same rule zdGatherFollowingContext applies
+// to the nodes after this one.
+/** @param {string} text @param {number} offset */
+function zdWordBounds(text, offset) {
+  let begin = offset;
+  while (begin > 0 && zdIsWordAt(text, begin - 1) && zdIsWordAt(text, offset)) {
+    --begin;
+  }
+  let end = offset;
+  while (zdIsWordAt(text, end)) {
+    ++end;
+  }
+  let contextEnd = end;
+  while (contextEnd < text.length && (zdIsWordAt(text, contextEnd) || ZD_INTER_WORD_SPACE_RE.test(text[contextEnd]))) {
+    ++contextEnd;
+  }
+  return { begin, end, contextEnd };
+}
+
+// The part of a hyphenated word `offset` lies in, as a lookup of its own ("Huế" of "Hà Nội-Huế"); null in the first part and in
+// a word without a dash. `context` is the clause from `begin` on, as the whole word's lookup has it.
+/** @param {string} text @param {number} begin @param {number} offset @param {string} context @returns {ZdLookupStart | null} */
+function zdDashPart(text, begin, offset, context) {
+  const dash = text.lastIndexOf('-', offset - 1);
+  if (dash < begin) {
+    return null;
+  }
+  const rest = context.substring(dash + 1 - begin);
+  return {
+    word: rest.split(/[-\s]/)[0].normalize('NFC'),
+    context: rest.trim().normalize('NFC'),
+    begin: dash + 1,
+  };
+}
+
+// What to look up next when `key`, the best entry found for `origin` (none: ''), does not reach over the dash in its clause;
+// null when the search is over. A hyphenated entry ("Mỹ-Việt") wins by being found first. Without one the parts are words of their
+// own: the part under the pointer, or the clause up to the dash ("Hà Nội" of "Hà Nội-Huế", found from "Hà").
+/**
+ * @template {ZdLookupStart & {part?: ZdLookupStart | null}} T
+ * @param {T} origin @param {string | null | undefined} key @returns {T | null}
+ */
+function zdDashFallback(origin, key) {
+  const dash = origin.context.indexOf('-');
+  if (dash < 0 || String(key || '').indexOf('-') >= 0) {
+    return null;
+  }
+  if (origin.part) {
+    return Object.assign({}, origin, origin.part, { part: null });
+  }
+  return Object.assign({}, origin, { word: origin.word.split('-')[0], context: origin.context.substring(0, dash) });
+}
+
+/**
+ * Looks `origin` up with `find(context, answer)`, and its parts when the whole has no entry (zdDashFallback); `done` gets the
+ * entry, or null, and where it was found.
+ * @template {ZdLookupStart & {part?: ZdLookupStart | null}} T
+ * @param {T} origin @param {(context: string, answer: (found: any) => void) => void} find
+ * @param {(found: any, origin: T) => void} done
+ */
+function zdLookupOrigin(origin, find, done) {
+  find(origin.context, (found) => {
+    const next = zdDashFallback(origin, found && found.key);
+    if (next) zdLookupOrigin(next, find, done);
+    else done(found, origin);
+  });
+}
+
 // adapted from https://stackoverflow.com/a/30606508
 /** @param {ZdPoint} mouse */
 function getWordAndContext(mouse) {
@@ -523,28 +608,7 @@ function getWordAndContext(mouse) {
     return false;
   }
 
-  // Walk back to the start of the word.
-  let i = offset;
-  while (i > -1 && zdIsWordChar(data[i])) {
-    --i;
-  }
-  const begin = i + 1;
-
-  // Walk forward to the end of the word.
-  i = offset;
-  while (i < data.length && zdIsWordChar(data[i])) {
-    ++i;
-  }
-  const end = i;
-
-  // Walk forward to the end of the clause: letters and spaces, nothing else. Any whitespace counts
-  // as the space between words (a no-break space, a newline), the same rule zdGatherFollowingContext
-  // applies to the nodes after this one.
-  i = offset;
-  while (i < data.length && (zdIsWordChar(data[i]) || ZD_INTER_WORD_SPACE_RE.test(data[i]))) {
-    ++i;
-  }
-  const contextEnd = i;
+  const { begin, end, contextEnd } = zdWordBounds(data, offset);
 
   // The run above stopped because it ran off the end of this node's own data, not because it
   // hit real punctuation -- keep going into whatever text (skipping <rt> readings) follows in
@@ -563,6 +627,8 @@ function getWordAndContext(mouse) {
     context: context.trim().normalize('NFC'),
     node: textNode,
     begin: begin,
+    // Set when the pointer is behind a dash of the word (zdDashFallback).
+    part: zdDashPart(data, begin, offset, context),
     // True when this node was found by testing which text the point falls
     // inside, rather than taken from the caret API. A caller that would
     // otherwise cross-check the result against elementFromPoint can skip
@@ -616,6 +682,11 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ZD_WORD_CHAR_RE,
     zdIsWordChar,
+    zdIsWordAt,
+    zdWordBounds,
+    zdDashPart,
+    zdDashFallback,
+    zdLookupOrigin,
     zdCaretFromPoint,
     zdNextTextNode,
     zdContainerBoundary,

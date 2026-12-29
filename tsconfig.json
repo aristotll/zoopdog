@@ -119,6 +119,7 @@
     "scripts/lib/shard-path.js",
     "scripts/lib/sources.js",
     "scripts/lib/text.js",
+    "scripts/lib/tone-twins.js",
     "scripts/lib/user-vi-words.js",
     "scripts/lib/userscript.js",
     "eslint.config.js",

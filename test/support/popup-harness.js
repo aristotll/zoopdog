@@ -100,7 +100,7 @@ function createPopupHarness({
 } = {}) {
   const calls = { caret: 0, elementFromPoint: 0, addStyle: 0 };
   const documentListeners = {};
-  const state = { caretMiss: false };
+  const state = { caretMiss: false, offset: 1 };
   const parsed = []; // every text the runtime passed to JSON.parse
   const windowListeners = {};
   const body = fakeElement('BODY');
@@ -134,7 +134,7 @@ function createPopupHarness({
     caretRangeFromPoint() {
       calls.caret += 1;
       if (state.caretMiss) return null;
-      return { startContainer: text, startOffset: 1 };
+      return { startContainer: text, startOffset: state.offset };
     },
     elementFromPoint() {
       calls.elementFromPoint += 1;

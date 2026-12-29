@@ -7,23 +7,9 @@
 // file only when the wrong form is never correct running text, and it has two words or more.
 const fs = require('node:fs');
 const repoPaths = require('./paths');
+const { toneSpellings } = require('./text');
 
 /** @typedef {{wrong: string, right: string}} Misspelling */
-
-// Old and new tone placement of oa / oe / uy ("thủy" / "thuỷ"): dictionaries key both.
-const TONE_PAIRS = ['oa', 'oe', 'uy'].flatMap(([first, second]) =>
-  ['\u0300', '\u0301', '\u0303', '\u0309', '\u0323'].map((tone) => [
-    (first + tone + second).normalize('NFC'),
-    (first + second + tone).normalize('NFC'),
-  ])
-);
-
-/** @param {string} phrase @returns {string[]} the phrase in both tone placements */
-function toneSpellings(phrase) {
-  const swapped = (/** @type {number} */ from) =>
-    TONE_PAIRS.reduce((text, pair) => text.split(pair[from]).join(pair[1 - from]), phrase);
-  return Array.from(new Set([phrase, swapped(0), swapped(1)]));
-}
 
 /** @param {string} [filePath] @returns {Misspelling[]} */
 function readMisspellings(filePath = repoPaths.absolute.viMisspellings) {
@@ -53,4 +39,4 @@ function forEachAlias(rows, has, alias) {
   }
 }
 
-module.exports = { readMisspellings, forEachAlias, toneSpellings };
+module.exports = { readMisspellings, forEachAlias };

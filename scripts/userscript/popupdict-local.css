@@ -145,6 +145,7 @@
 }
 .zd-modal h2.zd-modal-drag-handle {
   cursor: grab;
+  -webkit-user-select: none;
   user-select: none;
   touch-action: none;
 }

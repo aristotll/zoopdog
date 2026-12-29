@@ -504,6 +504,7 @@ for $h in 1..3
   color $ws-muted
   cursor grab
   touch-action none
+  -webkit-user-select none
   user-select none
   &:hover
     color $ws-accent
@@ -521,8 +522,8 @@ for $h in 1..3
   .zd-ws-grip
     cursor grabbing
 .zd-ws-board.is-dragging-tile
-  user-select none
   -webkit-user-select none
+  user-select none
 
 // Tabs: panes stacked in one tile, in the header in place of the heading, drawn as the layouts'
 // segmented switch (a sunken track, the shown tab a white pill in the accent).
@@ -760,6 +761,7 @@ html[data-zd-page="workspace"] .zoopdog-word
 .zd-ws-reading .pron
   padding-top 18px
   font-size 18px
+  -webkit-user-select none
   user-select none
   cursor default
   & > div

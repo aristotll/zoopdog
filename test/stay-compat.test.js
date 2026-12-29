@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const esbuild = require('esbuild');
-const { JSDOM } = require('jsdom');
+const { JSDOM, VirtualConsole } = require('jsdom');
 const {
   CONTENT_GM_FACTORY,
   parseMeta,
@@ -150,7 +150,11 @@ async function waitFor(check, ms = 4000) {
 
 // One build in a jsdom page, wrapped and run the way Stay's content world runs it.
 function stayPage(html, key, { url = 'https://example.test/', setup } = {}) {
-  const dom = new JSDOM(html, { runScripts: 'outside-only', url, pretendToBeVisual: true });
+  // jsdom cannot parse the popup's nested CSS and would print all of it; how the page looks is not asked here.
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.sendTo(console, { omitJSDOMErrors: true });
+  virtualConsole.on('jsdomError', (error) => error.type === 'css parsing' || console.error(error));
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url, pretendToBeVisual: true, virtualConsole });
   const w = dom.window;
   w.eval(CONTENT_GM_FACTORY);
   if (setup) setup(w);

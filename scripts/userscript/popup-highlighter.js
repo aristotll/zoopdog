@@ -29,8 +29,8 @@ Highlighter.prototype.resize = function () {
   this.canvas.height = window.innerHeight;
 };
 
-/** @param {Text | undefined} node @param {number} begin @param {number} howManyWords */
-Highlighter.prototype.on = function (node, begin, howManyWords) {
+/** @param {Text | undefined} node @param {number} begin @param {number} howManyWords @param {boolean} [toDash] see zdWordSpans */
+Highlighter.prototype.on = function (node, begin, howManyWords, toDash) {
   if (this.highlights.length) {
     this.off();
   }
@@ -43,7 +43,7 @@ Highlighter.prototype.on = function (node, begin, howManyWords) {
   this.node = node;
   this.begin = begin;
 
-  var ranges = zdWordSpans(node, begin, howManyWords).map(function (span) {
+  var ranges = zdWordSpans(node, begin, howManyWords, toDash).map(function (span) {
     var range = new Range();
     range.setStart(span.node, span.start);
     range.setEnd(span.node, span.end);

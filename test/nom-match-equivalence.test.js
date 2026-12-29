@@ -2,7 +2,8 @@
 
 // Differential test: the live engine (zd-extension/js/zd-nom-match.js) must produce exactly the
 // matches and canContinuePast answers of the frozen character-trie reference, for arbitrary
-// text over the real dictionary and over a small dictionary that exercises the edge cases.
+// text over the real dictionary and over a small dictionary that exercises the edge cases. No dash and no Ð in
+// the texts: there the live engine differs on purpose (test/zd-nom-match.test.js).
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -24,7 +25,7 @@ function pick(random, list) {
 }
 
 function makeText(random, terms, vocabulary) {
-  const separators = [' ', ' ', ' ', ' ', '  ', ', ', '. ', '\n', ' ', ' - ', '; '];
+  const separators = [' ', ' ', ' ', ' ', '  ', ', ', '. ', '\n', ' ', ' … ', '; '];
   const pieces = [];
   const length = 1 + Math.floor(random() * 40);
   for (let i = 0; i < length; i++) {
@@ -117,7 +118,7 @@ test('live engine equals the trie reference on a dictionary built for the edge c
     'b',
     'c',
     '123',
-    'x-y',
+    'x_y',
     'ΟΔΥΣΣΕΥΣ',
     'İstanbul',
     '𐐀𐐁',

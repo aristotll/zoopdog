@@ -478,6 +478,7 @@ input {
   color: #4b556a;
   cursor: grab;
   touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 .zd-ws-grip:hover {
@@ -498,8 +499,8 @@ input {
   cursor: grabbing;
 }
 .zd-ws-board.is-dragging-tile {
-  user-select: none;
   -webkit-user-select: none;
+  user-select: none;
 }
 .zd-ws-tile.is-stacked .zd-ws-tile-title {
   position: absolute;
@@ -739,6 +740,7 @@ html[data-zd-page="workspace"] .zoopdog-word {
 .zd-ws-reading .pron {
   padding-top: 18px;
   font-size: 18px;
+  -webkit-user-select: none;
   user-select: none;
   cursor: default;
 }

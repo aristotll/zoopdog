@@ -78,6 +78,10 @@ that suite's characterization tests is preserved exactly as the pre-refactor
 
 | `"1500"`, `"150"`, `"105"`, `"1500000"`, `"3.5"` | `"một nghìn lăm trăm"`, `"một trăm lăm mươi"`, `"một trăm linh lăm"`, `"một triệu lăm trăm nghìn"`, `"ba chấm lăm"` | `"một nghìn năm trăm"`, `"một trăm năm mươi"`, `"một trăm linh năm"`, `"một triệu năm trăm nghìn"`, `"ba chấm năm"` | A blanket `" năm"` → `" lăm"` replacement fired on every "năm" after a space. Five is "lăm" only as the units digit right after "mười" / "mươi" (15, 25, 155); `unitsAfterTens` now decides it (and "mốt" after "mươi") from the token before it. |
 | `"10.05"` | `"mười chấm linh lăm"` | `"mười chấm không năm"` | A decimal digit is read on its own; a zero there is "không", not the tens-place "linh" / "lẻ". |
+| `"1005"`, `"10005"`, `"1000005"` | `"một nghìn không trăm năm"`, `"mười nghìn không trăm năm"`, `"một triệu năm"` | `"… không trăm linh năm"` in each ("lẻ" in Saigon) | A gap of two places is read out whole; "một triệu năm" would be 1,500,000 in speech. |
+| yết, yếm, yểng, uyên | rime êt, êm, none, ên with an on-glide | iêt, iêm, iêng; uyên = glide + iên | "yê" at the beginning of a word is iê written with y. |
+| giếng, giết, giễu, gìn | an on-glide (giếng, gìn), êt, êu | gi + iêng, iêt, iêu, in, no glide | "gi" writes its i once for the initial and for a rime that begins with i. Giê (Giê-su) keeps ê. |
+| Homophones of about 590 words, among them all in g and ng | `construct` built nothing for `"ngan"` and `"truyện"`, `"đâụ"` for `"đậu"`, `"gío"` for `"gió"`, `"huặc"` for `"hoặc"` | every lexicon word is built from its own parts again (a test), in the older tone placement ("hòa") when the lexicon has that one | 791 homophones more, 43 wrong ones fewer (three dialects, whole lexicon). |
 
 ## Rebuilding the lexicon
 

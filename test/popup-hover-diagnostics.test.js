@@ -246,3 +246,67 @@ test('a delayed synthetic mouseout does not dismiss a touch result', () => {
   harness.dispatch('mouseout', outside);
   assert.equal(harness.popupElement().style.visibility, 'hidden');
 });
+
+const entry = (/** @type {string} */ word) => [[[word], [['meaning of ' + word, '']]]];
+
+/** The entry shown with the pointer at `offset` of `text`. */
+async function shownAt(text, offset, dictionary, options) {
+  const harness = createPopupHarness({ dictionary, ...options });
+  harness.text.data = text;
+  harness.state.offset = offset;
+  harness.pointerMove(5, 5);
+  for (let i = 0; i < 4; i++) await new Promise((resolve) => setImmediate(resolve));
+  if (harness.lastHover !== 'shown') return harness.lastHover;
+  return /meaning of ([^<]+)/.exec(
+    harness
+      .popupElement()
+      .children.map((child) => child.innerHTML)
+      .join('')
+  )[1];
+}
+
+test('a dash at the edge of a word does not hide its entry, one inside parts words without an entry of their own', async () => {
+  const dictionary = Object.fromEntries(
+    ['bạn', 'hà', 'hà nội', 'huế', 'mỹ', 'việt', 'mỹ-việt'].map((word) => [word, entry(word)])
+  );
+  const server = {
+    localMode: true,
+    serverLookup: true,
+    // As the reader server answers: the longest leading run of words that is a key.
+    serverAnswer: (context) => {
+      const all = context.toLowerCase().split(/\s+/);
+      for (let count = all.length; count > 0; count--) {
+        const key = all.slice(0, count).join(' ');
+        if (dictionary[key]) return { key, wordCount: count, results: dictionary[key] };
+      }
+      return null;
+    },
+  };
+  for (const options of [{}, server]) {
+    assert.equal(await shownAt('-bạn đi đâu', 2, dictionary, options), 'bạn');
+    assert.equal(await shownAt('Hà Nội-Huế', 0, dictionary, options), 'hà nội');
+    assert.equal(await shownAt('Hà Nội-Huế', 8, dictionary, options), 'huế');
+    assert.equal(await shownAt('Hà Nội-Huế', 4, dictionary, options), 'nolookup');
+    assert.equal(await shownAt('quan hệ Mỹ-Việt', 9, dictionary, options), 'mỹ-việt');
+    assert.equal(await shownAt('quan hệ Mỹ-Việt', 12, dictionary, options), 'mỹ-việt');
+  }
+});
+
+test('moving from one part of a hyphenated word to the next looks the next one up', () => {
+  const harness = createPopupHarness({ dictionary: { kinh: entry('kinh'), tế: entry('tế') } });
+  harness.text.data = 'kinh-tế';
+  const shown = [];
+  for (const offset of [1, 6]) {
+    harness.state.offset = offset;
+    harness.pointerMove(offset, 5);
+    shown.push(
+      /meaning of (\S+?)</.exec(
+        harness
+          .popupElement()
+          .children.map((one) => one.innerHTML)
+          .join('')
+      )[1]
+    );
+  }
+  assert.deepEqual(shown, ['kinh', 'tế']);
+});

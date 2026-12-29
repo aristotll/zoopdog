@@ -6,7 +6,7 @@
 // Relies on shared-IIFE names declared elsewhere:
 // state and settings declared in nom-ruby.runtime.js (SETTINGS, doc, newNodes, changedNodes,
 // injections, enabled, rescanNow, scanJob, scanGeneration, scanPasses, scanContinuation),
-// watchShadowRootFor (nom-ruby.runtime.js), annotateTextNode (nom-ruby-annotate.js) and
+// shadowRoots, watchShadowRootFor (nom-ruby.runtime.js), annotateTextNode (nom-ruby-annotate.js) and
 // the walk, the rewrite guard and zdCreateBackoffPoll (zd-userscript-common.js).
 
 // A preceding line can be reconciled for delayed widgets, but a sibling may itself be an
@@ -43,6 +43,13 @@ function mutationHandler(mutationList) {
       }
     }
     Array.prototype.forEach.call(mutationRecord.removedNodes || [], markRemoved);
+    if (
+      mutationRecord.target.nodeType === Node.DOCUMENT_FRAGMENT_NODE &&
+      mutationRecord.removedNodes &&
+      mutationRecord.removedNodes.length
+    ) {
+      shadowRoots.style(mutationRecord.target);
+    }
     if (
       mutationRecord.removedNodes &&
       mutationRecord.removedNodes.length &&
@@ -165,7 +172,17 @@ var MAX_RESCAN_PASSES = 8;
 // reading is centred over both and drifts away from the word. Move the translator's <font> wrapper out, right
 // behind the ruby (cjk-ruby does the same for its rubies). Bounded per ruby so a translator that moves it back
 // cannot loop forever.
+// Google Translate puts its <font> in the place of the word instead: the reading then belongs to nothing, so the ruby goes
+// and the <font> stays where the word was.
 var HOIST_LIMIT = 6;
+/** @param {Element} ruby */
+function hasOwnWord(ruby) {
+  for (var child = ruby.firstChild; child; child = child.nextSibling) {
+    if (child.nodeType === Node.TEXT_NODE && child.nodeValue.trim()) return true;
+  }
+  return false;
+}
+
 function hoistForeignFromRubies() {
   var moved = 0;
   if (typeof doc.querySelectorAll !== 'function') return 0;
@@ -175,8 +192,14 @@ function hoistForeignFromRubies() {
   if (!found) return 0;
   Array.prototype.forEach.call(found, function (child) {
     var ruby = child.parentNode;
+    if (!ruby || !ruby.parentNode || !/(?:^|\s)zoopdog-nom-ruby(?:\s|$)/.test(String(ruby.className))) return;
+    if (!hasOwnWord(ruby)) {
+      unwrapRuby(ruby);
+      moved++;
+      return;
+    }
     var count = Number(ruby.dataset.zdHoisted || 0);
-    if (count >= HOIST_LIMIT || !ruby.parentNode) return;
+    if (count >= HOIST_LIMIT) return;
     ruby.dataset.zdHoisted = String(count + 1);
     ruby.parentNode.insertBefore(child, ruby.nextSibling);
     moved++;
@@ -288,8 +311,9 @@ var scanHooks = {
     // an attached shadow tree, unlike `doc.body.contains(node)` -- which a ShadowRoot always
     // fails, since a shadow tree is a separate root, not a descendant in the light-DOM sense.
     if (!node.isConnected) return false;
-    if (node.nodeType === Node.TEXT_NODE) annotateTextNode(node);
-    else if (node.nodeType === Node.ELEMENT_NODE) return !isExcludedElement(node);
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (mode === 'overlay' || zdTakesRuby(node)) annotateTextNode(node);
+    } else if (node.nodeType === Node.ELEMENT_NODE) return !isExcludedElement(node);
     return node.nodeType === Node.DOCUMENT_FRAGMENT_NODE;
   },
   enterShadow: watchShadowRootFor,

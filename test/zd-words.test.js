@@ -761,3 +761,65 @@ test('a cache made with roots reads nothing until the first boundary is asked fo
     }
   );
 });
+
+/** What the pointer at `offset` of `text` starts a lookup from. */
+function pointedAt(text, offset) {
+  const node = textNode(text);
+  const doc = { caretRangeFromPoint: () => ({ startContainer: node, startOffset: offset }) };
+  const { word, context, begin, part } = withDocument(doc, () => words.getWordAndContext({ x: 1, y: 1 }));
+  return { word, context, begin, part };
+}
+
+test('a dash belongs to a word only between two of its letters', () => {
+  assert.deepEqual(pointedAt('-bạn đi đâu', 2), { word: 'bạn', context: 'bạn đi đâu', begin: 1, part: null });
+  assert.deepEqual(pointedAt('bạn- đi đâu', 1), { word: 'bạn', context: 'bạn', begin: 0, part: null });
+  assert.deepEqual(pointedAt('Chào bạn - tôi đây', 6), { word: 'bạn', context: 'bạn', begin: 5, part: null });
+  assert.equal(pointedAt('- chào', 0).word, '', 'the dash itself is no word');
+  assert.deepEqual(pointedAt('Mỹ-Việt nói', 1), { word: 'Mỹ-Việt', context: 'Mỹ-Việt nói', begin: 0, part: null });
+  assert.deepEqual(pointedAt('Mỹ-Việt nói', 4), {
+    word: 'Mỹ-Việt',
+    context: 'Mỹ-Việt nói',
+    begin: 0,
+    part: { word: 'Việt', context: 'Việt nói', begin: 3 },
+  });
+});
+
+test('a hyphenated word without an entry falls back to its parts, one with an entry does not', () => {
+  const contexts = (origin, keyOf) => {
+    const seen = [];
+    for (let at = origin; at; at = words.zdDashFallback(at, keyOf(at.context))) seen.push([at.context, at.begin]);
+    return seen;
+  };
+  const none = () => null;
+  assert.deepEqual(
+    contexts(pointedAt('Hà Nội-Huế đẹp', 0), () => 'hà'),
+    [
+      ['Hà Nội-Huế đẹp', 0],
+      ['Hà Nội', 0],
+    ]
+  );
+  assert.deepEqual(
+    contexts(pointedAt('Hà Nội-Huế đẹp', 8), () => 'nội'),
+    [
+      ['Nội-Huế đẹp', 3],
+      ['Huế đẹp', 7],
+    ]
+  );
+  assert.deepEqual(
+    contexts(pointedAt('Mỹ-Việt nói', 4), () => 'mỹ-việt'),
+    [['Mỹ-Việt nói', 0]]
+  );
+  assert.deepEqual(contexts(pointedAt('Huế đẹp', 0), none), [['Huế đẹp', 0]]);
+});
+
+test('the highlight of a match before a dash ends there', () => {
+  const node = textNode('Hà Nội-Huế đẹp');
+  const spans = (count, toDash) =>
+    withComputedStyle(
+      () => 'block',
+      () => words.zdWordSpans(node, 0, count, toDash).map(({ start, end }) => node.data.slice(start, end))
+    );
+  assert.deepEqual(spans(2, true), ['Hà Nội']);
+  assert.deepEqual(spans(1, true), ['Hà']);
+  assert.deepEqual(spans(2, false), ['Hà Nội-Huế']);
+});

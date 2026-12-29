@@ -1,4 +1,5 @@
-// Selection helpers are independent of popup state and receive the page document explicitly.
+// Selection helpers are independent of popup state and receive the page document explicitly; zooSelectionPlainText, which
+// the public build's review bar needs too, is in popup-targets.js.
 /**
  * @typedef {object} ZooSelectionOptions
  * @property {Document} document
@@ -51,26 +52,6 @@ function zooReadComposedSelection(options, selection, container) {
     return { rect: rect, text: holder.textContent };
   } catch (error) {
     return null;
-  }
-}
-// The term of a selection is the page's own words: Chu Nom <rt>/<rp> annotations are dropped even
-// when the browser reports them in toString() (user-select:none is not honoured everywhere, and
-// a page rule can override it). A selection without annotations keeps toString() untouched.
-/** @param {Document} doc @param {any} selection */
-function zooSelectionPlainText(doc, selection) {
-  var raw = selection ? selection.toString() : '';
-  try {
-    if (!selection || !selection.rangeCount) return raw;
-    var holder = doc.createElement('div');
-    for (var i = 0; i < selection.rangeCount; i++) holder.appendChild(selection.getRangeAt(i).cloneContents());
-    var notes = holder.querySelectorAll('rt, rp');
-    if (!notes.length) return raw;
-    Array.prototype.forEach.call(notes, function (node) {
-      node.parentNode.removeChild(node);
-    });
-    return holder.textContent;
-  } catch (error) {
-    return raw;
   }
 }
 /** @param {ZooSelectionOptions} options */

@@ -9,6 +9,7 @@ const { normalizeTerm } = require('./lib/text');
 const { definitionKey } = require('./lib/sources');
 const { readUserNomEntries } = require('./user-nom-entries');
 const { readUserViWords, toSourceEntries } = require('./lib/user-vi-words');
+const { ownerLeads, joinToneTwins } = require('./lib/tone-twins');
 const { loadChunomLayer } = require('./chunom-standard-layer');
 const { indexEntriesByKey } = require('./lib/nom-merge');
 const { buildNomOrderIndex, hoistPreferredRows } = require('./user-nom-order');
@@ -147,6 +148,14 @@ function mergeUserNomEntriesIntoEntries(entries, userEntries) {
   }
 
   return merged;
+}
+
+// "hoà bình" and "hòa bình" say the same (scripts/lib/tone-twins.js): changed rows stay in place, new spellings follow at the end.
+/** @param {import('./lib/dictionary-identity').GroupedEntry[]} groups @param {import('./lib/tone-twins').OwnerLeads} leads */
+function withToneTwins(groups, leads) {
+  const byKey = new Map(groups.map((group) => [group.key, group]));
+  joinToneTwins([...byKey.keys()], (key) => byKey.get(key), leads).forEach((group, key) => byKey.set(key, group));
+  return [...byKey.values()];
 }
 
 // `entries` here are already grouped rows ({key, headwords, en}), produced by
@@ -299,9 +308,8 @@ function buildRuntimeDictionary({
   write,
 } = {}) {
   // The owner's own meaning of a word comes before the dictionary's.
-  const entries = toSourceEntries(readUserViWords(userViWordsPath)).concat(
-    JSON.parse(fs.readFileSync(sourcePath, 'utf8'))
-  );
+  const userViWords = readUserViWords(userViWordsPath);
+  const entries = toSourceEntries(userViWords).concat(JSON.parse(fs.readFileSync(sourcePath, 'utf8')));
   const userEntries = readUserNomEntries(userNomPath);
   const chunom = loadChunomLayer({ chunomPath, orderPath, userEntries });
   chunom.fold(entries); // in memory, behind the dictionary's own Nom forms
@@ -311,7 +319,7 @@ function buildRuntimeDictionary({
   // source row (base dictionary + hand-maintained Chu Nom + display order) has settled into
   // its final `{vn, en}` shape -- so a normalized-key collision is resolved exactly once, on
   // the fully-merged data, rather than per source.
-  const groups = groupEntries(entries);
+  const groups = withToneTwins(groupEntries(entries), ownerLeads(chunom.userOrderRows, userEntries, userViWords));
   const report = buildCollisionReport(groups);
   const dictionaryBytes = serializeRuntimeDictionary(groups);
   const metadata = buildMetadata(dictionaryBytes);

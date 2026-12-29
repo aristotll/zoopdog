@@ -324,7 +324,7 @@ __ZOOPDOG_USERSCRIPT_COMMON__
                 if (!node.isConnected) return false;
                 if (node.nodeType === Node.TEXT_NODE) {
                     if (mode !== 'ruby') overlayScanText(node);
-                    else annotateText(node);
+                    else if (zdTakesRuby(node)) annotateText(node);
                     return false;
                 }
                 return node.nodeType === Node.ELEMENT_NODE ? !isExcluded(node) : node.nodeType === Node.DOCUMENT_FRAGMENT_NODE;

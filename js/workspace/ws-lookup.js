@@ -11,23 +11,23 @@
 /**
  * The word at `offset` in `text` and the clause from its start (letters and spaces, as getWordAndContext
  * reads a page): the word the caret is in, or the one it just left. Null when the caret is on no word.
- * @param {string} text @param {number} offset @param {(ch: string) => boolean} isWordChar
- * @returns {{word: string, context: string, begin: number} | null}
+ * @param {string} text @param {number} offset
+ * @param {{zdIsWordAt: typeof zdIsWordAt, zdWordBounds: typeof zdWordBounds, zdDashPart: typeof zdDashPart}} words zd-words.js,
+ *   loaded with the first Dictionary tile
+ * @returns {{word: string, context: string, begin: number, part?: ZdLookupStart} | null} `part` in a hyphenated word only
  */
-function zdWsWordAt(text, offset, isWordChar) {
+function zdWsWordAt(text, offset, words) {
   let at = Math.min(Math.max(0, Math.round(offset)), text.length);
-  if (!(at < text.length && isWordChar(text[at])) && at > 0 && isWordChar(text[at - 1])) at -= 1;
-  if (at >= text.length || !isWordChar(text[at])) return null;
-  let begin = at;
-  while (begin > 0 && isWordChar(text[begin - 1])) begin -= 1;
-  let end = at;
-  while (end < text.length && isWordChar(text[end])) end += 1;
-  let contextEnd = end;
-  while (contextEnd < text.length && (isWordChar(text[contextEnd]) || /\s/.test(text[contextEnd]))) contextEnd += 1;
+  if (!words.zdIsWordAt(text, at) && at > 0 && words.zdIsWordAt(text, at - 1)) at -= 1;
+  if (!words.zdIsWordAt(text, at)) return null;
+  const { begin, end, contextEnd } = words.zdWordBounds(text, at);
+  const context = text.slice(begin, contextEnd);
+  const part = words.zdDashPart(text, begin, at, context);
   return {
     word: text.slice(begin, end).normalize('NFC'),
-    context: text.slice(begin, contextEnd).trim().normalize('NFC'),
+    context: context.trim().normalize('NFC'),
     begin,
+    ...(part ? { part } : {}),
   };
 }
 
@@ -83,13 +83,13 @@ function zdWsRevealDictionary(board) {
  */
 async function zdWsKeyLookup(board, field) {
   const scope = /** @type {any} */ (board.win);
-  const isWordChar = typeof scope.zdIsWordChar === 'function' ? scope.zdIsWordChar : null;
   if (!zdWsHasDictionary(board)) {
     zdWsAnnounce(board, 'Add a Dictionary tile to look words up.');
     return null;
   }
   const source = zdWsLookupSource(board, field);
-  const origin = source && isWordChar ? zdWsWordAt(source.text, source.offset, isWordChar) : null;
+  const origin =
+    source && typeof scope.zdWordBounds === 'function' ? zdWsWordAt(source.text, source.offset, scope) : null;
   if (!origin || !board.dictionary) {
     zdWsAnnounce(
       board,

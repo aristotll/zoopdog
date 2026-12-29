@@ -38,6 +38,12 @@ function extractNomCandidates(value, options = {}) {
   return stripped.split(separators).flatMap((piece) => piece.match(CJK_SEQUENCE_PATTERN) || []);
 }
 
+// A definition that is Chu Nom alone (characters, separators, no Latin letter): shown as a rendering, never as a meaning.
+/** @param {string} def */
+function isNomDefinition(def) {
+  return CJK_PATTERN.test(def) && !/[A-Za-z]/.test(def);
+}
+
 // A term is embedded in NOM_MAP only if it is long enough or non-ASCII; short ASCII words
 // would otherwise annotate ordinary English prose.
 /** @param {string} term */
@@ -74,4 +80,5 @@ module.exports = {
   CJK_ONLY_PATTERN,
   extractNomCandidates,
   isEmbeddableTerm,
+  isNomDefinition,
 };

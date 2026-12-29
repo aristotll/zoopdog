@@ -19,7 +19,8 @@ node scripts/add-word.js vi --from words.tsv --build        # many, and rebuild 
 | a spelling that is never right | `misspelling` | wrong, right, kind | `zd-extension/db_src/vi_misspellings.csv` | popup and ruby give the right word's entry |
 | a syllable the homophone search leaves out | `sound` | syllable | `zd-extension/db_src/realwords-source.txt` | homophones on the website |
 
-What each file is and who reads it: [dictionary-data.md](dictionary-data.md). On a page, the local popup's own window adds
+Write a word with either tone placement ("hoà" or "hòa"): the builds show it under both
+([why and how](dictionary-data.md#two-places-for-the-tone-mark-hoà-hòa)). What each file is and who reads it: [dictionary-data.md](dictionary-data.md). On a page, the local popup's own window adds
 Chữ Nôm too ([local-mode.md](local-mode.md)); both write the same shards.
 
 ## Many words
@@ -38,6 +39,8 @@ Rows are headerless. Cells have fixed positions: an empty required cell must not
 cell into it. Blank lines, comments (including indented comments), and empty trailing optional cells
 are allowed. Use actual tabs in TSV and RFC 4180 quoting in CSV. A remove file contains **only**
 one headword per row; removal removes the entire personal entry, not just a single sense.
+Two rows of one word in `user_vi_words.csv` (written there by hand) become one with the meanings of both; rows that
+differ in capitals ("Ba Lê", "ba lê") stay apart.
 No source write is attempted until input validation passes; multiple affected shard files are
 written separately, so an unexpected disk or permission error is not a multi-file transaction.
 Check the source diff before retrying and retain unrelated owners' changes.
@@ -80,7 +83,7 @@ alias and homophone sound list.
   Inspect its target rather than importing the wrong form; the report does not claim
   that the target resolved in a built dictionary.
 * `sourceGap`: no exact entry in the three inspected layers and no alias mapping.
-  Optional builders' Nôm sources, generated tone-placement aliases and fuzzy matches
+  Optional builders' Nôm sources, the second tone placement the builds add ("hoà" for "hòa") and fuzzy matches
   are outside the inventory; check the actual popup before deciding what to add.
 * `unknownBase`: no tracked personal match or alias mapping, and no base asset was
   inspected. Never interpret this as a missing dictionary term. A sound-only match
@@ -134,6 +137,10 @@ among legitimate renderings, not as a substitute for adding missing terms. Prese
 diacritics, source display spellings and true homonyms; keys collapse case and whitespace but
 do not remove Vietnamese tones. The shard hash must follow
 [SHARDING.md](../zd-extension/db_src/user_nom_entries/SHARDING.md), not the reader's richer key.
+
+book-translator's reader writes the same shards. Both sides hold the directory `user_nom_entries/.write-lock` during a
+write (`scripts/lib/nom-entries-lock.js`; there `nom_sources.shard_write_lock`), so neither drops a word the other just
+saved. It waits 5 s at most, and takes over a lock older than a minute. Change the name or the times in both repositories.
 Personal glosses can be added to existing keys; exact duplicates are folded, while different
 senses must survive. Always inspect the real merger's result.
 

@@ -325,3 +325,40 @@ test('the pieces of an English contraction are not annotated, but a quoted word 
   assert.deepEqual(find("'don' quoted"), { index: 1, length: 3, nom: '吮' });
   assert.equal(find('Don').nom, '吮');
 });
+
+/** @param {Record<string, string>} map @param {string} text @param {Record<string, string>} [names] */
+function readingsOf(map, text, names) {
+  const matcher = zdCreateNomMatcher(map, undefined, names);
+  const found = [];
+  for (let at = 0, match; (match = matcher.findNomMatch(text, at)); at = match.index + match.length) {
+    found.push(`${text.substr(match.index, match.length)} ${match.nom}`);
+  }
+  return found;
+}
+
+test('a dash at the edge of a word is punctuation, one between two words parts them', () => {
+  const map = { bạn: '伴', 'hà nội': '河內', huế: '化', 'kinh tế': '經濟', 'xã hội': '社會' };
+  assert.deepEqual(readingsOf(map, '-bạn đi đâu'), ['bạn 伴']);
+  assert.deepEqual(readingsOf(map, 'nhớ bạn- lắm'), ['bạn 伴']);
+  assert.deepEqual(readingsOf(map, 'tuyến Hà Nội-Huế'), ['Hà Nội 河內', 'Huế 化']);
+  assert.deepEqual(readingsOf(map, 'kinh tế-xã hội'), ['kinh tế 經濟', 'xã hội 社會']);
+  // The older spelling of the same word.
+  assert.deepEqual(readingsOf(map, 'nền kinh-tế'), ['kinh-tế 經濟']);
+  // Not a hyphen: a dash of its own, or two of them.
+  for (const text of ['kinh - tế', 'kinh--tế', 'kinh -tế']) assert.deepEqual(readingsOf(map, text), [], text);
+});
+
+test('a hyphenated entry wins over the same words with a space, and over its parts', () => {
+  const map = { mỹ: '美', việt: '越', 'mỹ việt': '甲', 'mỹ-việt': '美越', 'cà-rốt đỏ': '乙', đỏ: '𧹻' };
+  assert.deepEqual(readingsOf(map, 'quan hệ Mỹ-Việt'), ['Mỹ-Việt 美越']);
+  assert.deepEqual(readingsOf(map, 'quan hệ Mỹ Việt'), ['Mỹ Việt 甲']);
+  assert.deepEqual(readingsOf(map, 'củ cà-rốt đỏ'), ['cà-rốt đỏ 乙']);
+  assert.equal(zdCreateNomMatcher(map).canContinuePast('củ cà-rốt'), true);
+});
+
+test('Ð, the look-alike of Đ, is read as Đ', () => {
+  const map = { 'đà nẵng': '沱㶞', à: '嗄', đỗ: '豆' };
+  assert.deepEqual(readingsOf(map, '\u00d0à Nẵng đẹp'), ['\u00d0à Nẵng 沱㶞']);
+  assert.deepEqual(readingsOf(map, '\u00d0À NẴNG'), ['\u00d0À NẴNG 沱㶞']);
+  assert.deepEqual(readingsOf(map, 'họ \u00d0ỗ', { Đỗ: '杜' }), ['\u00d0ỗ 杜']);
+});

@@ -27,10 +27,9 @@ const runtime = runtimeFragmentNames
   .map((name) => fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', name), 'utf8'))
   .join('\n');
 const transport = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', 'local-transport.js'), 'utf8');
-const selectionTools = fs.readFileSync(
-  path.join(__dirname, '..', 'scripts', 'userscript', 'local-selection.js'),
-  'utf8'
-);
+const selectionTools = ['popup-targets.js', 'local-selection.js']
+  .map((name) => fs.readFileSync(path.join(__dirname, '..', 'scripts', 'userscript', name), 'utf8'))
+  .join('\n');
 const modalGeometry = fs.readFileSync(
   path.join(__dirname, '..', 'scripts', 'userscript', 'local-modal-geometry.js'),
   'utf8'

@@ -12,6 +12,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const test = require('node:test');
+const { toneSpellings } = require('../scripts/lib/text');
 
 const repoRoot = path.resolve(__dirname, '..');
 const pronData = require(path.join(repoRoot, 'zd-extension/js/zd-pron-data.js'));
@@ -78,7 +79,6 @@ test('characterization: number spelling for values unaffected by the tens fix', 
     ['500', 'năm trăm'],
     ['999', 'chín trăm chín mươi chín'],
     ['1000', 'một nghìn'],
-    ['1001', 'một nghìn không trăm một'],
     ['10000', 'mười nghìn'],
     ['1000000', 'một triệu'],
     ['3.14', 'ba chấm một bốn'],
@@ -90,6 +90,64 @@ test('characterization: number spelling for values unaffected by the tens fix', 
   assert.equal(core.numbersToWords('101', 'saigon'), 'một trăm lẻ một');
   assert.equal(core.numbersToWords('1000', 'quangnam'), 'một ngà');
   assert.equal(core.numbersToWords('1000', 'saigon'), 'một ngàn');
+});
+
+test('regression: a gap of two places after a thousand or a million is read out whole', () => {
+  const cases = [
+    ['1001', 'một nghìn không trăm linh một'],
+    ['1005', 'một nghìn không trăm linh năm'],
+    ['1010', 'một nghìn không trăm mười'],
+    ['1100', 'một nghìn một trăm'],
+    ['10005', 'mười nghìn không trăm linh năm'],
+    ['100001', 'một trăm nghìn không trăm linh một'],
+    ['1000005', 'một triệu không trăm linh năm'],
+    ['1005000', 'một triệu năm nghìn'],
+  ];
+  for (const [n, expected] of cases) assert.equal(core.numbersToWords(n, 'hanoi'), expected, n);
+  assert.equal(core.numbersToWords('2005', 'saigon'), 'hai ngàn không trăm lẻ năm');
+});
+
+test('regression: yê, uyê, giê and gi with a coda have the sounds of iê and i', () => {
+  // Same sound, another spelling: the rime of the word behind the arrow.
+  const same = { yết: 'biết', yếm: 'tiếm', yểng: 'liểng', yên: 'tiên', yêu: 'tiêu', yểu: 'tiểu', giếng: 'diếng' };
+  const parts = (word) => core.dissect(word);
+  for (const [word, other] of Object.entries(same)) {
+    assert.deepEqual(parts(word).slice(1), parts(other).slice(1), word);
+  }
+  assert.deepEqual(parts('uyên'), ['', true, 'iên', '‾']);
+  assert.deepEqual(parts('duyên'), ['d', true, 'iên', '‾']);
+  assert.deepEqual(parts('giêng'), ['gi', false, 'iêng', '‾']);
+  assert.deepEqual(parts('giết'), ['gi', false, 'iêt', '/']);
+  assert.deepEqual(parts('gìn'), ['gi', false, 'in', '\\']);
+  assert.deepEqual(parts('gì'), ['gi', false, 'i', '\\']);
+  assert.deepEqual(parts('gia'), ['gi', false, 'a', '‾']);
+  assert.deepEqual(parts('giê'), ['gi', false, 'ê', '‾']);
+  const hanoi = (word) => core.pronunciationGuide(word).hanoi.ipa;
+  assert.equal(hanoi('yết'), ' iɤt˧˥');
+  assert.equal(hanoi('uyên'), ' ʷiɤn˧');
+  assert.equal(hanoi('giêng'), hanoi('diêng'));
+});
+
+test('regression: homophones are found under the spelling a word really has', () => {
+  assert.ok(core.getHomophones('dìn').hanoi.includes('gìn'));
+  assert.ok(core.getHomophones('triều').hanoi.includes('chiều'), 'the tone mark of iêu, êu stands on ê');
+  assert.ok(core.getHomophones('yên').saigon.includes('yêng'));
+  assert.ok(core.getHomophones('ngan').saigon.includes('ngang'), 'g and ng need no glide');
+  assert.ok(core.getHomophones('dó').hanoi.includes('gió'), 'the i of gi takes no tone mark');
+  assert.ok(core.getHomophones('trâu').hanoi.includes('châu'));
+  assert.ok(core.getHomophones('chuyện').hanoi.includes('truyện'));
+  assert.ok(core.getHomophones('trùy').hanoi.includes('chùy'), 'in the tone placement the lexicon has');
+});
+
+test('every word of the lexicon is built again from its parts, in one of its two tone placements', () => {
+  // Misspelled or foreign entries of the lexicon, and words written in more than one way (quít, quýt).
+  const other =
+    'basoi chế. dịệp gen gram gân. hừm khuắng ngía ngóeo oa òa palăng quoàng quoạng quoắt quuyết quít quịt qùy qúy qũy qụy rià sóoc sưót thuơng tout voan vòmg';
+  const lost = allPossibleRealWords.filter((word) => {
+    const built = core.construct(...core.dissect(word));
+    return !built || !toneSpellings(built).includes(word);
+  });
+  assert.deepEqual(lost.sort(), other.split(' ').sort());
 });
 
 test('regression: a 5 reads "lăm" only as the units digit after mười / mươi', () => {
