@@ -33,6 +33,7 @@ const userNomOrderPath = repoPaths.absolute.userNomOrder;
 const chunomPath = repoPaths.absolute.chunomStandard;
 const nomMatchEnginePath = path.join(repoPaths.rootDir, 'zd-extension/js/zd-nom-match.js');
 const wordsPath = path.join(repoPaths.rootDir, 'zd-extension/js/zd-words.js');
+const borrowedPath = path.join(repoPaths.rootDir, 'zd-extension/js/zd-borrowed.js');
 const nomFontInstalled = "local('Nom Na Tong'), local('NomNaTong-Regular')";
 const nomFontLocalPath = repoPaths.absolute.nomFontLocal;
 const fontFolders = [path.join(os.homedir(), 'Library/Fonts'), '/Library/Fonts'];
@@ -150,6 +151,8 @@ function buildUserscript(nomMap, caseSensitiveNomMap, variant) {
 
   return renderRuntime(readRuntime('nom-ruby.runtime.js'), {
     __ZOOPDOG_NOM_MATCH_ENGINE__: fs.readFileSync(nomMatchEnginePath, 'utf8'),
+    __ZOOPDOG_BORROWED__: fs.readFileSync(borrowedPath, 'utf8'),
+    '{"__ZOOPDOG_HAN_VIET__": true}': jsonStringLiteral(readJson(repoPaths.absolute.hanVietReadings)),
     __ZOOPDOG_WORDS__: fs.readFileSync(wordsPath, 'utf8'),
     __ZOOPDOG_OVERLAY_LABELS__: readRuntime('overlay-labels.js'),
     __ZOOPDOG_USERSCRIPT_COMMON__: readRuntime('zd-userscript-common.js'),

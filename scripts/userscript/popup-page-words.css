@@ -1,0 +1,61 @@
+/* What the page keeps of known and looked-up words (popup-page-words.js, docs/page-words.md). Everything hangs on the
+   one marker on <html>; without a choice no rule here matches. */
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-readings="first"])
+  :is(ruby.zoopdog-nom-ruby, ruby.zd-cjk-ruby)[data-zd-met]
+  > rt,
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-readings="three"])
+  :is(ruby.zoopdog-nom-ruby, ruby.zd-cjk-ruby)[data-zd-met="3"]
+  > rt,
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="on"])
+  ruby.zoopdog-nom-ruby:not([data-zd-borrowed])
+  > rt {
+  display: none !important;
+}
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="on"]) ruby.zoopdog-nom-ruby[data-zd-borrowed],
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="on"]) ruby.zoopdog-nom-ruby[data-zd-borrowed] > rt {
+  color: #b3261e !important;
+}
+
+/* A page note is an empty element; its words are drawn here, so they are never part of the page's text. */
+zd-note {
+  all: initial;
+  display: inline-block !important;
+  position: relative;
+  cursor: pointer;
+  font-family: system-ui, sans-serif;
+  color: #0b5c4a;
+}
+zd-note::after {
+  content: attr(data-zd-note);
+}
+/* Under the word: the element makes the line a little deeper and hangs its words below the word they belong to. */
+:root:has(> #zoopdog-userscript-page-words[data-zd-notes="under"]) zd-note {
+  width: 0;
+  height: 13px;
+  vertical-align: -17px;
+  font-size: 11px;
+  line-height: 13px;
+}
+:root:has(> #zoopdog-userscript-page-words[data-zd-notes="under"]) zd-note::after {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: max-content;
+  min-inline-size: var(--zd-word);
+  max-inline-size: max(var(--zd-word), 9em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+/* Beside the word: two small lines in the height of one (割注). */
+:root:has(> #zoopdog-userscript-page-words[data-zd-notes="side"]) zd-note {
+  margin-inline: 0.3em;
+  vertical-align: middle;
+  font-size: 10px;
+  line-height: 1.1;
+}
+:root:has(> #zoopdog-userscript-page-words[data-zd-notes="side"]) zd-note::after {
+  display: block;
+  white-space: pre;
+}

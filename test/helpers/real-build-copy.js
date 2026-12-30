@@ -29,6 +29,8 @@ const READ_ONLY_INPUTS = [
   'zd-extension/js/zd-nom-match.js',
   'zd-extension/js/zd-words.js',
   'zd-extension/js/zd-looks.js',
+  'zd-extension/js/zd-borrowed.js',
+  'zd-extension/db_src/han_viet_readings.json',
   'css/look-tokens.css',
   'css/look-popup.css',
   'zd-extension/js/zd-pron-data.js',

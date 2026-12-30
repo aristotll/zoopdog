@@ -96,6 +96,7 @@ test('dry-run preflights and stamps a complete release using mocked GitHub metad
     fs.writeFileSync(path.join(root, 'package-lock.json'), '{}');
     fs.writeFileSync(path.join(root, 'zd-extension/js/zd-words.js'), '');
     fs.writeFileSync(path.join(root, 'zd-extension/js/zd-nom-match.js'), '');
+    fs.writeFileSync(path.join(root, 'zd-extension/js/zd-borrowed.js'), '');
     const companion = path.join(root, 'companion');
     fs.mkdirSync(path.join(companion, 'memory'), { recursive: true });
     fs.writeFileSync(path.join(companion, 'memory/japanese_loanword_learned.csv'), 'katakana,english\nテスト,test\n');

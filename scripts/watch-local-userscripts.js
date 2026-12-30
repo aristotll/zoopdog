@@ -70,6 +70,12 @@ function computeInputsHash({
     hash.update(fs.readFileSync(misspellings));
   }
 
+  // Borrowed words' readings, written by book-translator (scripts/reader/reading_aids.py).
+  if (fs.existsSync(repoPaths.absolute.hanVietReadings)) {
+    hash.update('\0han_viet_readings.json\0');
+    hash.update(fs.readFileSync(repoPaths.absolute.hanVietReadings));
+  }
+
   if (fs.existsSync(chunom)) {
     hash.update('\0chunom_standard.json\0');
     hash.update(fs.readFileSync(chunom));

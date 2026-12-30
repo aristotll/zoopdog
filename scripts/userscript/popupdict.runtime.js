@@ -118,17 +118,6 @@ __ZOOPDOG_RUNTIME_SOURCES__
   var zooPinPopup = null;
   var zooPopupStarted = false;
 
-  // A frame of a few pixels (tracking pixel, ad slot, hidden widget) can never show a popup, yet
-  // would still parse the dictionary on its first pointer event and wire a dozen listeners.
-  var ZOO_MIN_FRAME_PX = 50;
-
-  function zooIsTinyFrame() {
-    try {
-      if (window.top === window) return false;
-    } catch (error) { /* a cross-origin top is still a different window: this is a frame */ }
-    return window.innerWidth < ZOO_MIN_FRAME_PX || window.innerHeight < ZOO_MIN_FRAME_PX;
-  }
-
   function main() {
     if (!document.body) {
       window.setTimeout(main, 50);
@@ -171,6 +160,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
     zdAddStyle("__ZOOPDOG_CSS__");
     zooStartPopupLook();
     zooStartMobileReading();
+    zooStartPageWords();
     if (zooLocal) {
       zooLocal.probe();
       zooLocal.wireSelectionBar();
@@ -185,6 +175,12 @@ __ZOOPDOG_RUNTIME_SOURCES__
     var hoverGeneration = 0;
     var activeOrigin = null;
     var localLookupPending = false;
+    var noteKeeper = zooCreateNoteKeeper();
+
+    // A tap or click looks the word up like a hover, and asks to keep it.
+    function chooseWord(event) {
+      return noteKeeper.choose(function() { return mainListener(event, true); });
+    }
 
     function ensureUi() {
       if (popup) return;
@@ -237,6 +233,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
       hoverGeneration++;
       activeOrigin = null;
       localLookupPending = false;
+      noteKeeper.shown(null);
       if (!popup) return;
       highlighter.off();
       popup.hide();
@@ -381,6 +378,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
         top: mouse.y,
         bottom: mouse.y
       });
+      noteKeeper.shown({node: origin.node, begin: origin.begin, wordCount: lookup.wordCount, toDash: toDash, results: lookup.results});
 
       resetOriginSoon();
     }
@@ -450,6 +448,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
         var move = pendingMove;
         pendingFrame = 0;
         pendingMove = null;
+        noteKeeper.forget();
         if (move) mainListener(move, false);
       });
     }
@@ -500,7 +499,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
         touchMoved = false;
         return true;
       }
-      return mainListener(event, true);
+      return chooseWord(event);
     }
 
     function clickListener(event) {
@@ -509,7 +508,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
       if (Date.now() - lastTouchTime < 700) {
         return true;
       }
-      return mainListener(event, true);
+      return chooseWord(event);
     }
 
     if ('PointerEvent' in window) {
@@ -561,7 +560,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
           pointerTouchMoved = false;
           return true;
         }
-        mainListener(event, true);
+        chooseWord(event);
       }, {passive: true});
     } else {
       window.addEventListener('mousemove', function(event) {
