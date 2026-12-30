@@ -1,6 +1,7 @@
 # New style ideas (2026-12-30)
 
-Owner: "brainstorm new styles". **Ideas only: nothing here is built.** All 14 ideas of the three repositories, ranked, with the sources, are in
+Owner: "brainstorm new styles". **All four were built the same day** ("always building all"): what they do now is in
+[page-words.md](page-words.md). The text below is the ideas as they were written, before the code. All 14 ideas of the three repositories, ranked, with the sources, are in
 book-translator's `docs/2026-12-30-new-style-ideas.md`. These four are this repository's. The pictures are drawn with made-up text in WebKit, not screenshots.
 
 What exists here (Classic, Standard and Board counted): 26 Looks, 15 popup styles, 10 tile styles, 9 phone popup layouts, and the phone's **Page annotations** (All, Kana,
