@@ -131,6 +131,7 @@ function releaseManifestOptions(root, assets = [], commit) {
       'zd-extension/db_src',
       'zd-extension/js/zd-words.js',
       'zd-extension/js/zd-nom-match.js',
+      'zd-extension/js/zd-borrowed.js',
       'package-lock.json',
     ],
     external: { japanese_loanwords: jaLoanwordsPath() },

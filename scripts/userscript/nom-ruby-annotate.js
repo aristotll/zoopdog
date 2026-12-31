@@ -259,7 +259,8 @@ function rubyText(nom) {
   return SETTINGS.showAllVariants ? nom : nom.split(' / ')[0];
 }
 
-function createRuby(matchedText, reading, nom) {
+// `word` is the whole dictionary word when `matchedText` is one syllable of it.
+function createRuby(matchedText, reading, nom, word) {
   ensureFontFace();
   var ruby = doc.createElement('ruby');
   ruby.className = 'zoopdog-nom-ruby';
@@ -271,6 +272,7 @@ function createRuby(matchedText, reading, nom) {
   rt.className = 'zoopdog-nom-rt';
   rt.textContent = reading;
   ruby.appendChild(rt);
+  markBorrowed(ruby, word || matchedText, nom);
   return ruby;
 }
 
@@ -301,7 +303,12 @@ function wrapMatches(textNode, ownText, matches, inserted, segment) {
           fragment.appendChild(gapNode);
           inserted.push(gapNode);
         }
-        var wordRuby = createRuby(ownText.substring(spans[k].start, spans[k].end), chars[k], current.nom);
+        var wordRuby = createRuby(
+          ownText.substring(spans[k].start, spans[k].end),
+          chars[k],
+          current.nom,
+          ownText.substring(current.index, end)
+        );
         fragment.appendChild(wordRuby);
         inserted.push(wordRuby);
         cursor = spans[k].end;
@@ -331,14 +338,15 @@ function wrapMatches(textNode, ownText, matches, inserted, segment) {
   return last;
 }
 
-// Splits `node` around [start, end), moves that text into a <ruby> carrying `reading`, and
-// returns the node holding whatever followed it.
-function wrapPiece(node, start, end, reading, nom) {
-  var after = node.splitText(start);
-  var matchedText = after.nodeValue.substring(0, end - start);
-  after.nodeValue = after.nodeValue.substring(end - start);
+// Splits the tail's node around the piece, moves that text into a <ruby> carrying the piece's reading, and
+// returns the node holding whatever followed it. `word` is the whole match the piece belongs to.
+function wrapPiece(tail, piece, nom, word) {
+  var after = tail.node.splitText(piece.start - tail.base);
+  var length = piece.end - piece.start;
+  var matchedText = after.nodeValue.substring(0, length);
+  after.nodeValue = after.nodeValue.substring(length);
 
-  after.parentNode.insertBefore(createRuby(matchedText, reading, nom), after);
+  after.parentNode.insertBefore(createRuby(matchedText, piece.reading, nom, word), after);
   return after;
 }
 
@@ -420,7 +428,7 @@ function annotateAcrossNodes(match, ahead, node, offset, inserted, ownership) {
       return;
     }
 
-    var after = wrapPiece(tail.node, piece.start - tail.base, piece.end - tail.base, piece.reading, match.nom);
+    var after = wrapPiece(tail, piece, match.nom, ahead.text.substr(match.index, match.length));
     tails.set(piece.segment, { node: after, base: piece.end });
     var owned = ownership.segments.filter(function (segment) {
       return segment.node === piece.segment.node;

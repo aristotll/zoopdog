@@ -25,10 +25,11 @@ function ResultPopup(dismiss, releasePin) {
   this.container.appendChild(this.lockIcon);
   this.container.appendChild(this.body);
   this.bindScrollBar();
-  zooBindPopupLook(this.container, () => this.keepLookInView());
+  const appearance = zooBindPopupLook(this.container, () => this.keepLookInView());
   document.body.appendChild(this.container);
   this.locked = false;
   this.mobile = zooIsTouchLayout() ? zooCreateMobilePopup(this, dismiss, releasePin) : null;
+  zooBindPageWords(appearance);
   this.bindDrag();
 }
 

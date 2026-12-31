@@ -1,5 +1,5 @@
 // Popup userscript: which page targets the popup reads -- the shadow-crossing containment check,
-// the targets it never treats as page text, the point of a mouse or touch event, and the words of a selection.
+// the targets it never treats as page text, the frames too small to show it, the point of a mouse or touch event, and the words of a selection.
 // A fragment, not a standalone script: scripts/build-popupdict-userscript.js concatenates it into
 // the popup userscript's single IIFE (PUBLIC_RUNTIME_SOURCES), so it shares that scope. It relies
 // on no other fragment. Moved out of popupdict.runtime.js (JSDoc added, bodies unchanged); see docs/runtime-boundaries.md.
@@ -104,4 +104,17 @@ function getEventPoint(event) {
   }
 
   return null;
+}
+
+// A frame of a few pixels (tracking pixel, ad slot, hidden widget) can never show a popup, yet
+// would still parse the dictionary on its first pointer event and wire a dozen listeners.
+var ZOO_MIN_FRAME_PX = 50;
+
+function zooIsTinyFrame() {
+  try {
+    if (window.top === window) return false;
+  } catch (error) {
+    /* a cross-origin top is still a different window: this is a frame */
+  }
+  return window.innerWidth < ZOO_MIN_FRAME_PX || window.innerHeight < ZOO_MIN_FRAME_PX;
 }

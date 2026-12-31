@@ -13,6 +13,7 @@ const vm = require('node:vm');
 const { readRuntime, renderRuntime } = require('../scripts/lib/userscript');
 
 const nomMatchEnginePath = path.join(__dirname, '..', 'zd-extension/js/zd-nom-match.js');
+const borrowedPath = path.join(__dirname, '..', 'zd-extension/js/zd-borrowed.js');
 const wordsPath = path.join(__dirname, '..', 'zd-extension/js/zd-words.js');
 
 const POLL_MS = 500; // the shortest delay of the safety-net poll (SETTINGS.rescanIntervalMs)
@@ -335,6 +336,8 @@ function runRuntime(
   const source = renderRuntime(readRuntime('nom-ruby.runtime.js'), {
     __ZOOPDOG_NOM_MATCH_ENGINE__: fs.readFileSync(nomMatchEnginePath, 'utf8'),
     __ZOOPDOG_WORDS__: fs.readFileSync(wordsPath, 'utf8'),
+    __ZOOPDOG_BORROWED__: fs.readFileSync(borrowedPath, 'utf8'),
+    '{"__ZOOPDOG_HAN_VIET__": true}': JSON.stringify(JSON.stringify({ native: [], borrowed: [], readings: {} })),
     __ZOOPDOG_OVERLAY_LABELS__: readRuntime('overlay-labels.js'),
     __ZOOPDOG_USERSCRIPT_COMMON__: readRuntime('zd-userscript-common.js'),
     __ZOOPDOG_ADD_STYLE__: readRuntime('zd-add-style.js'),
@@ -501,14 +504,14 @@ test('the embedded maps are not parsed until a text node with word characters ne
   second.appendChild(dom.document.createTextNode('của bạn'));
   dom.body.appendChild(second);
   dom.tick();
-  assert.equal(parseCalls.length, 2, 'one parse per embedded map on first need');
+  assert.equal(parseCalls.length, 3, 'one parse per embedded map, and of the Hán Việt readings, on first need');
   assert.deepEqual(rubyAnnotations(second), ['𧵑', '伴']);
 
   const third = dom.document.createElement('p');
   third.appendChild(dom.document.createTextNode('tình cảm'));
   dom.body.appendChild(third);
   dom.tick();
-  assert.equal(parseCalls.length, 2, 'later matching reuses the built matcher');
+  assert.equal(parseCalls.length, 3, 'later matching reuses the built matcher');
   assert.deepEqual(rubyAnnotations(third), ['情感']);
 });
 

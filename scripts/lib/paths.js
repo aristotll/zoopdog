@@ -17,6 +17,7 @@ const relative = Object.freeze({
   userViWords: 'zd-extension/db_src/user_vi_words.csv',
   realwordsSource: 'zd-extension/db_src/realwords-source.txt',
   viMisspellings: 'zd-extension/db_src/vi_misspellings.csv',
+  hanVietReadings: 'zd-extension/db_src/han_viet_readings.json',
   mdxNom: 'zd-extension/db_src/mdx_nom.json',
   chunomStandard: 'zd-extension/db_src/chunom_standard.json',
   popupLocalDictionary: 'zd-extension/db_src/popup_local_dictionary.json',

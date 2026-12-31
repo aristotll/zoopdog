@@ -82,7 +82,7 @@ function zooPaintPopupLook(root) {
   zdLooks.paintSize(root, zooPopupType?.enabled ?? false);
 }
 
-/** @param {HTMLElement} popup @param {() => void} reflow */
+/** @param {HTMLElement} popup @param {() => void} reflow @returns {HTMLElement} where more choices can be added */
 function zooBindPopupLook(popup, reflow) {
   zooReflowPopupLook = reflow;
   zooStartPopupLook();
@@ -187,4 +187,5 @@ function zooBindPopupLook(popup, reflow) {
       /* optional live synchronization */
     }
   }
+  return appearance;
 }
