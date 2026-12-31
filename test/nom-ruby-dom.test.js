@@ -134,7 +134,7 @@ test('dropped web components are not held in memory', async (t) => {
       refs.push(new WeakRef(host));
     }
   })();
-  await wait(300);
+  for (let i = 0; i < 100 && !refs[99].deref().shadowRoot.querySelector('ruby'); i++) await wait(50);
   assert.equal(refs[99].deref().shadowRoot.querySelectorAll('ruby').length, 1);
   document.querySelector('main').textContent = '';
   await wait(1500);

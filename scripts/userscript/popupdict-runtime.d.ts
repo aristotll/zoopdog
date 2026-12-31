@@ -57,7 +57,7 @@ interface ZooNomForm {
 interface ZooNotesAction {
   label: string; path: string; params?: Record<string, string | number>; disabled?: string; title?: string;
   choose?: {
-    param: string; prompt: string; item_title?: string;
+    param: string; prompt: string; item_title?: string; open?: boolean;
     multi?: {param: string, all_label?: string, buttons?: {label: string, title?: string, params?: Record<string, string>}[]};
   };
 }

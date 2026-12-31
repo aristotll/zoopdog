@@ -236,10 +236,35 @@ async function popupPage(t, body) {
   // jsdom does not lay out: a word's own element is inline, every other a block.
   window.getComputedStyle = (element) => ({ display: /^(b|ruby)$/i.test(element.tagName) ? 'inline' : 'block' });
   window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => ({}) });
-  window.eval(buildUserscript(dictionary, 3, readRuntimeSources(false), VARIANTS[0]));
+  // Signal only after the real selection handler finishes, including when it hides the bar.
+  let selectionProcessed;
+  window.__selectionProcessed = () => selectionProcessed?.();
+  const built = buildUserscript(dictionary, 3, readRuntimeSources(false), VARIANTS[0]);
+  const handler = 'function zooHandleNomReviewSelectionChange() {';
+  assert.ok(built.includes(handler), 'the selection handler is present in the built userscript');
+  window.eval(
+    built.replace(
+      handler,
+      `function zooHandleNomReviewSelectionChange() {
+    try { return zooHandleNomReviewSelectionChangeForTest(); }
+    finally { window.__selectionProcessed(); }
+  }
+  function zooHandleNomReviewSelectionChangeForTest() {`
+    )
+  );
   const changed = async () => {
+    let timeout;
+    const processed = new Promise((resolve, reject) => {
+      selectionProcessed = resolve;
+      timeout = setTimeout(() => reject(new Error('selection handler did not finish')), 5000);
+    });
     document.dispatchEvent(new window.Event('selectionchange'));
-    await new Promise((resolve) => setTimeout(resolve, 230));
+    try {
+      await processed;
+    } finally {
+      clearTimeout(timeout);
+      selectionProcessed = null;
+    }
   };
   const bar = () => document.getElementById('zoopdog-nom-review-selection-bar');
   return {
