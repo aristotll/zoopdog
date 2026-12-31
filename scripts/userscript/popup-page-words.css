@@ -1,15 +1,42 @@
 /* What the page keeps of known and looked-up words (popup-page-words.js, docs/page-words.md). Everything hangs on the
    one marker on <html>; without a choice no rule here matches. */
 :root:root:has(> #zoopdog-userscript-page-words[data-zd-readings="first"])
-  :is(ruby.zoopdog-nom-ruby, ruby.zd-cjk-ruby)[data-zd-met]
-  > rt,
+  :is(ruby.zoopdog-nom-ruby, ruby.zd-cjk-ruby)[data-zd-met]:not([data-zd-revealed])
+  rt,
 :root:root:has(> #zoopdog-userscript-page-words[data-zd-readings="three"])
-  :is(ruby.zoopdog-nom-ruby, ruby.zd-cjk-ruby)[data-zd-met="3"]
-  > rt,
+  :is(ruby.zoopdog-nom-ruby, ruby.zd-cjk-ruby)[data-zd-met="3"]:not([data-zd-revealed])
+  rt,
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-readings="paragraph"])
+  :is(ruby.zoopdog-nom-ruby, ruby.zd-cjk-ruby)[data-zd-met]:not([data-zd-revealed])
+  rt,
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-readings="rare"])
+  :is(ruby.zoopdog-nom-ruby, ruby.zd-cjk-ruby)[data-zd-met]:not([data-zd-revealed])
+  rt,
 :root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="on"])
   ruby.zoopdog-nom-ruby:not([data-zd-borrowed])
   > rt {
   display: none !important;
+}
+/* Deliberately lower target specificity than every density and phone annotation hiding rule. */
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-placement="inline"])
+  :where(ruby.zoopdog-nom-ruby, ruby.zd-cjk-ruby, ruby.zd-cjk-ruby ruby) {
+  display: inline !important;
+}
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-placement="inline"])
+  :where(ruby.zoopdog-nom-ruby > rt, ruby.zd-cjk-ruby rt) {
+  display: inline !important;
+  font-size: 0.72em !important;
+  line-height: inherit !important;
+  vertical-align: baseline !important;
+  white-space: normal !important;
+}
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-placement="inline"])
+  :where(ruby.zoopdog-nom-ruby > rt, ruby.zd-cjk-ruby rt)::before {
+  content: " (";
+}
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-placement="inline"])
+  :where(ruby.zoopdog-nom-ruby > rt, ruby.zd-cjk-ruby rt)::after {
+  content: ") ";
 }
 :root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="on"]) ruby.zoopdog-nom-ruby[data-zd-borrowed],
 :root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="on"]) ruby.zoopdog-nom-ruby[data-zd-borrowed] > rt {

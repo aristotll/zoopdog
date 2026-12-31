@@ -68,7 +68,7 @@ test('a reading leaves after its first time, or after three, counted down the pa
   window.close();
 });
 
-test('the three choices stand in the popup, are saved by the script manager and can be taken back', () => {
+test('the four choices stand in the popup, are saved by the script manager and can be taken back', () => {
   const { window, document, stored, zoo } = page(
     '<div id="zoopdog-userscript-popup"><div class="zd-popup-appearance"></div></div>'
   );
@@ -77,7 +77,7 @@ test('the three choices stand in the popup, are saved by the script manager and 
   const labels = Array.from(document.querySelectorAll('.zd-page-words-choice'));
   assert.deepEqual(
     labels.map((label) => label.firstChild.data),
-    ['Page readings', 'Borrowed words', 'Page notes']
+    ['Page readings', 'Reading placement', 'Borrowed words', 'Page notes']
   );
   assert.equal(document.getElementById('zoopdog-userscript-page-words'), null, 'no marker before a choice');
   const choose = (index, value) => {
@@ -86,14 +86,77 @@ test('the three choices stand in the popup, are saved by the script manager and 
     select.dispatchEvent(new window.Event('change'));
   };
   choose(0, 'three');
-  choose(1, 'on');
-  choose(2, 'side');
+  choose(1, 'inline');
+  choose(2, 'on');
+  choose(3, 'side');
   const marker = document.getElementById('zoopdog-userscript-page-words');
-  assert.deepEqual({ ...marker.dataset }, { zdReadings: 'three', zdBorrowed: 'on', zdNotes: 'side' });
-  assert.deepEqual(stored, { 'zd.page-readings': 'three', 'zd.page-borrowed': 'on', 'zd.page-notes': 'side' });
+  assert.deepEqual(
+    { ...marker.dataset },
+    { zdReadings: 'three', zdPlacement: 'inline', zdBorrowed: 'on', zdNotes: 'side' }
+  );
+  assert.deepEqual(stored, {
+    'zd.page-readings': 'three',
+    'zd.page-reading-placement': 'inline',
+    'zd.page-borrowed': 'on',
+    'zd.page-notes': 'side',
+  });
   choose(0, 'always');
   assert.equal(marker.dataset.zdReadings, 'always');
   assert.equal(document.documentElement.getAttributeNames().length, 0, 'the page itself is given no attribute');
+  window.close();
+});
+
+test('paragraph and single-occurrence density switch immediately and track page mutations', async () => {
+  const word = ruby('học sinh', '學生');
+  const unique = ruby('mưa', '𩄎');
+  const { window, document, zoo, stored } = page(
+    '<div hidden>' +
+      word +
+      '</div><p>' +
+      word +
+      word +
+      '</p><p>' +
+      word +
+      unique +
+      '</p>' +
+      '<div id="zoopdog-userscript-popup"><div class="zd-popup-appearance"></div></div>',
+    { 'zd.page-readings': 'paragraph' }
+  );
+  zoo.zooStartPageWords();
+  zoo.zooBindPageWords(document.querySelector('.zd-popup-appearance'));
+  const density = document.querySelector('.zd-page-words-choice select');
+  const marks = () => Array.from(document.querySelectorAll('ruby'), (item) => item.getAttribute('data-zd-met'));
+  const choose = (value) => {
+    density.value = value;
+    density.dispatchEvent(new window.Event('change'));
+  };
+  assert.deepEqual(marks(), [null, null, '1', null, null]);
+  choose('rare');
+  assert.deepEqual(marks(), [null, '1', '1', '1', null]);
+  assert.equal(stored['zd.page-readings'], 'rare');
+  const first = document.querySelector('p ruby');
+  // Replace a word's meaning in place, rather than adding children.
+  first.firstChild.data = 'học viên';
+  await tick(300);
+  assert.deepEqual(marks(), [null, null, '1', '1', null]);
+  document.querySelector('p').hidden = true;
+  await tick(300);
+  assert.deepEqual(marks(), [null, null, null, null, null]);
+  choose('always');
+  assert.deepEqual(marks(), [null, null, null, null, null]);
+  window.close();
+});
+
+test('two visible occurrences of a word become independent when one reading changes', async () => {
+  const { window, document, zoo } = page('<p>' + ruby('học', '學') + ruby('học', '學') + '</p>', {
+    'zd.page-readings': 'rare',
+  });
+  zoo.zooStartPageWords();
+  const marks = () => Array.from(document.querySelectorAll('ruby'), (item) => item.getAttribute('data-zd-met'));
+  assert.deepEqual(marks(), ['1', '1']);
+  document.querySelector('ruby rt').firstChild.data = '斅';
+  await tick(300);
+  assert.deepEqual(marks(), [null, null]);
   window.close();
 });
 
