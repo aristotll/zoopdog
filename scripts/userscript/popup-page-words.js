@@ -1,8 +1,9 @@
 // Popup userscript: what the page itself keeps of the words you know and the words you look up (docs/page-words.md).
-//   Page readings   the readings over the words show always, the first time a word stands on the page, or three times
+//   Page readings   show all readings, first/three on the page, first per paragraph, or single-occurrence words
+//   Reading placement keeps the normal ruby or puts readings in inline brackets
 //   Borrowed words  Vietnamese words from Chinese are red with their characters, native words lose theirs
 //   Page notes      a word you tap or click keeps its short meaning, under it or beside it, until the page is left
-// All three are off at first. The choices sit in the popup's Appearance and are kept by the script manager.
+// All four use the original rendering at first. The choices sit in the popup's Appearance and are kept by the script manager.
 // A fragment, not a standalone script: scripts/build-popupdict-userscript.js concatenates it into the popup
 // userscript's single IIFE. It relies on zooMobilePreference (popup-mobile.js), isCjkDefinition and the ZooSense type
 // (popup-render.js) and zdWordSpans (zd-words.js). The readings themselves belong to the nom-ruby and cjk-ruby
@@ -19,6 +20,17 @@ const zooPageWordSettings = [
       { id: 'always', label: 'Always' },
       { id: 'first', label: 'First time only' },
       { id: 'three', label: 'First three times' },
+      { id: 'paragraph', label: 'First in each paragraph' },
+      { id: 'rare', label: 'Only words seen once' },
+    ],
+  },
+  {
+    id: 'zd.page-reading-placement',
+    name: 'placement',
+    label: 'Reading placement',
+    options: [
+      { id: 'ruby', label: 'Above the word (original)' },
+      { id: 'inline', label: 'Inline brackets' },
     ],
   },
   {
@@ -53,15 +65,43 @@ function zooReadingKey(ruby) {
   return (ruby.getAttribute('title') || '') + '\n' + (ruby.textContent || '').toLowerCase();
 }
 
-/** Sets data-zd-met to 1, 2 or 3 (three or more) on every reading met before. @param {ParentNode} root */
+/** Count only the active density mode's marks; document order, never annotation arrival order. @param {ParentNode} root */
 function zooMarkMetReadings(root) {
+  const mode = zooPageWordChoice('readings');
   /** @type {Map<string, number>} */
   const met = new Map();
-  root.querySelectorAll(ZOO_RUBY).forEach((ruby) => {
-    if (ruby.closest('#zoopdog-userscript-popup')) return;
-    const key = zooReadingKey(ruby);
-    const times = met.get(key) || 0;
-    met.set(key, times + 1);
+  /** @type {Map<Element | ParentNode, Map<string, number>>} */
+  const blocks = new Map();
+  const entries = Array.from(root.querySelectorAll(ZOO_RUBY), (ruby) => ({
+    ruby,
+    key: zooReadingKey(ruby),
+    hidden: !!ruby.closest('#zoopdog-userscript-popup, [hidden], [aria-hidden="true"]'),
+  }));
+  if (mode === 'rare') {
+    entries.forEach(({ key, hidden }) => {
+      if (!hidden) met.set(key, Math.min((met.get(key) || 0) + 1, 2));
+    });
+  }
+  entries.forEach(({ ruby, key, hidden }) => {
+    let times = 0;
+    if (hidden) {
+      // Explicitly hidden UI must not take the first occurrence from visible text.
+    } else if (mode === 'rare') {
+      times = (met.get(key) || 0) > 1 ? 1 : 0;
+    } else {
+      let counts = met;
+      if (mode === 'paragraph') {
+        const block =
+          ruby.closest('p, li, blockquote, figcaption, td, th, dt, dd, h1, h2, h3, h4, h5, h6') ||
+          ruby.closest('div') ||
+          root;
+        counts = blocks.get(block) || new Map();
+        blocks.set(block, counts);
+      }
+      times = counts.get(key) || 0;
+      // Only the first/three/rare thresholds matter; bound counts for long pages.
+      counts.set(key, Math.min(times + 1, 3));
+    }
     const mark = times ? String(Math.min(times, 3)) : null;
     if (ruby.getAttribute('data-zd-met') === mark) return;
     if (mark) ruby.setAttribute('data-zd-met', mark);
@@ -274,11 +314,23 @@ function zooWatchReadings() {
     zooReadingWatch = new MutationObserver(() => {
       if (!zooReadingTimer) zooReadingTimer = window.setTimeout(count, 200);
     });
-    zooReadingWatch.observe(document.documentElement, { childList: true, subtree: true });
+    zooReadingWatch.observe(document.documentElement, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['title', 'hidden', 'aria-hidden'],
+    });
     zooMarkMetReadings(document);
-  } else if (!wanted && zooReadingWatch) {
+  } else if (wanted) {
+    // Switching density modes needs immediate recount even without a mutation.
+    zooMarkMetReadings(document);
+  } else if (zooReadingWatch) {
     zooReadingWatch.disconnect();
     zooReadingWatch = null;
+    clearTimeout(zooReadingTimer);
+    zooReadingTimer = 0;
+    document.querySelectorAll(ZOO_RUBY).forEach((ruby) => ruby.removeAttribute('data-zd-met'));
   }
 }
 
