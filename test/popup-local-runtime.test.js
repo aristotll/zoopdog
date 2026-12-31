@@ -261,6 +261,13 @@ test('local Chữ Nôm suggestions match characters anywhere in a rendering', ()
     '𥪝𠊛',
     '𥪝人',
   ]);
+  // a character deleted from the middle still offers the renderings around it
+  const university = ['大學醫河内', '大學伊河內', '大學河内'];
+  assert.deepEqual(Array.from(context.zooFilterContainingSuggestions(university, '大學河内')), [
+    '大學河内',
+    '大學醫河内',
+  ]);
+  assert.deepEqual(Array.from(context.zooFilterContainingSuggestions(university, '内河')), []);
 });
 
 test('local containing filter keeps native datalist option values', () => {
@@ -1041,6 +1048,18 @@ test('a redraw while rows stream in keeps the pick list open and the ticked rows
   assert.equal(now.confirm.textContent, 'Use in note (1)');
   draw([opt('b'), opt('d')]); // the ticked row vanished from the options
   assert.equal(parts().confirm.hidden, true, 'a row that vanished drops out of the selection');
+});
+
+test("the server's open pick list starts open", () => {
+  const harness = createHarness(() => {});
+  const list = harness.add('l');
+  const choose = { param: 'with', prompt: 'p', open: true };
+  harness.context.zooRenderNotesAllRows(list, [
+    { engines: ['a'], label: 'a', text: 'a', actions: [{ label: 'Join with…', path: '/x', choose }] },
+    { engines: ['b'], label: 'b', text: 'b', pick: { value: '["b"]', label: 'b' } },
+  ]);
+  const wrap = list.children[0].children.find((child) => child.className === 'zd-notes-all-join');
+  assert.equal(wrap.children.find((child) => child.className === 'zd-notes-all-pick').hidden, false);
 });
 
 test("a click on a pick-list row's text joins with it at once", async () => {

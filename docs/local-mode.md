@@ -530,7 +530,8 @@ open; otherwise the server opens it in the profile that is already running, so n
 that names its profile (a login in `Cheng`) is unchanged. Mirror: book-translator `scripts/cdp_tab.py` (`_open_in_profile`),
 `.claude/rules/online-auth-caching.md`.
 
-**Notes "Join with…" (2026-12-20, reworked 2026-12-23).** The join button opens a pick list with a check box before each row. A click
+**Notes "Join with…" (2026-12-20, reworked 2026-12-23).** The join button opens a pick list with a check box before each row; in every form
+the most-voted row's list starts open (server `choose.open`, 2026-12-31) and stays closed once closed. A click
 on a row's text puts both wordings in the note; ticked boxes show two buttons (server `choose.multi.buttons`):
 **Use in note (n)** (`op=note`: fills the field, saves no rule) and **Always group these (n)** (`op=join`: also saves a rule, for this
 term only). The text is the server's `joined.text` (every picked wording, in the order they were ticked); the client derives nothing.
@@ -543,3 +544,5 @@ Mirror: book-translator `shared/suggest.js`, `docs/server_driven_entry_modals.md
 with it, whichever of the form and the machine draft answers first; the save then sends `replace_notes=1`, meaning "the field is every note
 of this entry", so a note can be corrected or removed, and the preview shows the difference. An answer kept from before
 (`stale`) and a field the user already edited are never taken as the stored notes: the save then only adds, as before.
+
+**Chữ Nôm suggestion dropdown (2026-12-30).** It keeps renderings that contain the typed characters in order; unbroken matches come first, so deleting one character inside a rendering still offers the others. `zooFilterContainingSuggestions` mirrors `filterContainingSuggestions` (book-translator `shared/suggest.js`). The server builds the suggestions from both the left-to-right and right-to-left longest-match splits of the term (`scripts/reader/nom_overlap.py` `segmentations`), so `đại học y hà nội` offers `醫` even though `y hà` is also a word.

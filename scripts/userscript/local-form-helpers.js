@@ -331,8 +331,14 @@ function zooNotesActionNodes(action, hooks, options) {
       button.focus();
     }
   });
-  wrap.dataset.joinKey = action.label + '|' + ((action.params || {}).texts || '');
+  // `choose.open`: the server's list that starts open. It has one key, so what the user did with it (closed it,
+  // ticked rows) holds while new answers change its row's wordings.
+  wrap.dataset.joinKey = picking.open ? 'open' : action.label + '|' + ((action.params || {}).texts || '');
   var saved = zooJoinMemory[wrap.dataset.joinKey];
+  if (!saved && picking.open) {
+    panel.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+  }
   if (saved) {
     // In the order they were ticked: that is the order of the wordings in the note.
     saved.ticked.forEach(function (value) {
@@ -629,12 +635,30 @@ function zooFillDatalist(id, candidates) {
 
 // Browser datalists match prefixes only. The authoring picker instead
 // matches anywhere in each Chữ Nôm rendering, so 𠊛 finds 𥪝𠊛.
+// An unbroken match comes first, then the typed characters in order with others between them: deleting one
+// character inside a rendering (大學伊河内 -> 大學河内) is how a reader asks for the other choices there.
+// Mirrors filterContainingSuggestions in book-translator's shared/suggest.js.
 /** @param {unknown[] | null | undefined} candidates @param {unknown} query @returns {string[]} */
 function zooFilterContainingSuggestions(candidates, query) {
+  var values = (candidates || []).map(String);
   var needle = String(query || '');
-  return (candidates || []).map(String).filter(function (candidate) {
-    return !needle || candidate.indexOf(needle) !== -1;
+  var wanted = Array.from(needle);
+  /** @param {string} candidate */
+  var inOrder = function (candidate) {
+    var found = 0;
+    Array.from(candidate).forEach(function (character) {
+      if (character === wanted[found]) found += 1;
+    });
+    return found === wanted.length;
+  };
+  var whole = values.filter(function (candidate) {
+    return candidate.indexOf(needle) !== -1;
   });
+  return whole.concat(
+    values.filter(function (candidate) {
+      return candidate.indexOf(needle) === -1 && inOrder(candidate);
+    })
+  );
 }
 
 /** @param {HTMLElement} datalist @param {string[]} candidates @param {string} query */
