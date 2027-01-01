@@ -38,6 +38,8 @@ const PUBLIC_RUNTIME_SOURCES = [
   'zd-extension/js/zd-looks.js',
   'scripts/userscript/popup-look.js',
   'scripts/userscript/popup-mobile.js',
+  'scripts/userscript/popup-page-tones.js',
+  'scripts/userscript/popup-page-sentence.js',
   'scripts/userscript/popup-page-words.js',
   'scripts/userscript/popup-shift-relay.js',
   'scripts/userscript/nom-review-store.js',

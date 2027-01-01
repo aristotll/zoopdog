@@ -379,6 +379,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
         bottom: mouse.y
       });
       noteKeeper.shown({node: origin.node, begin: origin.begin, wordCount: lookup.wordCount, toDash: toDash, results: lookup.results});
+      zooShowSentence(origin.node, origin.begin, ZOO_SERVER_LOOKUP && zooLocal ? zooLocal.lookup : lookupContext);
 
       resetOriginSoon();
     }

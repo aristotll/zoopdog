@@ -131,6 +131,8 @@ const checks = `
 const fragments = [
   'zd-extension/js/zd-looks.js',
   'scripts/userscript/popup-mobile.js',
+  'scripts/userscript/popup-page-tones.js',
+  'scripts/userscript/popup-page-sentence.js',
   'scripts/userscript/popup-page-words.js',
 ];
 const css = read('scripts/userscript/popup-mobile.css') + '\n' + read('scripts/userscript/popup-page-words.css');

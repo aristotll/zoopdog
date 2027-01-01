@@ -2,11 +2,15 @@
 //   Page readings   show all readings, first/three on the page, first per paragraph, or single-occurrence words
 //   Reading placement keeps the normal ruby or puts readings in inline brackets
 //   Borrowed words  Vietnamese words from Chinese are red with their characters, native words lose theirs
+//                   or stand on the line in their characters, with the spelling small above (mixed script)
 //   Page notes      a word you tap or click keeps its short meaning, under it or beside it, until the page is left
-// All four use the original rendering at first. The choices sit in the popup's Appearance and are kept by the script manager.
+//   Tone line       how the voice goes, drawn under each word that has a reading (popup-page-tones.js)
+//   Sentence strip  every word of the sentence you point at, with its meaning, at the edge of the window
+//                   (popup-page-sentence.js)
+// All of them use the original rendering at first. The choices sit in the popup's Appearance and are kept by the script manager.
 // A fragment, not a standalone script: scripts/build-popupdict-userscript.js concatenates it into the popup
 // userscript's single IIFE. It relies on zooMobilePreference (popup-mobile.js), isCjkDefinition and the ZooSense type
-// (popup-render.js) and zdWordSpans (zd-words.js). The readings themselves belong to the nom-ruby and cjk-ruby
+// (popup-render.js), zdWordSpans (zd-words.js), zooWatchTones and zooHideSentence (the two fragments above). The readings themselves belong to the nom-ruby and cjk-ruby
 // scripts; this one only sets attributes on their <ruby>s, and popup-page-words.css does the rest.
 
 /** @typedef {{id: string, label: string}} ZooChoice */
@@ -40,6 +44,7 @@ const zooPageWordSettings = [
     options: [
       { id: 'off', label: 'Off' },
       { id: 'on', label: 'Red, with characters' },
+      { id: 'mixed', label: 'In characters, spelling above' },
     ],
   },
   {
@@ -50,6 +55,24 @@ const zooPageWordSettings = [
       { id: 'off', label: 'Off' },
       { id: 'under', label: 'Under the word' },
       { id: 'side', label: 'Beside the word' },
+    ],
+  },
+  {
+    id: 'zd.page-tones',
+    name: 'tones',
+    label: 'Tone line',
+    options: [
+      { id: 'off', label: 'Off' },
+      { id: 'on', label: 'Under the word' },
+    ],
+  },
+  {
+    id: 'zd.page-sentence',
+    name: 'sentence',
+    label: 'Sentence strip',
+    options: [
+      { id: 'off', label: 'Off' },
+      { id: 'on', label: 'Every word, at the edge of the window' },
     ],
   },
 ];
@@ -351,6 +374,8 @@ function zooStartPageWords() {
         if (value !== options[0].id && !marker.isConnected) document.documentElement.appendChild(marker);
         if (name === 'readings') zooWatchReadings();
         if (name === 'notes' && value === 'off') zooClearPageNotes();
+        if (name === 'tones') zooWatchTones(value === 'on');
+        if (name === 'sentence' && value === 'off') zooHideSentence();
       })
     );
   });

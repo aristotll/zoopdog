@@ -18,6 +18,8 @@ const FRAGMENTS = [
   'zd-extension/js/zd-looks.js',
   'scripts/userscript/popup-render.js',
   'scripts/userscript/popup-mobile.js',
+  'scripts/userscript/popup-page-tones.js',
+  'scripts/userscript/popup-page-sentence.js',
   'scripts/userscript/popup-page-words.js',
 ];
 const CSS = read('scripts/userscript/popup-page-words.css');
@@ -34,7 +36,7 @@ function page(body, stored = {}) {
   window.GM_setValue = (key, value) => (stored[key] = value);
   window.Range.prototype.getClientRects = () => [{ left: 10, right: 50, top: 0, bottom: 20, height: 20 }];
   const names =
-    'zooStartPageWords, zooBindPageWords, zooKeepPageNote, zooShortMeaning, zooInTwoLines, zooClearPageNotes';
+    'zooToneOf, zooToneShape, zooSentenceAt, zooSentenceWords, zooShowSentence, zooHideSentence, zooStartPageWords, zooBindPageWords, zooKeepPageNote, zooShortMeaning, zooInTwoLines, zooClearPageNotes';
   window.eval(
     `(() => { var ZOO_SETTINGS = {}, zooLocal = null;\n${FRAGMENTS.map(read).join('\n')}\nwindow.zoo = { ${names} }; })()`
   );
@@ -68,7 +70,7 @@ test('a reading leaves after its first time, or after three, counted down the pa
   window.close();
 });
 
-test('the four choices stand in the popup, are saved by the script manager and can be taken back', () => {
+test('the six choices stand in the popup, are saved by the script manager and can be taken back', () => {
   const { window, document, stored, zoo } = page(
     '<div id="zoopdog-userscript-popup"><div class="zd-popup-appearance"></div></div>'
   );
@@ -77,7 +79,7 @@ test('the four choices stand in the popup, are saved by the script manager and c
   const labels = Array.from(document.querySelectorAll('.zd-page-words-choice'));
   assert.deepEqual(
     labels.map((label) => label.firstChild.data),
-    ['Page readings', 'Reading placement', 'Borrowed words', 'Page notes']
+    ['Page readings', 'Reading placement', 'Borrowed words', 'Page notes', 'Tone line', 'Sentence strip']
   );
   assert.equal(document.getElementById('zoopdog-userscript-page-words'), null, 'no marker before a choice');
   const choose = (index, value) => {
@@ -92,7 +94,7 @@ test('the four choices stand in the popup, are saved by the script manager and c
   const marker = document.getElementById('zoopdog-userscript-page-words');
   assert.deepEqual(
     { ...marker.dataset },
-    { zdReadings: 'three', zdPlacement: 'inline', zdBorrowed: 'on', zdNotes: 'side' }
+    { zdReadings: 'three', zdSentence: 'off', zdTones: 'off', zdPlacement: 'inline', zdBorrowed: 'on', zdNotes: 'side' }
   );
   assert.deepEqual(stored, {
     'zd.page-readings': 'three',
@@ -255,7 +257,10 @@ test('another script that puts a ruby into the first half loses no text', async 
 test('every rule hangs on the marker, so without a choice none applies', () => {
   const rules = CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]+(?=\{)/g);
   for (const rule of rules.flatMap((list) => list.split(/,\s*(?=:root|zd-note)/)))
-    assert.match(rule.trim(), /^(?:zd-note|:root(?::root)?:has\(> #zoopdog-userscript-page-words\[)/);
+    assert.match(
+      rule.trim(),
+      /^(?:@media |zd-note|#zoopdog-userscript-sentence|:root(?::root)?:has\(> #zoopdog-userscript-page-words\[)/
+    );
 });
 
 // The same words as book-translator's tests/test_reading_aids.py: both programs must mark the same ones.
@@ -288,4 +293,152 @@ test('the nom-ruby script marks the ruby of a borrowed word and nothing else', a
   ]);
   assert.deepEqual(marked, [['từ điển', true], ['và', false], ['người', false]]); // prettier-ignore
   window.close();
+});
+
+// ----- Tone line, Sentence strip and the mixed script (docs/2027-01-01-innovative-styles.md) ------------------------
+
+test('a tone is read off the spelling or the Jyutping, and only where there is one', () => {
+  const { window, zoo } = page('');
+  const of = (...syllables) => syllables.map((one) => zoo.zooToneOf(one));
+  assert.deepEqual(of('ma', 'mà', 'má', 'mả', 'mã', 'mạ', 'đẹp', 'sách', 'nhanh', 'Ở'), [
+    ...['33', '21', '35', '313', '325', '21', '21!', '35!', '33', '313'],
+  ]);
+  assert.deepEqual(of('si1', 'si2', 'sik6', 'ng5'), ['55', '25', '22!', '23']);
+  assert.deepEqual(of('jazz', 'window', '2027', 'にほん', '', 'mp3x'), ['', '', '', '', '', '']);
+  assert.equal(zoo.zooToneShape('jazz'), '');
+  // Two syllables, each over its own letters: học 3 of 7, sinh 4 of 7, and no height between them.
+  const shape = zoo.zooToneShape('học sinh');
+  const points = shape.slice(8, -1).split(', ').map((point) => point.split(' ').map(parseFloat)); // prettier-ignore
+  const there = points.slice(0, points.length / 2);
+  assert.deepEqual(there.map(([x]) => x), [3.4, 3.4, 21.4, 21.4, 47.4, 47.4, 95.4, 95.4]); // prettier-ignore
+  assert.ok(there[1][1] < there[2][1], 'học falls');
+  points.forEach(([x, y]) => assert.ok(x >= 0 && x <= 100 && y >= 0 && y <= 100));
+  window.close();
+});
+
+test('the tone line is drawn on our rubies, follows new ones, and leaves nothing behind', async () => {
+  const cjk =
+    '<ruby class="zd-cjk-ruby"><ruby>日本<rt>jat6 bun2</rt></ruby><rt>にほん</rt></ruby><ruby>漢<rt>hon3</rt></ruby>';
+  const body = `<p id="text">${ruby('mưa', '𩄎', 'style="color: red;"')} ${cjk}</p>`;
+  const { window, document, zoo, stored } = page(body, { 'zd.page-tones': 'on' });
+  const before = document.getElementById('text').innerHTML;
+  zoo.zooStartPageWords();
+  const drawn = () =>
+    Array.from(document.querySelectorAll('[data-zd-tone-of]'), (one) => one.getAttribute('data-zd-tone-of'));
+  assert.deepEqual(drawn(), ['mưa', 'jat6 bun2'], "the page's own ruby gets none");
+  assert.match(document.querySelector('[data-zd-tone-of]').getAttribute('style'), /color: red;.*--zd-tones: polygon\(/);
+  document.getElementById('text').insertAdjacentHTML('beforeend', ruby('gió', '𩙍'));
+  await tick(300);
+  assert.deepEqual(drawn(), ['mưa', 'jat6 bun2', 'gió']);
+  document.getElementById('text').lastElementChild.remove();
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    '<div id="zoopdog-userscript-popup"><div class="zd-popup-appearance"></div></div>'
+  );
+  zoo.zooBindPageWords(document.querySelector('.zd-popup-appearance'));
+  const select = document.querySelectorAll('.zd-page-words-choice select')[4];
+  select.value = 'off';
+  select.dispatchEvent(new window.Event('change'));
+  assert.equal(stored['zd.page-tones'], 'off');
+  assert.equal(document.getElementById('text').innerHTML.replace(/style="[^"]*"/, 'style="color: red;"'), before);
+  window.close();
+});
+
+const DICTIONARY = {
+  'hôm nay': [
+    ['hôm nay'],
+    [
+      ['𣋚𠉞', ''],
+      ['today (this day)', 'noun'],
+    ],
+  ],
+  trời: [
+    ['trời'],
+    [
+      ['𡗶', ''],
+      ['sky; heaven', 'noun'],
+    ],
+  ],
+  mưa: [
+    ['mưa'],
+    [
+      ['𩄎', ''],
+      ['to rain', 'verb'],
+    ],
+  ],
+  'rất to': [['rất to'], [['very big', '']]],
+};
+const look = (context, done) => {
+  const words = context.toLowerCase().split(/\s+/);
+  for (let count = Math.min(4, words.length); count; count--) {
+    const entry = DICTIONARY[words.slice(0, count).join(' ')];
+    if (entry) return done({ wordCount: count, results: [entry] });
+  }
+  return done(null);
+};
+
+test('the sentence around a word: without readings, to the full stop, not over a number or another block', () => {
+  const { window, document, zoo } = page(
+    `<ul><li>Một dòng khác</li><li>Giá 3.5 đồng. ${ruby('Hôm nay', '𣋚𠉞')} trời <b>mưa</b>, rất to! Mai thì nắng.</li></ul><p>今天下雨。我没带伞。</p>`
+  );
+  const at = (node, begin) => ({ ...zoo.zooSentenceAt(node, begin) });
+  assert.deepEqual(at(document.querySelector('b').firstChild, 0), { text: 'Hôm nay trời mưa, rất to!', at: 13 });
+  assert.deepEqual(at(document.querySelector('ruby').firstChild, 4), { text: 'Hôm nay trời mưa, rất to!', at: 4 });
+  assert.deepEqual(at(document.querySelectorAll('li')[1].firstChild, 4), { text: 'Giá 3.5 đồng.', at: 4 });
+  assert.deepEqual(at(document.querySelectorAll('li')[0].firstChild, 0), { text: 'Một dòng khác', at: 0 });
+  assert.deepEqual(at(document.querySelector('p').firstChild, 6), { text: '我没带伞。', at: 1 });
+  window.close();
+});
+
+test('the strip: every word with its characters and meaning, the pointed one lit, until it is closed', () => {
+  const html = '<p>Hôm nay trời mưa, rất to xyz! Trời mưa.</p>';
+  const { window, document, zoo } = page(html, { 'zd.page-sentence': 'on' });
+  zoo.zooStartPageWords();
+  const node = document.querySelector('p').firstChild;
+  let asked = 0;
+  const show = (begin) =>
+    zoo.zooShowSentence(node, begin, (context, done) => {
+      asked++;
+      look(context, done);
+    });
+  const strip = () => document.getElementById('zoopdog-userscript-sentence');
+  const rows = () =>
+    Array.from(strip().querySelectorAll('li'), (li) => Array.from(li.children, (part) => part.textContent).join('|'));
+  const lit = () => strip().querySelector('[data-zd-here] b').textContent;
+  show(13);
+  assert.deepEqual(rows(), ['Hôm nay|𣋚𠉞|today', 'trời|𡗶|sky', 'mưa|𩄎|to rain', 'rất to||very big', 'xyz||']);
+  assert.equal(lit(), 'mưa');
+  const before = asked;
+  show(4);
+  assert.equal(lit(), 'Hôm nay');
+  assert.equal(asked, before, 'the same sentence is not looked up again');
+  show(30);
+  assert.deepEqual(rows(), ['Trời|𡗶|sky', 'mưa|𩄎|to rain']);
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+  assert.equal(strip(), null);
+  show(30);
+  strip().querySelector('button').click();
+  assert.equal(strip(), null);
+  assert.equal(document.querySelector('p').outerHTML, html);
+  window.close();
+});
+
+test('the strip: a slow answer for a sentence left behind is dropped, and off means no lookup at all', () => {
+  const { window, document, zoo, stored } = page('<p>Trời mưa. Hôm nay trời mưa.</p>', { 'zd.page-sentence': 'on' });
+  zoo.zooStartPageWords();
+  const node = document.querySelector('p').firstChild;
+  const waiting = [];
+  zoo.zooShowSentence(node, 0, (context, done) => {
+    waiting.push(() => look(context, done));
+  });
+  zoo.zooShowSentence(node, 10, look);
+  waiting.forEach((answer) => answer());
+  const words = () => document.querySelectorAll('#zoopdog-userscript-sentence li').length;
+  assert.equal(words(), 3);
+  assert.equal(stored['zd.page-sentence'], 'on');
+  window.close();
+  const other = page('<p>Trời mưa.</p>');
+  other.zoo.zooStartPageWords();
+  other.zoo.zooShowSentence(other.document.querySelector('p').firstChild, 0, () => assert.fail('asked'));
+  other.window.close();
 });

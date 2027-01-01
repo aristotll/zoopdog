@@ -14,6 +14,9 @@
   rt,
 :root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="on"])
   ruby.zoopdog-nom-ruby:not([data-zd-borrowed])
+  > rt,
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="mixed"])
+  ruby.zoopdog-nom-ruby:not([data-zd-borrowed])
   > rt {
   display: none !important;
 }
@@ -41,6 +44,124 @@
 :root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="on"]) ruby.zoopdog-nom-ruby[data-zd-borrowed],
 :root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="on"]) ruby.zoopdog-nom-ruby[data-zd-borrowed] > rt {
   color: #b3261e !important;
+}
+
+/* Mixed script: word and characters change places. The characters stand on the line, in the size of the text, and the
+   spelling small above them. Only drawn: the page's text, and what is copied or found, is still the spelling. */
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="mixed"])
+  body
+  ruby.zoopdog-nom-ruby[data-zd-borrowed]:not(#zoopdog-userscript-popup *) {
+  display: inline-grid !important;
+  grid-template-rows: 1em 1.9em;
+  justify-items: center;
+  font-size: 0.6em !important;
+  line-height: 1 !important;
+  letter-spacing: 0;
+  vertical-align: 1.68em;
+  white-space: nowrap;
+}
+:root:root:has(> #zoopdog-userscript-page-words[data-zd-borrowed="mixed"])
+  ruby.zoopdog-nom-ruby[data-zd-borrowed]
+  > rt {
+  display: block !important;
+  grid-row: 2;
+  font-size: 1.9em !important;
+  line-height: 1 !important;
+  color: inherit !important;
+}
+
+/* Tone line: the shape is cut out of a small box under the word (popup-page-tones.js). */
+:root:has(> #zoopdog-userscript-page-words[data-zd-tones="on"]) ruby[data-zd-tone-of]:not(#zoopdog-userscript-popup *) {
+  position: relative;
+}
+:root:has(> #zoopdog-userscript-page-words[data-zd-tones="on"])
+  ruby[data-zd-tone-of]:not(#zoopdog-userscript-popup *)::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -0.3em;
+  block-size: 0.5em;
+  background: #2f6fde;
+  clip-path: var(--zd-tones);
+  pointer-events: none;
+}
+
+/* Sentence strip (popup-page-sentence.js): one column a word, its characters and meaning under it. */
+#zoopdog-userscript-sentence {
+  all: initial;
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2147483600;
+  display: flex;
+  align-items: stretch;
+  background: #fffdf8;
+  border-block-start: 1px solid #b9ab95;
+  box-shadow: 0 -2px 10px rgb(0 0 0 / 14%);
+  color: #291e17;
+  font:
+    15px/1.35 system-ui,
+    sans-serif;
+  padding-block-end: env(safe-area-inset-bottom);
+}
+#zoopdog-userscript-sentence ol {
+  all: unset;
+  display: flex;
+  flex: 1;
+  position: relative;
+  overflow-x: auto;
+  padding: 8px 6px;
+}
+#zoopdog-userscript-sentence li {
+  all: unset;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  max-inline-size: 11em;
+  padding: 2px 8px;
+  border-radius: 6px;
+  text-align: center;
+}
+#zoopdog-userscript-sentence li[data-zd-here] {
+  background: #fde9b8;
+}
+#zoopdog-userscript-sentence li > b {
+  all: unset;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#zoopdog-userscript-sentence li > i {
+  all: unset;
+  min-block-size: 1.35em;
+  color: #8a2b20;
+}
+#zoopdog-userscript-sentence li > span {
+  all: unset;
+  min-block-size: 1.35em;
+  color: #5b5048;
+  font-size: 13px;
+}
+#zoopdog-userscript-sentence > button {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 44px;
+  text-align: center;
+  cursor: pointer;
+  border-inline-start: 1px solid #e3d9c8;
+}
+#zoopdog-userscript-sentence > button:focus-visible {
+  outline: 2px solid #2f6fde;
+  outline-offset: -4px;
+}
+/* On a phone the dictionary card comes up from below: the sentence stands at the top there. */
+@media (pointer: coarse) {
+  #zoopdog-userscript-sentence {
+    inset-block: 0 auto;
+    border-block: 0 1px solid #b9ab95;
+    padding-block: env(safe-area-inset-top) 0;
+  }
 }
 
 /* A page note is an empty element; its words are drawn here, so they are never part of the page's text. */
