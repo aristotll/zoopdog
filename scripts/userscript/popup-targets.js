@@ -41,7 +41,7 @@ function isExcludedTarget(target) {
 
   return !!(
     /** @type {Element} */ (target).closest(
-      '#zoopdog-userscript-popup, #zoopdog-userscript-canvas, #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar, #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export, input, textarea, select, option, button, script, style, [contenteditable]:not([contenteditable="false" i])'
+      '#zoopdog-userscript-popup, #zoopdog-userscript-notebook, #zoopdog-userscript-canvas, #zoopdog-userscript-modals, #zoopdog-userscript-selection-bar, #zoopdog-nom-review-selection-bar, #zoopdog-nom-review-export, input, textarea, select, option, button, script, style, [contenteditable]:not([contenteditable="false" i])'
     )
   );
 }

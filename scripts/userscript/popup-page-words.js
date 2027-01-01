@@ -55,6 +55,9 @@ const zooPageWordSettings = [
       { id: 'off', label: 'Off' },
       { id: 'under', label: 'Under the word' },
       { id: 'side', label: 'Beside the word' },
+      { id: 'folio', label: 'Page folio · endnotes' },
+      { id: 'register', label: 'Word register · A–Z' },
+      { id: 'recall', label: 'Recall deck · self-check' },
     ],
   },
   {
@@ -220,6 +223,10 @@ function zooCheckPageNotes() {
 function zooKeepPageNote(node, begin, wordCount, toDash, results) {
   const text = zooShortMeaning(results);
   const spans = zdWordSpans(node, begin, wordCount, toDash);
+  if (zooIsNotebook(zooPageWordChoice('notes'))) {
+    zooKeepNotebookNote(spans, text);
+    return;
+  }
   const last = spans[spans.length - 1];
   const parent = last?.node.parentElement;
   if (
@@ -296,9 +303,9 @@ function zooCreateNoteKeeper() {
       current = lookup;
       keep();
     },
-    /** @param {() => boolean | undefined} lookUp the lookup a tap or click starts */
-    choose(lookUp) {
-      asked = true;
+    /** @param {() => boolean | undefined} lookUp the lookup a tap or click starts @param {boolean} [excluded] */
+    choose(lookUp, excluded = false) {
+      asked = !excluded;
       const handled = lookUp();
       keep();
       return handled;
@@ -373,7 +380,10 @@ function zooStartPageWords() {
         marker.setAttribute('data-zd-' + name, value);
         if (value !== options[0].id && !marker.isConnected) document.documentElement.appendChild(marker);
         if (name === 'readings') zooWatchReadings();
-        if (name === 'notes' && value === 'off') zooClearPageNotes();
+        if (name === 'notes') {
+          if (value === 'off' || zooIsNotebook(value)) zooClearPageNotes();
+          zooSetNotebookMode(value);
+        }
         if (name === 'tones') zooWatchTones(value === 'on');
         if (name === 'sentence' && value === 'off') zooHideSentence();
       })

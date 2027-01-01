@@ -40,6 +40,7 @@ const PUBLIC_RUNTIME_SOURCES = [
   'scripts/userscript/popup-mobile.js',
   'scripts/userscript/popup-page-tones.js',
   'scripts/userscript/popup-page-sentence.js',
+  'scripts/userscript/popup-page-notebook.js',
   'scripts/userscript/popup-page-words.js',
   'scripts/userscript/popup-shift-relay.js',
   'scripts/userscript/nom-review-store.js',

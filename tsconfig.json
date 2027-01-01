@@ -53,6 +53,7 @@
     "scripts/userscript/popup-mobile.js",
     "scripts/userscript/popup-page-tones.js",
     "scripts/userscript/popup-page-sentence.js",
+    "scripts/userscript/popup-page-notebook.js",
     "scripts/userscript/popup-page-words.js",
     "zd-extension/js/zd-looks.js",
     "zd-extension/js/zd-borrowed.js",

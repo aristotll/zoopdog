@@ -4,6 +4,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const { pathToFileURL } = require('node:url');
 const test = require('node:test');
 const { spawnSync } = require('node:child_process');
 
@@ -133,6 +135,7 @@ const fragments = [
   'scripts/userscript/popup-mobile.js',
   'scripts/userscript/popup-page-tones.js',
   'scripts/userscript/popup-page-sentence.js',
+  'scripts/userscript/popup-page-notebook.js',
   'scripts/userscript/popup-page-words.js',
 ];
 const css = read('scripts/userscript/popup-mobile.css') + '\n' + read('scripts/userscript/popup-page-words.css');
@@ -150,7 +153,7 @@ const html =
   '</script>';
 
 for (const width of [390, 1280]) {
-  test('actual page reading styles in Chromium at ' + width + 'px', { skip: !chromium }, () => {
+  test('actual page reading styles in Chromium at ' + width + 'px', { skip: !chromium }, (t) => {
     // Keep sandboxing by default. This opt-out is for an already isolated, synthetic-only container.
     const isolated = process.env.ZOOPDOG_TEST_CHROMIUM_NO_SANDBOX === '1';
     const args = [
@@ -164,7 +167,12 @@ for (const width of [390, 1280]) {
     ];
     if (isolated) args.push('--no-sandbox');
     if (width === 390) args.push('--blink-settings=primaryPointerType=2,availablePointerTypes=2');
-    args.push('data:text/html;base64,' + Buffer.from(html).toString('base64'));
+    // The growing assembled fixture can exceed Linux's per-argument size ceiling. Use a disposable local file.
+    const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zoopdog-page-words-'));
+    t.after(() => fs.rmSync(fixtureDir, { recursive: true, force: true }));
+    const fixtureFile = path.join(fixtureDir, 'fixture.html');
+    fs.writeFileSync(fixtureFile, html);
+    args.push(pathToFileURL(fixtureFile).href);
     const result = spawnSync(chromium, args, { encoding: 'utf8', timeout: 25000, maxBuffer: 4 * 1024 * 1024 });
     const outcome = result.stdout?.match(/<output id="result">([^<]*)<\/output>/)?.[1];
     assert.equal(result.error, undefined);

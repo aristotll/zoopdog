@@ -20,6 +20,7 @@ const FRAGMENTS = [
   'scripts/userscript/popup-mobile.js',
   'scripts/userscript/popup-page-tones.js',
   'scripts/userscript/popup-page-sentence.js',
+  'scripts/userscript/popup-page-notebook.js',
   'scripts/userscript/popup-page-words.js',
 ];
 const CSS = read('scripts/userscript/popup-page-words.css');
@@ -259,7 +260,7 @@ test('every rule hangs on the marker, so without a choice none applies', () => {
   for (const rule of rules.flatMap((list) => list.split(/,\s*(?=:root|zd-note)/)))
     assert.match(
       rule.trim(),
-      /^(?:@media |zd-note|#zoopdog-userscript-sentence|:root(?::root)?:has\(> #zoopdog-userscript-page-words\[)/
+      /^(?:@media |zd-note|#zoopdog-userscript-(?:sentence|notebook)|::highlight\(zoopdog-notebook-jump\)|:root(?::root)?:has\(> #zoopdog-userscript-page-words\[)/
     );
 });
 
@@ -441,4 +442,87 @@ test('the strip: a slow answer for a sentence left behind is dropped, and off me
   other.zoo.zooStartPageWords();
   other.zoo.zooShowSentence(other.document.querySelector('p').firstChild, 0, () => assert.fail('asked'));
   other.window.close();
+});
+
+test('page notebook folio, spelling register and recall retain only real chosen occurrences', () => {
+  const { window, document, zoo, stored } = page(
+    '<main><p id=early>mưa rồi.</p><p id=late>mưa to; <b>mua</b> sách.</p>' +
+      '<a>mưa</a><p hidden>mưa</p></main>' +
+      '<div id=zoopdog-userscript-popup><div class=zd-popup-appearance></div></div>'
+  );
+  const main = document.querySelector('main');
+  const original = main.innerHTML;
+  zoo.zooStartPageWords();
+  zoo.zooBindPageWords(document.querySelector('.zd-popup-appearance'));
+  const select = document.querySelectorAll('.zd-page-words-choice select')[3];
+  const choose = (mode) => {
+    select.value = mode;
+    select.dispatchEvent(new window.Event('change'));
+  };
+  const notebook = () => document.getElementById('zoopdog-userscript-notebook');
+  const button = (text) => Array.from(notebook().querySelectorAll('button')).find((el) => el.textContent === text);
+  choose('folio');
+  assert.equal(notebook(), null, 'no launcher until a result is explicitly collected');
+  const late = document.getElementById('late').firstChild;
+  const early = document.getElementById('early').firstChild;
+  const buy = main.querySelector('b').firstChild;
+  zoo.zooKeepPageNote(late, 0, 1, true, RAIN);
+  zoo.zooKeepPageNote(early, 0, 1, true, RAIN);
+  zoo.zooKeepPageNote(late, 0, 1, true, RAIN);
+  zoo.zooKeepPageNote(buy, 0, 1, true, [[['mua'], [['to buy', 'verb']]]]);
+  zoo.zooKeepPageNote(main.querySelector('a').firstChild, 0, 1, true, RAIN);
+  zoo.zooKeepPageNote(main.querySelector('[hidden]').firstChild, 0, 1, true, RAIN);
+  assert.equal(main.innerHTML, original, 'no host source nodes changed');
+  button('Page folio · 3').click();
+  assert.deepEqual(
+    Array.from(notebook().querySelectorAll('li strong'), (el) => el.textContent),
+    ['mưa', 'mưa', 'mua']
+  );
+  choose('register');
+  assert.equal(stored['zd.page-notes'], 'register');
+  const headings = () => Array.from(notebook().querySelectorAll('h4'), (el) => el.textContent);
+  assert.deepEqual(headings(), ['mua1 saved place', 'mưa2 saved places']);
+  const filter = notebook().querySelector('input');
+  filter.value = 'mu\u031ba';
+  filter.dispatchEvent(new window.Event('input'));
+  assert.deepEqual(headings(), ['mưa2 saved places']);
+  filter.value = 'mua';
+  filter.dispatchEvent(new window.Event('input'));
+  assert.deepEqual(headings(), ['mua1 saved place']);
+  choose('recall');
+  assert.equal(notebook().querySelector('.zd-notebook-recall strong').textContent, 'mưa');
+  assert.equal(notebook().querySelector('.zd-notebook-recall p').textContent, 'Meaning hidden');
+  button('Reveal meaning').click();
+  assert.equal(notebook().querySelector('.zd-notebook-recall p').textContent, 'to rain');
+  button('Next').click();
+  assert.equal(notebook().querySelector('.zd-notebook-recall p').textContent, 'Meaning hidden');
+  // A live rewrite must not make "Return to source" jump to an unrelated equal spelling.
+  early.data = 'nắng.';
+  button('Return to source').click();
+  assert.ok(button('Source changed').disabled);
+  button('Remove').click();
+  choose('folio');
+  assert.equal(notebook().querySelectorAll('li').length, 2);
+  notebook().dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.ok(button('Page folio · 2'));
+  choose('off');
+  assert.equal(notebook(), null);
+  choose('recall');
+  assert.equal(notebook(), null, 'classic/off cleared session contents');
+  window.close();
+});
+
+test('page notebook bounds collection without silently dropping an earlier note', () => {
+  const { window, document, zoo } = page(
+    '<main>' + Array.from({ length: 50 }, () => '<p>mưa</p>').join('') + '</main>',
+    { 'zd.page-notes': 'folio' }
+  );
+  zoo.zooStartPageWords();
+  document.querySelectorAll('p').forEach((p) => zoo.zooKeepPageNote(p.firstChild, 0, 1, true, RAIN));
+  const root = document.getElementById('zoopdog-userscript-notebook');
+  assert.equal(root.querySelector('button').textContent, 'Page folio · 48');
+  root.querySelector('button').click();
+  assert.match(root.querySelector('[data-notebook-status]').textContent, /Full; remove one/);
+  assert.equal(root.querySelectorAll('li').length, 48);
+  window.close();
 });

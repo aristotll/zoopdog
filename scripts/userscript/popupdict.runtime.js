@@ -134,7 +134,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
     // propagating, and a bubble-phase listener then never sees Shift -- the pin silently fails.
     // `repeat` skips the auto-repeat of a held key, which would toggle the pin on and off.
     window.addEventListener('keydown', function(event) {
-      if (event.which === 16 && !event.repeat) {
+      if (event.which === 16 && !event.repeat && !event.target?.closest?.('#zoopdog-userscript-notebook')) {
         shiftRelay.press();
       }
     }, true);
@@ -179,7 +179,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
     // A tap or click looks the word up like a hover, and asks to keep it.
     function chooseWord(event) {
-      return noteKeeper.choose(function() { return mainListener(event, true); });
+      return noteKeeper.choose(function() { return mainListener(event, true); }, Boolean(popup?.locked || isExcludedTarget(event.target)));
     }
 
     function ensureUi() {
@@ -410,7 +410,7 @@ __ZOOPDOG_RUNTIME_SOURCES__
 
     function insidePopup(target) {
       return !!(target && target.nodeType === Node.ELEMENT_NODE &&
-        target.closest('#zoopdog-userscript-popup'));
+        target.closest('#zoopdog-userscript-popup, #zoopdog-userscript-notebook'));
     }
 
     var lastTouchTime = 0;
